@@ -250,7 +250,7 @@ export const SECTION_LABELS: Record<SectionId, string> = {
   appshots: "Appshots",
   shortcuts: "Keyboard shortcuts",
   pets: "My Pets",
-  "jarvis-actions": "Jarvis actions",
+  "jarvis-actions": "Nexus actions",
   dictionary: "Dictionary",
   dictation: "Dictation",
   // Plain English, deliberately NOT the "{name} Voice" brand: these labels are

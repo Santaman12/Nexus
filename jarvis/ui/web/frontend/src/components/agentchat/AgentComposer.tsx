@@ -818,7 +818,7 @@ export function AgentComposer({ autoFocus = false }: { autoFocus?: boolean }) {
           Who you are talking to, before what they run on. The two chats wear
           the same face, so without this the front page and the IDE's chat are
           indistinguishable at a glance — and they are not the same thing: here
-          it is Jarvis with a keyboard, there it is a coding agent in a folder
+          it is Nexus with a keyboard, there it is a coding agent in a folder
           (maintainer, 2026-08-25). Not a control: what a chat IS cannot be
           switched from inside the chat.
         */}
@@ -923,7 +923,7 @@ export function AgentComposer({ autoFocus = false }: { autoFocus?: boolean }) {
           </button>
         )}
         {/*
-          No folder chip on the Jarvis surface. Someone talking to Jarvis is
+          No folder chip on the Nexus surface. Someone talking to Nexus is
           not pointing it at a checkout: the chip belongs to the IDE's chat,
           and here it only ever showed the leaf of the default path — on
           Windows the account name, which reads like a setting nobody chose.

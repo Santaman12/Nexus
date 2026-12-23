@@ -319,7 +319,7 @@ export const MAX_SEATED = MAX_DEPARTMENTS * MAX_BENCHES * SEATS_PER_BENCH;
 /** The department an agent works in: its provider family, or Jarvis' own brain. */
 export function departmentKey(agent: Pick<OfficeAgentInput, "providerLabel">): string {
   const label = agent.providerLabel.trim();
-  return label.length > 0 ? label.charAt(0).toUpperCase() + label.slice(1) : "Jarvis";
+  return label.length > 0 ? label.charAt(0).toUpperCase() + label.slice(1) : "Nexus";
 }
 
 function byArrival(a: OfficeAgentInput, b: OfficeAgentInput): number {
@@ -339,7 +339,7 @@ export function groupDepartments(agents: readonly OfficeAgentInput[]): { label: 
   const ordered = [...groups.entries()]
     .map(([label, members]) => ({ label, members: [...members].sort(byArrival) }))
     .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label));
-  if (ordered.length === 0) return [{ label: "Jarvis", members: [] }];
+  if (ordered.length === 0) return [{ label: "Nexus", members: [] }];
   if (ordered.length <= MAX_DEPARTMENTS) return ordered;
   const kept = ordered.slice(0, MAX_DEPARTMENTS - 1);
   const rest = ordered.slice(MAX_DEPARTMENTS - 1).flatMap((g) => g.members).sort(byArrival);

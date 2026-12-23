@@ -122,7 +122,7 @@ export function ConnectDialog({
   const catalog = useProviderCatalog();
   const identity = useIdentity();
   const [screen, setScreen] = useState<Screen>({ kind: "form" });
-  const assistantName = useEventStore((s) => s.assistantName) || "Jarvis";
+  const assistantName = useEventStore((s) => s.assistantName) || "Nexus";
   const [pasted, setPasted] = useState("");
   const [method, setMethod] = useState<Method>("auto");
   const [missing, setMissing] = useState<Missing>(null);

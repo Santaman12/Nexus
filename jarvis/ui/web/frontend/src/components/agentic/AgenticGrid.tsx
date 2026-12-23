@@ -2275,7 +2275,7 @@ export function AgenticGrid({
 
         <ToolbarOverflow>
 
-        {/* Focus mode — the explicit switch into "Jarvis codes with me here".
+        {/* Focus mode — the explicit switch into "Nexus codes with me here".
             A quiet glyph that lights up while the mode is on; the one-time
             intro dialog and the tooltip carry the explanation. */}
         <button
@@ -2285,8 +2285,8 @@ export function AgenticGrid({
           data-testid="agentic-focus-toggle"
           title={
             focusMode
-              ? "Focused coding mode is on — Jarvis answers inside this workspace. Click to leave."
-              : "Turn on focused coding mode — Jarvis answers inside this workspace until you switch back."
+              ? "Focused coding mode is on — Nexus answers inside this workspace. Click to leave."
+              : "Turn on focused coding mode — Nexus answers inside this workspace until you switch back."
           }
           className={cn(TOOLBAR_BTN, focusMode && TOOLBAR_BTN_ON)}
         >

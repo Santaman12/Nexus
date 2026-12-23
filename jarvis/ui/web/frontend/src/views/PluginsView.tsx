@@ -93,7 +93,7 @@ type ReauthReason =
 const REAUTH_EXPLANATION: Record<ReauthReason, string> = {
   provider_rejected: "The provider withdrew the authorization",
   client_rejected: "The provider no longer accepts this app's OAuth client",
-  client_missing: "Connected before Jarvis stored the OAuth client",
+  client_missing: "Connected before Nexus stored the OAuth client",
   rotation_lost: "A renewed token could not be saved, so it was retired",
 };
 
@@ -1923,7 +1923,7 @@ export function ReauthExplanation({ plugin, inline }: { plugin: Plugin; inline?:
   const explanation =
     reason && reason in REAUTH_EXPLANATION
       ? REAUTH_EXPLANATION[reason as ReauthReason]
-      : // Flagged before Jarvis recorded reasons, or by a version that did not.
+      : // Flagged before Nexus recorded reasons, or by a version that did not.
         // Say so plainly rather than guess at a cause.
         "The authorization stopped working";
   const ago = flaggedAgo(plugin.reauthAt);
@@ -1941,7 +1941,7 @@ export function ReauthExplanation({ plugin, inline }: { plugin: Plugin; inline?:
         className="truncate text-xs text-foreground"
         title={
           retrying
-            ? `${headline}. Jarvis retries this once a day; reconnect to fix it now.`
+            ? `${headline}. Nexus retries this once a day; reconnect to fix it now.`
             : `${headline}. This one cannot be retried automatically — reconnect to fix it.`
         }
       >

@@ -549,7 +549,7 @@ export function ServerPanel({
         </Panel>
       )}
 
-      {/* Start with Jarvis ----------------------------------------------------- */}
+      {/* Start with Nexus ----------------------------------------------------- */}
       {!remote && (
         <Panel>
           <div className="space-y-3 p-4">

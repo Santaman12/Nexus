@@ -278,7 +278,7 @@ export function AgentSpecSheet({ agent, onOpenChat, onRetired }: AgentSpecSheetP
       <header className="ac-band" data-tier={agent.tier}>
         <span className="min-w-0 flex-1">
           <span className="ac-band-name block truncate">{displayName}</span>
-          {/* Jarvis' title IS "Lead", so the tier would otherwise read twice. */}
+          {/* Nexus' title IS "Lead", so the tier would otherwise read twice. */}
           <span className="ac-band-title block truncate">
             {[t(`society.tier.${agent.tier}`), agent.title]
               .filter((part, i, all) => part && all.indexOf(part) === i)

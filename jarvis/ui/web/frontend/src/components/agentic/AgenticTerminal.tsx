@@ -2875,7 +2875,7 @@ export function AgenticTerminal({
           talking about, and above the scrollbar overlay so a fleet of panes
           cannot bury it. It is the answer to the failure this whole file keeps
           circling: a delivery that really happened, on a pane that showed
-          nothing, told to a user who then had every reason to believe Jarvis
+          nothing, told to a user who then had every reason to believe Nexus
           had invented it. See ./PromptReceipt.
         */}
         {receipt && receipt.at !== null && receipt.at !== dismissedAt && (

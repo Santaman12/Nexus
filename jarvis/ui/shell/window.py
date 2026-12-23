@@ -12,7 +12,7 @@ from dataclasses import dataclass
 @dataclass(slots=True)
 class WindowConfig:
     """Parameters for the main pywebview window."""
-    title: str = "Jarvis"
+    title: str = "Nexus"
     url: str = "http://127.0.0.1:47821"
     width: int = 1280
     height: int = 820

@@ -204,9 +204,9 @@ export function installBlock(
   const commands: InstallCommand[] = [
     {
       id: "jarvis",
-      label: "Personal Jarvis",
+      label: "Personal Nexus",
       command: cli,
-      note: "Runs in any terminal while Personal Jarvis is running.",
+      note: "Runs in any terminal while Personal Nexus is running.",
     },
   ];
 

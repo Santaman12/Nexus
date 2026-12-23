@@ -44,7 +44,7 @@ test.each([SIDEBAR_DEFAULT_WIDTH, SIDEBAR_RAIL_WIDTH])(
   },
 );
 
-test("IDE rail keeps workspace options and Jarvis Live reachable", () => {
+test("IDE rail keeps workspace options and Nexus Live reachable", () => {
   act(() => {
     useEventStore.setState({ activeSection: "agentic-ide" });
     useIdeProjectsStore.setState({ activeWorkspaceId: null, action: null });
@@ -53,7 +53,7 @@ test("IDE rail keeps workspace options and Jarvis Live reachable", () => {
   expect(screen.queryByTestId("ide-project-tree")).toBeNull();
   const options = screen.getByRole("button", { name: "Workspace options" }) as HTMLButtonElement;
   expect(options.disabled).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Jarvis Live" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nexus Live" }));
   expect(useIdeProjectsStore.getState().action?.kind).toBe("toggle-voice");
   act(() => useIdeProjectsStore.setState({ activeWorkspaceId: "w1" }));
   expect(options.disabled).toBe(false);
@@ -350,9 +350,9 @@ describe("Sidebar assistant name header", () => {
     cleanup();
   });
 
-  test("renders the resolved assistant name (not a hardcoded 'Jarvis')", () => {
+  test("renders the resolved assistant name (not a hardcoded 'Nexus')", () => {
     // The header wordmark must follow the configured assistant name so a user
-    // who renames the assistant (e.g. to "Ruben") never sees a stale "Jarvis".
+    // who renames the assistant (e.g. to "Ruben") never sees a stale "Nexus".
     useEventStore.setState({ assistantName: "Ruben" });
 
     renderSidebar();
@@ -360,7 +360,7 @@ describe("Sidebar assistant name header", () => {
     // The name lives in the search bar's accessible name now.
     const bar = screen.getByTestId("sidebar-search");
     expect(bar.getAttribute("aria-label")).toContain("Ruben");
-    expect(bar.getAttribute("aria-label")).not.toContain("Jarvis");
+    expect(bar.getAttribute("aria-label")).not.toContain("Nexus");
   });
 
   test("follows a live assistant-name change", () => {
@@ -675,10 +675,10 @@ describe("compact sidebar navigation", () => {
     expect(screen.queryByTestId("nav-row-memory")).toBeNull();
   });
 
-  test("opens Jarvis Voice directly with artifacts in the main list", () => {
+  test("opens Nexus Voice directly with artifacts in the main list", () => {
     useHomeStore.setState({ surface: "chat" });
     renderSidebar();
-    // Artifacts sits directly in the main list (where the retired "Jarvis
+    // Artifacts sits directly in the main list (where the retired "Nexus
     // Tools" folder used to be) — no "Show more" needed to reach it.
     expect(screen.getByTestId("nav-row-visualization")).toBeTruthy();
     fireEvent.click(screen.getByTestId("nav-row-dictation"));

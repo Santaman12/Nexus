@@ -6262,7 +6262,7 @@ class DesktopApp:
             # broken probe from a genuinely stale frame needs this line.
             logger.debug("Staleness probe failed, assuming a stale frame: {}", exc)
             title = None
-        if title and isinstance(title, str) and "Jarvis" in title:
+        if title and isinstance(title, str) and ("Jarvis" in title or "Nexus" in title):
             return
         try:
             self._window.load_url(self._url())

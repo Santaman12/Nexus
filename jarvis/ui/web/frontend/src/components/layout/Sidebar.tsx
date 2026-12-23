@@ -518,7 +518,7 @@ export function Sidebar({
           <button type="button" data-testid="ide-back-to-jarvis" onClick={() => setActive("chats")}
             className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <ChevronLeft aria-hidden className="h-3.5 w-3.5 shrink-0" />
-            {!railed && <span>Back to Jarvis</span>}
+            {!railed && <span>Back to Nexus</span>}
           </button>
           {railed && <div className="mt-2 flex flex-col items-center gap-1 border-t border-border/60 pt-2">
             <button type="button" aria-label="Workspace options" title="Workspace options"
@@ -527,7 +527,7 @@ export function Sidebar({
               className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35">
               <MoreHorizontal aria-hidden className="h-4 w-4" />
             </button>
-            <button type="button" aria-label="Jarvis Live" title="Jarvis Live" onClick={toggleIdeVoice}
+            <button type="button" aria-label="Nexus Live" title="Nexus Live" onClick={toggleIdeVoice}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Mic aria-hidden className="h-4 w-4" />
             </button>

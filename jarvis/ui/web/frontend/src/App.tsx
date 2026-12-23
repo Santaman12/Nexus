@@ -420,7 +420,7 @@ export default function App() {
           context menu disabled, so without this there is no mouse-driven paste
           anywhere in the app — including the IDE terminals. */}
       <EditContextMenu />
-      {/* Always-present "Jarvis presence" drop dock — drag a mission/output
+      {/* Always-present "Nexus presence" drop dock — drag a mission/output
           card here to pull it into the live conversation context. */}
       <JarvisDock />
       {/* Background polling for CLI OAuth logins — polls /check every 3s

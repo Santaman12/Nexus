@@ -274,7 +274,7 @@ export const SETTINGS_HUB_ONLY_ITEMS: NavItem[] = [
     id: "jarvis-actions",
     labelKey: "nav.jarvis_actions",
     icon: PermissionsIcon,
-    fallbackLabel: "Jarvis actions",
+    fallbackLabel: "Nexus actions",
   },
 ];
 

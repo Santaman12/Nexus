@@ -9,7 +9,7 @@ import {
 
 describe("branding identity", () => {
   it("keeps the current frontend values byte-for-byte", () => {
-    expect(PRODUCT_NAME).toBe("Personal Jarvis");
+    expect(PRODUCT_NAME).toBe("Personal Nexus");
     expect(OFFICIAL_REPO_SLUG).toBe("PersonalJarvis/PersonalJarvis");
     expect(OFFICIAL_REPO_URL).toBe(
       "https://github.com/PersonalJarvis/PersonalJarvis",

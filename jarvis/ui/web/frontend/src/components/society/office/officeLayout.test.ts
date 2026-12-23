@@ -11,10 +11,10 @@ const agent = (id: string, provider: string, extra: Partial<OfficeAgentInput> = 
 });
 
 describe("office layout", () => {
-  it("groups agents by provider family and falls back to Jarvis", () => {
-    expect(departmentKey({ providerLabel: "  " })).toBe("Jarvis");
+  it("groups agents by provider family and falls back to Nexus", () => {
+    expect(departmentKey({ providerLabel: "  " })).toBe("Nexus");
     const groups = groupDepartments([agent("a1", "codex"), agent("a2", ""), agent("a3", "codex")]);
-    expect(groups.map((g) => g.label)).toEqual(["Codex", "Jarvis"]);
+    expect(groups.map((g) => g.label)).toEqual(["Codex", "Nexus"]);
     expect(buildOfficeLayout([agent("a1", "codex")]).departments.map((d) => d.label)).toEqual(["Codex", "", "", ""]);
   });
 
@@ -118,13 +118,13 @@ describe("office layout", () => {
   });
 
   it("builds the coding floor: workspaces as departments, Mission Control and server room, no lead desks", () => {
-    const roster = [agent("p1", "Personal Jarvis"), agent("p2", "Website"), agent("p3", "Personal Jarvis")];
+    const roster = [agent("p1", "Personal Nexus"), agent("p2", "Website"), agent("p3", "Personal Nexus")];
     const layout = buildOfficeLayout(roster, { variant: "coding" });
     expect(layout.variant).toBe("coding");
     expect(layout.rooms.map((r) => r.kind)).toEqual(["command", "team", "server", "reception", "break"]);
     expect(layout.lead.desks).toEqual([]);
     expect(layout.checkpoints.map((c) => c.id)).toEqual(["launch", "mission", "elevator", "break"]);
-    expect(layout.departments.map((d) => d.label)).toEqual(["Personal Jarvis", "Website", "", ""]);
+    expect(layout.departments.map((d) => d.label)).toEqual(["Personal Nexus", "Website", "", ""]);
     expect(layout.furniture.some((f) => f.room === "lead" || f.room === "wardrobe")).toBe(false);
     expect(layout.spots.some((s) => s.room === "command")).toBe(true);
     expect(layout.spots.some((s) => s.room === "server")).toBe(true);
@@ -138,7 +138,7 @@ describe("office layout", () => {
   });
 
   it("builds Mission Control as its own office: slat wall, desk, lounge, and a ring round the desk", () => {
-    const layout = buildOfficeLayout([agent("p1", "Personal Jarvis"), agent("p2", "Website")], { variant: "coding" });
+    const layout = buildOfficeLayout([agent("p1", "Personal Nexus"), agent("p2", "Website")], { variant: "coding" });
     const room = layout.rooms.find((r) => r.kind === "command")!;
     const stop = layout.checkpoints.find((c) => c.id === "mission")!;
     const inRoom = (p: { x: number; z: number }) => p.x > room.minX && p.x < room.maxX && p.z > room.minZ && p.z < room.maxZ;
@@ -156,7 +156,7 @@ describe("office layout", () => {
   });
 
   it("lets the person work Mission Control's desk from every side, with no invisible walls", () => {
-    const layout = buildOfficeLayout([agent("p1", "Personal Jarvis")], { variant: "coding" });
+    const layout = buildOfficeLayout([agent("p1", "Personal Nexus")], { variant: "coding" });
     const stop = layout.checkpoints.find((c) => c.id === "mission")!;
     const grid = buildNavGrid(layout);
     // A loop round the desk and chair: free to stand on everywhere, and inside the ring.
@@ -219,7 +219,7 @@ describe("office layout", () => {
 
   it("keeps only one spawn point per floor, and the agents floor's Agent board in the lobby", () => {
     const agents = buildOfficeLayout([agent("a1", "Codex")]);
-    const coding = buildOfficeLayout([agent("p1", "Personal Jarvis")], { variant: "coding" });
+    const coding = buildOfficeLayout([agent("p1", "Personal Nexus")], { variant: "coding" });
     for (const layout of [agents, coding]) {
       expect(layout.furniture.filter((f) => f.kind === "spawnTerminal")).toHaveLength(1);
       expect(layout.furniture.filter((f) => f.kind === "spawnPad")).toHaveLength(1);

@@ -24,7 +24,7 @@ from board_backend.crypto import generate_keypair  # noqa: E402
 from board_backend.main import create_app  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 
-from jarvis.ui.web import federation_proxy_routes as proxy  # noqa: E402
+from nexus.ui.web import federation_proxy_routes as proxy  # noqa: E402
 
 _BACKEND = "http://backend"
 _ADMIN = "test-admin"  # noqa: S105 - fixture value for a throwaway in-memory backend
@@ -70,7 +70,7 @@ def _proxy_app(monkeypatch: pytest.MonkeyPatch, keypair: tuple[str, str],
 
 async def _call(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
     async with _RealAsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://jarvis"
+        transport=httpx.ASGITransport(app=app), base_url="http://nexus"
     ) as client:
         return await client.request(method, url, **kwargs)
 

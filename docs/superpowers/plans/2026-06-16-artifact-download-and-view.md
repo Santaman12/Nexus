@@ -10,7 +10,7 @@ cross-platform on Windows, macOS, Linux, and the headless VPS-browser runtime.
 **Architecture:** New backend routes in `outputs_routes.py` reuse the existing `_is_deliverable_relpath`
 allowlist via a shared `_resolve_artifact_target` resolver, serving files with `FileResponse`
 (`Content-Disposition`) and a server-rendered HTML view for Markdown. A new isolated
-`jarvis/platform/open_path.py` provides the per-OS native open/reveal with a headless no-op
+`nexus/platform/open_path.py` provides the per-OS native open/reveal with a headless no-op
 fallback. A launcher flag (`app.state.native_file_actions`) gates the native actions; the frontend
 discovers it via `GET /api/outputs/capabilities`.
 
@@ -19,7 +19,7 @@ pure-Python), React + React Query (`fetch`), lucide-react icons, pytest, vitest.
 
 **Interpreter note:** Run pytest via `C:\Program Files\Python311\python.exe -m pytest` — the repo's
 default `python` may be a venv without pytest. Frontend tests run from
-`jarvis/ui/web/frontend/` with `npm run test`.
+`nexus/ui/web/frontend/` with `npm run test`.
 
 **Shared-tree note:** The working tree is edited by parallel sessions. Every commit step stages only
 the exact files it names (pathspec-scoped) — never `git add -A`.
@@ -30,25 +30,25 @@ the exact files it names (pathspec-scoped) — never `git add -A`.
 
 | File | Responsibility | New/Modify |
 |---|---|---|
-| `jarvis/platform/open_path.py` | Cross-platform `open_file` / `reveal_in_folder` with headless no-op | **New** |
-| `jarvis/ui/web/artifact_view.py` | Render a text/markdown artifact into a standalone, CSP-locked HTML page | **New** |
-| `jarvis/ui/web/outputs_routes.py` | `_resolve_artifact_target` + `/download`, `/view`, `/capabilities`, `/reveal`, `/open-native` | Modify |
-| `jarvis/ui/web/launcher.py` | `app.state.native_file_actions = False` in `_run_headless` | Modify |
-| `jarvis/ui/desktop_app.py` | `app.state.native_file_actions = True` in the desktop backend wiring | Modify |
-| `jarvis/ui/web/frontend/src/hooks/useOutputs.ts` | `useOutputsCapabilities` + URL/classify/native helpers | Modify |
-| `jarvis/ui/web/frontend/src/views/OutputsView.tsx` | Action-button cluster in `ArtifactRow`, capability fetch in `ArtifactsSection` | Modify |
+| `nexus/platform/open_path.py` | Cross-platform `open_file` / `reveal_in_folder` with headless no-op | **New** |
+| `nexus/ui/web/artifact_view.py` | Render a text/markdown artifact into a standalone, CSP-locked HTML page | **New** |
+| `nexus/ui/web/outputs_routes.py` | `_resolve_artifact_target` + `/download`, `/view`, `/capabilities`, `/reveal`, `/open-native` | Modify |
+| `nexus/ui/web/launcher.py` | `app.state.native_file_actions = False` in `_run_headless` | Modify |
+| `nexus/ui/desktop_app.py` | `app.state.native_file_actions = True` in the desktop backend wiring | Modify |
+| `nexus/ui/web/frontend/src/hooks/useOutputs.ts` | `useOutputsCapabilities` + URL/classify/native helpers | Modify |
+| `nexus/ui/web/frontend/src/views/OutputsView.tsx` | Action-button cluster in `ArtifactRow`, capability fetch in `ArtifactsSection` | Modify |
 | `pyproject.toml` | Add `markdown>=3.5` to base `dependencies` | Modify |
 | `tests/unit/platform/test_open_path.py` | open_path unit tests | **New** |
 | `tests/unit/ui/web/test_artifact_view.py` | render helper unit tests | **New** |
 | `tests/unit/ui/web/test_outputs_routes.py` | new route tests (append) | Modify |
-| `jarvis/ui/web/frontend/src/hooks/useOutputs.classify.test.ts` | classify/URL helper tests | **New** |
+| `nexus/ui/web/frontend/src/hooks/useOutputs.classify.test.ts` | classify/URL helper tests | **New** |
 
 ---
 
 ## Task 1: Cross-platform `open_path.py`
 
 **Files:**
-- Create: `jarvis/platform/open_path.py`
+- Create: `nexus/platform/open_path.py`
 - Test: `tests/unit/platform/test_open_path.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -62,8 +62,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
-import jarvis.platform.open_path as op
-from jarvis.platform.capabilities import Capabilities
+import nexus.platform.open_path as op
+from nexus.platform.capabilities import Capabilities
 
 
 def _caps(display: bool = True) -> Capabilities:
@@ -141,18 +141,18 @@ def test_reveal_headless_is_noop():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `C:\Program Files\Python311\python.exe -m pytest tests/unit/platform/test_open_path.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'jarvis.platform.open_path'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'nexus.platform.open_path'`
 
 - [ ] **Step 3: Write minimal implementation**
 
-Create `jarvis/platform/open_path.py`:
+Create `nexus/platform/open_path.py`:
 
 ```python
 """Cross-platform "open a file" / "reveal in folder" helpers (AD-5/AD-6 style).
 
 Used by the Outputs view's native file actions (desktop-only). Each function is a
 thin per-OS dispatch with a graceful no-op fallback when no display is present
-(headless VPS), mirroring jarvis/plugins/tool/app_resolver.py. Import-cleanliness
+(headless VPS), mirroring nexus/plugins/tool/app_resolver.py. Import-cleanliness
 (HN-7): only stdlib at module scope; no platform-only package imported here.
 """
 from __future__ import annotations
@@ -162,9 +162,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
-from jarvis.platform import detect_platform
-from jarvis.platform.capabilities import detect_capabilities
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.platform import detect_platform
+from nexus.platform.capabilities import detect_capabilities
 
 log = logging.getLogger(__name__)
 
@@ -241,11 +241,11 @@ Expected: PASS (7 passed)
 
 - [ ] **Step 5: Lint + commit**
 
-Run: `ruff check jarvis/platform/open_path.py tests/unit/platform/test_open_path.py`
+Run: `ruff check nexus/platform/open_path.py tests/unit/platform/test_open_path.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/platform/open_path.py tests/unit/platform/test_open_path.py
+git add nexus/platform/open_path.py tests/unit/platform/test_open_path.py
 git commit -m "feat(platform): cross-platform open_file/reveal_in_folder with headless no-op"
 ```
 
@@ -255,7 +255,7 @@ git commit -m "feat(platform): cross-platform open_file/reveal_in_folder with he
 
 **Files:**
 - Modify: `pyproject.toml` (add `markdown>=3.5` to base `dependencies`)
-- Create: `jarvis/ui/web/artifact_view.py`
+- Create: `nexus/ui/web/artifact_view.py`
 - Test: `tests/unit/ui/web/test_artifact_view.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -268,7 +268,7 @@ from __future__ import annotations
 
 import builtins
 
-from jarvis.ui.web.artifact_view import VIEW_CSP, render_artifact_html
+from nexus.ui.web.artifact_view import VIEW_CSP, render_artifact_html
 
 
 def test_markdown_renders_heading_to_html():
@@ -313,7 +313,7 @@ def test_csp_blocks_scripts():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `C:\Program Files\Python311\python.exe -m pytest tests/unit/ui/web/test_artifact_view.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'jarvis.ui.web.artifact_view'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'nexus.ui.web.artifact_view'`
 
 - [ ] **Step 3: Install the dependency**
 
@@ -333,7 +333,7 @@ Expected: `Successfully installed markdown-...`
 
 - [ ] **Step 4: Write minimal implementation**
 
-Create `jarvis/ui/web/artifact_view.py`:
+Create `nexus/ui/web/artifact_view.py`:
 
 ```python
 """Render a text/markdown artifact into a standalone, styled HTML page.
@@ -413,11 +413,11 @@ Expected: PASS (5 passed)
 
 - [ ] **Step 6: Lint + commit**
 
-Run: `ruff check jarvis/ui/web/artifact_view.py tests/unit/ui/web/test_artifact_view.py`
+Run: `ruff check nexus/ui/web/artifact_view.py tests/unit/ui/web/test_artifact_view.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/ui/web/artifact_view.py tests/unit/ui/web/test_artifact_view.py pyproject.toml
+git add nexus/ui/web/artifact_view.py tests/unit/ui/web/test_artifact_view.py pyproject.toml
 git commit -m "feat(outputs): server-side markdown→HTML artifact view renderer + markdown dep"
 ```
 
@@ -426,7 +426,7 @@ git commit -m "feat(outputs): server-side markdown→HTML artifact view renderer
 ## Task 3: `_resolve_artifact_target` + `/download` endpoint
 
 **Files:**
-- Modify: `jarvis/ui/web/outputs_routes.py`
+- Modify: `nexus/ui/web/outputs_routes.py`
 - Test: `tests/unit/ui/web/test_outputs_routes.py` (append)
 
 - [ ] **Step 1: Write the failing test**
@@ -498,7 +498,7 @@ Expected: FAIL with `404`/route-not-found (the `/download` route does not exist 
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `jarvis/ui/web/outputs_routes.py`:
+In `nexus/ui/web/outputs_routes.py`:
 
 (a) Add imports near the top (after the existing `import time` / `from typing import Any`):
 
@@ -582,11 +582,11 @@ Expected: PASS (all existing + 4 new)
 
 - [ ] **Step 6: Lint + commit**
 
-Run: `ruff check jarvis/ui/web/outputs_routes.py`
+Run: `ruff check nexus/ui/web/outputs_routes.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
+git add nexus/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
 git commit -m "feat(outputs): artifact /download route (attachment|inline) + shared resolver"
 ```
 
@@ -595,7 +595,7 @@ git commit -m "feat(outputs): artifact /download route (attachment|inline) + sha
 ## Task 4: `/view` endpoint (server-rendered Markdown)
 
 **Files:**
-- Modify: `jarvis/ui/web/outputs_routes.py`
+- Modify: `nexus/ui/web/outputs_routes.py`
 - Test: `tests/unit/ui/web/test_outputs_routes.py` (append)
 
 - [ ] **Step 1: Write the failing test**
@@ -633,10 +633,10 @@ Expected: FAIL (route missing → 404).
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `jarvis/ui/web/outputs_routes.py`, add the import near the other imports:
+In `nexus/ui/web/outputs_routes.py`, add the import near the other imports:
 
 ```python
-from jarvis.ui.web.artifact_view import VIEW_CSP, render_artifact_html
+from nexus.ui.web.artifact_view import VIEW_CSP, render_artifact_html
 ```
 
 Add the route just after `download_output_artifact`:
@@ -675,11 +675,11 @@ Expected: PASS (2 passed)
 
 - [ ] **Step 5: Lint + commit**
 
-Run: `ruff check jarvis/ui/web/outputs_routes.py`
+Run: `ruff check nexus/ui/web/outputs_routes.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
+git add nexus/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
 git commit -m "feat(outputs): artifact /view route renders markdown to a CSP-locked HTML page"
 ```
 
@@ -688,9 +688,9 @@ git commit -m "feat(outputs): artifact /view route renders markdown to a CSP-loc
 ## Task 5: `/capabilities` endpoint + launcher flag
 
 **Files:**
-- Modify: `jarvis/ui/web/outputs_routes.py`
-- Modify: `jarvis/ui/web/launcher.py:206` (in `_run_headless`)
-- Modify: `jarvis/ui/desktop_app.py:635` (desktop backend wiring)
+- Modify: `nexus/ui/web/outputs_routes.py`
+- Modify: `nexus/ui/web/launcher.py:206` (in `_run_headless`)
+- Modify: `nexus/ui/desktop_app.py:635` (desktop backend wiring)
 - Test: `tests/unit/ui/web/test_outputs_routes.py` (append)
 
 - [ ] **Step 1: Write the failing test**
@@ -723,10 +723,10 @@ Expected: FAIL (route missing → 404).
 
 - [ ] **Step 3: Write minimal implementation**
 
-(a) In `jarvis/ui/web/outputs_routes.py`, add the import:
+(a) In `nexus/ui/web/outputs_routes.py`, add the import:
 
 ```python
-from jarvis.platform import detect_platform
+from nexus.platform import detect_platform
 ```
 
 Add the route immediately after the `list_outputs` handler (so it reads top-of-file; it never
@@ -745,7 +745,7 @@ def outputs_capabilities(request: Request) -> dict[str, Any]:
     return {"native_file_actions": native, "platform": detect_platform()}
 ```
 
-(b) In `jarvis/ui/web/launcher.py`, in `_run_headless`, next to the other `server.app.state.*`
+(b) In `nexus/ui/web/launcher.py`, in `_run_headless`, next to the other `server.app.state.*`
 assignments (around line 206–208), add:
 
 ```python
@@ -754,7 +754,7 @@ assignments (around line 206–208), add:
     server.app.state.native_file_actions = False
 ```
 
-(c) In `jarvis/ui/desktop_app.py`, next to `server.app.state.desktop_app = self` (around line 635),
+(c) In `nexus/ui/desktop_app.py`, next to `server.app.state.desktop_app = self` (around line 635),
 add:
 
 ```python
@@ -770,11 +770,11 @@ Expected: PASS (2 passed)
 
 - [ ] **Step 5: Lint + commit**
 
-Run: `ruff check jarvis/ui/web/outputs_routes.py jarvis/ui/web/launcher.py jarvis/ui/desktop_app.py`
+Run: `ruff check nexus/ui/web/outputs_routes.py nexus/ui/web/launcher.py nexus/ui/desktop_app.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/ui/web/outputs_routes.py jarvis/ui/web/launcher.py jarvis/ui/desktop_app.py tests/unit/ui/web/test_outputs_routes.py
+git add nexus/ui/web/outputs_routes.py nexus/ui/web/launcher.py nexus/ui/desktop_app.py tests/unit/ui/web/test_outputs_routes.py
 git commit -m "feat(outputs): /capabilities endpoint + native_file_actions launcher flag (VPS-safe default)"
 ```
 
@@ -783,7 +783,7 @@ git commit -m "feat(outputs): /capabilities endpoint + native_file_actions launc
 ## Task 6: `/reveal` + `/open-native` endpoints (local-only)
 
 **Files:**
-- Modify: `jarvis/ui/web/outputs_routes.py`
+- Modify: `nexus/ui/web/outputs_routes.py`
 - Test: `tests/unit/ui/web/test_outputs_routes.py` (append)
 
 - [ ] **Step 1: Write the failing test**
@@ -810,7 +810,7 @@ def test_reveal_calls_platform_when_enabled(app):
     rel = _make_deliverable(root, "019ed2dfd0fab1234", "report.md", "# Hi")
     app.state.native_file_actions = True
     client = TestClient(app)
-    with patch("jarvis.platform.open_path.reveal_in_folder", return_value=True) as rev:
+    with patch("nexus.platform.open_path.reveal_in_folder", return_value=True) as rev:
         r = client.post(f"/api/outputs/{slug}/files/{rel}/reveal")
     assert r.status_code == 200
     assert r.json()["opened"] is True
@@ -823,7 +823,7 @@ def test_open_native_calls_platform_when_enabled(app):
     rel = _make_deliverable(root, "019ed2dfd0fab1234", "report.md", "# Hi")
     app.state.native_file_actions = True
     client = TestClient(app)
-    with patch("jarvis.platform.open_path.open_file", return_value=True) as opn:
+    with patch("nexus.platform.open_path.open_file", return_value=True) as opn:
         r = client.post(f"/api/outputs/{slug}/files/{rel}/open-native")
     assert r.status_code == 200
     assert r.json()["opened"] is True
@@ -837,7 +837,7 @@ Expected: FAIL (routes missing → 404 for the "enabled" cases too).
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `jarvis/ui/web/outputs_routes.py`, add both routes after `view_output_artifact`. The
+In `nexus/ui/web/outputs_routes.py`, add both routes after `view_output_artifact`. The
 `open_path` functions are imported lazily inside the handler so the module still imports cleanly on
 a runtime without them and `patch(...)` targets the canonical module path:
 
@@ -850,7 +850,7 @@ async def reveal_output_artifact(
     if not getattr(request.app.state, "native_file_actions", False):
         raise HTTPException(status_code=404, detail="native file actions unavailable")
     target = _resolve_artifact_target(request, slug, path)
-    from jarvis.platform import open_path
+    from nexus.platform import open_path
 
     opened = await asyncio.to_thread(open_path.reveal_in_folder, target)
     return {"opened": bool(opened), "path": str(target)}
@@ -864,7 +864,7 @@ async def open_output_artifact_native(
     if not getattr(request.app.state, "native_file_actions", False):
         raise HTTPException(status_code=404, detail="native file actions unavailable")
     target = _resolve_artifact_target(request, slug, path)
-    from jarvis.platform import open_path
+    from nexus.platform import open_path
 
     opened = await asyncio.to_thread(open_path.open_file, target)
     return {"opened": bool(opened), "path": str(target)}
@@ -880,11 +880,11 @@ Expected: PASS (3 passed)
 Run: `C:\Program Files\Python311\python.exe -m pytest tests/unit/ui/web/test_outputs_routes.py -q`
 Expected: PASS (all)
 
-Run: `ruff check jarvis/ui/web/outputs_routes.py`
+Run: `ruff check nexus/ui/web/outputs_routes.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
+git add nexus/ui/web/outputs_routes.py tests/unit/ui/web/test_outputs_routes.py
 git commit -m "feat(outputs): native reveal/open-with-default-app routes (404 unless local desktop)"
 ```
 
@@ -893,12 +893,12 @@ git commit -m "feat(outputs): native reveal/open-with-default-app routes (404 un
 ## Task 7: Frontend helpers + `useOutputsCapabilities`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/hooks/useOutputs.ts`
-- Test: `jarvis/ui/web/frontend/src/hooks/useOutputs.classify.test.ts`
+- Modify: `nexus/ui/web/frontend/src/hooks/useOutputs.ts`
+- Test: `nexus/ui/web/frontend/src/hooks/useOutputs.classify.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/hooks/useOutputs.classify.test.ts`:
+Create `nexus/ui/web/frontend/src/hooks/useOutputs.classify.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -953,12 +953,12 @@ describe("artifact URLs", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test -- useOutputs.classify`
+Run (from `nexus/ui/web/frontend/`): `npm run test -- useOutputs.classify`
 Expected: FAIL — `classifyArtifact`/`artifactOpenUrl`/`artifactDownloadUrl` are not exported.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `jarvis/ui/web/frontend/src/hooks/useOutputs.ts`:
+Append to `nexus/ui/web/frontend/src/hooks/useOutputs.ts`:
 
 ```ts
 export interface OutputsCapabilities {
@@ -1036,13 +1036,13 @@ export async function openArtifactNative(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test -- useOutputs.classify`
+Run (from `nexus/ui/web/frontend/`): `npm run test -- useOutputs.classify`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useOutputs.ts jarvis/ui/web/frontend/src/hooks/useOutputs.classify.test.ts
+git add nexus/ui/web/frontend/src/hooks/useOutputs.ts nexus/ui/web/frontend/src/hooks/useOutputs.classify.test.ts
 git commit -m "feat(outputs-ui): capabilities hook + artifact download/open URL helpers"
 ```
 
@@ -1051,7 +1051,7 @@ git commit -m "feat(outputs-ui): capabilities hook + artifact download/open URL 
 ## Task 8: Action buttons in `ArtifactRow`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/OutputsView.tsx`
+- Modify: `nexus/ui/web/frontend/src/views/OutputsView.tsx`
 
 **Note on UI-string language:** per the repo's Output Language Policy, *new* UI strings must be
 English source (the CI `language-policy` gate blocks newly added German lines). Use English `title`
@@ -1210,21 +1210,21 @@ Leave the `{expanded && (...)}` preview block below unchanged.
 
 - [ ] **Step 5: Type-check + build**
 
-Run (from `jarvis/ui/web/frontend/`): `npx tsc --noEmit`
+Run (from `nexus/ui/web/frontend/`): `npx tsc --noEmit`
 Expected: no errors.
 
 Run: `npm run build`
-Expected: build succeeds, emits to `jarvis/ui/web/dist`.
+Expected: build succeeds, emits to `nexus/ui/web/dist`.
 
 - [ ] **Step 6: Re-run the frontend test suite for regressions**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test`
+Run (from `nexus/ui/web/frontend/`): `npm run test`
 Expected: PASS (existing OutputsView tests + the new classify test).
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/OutputsView.tsx jarvis/ui/web/dist
+git add nexus/ui/web/frontend/src/views/OutputsView.tsx nexus/ui/web/dist
 git commit -m "feat(outputs-ui): per-artifact download / open / reveal / open-native buttons"
 ```
 

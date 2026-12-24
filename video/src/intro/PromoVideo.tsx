@@ -27,7 +27,7 @@ const REGISTRY: Record<string, React.FC<{ scene: TimelineScene }>> = {
 /**
  * The ~87s README promo film — the onboarding example's narrated grammar
  * (voiceover-locked reveals, real screenshots, real logos, calm pace),
- * retold as a compact "what is Personal Jarvis" pitch. Scene order, lengths,
+ * retold as a compact "what is Personal Nexus" pitch. Scene order, lengths,
  * and audio placement all come from promo/generated/timeline.json
  * (scripts/gen_vo_promo.py).
  */

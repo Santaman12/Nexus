@@ -9,7 +9,7 @@ import { Button } from "@app/components/ui/button";
 import { AppShell } from "./shared";
 import { AgentSymbol } from "./identity/AgentSymbol";
 import { defaultCompanion } from "./identity/appearance";
-// Exact source asset: jarvis/ui/web/frontend/src/assets/gigi-companion-avatar.png.
+// Exact source asset: nexus/ui/web/frontend/src/assets/gigi-companion-avatar.png.
 // SHA-256: 7B9E3128AD160644B5ECA8EA223D614EABD5BA029A8CD825D15898AC791E53E0.
 import gigiCompanionMark from "./assets/gigi-companion-avatar.png";
 
@@ -23,7 +23,7 @@ import gigiCompanionMark from "./assets/gigi-companion-avatar.png";
  * is an illustrative task-status summary, never private model reasoning.
  */
 const AGENTS = [
-  { name: "Jarvis", title: "Lead", tier: "lead" },
+  { name: "Nexus", title: "Lead", tier: "lead" },
   { name: "Atlas", title: "Planning & research", tier: "specialist" },
   { name: "Nova", title: "Writing & review", tier: "specialist" },
 ] as const;
@@ -40,7 +40,7 @@ const typed = (text: string, frame: number, start: number, duration: number) =>
   })));
 
 /**
- * Current jarvis/ui/web/frontend/src/components/society/AgentSwatch.tsx structure.
+ * Current nexus/ui/web/frontend/src/components/society/AgentSwatch.tsx structure.
  * Uses the snapshotted vectors; Remotion Img waits for the source avatar to load.
  */
 const AgentIdentity: React.FC<{ agent: DemoAgent; size: number }> = ({ agent, size }) => (
@@ -52,7 +52,7 @@ const AgentIdentity: React.FC<{ agent: DemoAgent; size: number }> = ({ agent, si
 );
 
 const Roster: React.FC<{ selected: string; busy: boolean; seconds: number }> = ({ selected, busy, seconds }) => (
-  <aside className="flex h-full min-h-0 w-full flex-col border-0 border-border bg-sidebar jarvis-nav-surface">
+  <aside className="flex h-full min-h-0 w-full flex-col border-0 border-border bg-sidebar nexus-nav-surface">
     <div className="flex items-center justify-between gap-2 px-3 pt-3">
       <h2 className="font-display text-sm font-semibold tracking-tight text-foreground">Agents</h2>
       <Button size="sm" variant="secondary" className="h-8 gap-1 px-2.5" style={{ transition: "none" }}><Plus className="h-3.5 w-3.5" />New</Button>
@@ -64,8 +64,8 @@ const Roster: React.FC<{ selected: string; busy: boolean; seconds: number }> = (
     <div className="mt-2 min-h-0 flex-1">
       <div className="flex justify-center px-2 pb-2">
         <div className="flex flex-col items-center gap-1.5 rounded-xl bg-secondary/50 px-5 py-3 text-center" data-testid="society-lead-hero">
-          <button type="button" aria-label="Open profile of Jarvis" className="relative rounded-full"><AgentIdentity agent={AGENTS[0]} size={56} /></button>
-          <button type="button" className="flex max-w-full items-center justify-center gap-1.5 rounded-md"><span className="truncate text-sm font-medium text-foreground">Jarvis</span><Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-xs">Lead</Badge></button>
+          <button type="button" aria-label="Open profile of Nexus" className="relative rounded-full"><AgentIdentity agent={AGENTS[0]} size={56} /></button>
+          <button type="button" className="flex max-w-full items-center justify-center gap-1.5 rounded-md"><span className="truncate text-sm font-medium text-foreground">Nexus</span><Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-xs">Lead</Badge></button>
         </div>
       </div>
       <div className="mx-3 mb-1 border-t border-border/60" />
@@ -198,7 +198,7 @@ const Chat: React.FC<{ seconds: number; agent: DemoAgent }> = ({ seconds, agent 
       <div className="relative mx-auto flex w-full min-w-0 items-end gap-1 rounded-[24px] border border-border bg-secondary px-2 py-1.5">
         <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground"><Plus className="h-4 w-4" /></button>
         <div className="min-h-8 min-w-0 flex-1 whitespace-pre-wrap px-1 py-1.5 text-sm leading-5 text-foreground">{!submitted && draft ? <>{draft}<span style={{ opacity: Math.floor(seconds * 2.5) % 2 ? 0 : 1 }}>|</span></> : <span className="text-muted-foreground">Message {agent.name}</span>}</div>
-        <div className="flex h-8 min-w-0 max-w-[40%] shrink-0 items-center"><button disabled={busy} className="flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-xs text-muted-foreground disabled:opacity-50"><span className="truncate">Jarvis&apos; brain</span><ChevronDown className="h-3 w-3 shrink-0" /></button></div>
+        <div className="flex h-8 min-w-0 max-w-[40%] shrink-0 items-center"><button disabled={busy} className="flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-xs text-muted-foreground disabled:opacity-50"><span className="truncate">Nexus&apos; brain</span><ChevronDown className="h-3 w-3 shrink-0" /></button></div>
         <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground"><Mic className="h-4 w-4" /></button>
         {busy ? <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background" aria-label="Stop"><Square className="h-3.5 w-3.5" /></button>
           : <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground" style={{ opacity: !submitted && draft ? 1 : 0.4 }} aria-label="Send"><Send className="h-3.5 w-3.5" /></button>}

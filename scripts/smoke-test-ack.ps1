@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     Runs a curated battery of five German + five English utterances through
-    a running Personal Jarvis instance, then samples data/jarvis_desktop.log
-    for the ack_* counter lines emitted by jarvis.brain.ack_brain.generator
+    a running Personal Nexus instance, then samples data/nexus_desktop.log
+    for the ack_* counter lines emitted by nexus.brain.ack_brain.generator
     and prints a results table.
 
     The script does NOT require any test-endpoint on the server: it relies
@@ -23,12 +23,12 @@
         Utterance | AckText | LatencyMs | MatchedPattern (or "none")
 
 .PARAMETER ApiUrl
-    HTTP base URL of the running Jarvis instance.
+    HTTP base URL of the running Nexus instance.
     Default: http://127.0.0.1:47821
 
 .PARAMETER LogPath
-    Absolute path to data/jarvis_desktop.log.
-    Default: <repo>/data/jarvis_desktop.log
+    Absolute path to data/nexus_desktop.log.
+    Default: <repo>/data/nexus_desktop.log
 
 .PARAMETER TailLines
     How many lines from the end of the log to read per probe. Default: 800.
@@ -48,7 +48,7 @@
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test-ack.ps1 -NonInteractive
 
 .NOTES
-    Read-only against the running Jarvis. Never modifies config files,
+    Read-only against the running Nexus. Never modifies config files,
     keyring, or the log itself.
 #>
 
@@ -66,7 +66,7 @@ $ErrorActionPreference = "Stop"
 # Locate the log path if not given.
 if (-not $LogPath) {
     $repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Definition)
-    $LogPath = Join-Path $repoRoot "data/jarvis_desktop.log"
+    $LogPath = Join-Path $repoRoot "data/nexus_desktop.log"
 }
 
 Write-Host "Pre-Thinking-Ack Flash-Brain smoke test"
@@ -75,20 +75,20 @@ Write-Host "  Log     : $LogPath"
 Write-Host ""
 
 # ---------------------------------------------------------------------------
-# 1. Health check - is Jarvis running?
+# 1. Health check - is Nexus running?
 # ---------------------------------------------------------------------------
 
 $healthUrl = "$ApiUrl/api/health"
 try {
     $health = Invoke-RestMethod -Uri $healthUrl -Method Get -TimeoutSec 3
     if (-not $health.ok) {
-        Write-Host "Jarvis /api/health responded but ok=false. Aborting." -ForegroundColor Yellow
+        Write-Host "Nexus /api/health responded but ok=false. Aborting." -ForegroundColor Yellow
         exit 0
     }
-    Write-Host "Jarvis online (version=$($health.version))" -ForegroundColor Green
+    Write-Host "Nexus online (version=$($health.version))" -ForegroundColor Green
 } catch {
-    Write-Host "Jarvis not running - could not reach $healthUrl." -ForegroundColor Yellow
-    Write-Host "Start Jarvis (e.g. run.bat) and re-run this script." -ForegroundColor Yellow
+    Write-Host "Nexus not running - could not reach $healthUrl." -ForegroundColor Yellow
+    Write-Host "Start Nexus (e.g. run.bat) and re-run this script." -ForegroundColor Yellow
     exit 0
 }
 
@@ -106,12 +106,12 @@ $utterances = @(
     @{ Lang = "de"; Text = "Was war noch mal mein naechster Termin?";       Notes = "wiki / awareness lookup" },
     @{ Lang = "de"; Text = "Oeffne mir bitte den Browser.";                 Notes = "open_app" },
     @{ Lang = "de"; Text = "Suche nach Wetter Berlin.";                     Notes = "search_web" },
-    @{ Lang = "de"; Text = "Hallo Jarvis, wie geht es dir?";                Notes = "smalltalk (expect no ack)" },
+    @{ Lang = "de"; Text = "Hallo Nexus, wie geht es dir?";                Notes = "smalltalk (expect no ack)" },
     @{ Lang = "de"; Text = "Spiel etwas Synthwave.";                        Notes = "open_app / playback" },
     @{ Lang = "en"; Text = "What was my last meeting about?";               Notes = "awareness recall" },
     @{ Lang = "en"; Text = "Open Spotify, please.";                         Notes = "open_app" },
     @{ Lang = "en"; Text = "Search the web for nano banana 2.";             Notes = "search_web" },
-    @{ Lang = "en"; Text = "How are you doing, Jarvis?";                    Notes = "smalltalk (expect no ack)" },
+    @{ Lang = "en"; Text = "How are you doing, Nexus?";                    Notes = "smalltalk (expect no ack)" },
     @{ Lang = "en"; Text = "Play some lo-fi music.";                        Notes = "open_app / playback" }
 )
 
@@ -192,7 +192,7 @@ function Get-LatestAckWindow {
 # ---------------------------------------------------------------------------
 
 Write-Host "Running 10 utterances. After each prompt, trigger the utterance"
-Write-Host "via voice or chat in the Jarvis app, then press ENTER (or wait)."
+Write-Host "via voice or chat in the Nexus app, then press ENTER (or wait)."
 Write-Host ""
 
 # Baseline: line count of the log BEFORE we begin, so we can scope each

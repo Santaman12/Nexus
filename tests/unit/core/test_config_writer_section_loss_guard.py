@@ -1,6 +1,6 @@
 """A config write must never silently drop settings nobody asked to change.
 
-Field evidence (2026-08-03): the maintainer's ``jarvis.toml`` went from 53 KB —
+Field evidence (2026-08-03): the maintainer's ``nexus.toml`` went from 53 KB —
 a 2026-07-17 backup still carries ``[brain.realtime] provider = "gemini-live"``
 — down to 183 bytes holding only ``[trigger]``, ``[trigger.wake_word]`` and
 ``[dictation]``, i.e. exactly the keys boot migrations and the wake/dictation
@@ -21,7 +21,7 @@ import logging
 import pytest
 import tomlkit
 
-from jarvis.core import config_writer as cw
+from nexus.core import config_writer as cw
 
 _POPULATED = """\
 [trigger]
@@ -44,7 +44,7 @@ def _write(path, text: str) -> None:
 
 def test_ordinary_writers_preserve_every_other_section(tmp_path):
     """The realtime pin survives writes that have nothing to do with it."""
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
     cw.set_wake_word_enabled(False, path=config)
@@ -57,7 +57,7 @@ def test_ordinary_writers_preserve_every_other_section(tmp_path):
 
 
 def test_set_realtime_provider_preserves_unrelated_sections(tmp_path):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
     cw.set_realtime_provider("gemini-live", path=config)
@@ -71,7 +71,7 @@ def test_set_realtime_provider_preserves_unrelated_sections(tmp_path):
 
 def test_atomic_write_refuses_to_drop_a_top_level_section(tmp_path):
     """The exact shape of the field loss: a populated file reduced to a stub."""
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
     stub = '[trigger]\nwake_word_enabled = true\n'
@@ -86,7 +86,7 @@ def test_atomic_write_refuses_to_drop_a_top_level_section(tmp_path):
 
 
 def test_atomic_write_refuses_to_empty_a_populated_config(tmp_path):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
     with pytest.raises(cw.ConfigSectionLossError):
@@ -96,7 +96,7 @@ def test_atomic_write_refuses_to_empty_a_populated_config(tmp_path):
 
 
 def test_atomic_write_allows_adding_and_changing_entries(tmp_path):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
     grown = _POPULATED + '\n[dictation]\nmode = "hold"\n'
@@ -110,22 +110,22 @@ def test_atomic_write_allows_adding_and_changing_entries(tmp_path):
 def test_nested_removals_stay_legal(tmp_path):
     """The worker-tier migration and the persona heal must keep working.
 
-    Both delete something NESTED (``[brain.sub_jarvis]`` / ``[persona] name``),
+    Both delete something NESTED (``[brain.sub_nexus]`` / ``[persona] name``),
     which is a legitimate edit; only a vanishing TOP-LEVEL entry is the bug.
     """
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(
         config,
         '[persona]\nname = "Old"\n\n'
         '[brain]\nprimary = "gemini"\n\n'
-        '[brain.sub_jarvis]\nprovider = "claude-api"\nfallback_provider = "openai"\n',
+        '[brain.sub_nexus]\nprovider = "claude-api"\nfallback_provider = "openai"\n',
     )
 
     assert cw.migrate_worker_tier_table(path=config) is True
     cw._strip_persona_name(config)
 
     doc = tomlkit.parse(config.read_text(encoding="utf-8"))
-    assert "sub_jarvis" not in doc["brain"]
+    assert "sub_nexus" not in doc["brain"]
     assert doc["brain"]["worker"]["fallback_provider"] == "openai"
     assert "name" not in doc["persona"]
     # The top-level tables themselves survived.
@@ -134,7 +134,7 @@ def test_nested_removals_stay_legal(tmp_path):
 
 def test_unparsable_predecessor_does_not_veto_a_repair(tmp_path):
     """A broken file is exactly what an in-app repair must be able to replace."""
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, "this is not = = valid toml [[[")
 
     cw._atomic_write(config, '[brain]\nprimary = "gemini"\n')
@@ -145,9 +145,9 @@ def test_unparsable_predecessor_does_not_veto_a_repair(tmp_path):
 
 def test_creating_an_empty_config_is_reported(tmp_path, caplog):
     """Creating the file is where a configuration can vanish without a trace."""
-    config = tmp_path / "nested" / "jarvis.toml"
+    config = tmp_path / "nested" / "nexus.toml"
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.core.config_writer"):
+    with caplog.at_level(logging.WARNING, logger="nexus.core.config_writer"):
         cw._ensure_writable_config_path(config)
 
     assert config.exists()
@@ -158,10 +158,10 @@ def test_creating_an_empty_config_is_reported(tmp_path, caplog):
 
 
 def test_existing_config_is_not_reported_as_created(tmp_path, caplog):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     _write(config, _POPULATED)
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.core.config_writer"):
+    with caplog.at_level(logging.WARNING, logger="nexus.core.config_writer"):
         cw._ensure_writable_config_path(config)
 
     assert not caplog.records

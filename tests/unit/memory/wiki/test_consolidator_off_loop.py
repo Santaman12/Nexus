@@ -17,19 +17,19 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     WikiMemoryConfig,
 )
-from jarvis.memory.wiki.consolidator import Consolidator
-from jarvis.memory.wiki.journal import CandidateFact, CandidateJournal
+from nexus.memory.wiki.consolidator import Consolidator
+from nexus.memory.wiki.journal import CandidateFact, CandidateJournal
 
 
-def _config() -> JarvisConfig:
-    return JarvisConfig(
+def _config() -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -65,7 +65,7 @@ def stack(tmp_path: Path):
     vault_root = tmp_path / "vault"
     for sub in ("entities", "concepts", "projects"):
         (vault_root / sub).mkdir(parents=True)
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     recording = _ThreadRecordingJournal(journal)
     consolidator = Consolidator(
         config=_config(),

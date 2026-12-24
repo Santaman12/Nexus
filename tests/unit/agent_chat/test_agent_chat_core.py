@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agent_chat import effort
-from jarvis.agent_chat.catalog import PROVIDER_ROWS, provider_row
-from jarvis.agent_chat.events import make_event
-from jarvis.agent_chat.runner_api import messages_from_events
-from jarvis.agent_chat.runner_cli import (
+from nexus.agent_chat import effort
+from nexus.agent_chat.catalog import PROVIDER_ROWS, provider_row
+from nexus.agent_chat.events import make_event
+from nexus.agent_chat.runner_api import messages_from_events
+from nexus.agent_chat.runner_cli import (
     _ClaudeState,
     _CodexState,
     _content_text,
@@ -20,8 +20,8 @@ from jarvis.agent_chat.runner_cli import (
     translate_claude_line,
     translate_codex_line,
 )
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agent_chat.tools import execute_tool, summarize_call
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agent_chat.tools import execute_tool, summarize_call
 
 # ---------------------------------------------------------------- effort
 
@@ -94,7 +94,7 @@ def test_store_round_trips_sessions_and_events(tmp_path: Path):
     assert [e["seq"] for e in store.list_events(s.session_id, tail=5)] == [1, 2]
 
     # The store keeps whatever id the route validated against the runner's
-    # ladder (jarvis/agent_chat/permissions.py); it does not judge it.
+    # ladder (nexus/agent_chat/permissions.py); it does not judge it.
     updated = store.update_session(s.session_id, effort="low", permission_mode="accept-edits")
     assert updated is not None and updated.effort == "low"
     assert updated.permission_mode == "accept-edits"
@@ -529,37 +529,37 @@ def test_codex_reasoning_start_is_announced():
 
 
 def test_resolve_runner_per_surface(monkeypatch):
-    """Jarvis runs API seats through its brain and preserves coding CLI seats."""
-    from jarvis.agent_chat import service as svc_mod
+    """Nexus runs API seats through its brain and preserves coding CLI seats."""
+    from nexus.agent_chat import service as svc_mod
 
     monkeypatch.setattr(svc_mod, "_claude_cli_installed", lambda: False)
     assert svc_mod.resolve_runner("openai") == "api"
-    assert svc_mod.resolve_runner("openai", surface="jarvis") == "brain"
-    assert svc_mod.resolve_runner("ollama", surface="jarvis") == "brain"
+    assert svc_mod.resolve_runner("openai", surface="nexus") == "brain"
+    assert svc_mod.resolve_runner("ollama", surface="nexus") == "brain"
     assert svc_mod.resolve_runner("claude-api") == "api"
-    assert svc_mod.resolve_runner("claude-api", surface="jarvis") == "brain"
-    assert svc_mod.resolve_runner("openai-codex", surface="jarvis") == "codex-cli"
-    assert svc_mod.resolve_runner("antigravity", surface="jarvis") == "agy-cli"
+    assert svc_mod.resolve_runner("claude-api", surface="nexus") == "brain"
+    assert svc_mod.resolve_runner("openai-codex", surface="nexus") == "codex-cli"
+    assert svc_mod.resolve_runner("antigravity", surface="nexus") == "agy-cli"
     assert svc_mod.resolve_runner("openai-codex", surface="agent") == "codex-cli"
     assert svc_mod.resolve_runner("antigravity", surface="agent") == "agy-cli"
     monkeypatch.setattr(svc_mod, "_claude_cli_installed", lambda: True)
     assert svc_mod.resolve_runner("claude-api") == "claude-cli"
-    assert svc_mod.resolve_runner("claude-api", surface="jarvis") == "claude-cli"
+    assert svc_mod.resolve_runner("claude-api", surface="nexus") == "claude-cli"
     # API-only surfaces still resolve Claude to the brain with its CLI installed.
     assert svc_mod.resolve_runner("claude-api", surface="local-models") == "brain"
     assert svc_mod.resolve_runner("openai-codex", surface="local-models") == "unknown"
-    assert svc_mod.resolve_runner("no-such-provider", surface="jarvis") == "unknown"
+    assert svc_mod.resolve_runner("no-such-provider", surface="nexus") == "unknown"
 
 
-def test_the_jarvis_surface_offers_api_and_cli_seats():
-    """Jarvis shares the IDE's provider seats; API-only surfaces remain filtered."""
-    from jarvis.agent_chat.catalog import PROVIDER_ROWS, offers, rows_for
-    from jarvis.agent_chat.runner_api import supports_api_runner
+def test_the_nexus_surface_offers_api_and_cli_seats():
+    """Nexus shares the IDE's provider seats; API-only surfaces remain filtered."""
+    from nexus.agent_chat.catalog import PROVIDER_ROWS, offers, rows_for
+    from nexus.agent_chat.runner_api import supports_api_runner
 
-    jarvis_ids = [row.id for row in rows_for("jarvis")]
-    assert jarvis_ids == [row.id for row in rows_for("agent")]
+    nexus_ids = [row.id for row in rows_for("nexus")]
+    assert nexus_ids == [row.id for row in rows_for("agent")]
     for cli_row in ("openai-codex", "antigravity", "grok-build"):
-        assert offers("jarvis", cli_row)
+        assert offers("nexus", cli_row)
         assert offers("agent", cli_row)
         assert not offers("local-models", cli_row)
     api_ids = [row.id for row in rows_for("local-models")]
@@ -568,12 +568,12 @@ def test_the_jarvis_surface_offers_api_and_cli_seats():
 
 
 def test_cli_seat_creation_follows_the_surface_capability(tmp_path):
-    """CLI seats can be created on Jarvis and the IDE, but not API-only surfaces."""
-    from jarvis.agent_chat.service import AgentChatService
-    from jarvis.agent_chat.store import AgentChatStore
+    """CLI seats can be created on Nexus and the IDE, but not API-only surfaces."""
+    from nexus.agent_chat.service import AgentChatService
+    from nexus.agent_chat.store import AgentChatStore
 
     svc = AgentChatService(AgentChatStore(":memory:"), default_cwd=lambda: str(tmp_path))
-    for surface in ("jarvis", "agent"):
+    for surface in ("nexus", "agent"):
         session = svc.create_session(provider="openai-codex", surface=surface, cwd=str(tmp_path))
         assert (session.provider, session.surface) == ("openai-codex", surface)
     with pytest.raises(ValueError, match="not offered"):
@@ -585,27 +585,27 @@ def test_cli_seat_retirement_follows_the_surface_capability(tmp_path, monkeypatc
     """Keep supported CLI seats; retain migration coverage for an API-only kit."""
     from dataclasses import replace
 
-    from jarvis.agent_chat import surface_kits
-    from jarvis.agent_chat.service import AgentChatService
-    from jarvis.agent_chat.store import AgentChatStore
+    from nexus.agent_chat import surface_kits
+    from nexus.agent_chat.service import AgentChatService
+    from nexus.agent_chat.store import AgentChatStore
 
     if not cli_seats:
         monkeypatch.setitem(
             surface_kits._KITS,
-            "jarvis",
-            replace(surface_kits.kit_for("jarvis"), cli_seats=False),
+            "nexus",
+            replace(surface_kits.kit_for("nexus"), cli_seats=False),
         )
     store = AgentChatStore(":memory:")
     # ``gpt-5.2`` is in Codex's own catalog and not in OpenAI's, so it goes.
     codex = store.create_session(
-        provider="openai-codex", model="gpt-5.2", effort="high", cwd=".", surface="jarvis"
+        provider="openai-codex", model="gpt-5.2", effort="high", cwd=".", surface="nexus"
     )
     # One the API does know rides along rather than resetting for nothing.
     shared = store.create_session(
-        provider="openai-codex", model="gpt-5.5", effort="high", cwd=".", surface="jarvis"
+        provider="openai-codex", model="gpt-5.5", effort="high", cwd=".", surface="nexus"
     )
     claude = store.create_session(
-        provider="claude-api", model="opusplan", effort="high", cwd=".", surface="jarvis"
+        provider="claude-api", model="opusplan", effort="high", cwd=".", surface="nexus"
     )
     kept = store.create_session(
         provider="claude-api", model="claude-opus-5", effort="high", cwd=".", surface="agent"

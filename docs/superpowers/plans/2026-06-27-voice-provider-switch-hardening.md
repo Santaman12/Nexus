@@ -1,34 +1,34 @@
-# Voice Provider/Jarvis-Agent Switch Hardening Implementation Plan
+# Voice Provider/Nexus-Agent Switch Hardening Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make every spoken provider / Jarvis-Agent / reply-language switch resolve to the RIGHT target and either execute-and-confirm honestly or fail-and-say-so — never a silent or false "done".
+**Goal:** Make every spoken provider / Nexus-Agent / reply-language switch resolve to the RIGHT target and either execute-and-confirm honestly or fail-and-say-so — never a silent or false "done".
 
-**Architecture:** The deterministic voice gate (`jarvis/brain/voice_command_gate.py`) recognises the command + target; the `BrainManager` handlers execute it. The root cause of "sometimes it isn't recognised / silently does the wrong thing" is that the Jarvis-Agent voice handler is a THIRD switch implementation that skips the credential validation the REST endpoint and `app_control._switch_subagent` both have. Task 1 routes it through the one validated function and renders an honest readback. Tasks 2–4 fix three recognition bugs in the gate.
+**Architecture:** The deterministic voice gate (`nexus/brain/voice_command_gate.py`) recognises the command + target; the `BrainManager` handlers execute it. The root cause of "sometimes it isn't recognised / silently does the wrong thing" is that the Nexus-Agent voice handler is a THIRD switch implementation that skips the credential validation the REST endpoint and `app_control._switch_subagent` both have. Task 1 routes it through the one validated function and renders an honest readback. Tasks 2–4 fix three recognition bugs in the gate.
 
 **Tech Stack:** Python 3.11, `re`, pytest. Run tests with `C:\Program Files\Python311\python.exe -m pytest` (the real CPython, not the uv shim).
 
-**Pre-flight:** `python -c "import jarvis; print(jarvis.__file__)"` must point inside this working tree (`...\Personal Jarvis\jarvis\__init__.py`). If not, run `pwsh scripts/preflight.ps1` first.
+**Pre-flight:** `python -c "import nexus; print(nexus.__file__)"` must point inside this working tree (`...\Personal Nexus\nexus\__init__.py`). If not, run `pwsh scripts/preflight.ps1` first.
 
 ---
 
 ## File Structure
 
-- Modify: `jarvis/brain/manager.py` — `_apply_subagent_provider_switch` (~line 2755) routes through the validated `apply_provider_switch` + honest readback; add a `_subagent_switch_failure_phrase` helper; add `"anthropic"` to `PROVIDER_ALIASES` (~line 135); the caller at ~line 5115 awaits the now-async handler.
-- Modify: `jarvis/brain/voice_command_gate.py` — `_PROVIDER_PATTERN` (~line 42) accepts an optional "von/from <source>"; `_PROVIDER_ALIASES` (~line 24) gains `"chatgpt"`/`"anthropic"`; `_match_language_switch` (~line 111) picks the earliest-in-text language.
+- Modify: `nexus/brain/manager.py` — `_apply_subagent_provider_switch` (~line 2755) routes through the validated `apply_provider_switch` + honest readback; add a `_subagent_switch_failure_phrase` helper; add `"anthropic"` to `PROVIDER_ALIASES` (~line 135); the caller at ~line 5115 awaits the now-async handler.
+- Modify: `nexus/brain/voice_command_gate.py` — `_PROVIDER_PATTERN` (~line 42) accepts an optional "von/from <source>"; `_PROVIDER_ALIASES` (~line 24) gains `"chatgpt"`/`"anthropic"`; `_match_language_switch` (~line 111) picks the earliest-in-text language.
 - Test: `tests/unit/brain/test_voice_command_gate.py` (recognition), `tests/unit/brain/test_subagent_voice_switch_validated.py` (new — execution/readback honesty).
 
 Tasks are independent and committed separately. Do them in order (Task 1 is the critical structural fix).
 
 ---
 
-## Task 1: Jarvis-Agent voice switch routes through the validated path + honest readback
+## Task 1: Nexus-Agent voice switch routes through the validated path + honest readback
 
-**Why:** `_apply_subagent_provider_switch` maps the word then calls `config_writer.set_sub_jarvis_provider` BLINDLY — no credential check, and it returns "Erledigt" even when the persist throws. So "switch the subagent to OpenAI" (no key) says done, then the next mission fails; and a read-only-TOML persist failure is spoken as success. The validated `app_control.apply_provider_switch("subagent", ...)` already does the Codex-OAuth / Antigravity-OAuth / key-presence checks and returns a structured result — route through it.
+**Why:** `_apply_subagent_provider_switch` maps the word then calls `config_writer.set_sub_nexus_provider` BLINDLY — no credential check, and it returns "Erledigt" even when the persist throws. So "switch the subagent to OpenAI" (no key) says done, then the next mission fails; and a read-only-TOML persist failure is spoken as success. The validated `app_control.apply_provider_switch("subagent", ...)` already does the Codex-OAuth / Antigravity-OAuth / key-presence checks and returns a structured result — route through it.
 
 **Files:**
 - Create: `tests/unit/brain/test_subagent_voice_switch_validated.py`
-- Modify: `jarvis/brain/manager.py` (`_apply_subagent_provider_switch` ~2755-2795; its caller ~5115)
+- Modify: `nexus/brain/manager.py` (`_apply_subagent_provider_switch` ~2755-2795; its caller ~5115)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -49,9 +49,9 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeExecutor:
@@ -63,7 +63,7 @@ class _FakeExecutor:
 
 
 def _manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     return BrainManager(config=cfg, bus=EventBus(), tools={}, tool_executor=_FakeExecutor())
 
@@ -77,8 +77,8 @@ async def test_voice_subagent_switch_success_speaks_real_target(monkeypatch) -> 
         assert provider == "openai-codex"  # "codex" mapped to canonical
         return {"ok": True, "new_provider": "openai-codex", "requires_restart": True}
 
-    monkeypatch.setattr("jarvis.brain.app_control.apply_provider_switch", _ok)
-    monkeypatch.setattr("jarvis.brain.app_control.resolve_running_cfg", lambda: mgr._config)
+    monkeypatch.setattr("nexus.brain.app_control.apply_provider_switch", _ok)
+    monkeypatch.setattr("nexus.brain.app_control.resolve_running_cfg", lambda: mgr._config)
 
     out = await mgr._apply_subagent_provider_switch("codex")
     assert "Codex" in out  # the DISPLAY name of the real target
@@ -94,8 +94,8 @@ async def test_voice_subagent_switch_failure_is_honest(monkeypatch) -> None:
             "error": "Codex is not connected — run 'codex login' first.",
         }
 
-    monkeypatch.setattr("jarvis.brain.app_control.apply_provider_switch", _fail)
-    monkeypatch.setattr("jarvis.brain.app_control.resolve_running_cfg", lambda: mgr._config)
+    monkeypatch.setattr("nexus.brain.app_control.apply_provider_switch", _fail)
+    monkeypatch.setattr("nexus.brain.app_control.resolve_running_cfg", lambda: mgr._config)
 
     out = await mgr._apply_subagent_provider_switch("codex")
     assert out  # never silent
@@ -118,7 +118,7 @@ Expected: FAIL — `_apply_subagent_provider_switch` is currently sync (a corout
 
 - [ ] **Step 3: Add the honest-failure phrase helper**
 
-In `jarvis/brain/manager.py`, immediately AFTER the `_SUBAGENT_SWITCH_CONFIRM` dict (it ends ~line 1256, the `"es": ...` line), add:
+In `nexus/brain/manager.py`, immediately AFTER the `_SUBAGENT_SWITCH_CONFIRM` dict (it ends ~line 1256, the `"es": ...` line), add:
 
 ```python
 # Honest spoken failure phrases for a deterministic subagent switch that the
@@ -146,7 +146,7 @@ def _subagent_switch_failure_phrase(result: dict, display: str, lang: str) -> st
 
 - [ ] **Step 4: Rewrite `_apply_subagent_provider_switch` to validate + render honestly**
 
-Replace the whole method body (`jarvis/brain/manager.py` ~2755-2795) with:
+Replace the whole method body (`nexus/brain/manager.py` ~2755-2795) with:
 
 ```python
     async def _apply_subagent_provider_switch(self, word: str) -> str:
@@ -162,7 +162,7 @@ Replace the whole method body (`jarvis/brain/manager.py` ~2755-2795) with:
         canonical = _SUBAGENT_VOICE_TO_CANONICAL.get(word.strip().lower())
         if canonical is None:
             return ""
-        from jarvis.brain.app_control import apply_provider_switch, resolve_running_cfg
+        from nexus.brain.app_control import apply_provider_switch, resolve_running_cfg
 
         try:
             result = await apply_provider_switch(
@@ -185,7 +185,7 @@ Replace the whole method body (`jarvis/brain/manager.py` ~2755-2795) with:
 
 - [ ] **Step 5: Await the now-async handler at the call site**
 
-In `jarvis/brain/manager.py` ~line 5115, change:
+In `nexus/brain/manager.py` ~line 5115, change:
 
 ```python
             confirmation = self._apply_subagent_provider_switch(subagent_switch)
@@ -207,11 +207,11 @@ Expected: PASS.
 
 - [ ] **Step 8: Lint + commit**
 
-Run: `ruff check jarvis/brain/manager.py`
+Run: `ruff check nexus/brain/manager.py`
 Expected: no NEW errors in the edited regions (the file has pre-existing E501s far from these lines — ignore those).
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_subagent_voice_switch_validated.py
+git add nexus/brain/manager.py tests/unit/brain/test_subagent_voice_switch_validated.py
 git commit -m "fix(voice): subagent voice switch validates via apply_provider_switch + honest readback"
 ```
 
@@ -219,10 +219,10 @@ git commit -m "fix(voice): subagent voice switch validates via apply_provider_sw
 
 ## Task 2: Main-brain provider switch recognises "from X to Y"
 
-**Why:** `_PROVIDER_PATTERN` has no "von/from" branch, so "wechsel von Gemini auf OpenAI" matches nothing and falls through to the brain LLM (which may refuse or force-spawn). The Jarvis-Agent matcher was already fixed for this; the main-brain regex wasn't. <!-- i18n-allow -->
+**Why:** `_PROVIDER_PATTERN` has no "von/from" branch, so "wechsel von Gemini auf OpenAI" matches nothing and falls through to the brain LLM (which may refuse or force-spawn). The Nexus-Agent matcher was already fixed for this; the main-brain regex wasn't. <!-- i18n-allow -->
 
 **Files:**
-- Modify: `jarvis/brain/voice_command_gate.py` (`_PROVIDER_PATTERN` ~42-49)
+- Modify: `nexus/brain/voice_command_gate.py` (`_PROVIDER_PATTERN` ~42-49)
 - Test: `tests/unit/brain/test_voice_command_gate.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -256,7 +256,7 @@ Expected: FAIL — `test_main_provider_switch_from_x_to_y_targets_y` and `..._en
 
 - [ ] **Step 3: Add the optional "von/from <source>" branch to `_PROVIDER_PATTERN`**
 
-In `jarvis/brain/voice_command_gate.py`, replace the `_PROVIDER_PATTERN` definition (~42-49) with:
+In `nexus/brain/voice_command_gate.py`, replace the `_PROVIDER_PATTERN` definition (~42-49) with:
 
 ```python
 _PROVIDER_PATTERN = re.compile(
@@ -279,11 +279,11 @@ Expected: PASS — the from-X-to-Y tests + the plain test + the pre-existing pro
 
 - [ ] **Step 5: Lint + commit**
 
-Run: `ruff check jarvis/brain/voice_command_gate.py`
+Run: `ruff check nexus/brain/voice_command_gate.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py
+git add nexus/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py
 git commit -m "fix(voice): main-brain provider switch recognises 'from X to Y' (targets Y)"
 ```
 
@@ -294,8 +294,8 @@ git commit -m "fix(voice): main-brain provider switch recognises 'from X to Y' (
 **Why:** The gate's `_PROVIDER_ALIASES` has no "chatgpt"/"anthropic", so "nutze chatgpt" / "switch to anthropic" don't match. The manager already maps `"chatgpt": "openai"` but is MISSING `"anthropic"`. Both layers must agree.
 
 **Files:**
-- Modify: `jarvis/brain/voice_command_gate.py` (`_PROVIDER_ALIASES` ~24-32)
-- Modify: `jarvis/brain/manager.py` (`PROVIDER_ALIASES` ~135-147)
+- Modify: `nexus/brain/voice_command_gate.py` (`_PROVIDER_ALIASES` ~24-32)
+- Modify: `nexus/brain/manager.py` (`PROVIDER_ALIASES` ~135-147)
 - Test: `tests/unit/brain/test_voice_command_gate.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -309,7 +309,7 @@ def test_main_provider_aliases_chatgpt_and_anthropic() -> None:
 
 
 def test_manager_maps_anthropic_to_claude_api() -> None:
-    from jarvis.brain.manager import PROVIDER_ALIASES
+    from nexus.brain.manager import PROVIDER_ALIASES
     assert PROVIDER_ALIASES["anthropic"] == "claude-api"
     assert PROVIDER_ALIASES["chatgpt"] == "openai"
 ```
@@ -321,7 +321,7 @@ Expected: FAIL — `match_voice_command("nutze chatgpt")` is None, and `PROVIDER
 
 - [ ] **Step 3: Add the gate aliases**
 
-In `jarvis/brain/voice_command_gate.py`, replace the `_PROVIDER_ALIASES` tuple (~24-32) with (longer variants stay before their prefixes):
+In `nexus/brain/voice_command_gate.py`, replace the `_PROVIDER_ALIASES` tuple (~24-32) with (longer variants stay before their prefixes):
 
 ```python
 _PROVIDER_ALIASES = (
@@ -339,7 +339,7 @@ _PROVIDER_ALIASES = (
 
 - [ ] **Step 4: Add the manager mapping**
 
-In `jarvis/brain/manager.py`, in the `PROVIDER_ALIASES` dict (~135-147), add `"anthropic": "claude-api",` next to the other claude aliases:
+In `nexus/brain/manager.py`, in the `PROVIDER_ALIASES` dict (~135-147), add `"anthropic": "claude-api",` next to the other claude aliases:
 
 ```python
 PROVIDER_ALIASES = {
@@ -365,11 +365,11 @@ Expected: PASS.
 
 - [ ] **Step 6: Lint + commit**
 
-Run: `ruff check jarvis/brain/voice_command_gate.py jarvis/brain/manager.py`
+Run: `ruff check nexus/brain/voice_command_gate.py nexus/brain/manager.py`
 Expected: no new errors.
 
 ```bash
-git add jarvis/brain/voice_command_gate.py jarvis/brain/manager.py tests/unit/brain/test_voice_command_gate.py
+git add nexus/brain/voice_command_gate.py nexus/brain/manager.py tests/unit/brain/test_voice_command_gate.py
 git commit -m "fix(voice): main-brain switch accepts 'chatgpt'/'anthropic' (manager maps anthropic->claude-api)"
 ```
 
@@ -380,7 +380,7 @@ git commit -m "fix(voice): main-brain switch accepts 'chatgpt'/'anthropic' (mana
 **Why:** `_match_language_switch` loops `_LANG_ALIASES` in DICT-INSERTION order and returns the first that appears anywhere, so "antworte auf Deutsch und Englisch" returns "en" (english is earlier in the dict) instead of "de". <!-- i18n-allow -->
 
 **Files:**
-- Modify: `jarvis/brain/voice_command_gate.py` (`_match_language_switch` ~111-125)
+- Modify: `nexus/brain/voice_command_gate.py` (`_match_language_switch` ~111-125)
 - Test: `tests/unit/brain/test_voice_command_gate.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -409,7 +409,7 @@ Expected: FAIL — `test_language_switch_picks_earliest_in_text` returns "en" (t
 
 - [ ] **Step 3: Pick the earliest-in-text language**
 
-In `jarvis/brain/voice_command_gate.py`, replace the language-word scan at the top of `_match_language_switch` (~112-116) — the `code: str | None = None` / `for word, c in _LANG_ALIASES.items(): ... break` block — with:
+In `nexus/brain/voice_command_gate.py`, replace the language-word scan at the top of `_match_language_switch` (~112-116) — the `code: str | None = None` / `for word, c in _LANG_ALIASES.items(): ... break` block — with:
 
 ```python
     # Pick the language word at the EARLIEST position in the text, not the first
@@ -432,11 +432,11 @@ Expected: PASS — the earliest-in-text test, the single test, and the pre-exist
 
 - [ ] **Step 5: Lint + commit**
 
-Run: `ruff check jarvis/brain/voice_command_gate.py`
+Run: `ruff check nexus/brain/voice_command_gate.py`
 Expected: no errors.
 
 ```bash
-git add jarvis/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py
+git add nexus/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py
 git commit -m "fix(voice): reply-language switch picks the earliest language in the sentence"
 ```
 
@@ -451,7 +451,7 @@ Expected: PASS.
 
 - [ ] **Step 2: Lint both changed modules**
 
-Run: `ruff check jarvis/brain/voice_command_gate.py`
+Run: `ruff check nexus/brain/voice_command_gate.py`
 Expected: no errors. (`manager.py` has pre-existing E501s unrelated to these edits — confirm your hunks aren't among the flagged lines.)
 
 - [ ] **Step 3: Manual live check (after restart)**

@@ -3,8 +3,8 @@
 **Date:** 2026-05-10
 **Status:** Brainstorm complete, awaiting plan
 **Owner:** AlexMaintainer (driver) + Claude (architect)
-**Supersedes:** Implicit "perceived-latency-reduction pattern" from `jarvis/brain/ack_generator.py:1-29` (template-based)
-**Cross-references:** ADR-0011 (Router-Discipline), AD-7 anti-pattern (constraint enforcement in code), `docs/jarvis-agents-bridge.md` (MissionAnnouncer pattern)
+**Supersedes:** Implicit "perceived-latency-reduction pattern" from `nexus/brain/ack_generator.py:1-29` (template-based)
+**Cross-references:** ADR-0011 (Router-Discipline), AD-7 anti-pattern (constraint enforcement in code), `docs/nexus-agents-bridge.md` (MissionAnnouncer pattern)
 
 ---
 
@@ -12,21 +12,21 @@
 
 ### Goal
 
-Replace the existing template-based, per-tool acknowledgment generator with a context-rich variant that produces one short, substance-bearing sentence referencing the user's actual request — spoken **before** Jarvis begins deep reasoning or tool execution.
+Replace the existing template-based, per-tool acknowledgment generator with a context-rich variant that produces one short, substance-bearing sentence referencing the user's actual request — spoken **before** Nexus begins deep reasoning or tool execution.
 
-The user must hear, within ~1 second of finishing their utterance, that Jarvis (a) understood the request, (b) knows what topic he's about to work on, and (c) has set the right execution path.
+The user must hear, within ~1 second of finishing their utterance, that Nexus (a) understood the request, (b) knows what topic he's about to work on, and (c) has set the right execution path.
 
 ### Concrete before / after
 
 ```
 Today (template):
-  User:   "Hey Jarvis, ich möchte morgen eine Reise nach Exampleville buchen,  <!-- i18n-allow: quoted German voice-input example -->
+  User:   "Hey Nexus, ich möchte morgen eine Reise nach Exampleville buchen,  <!-- i18n-allow: quoted German voice-input example -->
            kannst du Flugdaten raussuchen?"
-  Jarvis: "Verstanden, ich kümmere mich darum."        ← generic, swappable  <!-- i18n-allow: quoted German voice-output example -->
+  Nexus: "Verstanden, ich kümmere mich darum."        ← generic, swappable  <!-- i18n-allow: quoted German voice-output example -->
 
 Goal (context-rich):
   User:   [same input]
-  Jarvis: "Ja Chef, ich gebe das an den Jarvis-Agent weiter,  <!-- i18n-allow: quoted German voice-output example -->
+  Nexus: "Ja Chef, ich gebe das an den Nexus-Agent weiter,  <!-- i18n-allow: quoted German voice-output example -->
            melde mich gleich mit den Flugdaten."        ← topic + handoff +  <!-- i18n-allow: quoted German voice-output example -->
                                                           time-horizon
 ```
@@ -43,16 +43,16 @@ Goal (context-rich):
 ## 2. User Stories
 
 **US-1 (heavy task, the core motivating case):**
-> As Alex, when I ask Jarvis to research a non-trivial topic, I want to hear within a second that he started the right kind of work, with the topic explicitly named — so the 5-30 second gap until the real answer feels like deliberate work, not silent confusion.
+> As Alex, when I ask Nexus to research a non-trivial topic, I want to hear within a second that he started the right kind of work, with the topic explicitly named — so the 5-30 second gap until the real answer feels like deliberate work, not silent confusion.
 
 **US-2 (direct action):**
-> As Alex, when I ask Jarvis to open an app or look up a quick fact, I want a one-sentence confirmation that names the action — so even fast operations feel grounded and confirmed, not robotic.
+> As Alex, when I ask Nexus to open an app or look up a quick fact, I want a one-sentence confirmation that names the action — so even fast operations feel grounded and confirmed, not robotic.
 
 **US-3 (silence is golden):**
-> As Alex, when I just say "Hallo" or tell Jarvis to be quiet, I do **not** want any preamble — those interactions are too lightweight to deserve a multi-stage response.
+> As Alex, when I just say "Hallo" or tell Nexus to be quiet, I do **not** want any preamble — those interactions are too lightweight to deserve a multi-stage response.
 
 **US-4 (failure is silence):**
-> As Alex, when the smart preamble can't be generated cleanly (hallucination, timeout, content-filter strip), I prefer Jarvis to stay silent and go straight to the real answer over hearing a generic filler. "Verstanden, ich kümmere mich darum." ("Understood, I'll take care of it.") across every request was exactly the failure mode of the previous attempt. <!-- i18n-allow: quoted German voice-output example -->
+> As Alex, when the smart preamble can't be generated cleanly (hallucination, timeout, content-filter strip), I prefer Nexus to stay silent and go straight to the real answer over hearing a generic filler. "Verstanden, ich kümmere mich darum." ("Understood, I'll take care of it.") across every request was exactly the failure mode of the previous attempt. <!-- i18n-allow: quoted German voice-output example -->
 
 ---
 
@@ -71,7 +71,7 @@ Rejected alternatives:
 ### Data Flow
 
 ```
-                User: "Hey Jarvis, find SF flights for tomorrow"
+                User: "Hey Nexus, find SF flights for tomorrow"
                                   |
                                   v
                        [STT: faster-whisper]
@@ -107,7 +107,7 @@ Rejected alternatives:
             │                                       │
             └──────────────┬────────────────────────┘
                            │ (tool runs in background:
-                           │  spawns the Jarvis-Agent worker, takes 5-30 s)
+                           │  spawns the Nexus-Agent worker, takes 5-30 s)
                            │
                            │      ┌──── Speech-Pipeline ────┐
                            │      │                         │
@@ -120,7 +120,7 @@ Rejected alternatives:
                            │                   │
                            │                   v
                            │        "Ja Chef, ich gebe das
-                           │         an den Jarvis-Agent weiter ..."  <!-- i18n-allow: quoted German voice-output example -->
+                           │         an den Nexus-Agent weiter ..."  <!-- i18n-allow: quoted German voice-output example -->
                            │           (spoken via TTS)
                            │
                            v
@@ -135,7 +135,7 @@ Rejected alternatives:
 
 **P2 — Audio order guaranteed.** The preamble is published with `priority="normal"`, queueing it at the head of the TTS queue. The tool runs in parallel; when its final response is ready (5-30 s later), it appends to the queue. There is never overlap or interruption — except for genuine barge-in (`"sei still"`), which uses `priority="interrupt"` and stops both.
 
-**P3 — Blacklist-compliant.** The preamble passes through `scrub_for_voice` like any other voice output. Tool-call leaks, stack traces, markdown residues, and the `"Sir"` form of address are filtered. `"Jarvis-Agent"` is allowed (already used in `MissionAnnouncer`). `"Subagent"` / `"Sub-Agent"` / `"Worker"` remain blocked — the system prompt explicitly instructs the LLM to use `"Jarvis-Agent"` or the first-person `"ich"` (I) instead. (2026-05-24 update: `scrub_for_voice` now actively strips the retired "OpenClaw" brand token from voice output — this design predates that change.)
+**P3 — Blacklist-compliant.** The preamble passes through `scrub_for_voice` like any other voice output. Tool-call leaks, stack traces, markdown residues, and the `"Sir"` form of address are filtered. `"Nexus-Agent"` is allowed (already used in `MissionAnnouncer`). `"Subagent"` / `"Sub-Agent"` / `"Worker"` remain blocked — the system prompt explicitly instructs the LLM to use `"Nexus-Agent"` or the first-person `"ich"` (I) instead. (2026-05-24 update: `scrub_for_voice` now actively strips the retired "OpenClaw" brand token from voice output — this design predates that change.)
 
 ---
 
@@ -144,7 +144,7 @@ Rejected alternatives:
 ### Backend
 
 ```
-jarvis/brain/factory.py                        [MODIFY]
+nexus/brain/factory.py                        [MODIFY]
   Central wrapper around _load_tools_for_tier injects preamble_de
   and preamble_en (both optional in JSON Schema, both strongly
   required by system-prompt rule). Wrapper skips tools listed in
@@ -152,7 +152,7 @@ jarvis/brain/factory.py                        [MODIFY]
   the fields. Router system prompt extended with style rules and
   one bilingual example.
 
-jarvis/brain/tool_use_loop.py                  [MODIFY]
+nexus/brain/tool_use_loop.py                  [MODIFY]
   Before executing a tool call:
     1. Extract preamble_de / preamble_en from tool args.
     2. Strip them from args before passing to tool implementation
@@ -165,7 +165,7 @@ jarvis/brain/tool_use_loop.py                  [MODIFY]
        publish AnnouncementRequested.
     5. Execute tool with cleaned args.
 
-jarvis/brain/ack_generator.py                  [REFACTOR]
+nexus/brain/ack_generator.py                  [REFACTOR]
   Keep:
     - ACK_SKIP_TOOLS frozenset
     - is_voice_control_utterance()
@@ -173,7 +173,7 @@ jarvis/brain/ack_generator.py                  [REFACTOR]
     - should_prepend_marker() (Erledigt. logic)
   Remove:
     - All per-tool template handlers (_ack_search_web,
-      _ack_open_app, _ack_spawn_sub_jarvis, etc. — ~12 funcs)
+      _ack_open_app, _ack_spawn_sub_nexus, etc. — ~12 funcs)
     - _GENERIC_ACK fallback dict (no fallback by design)
   Replace generate_ack signature so it becomes a thin lookup:
     def generate_ack(tool_name, tool_args, *, language="de"):
@@ -182,14 +182,14 @@ jarvis/brain/ack_generator.py                  [REFACTOR]
         text = (tool_args or {}).get(f"preamble_{normalize_lang(language)}")
         return text.strip() or None if isinstance(text, str) else None
 
-jarvis/brain/output_filter.py                  [VERIFY-ONLY]
-  No code change required; "Jarvis-Agent" is already not on the
+nexus/brain/output_filter.py                  [VERIFY-ONLY]
+  No code change required; "Nexus-Agent" is already not on the
   blacklist. Add a regression test that confirms it survives
   scrub_for_voice unchanged. (2026-05-24 update: the blacklist
   now actively strips the retired "OpenClaw" brand token instead
   of allowing it through — this design predates that change.)
 
-jarvis/core/events.py                          [MINOR]
+nexus/core/events.py                          [MINOR]
   Optionally add `kind: Literal["preamble", "completion", "info"]
   | None = None` field to AnnouncementRequested (default None to
   preserve backwards compat). Used by the UI to render preamble
@@ -199,15 +199,15 @@ jarvis/core/events.py                          [MINOR]
 ### UI / Frontend
 
 ```
-jarvis/ui/web/server.py                        [SMALL]
+nexus/ui/web/server.py                        [SMALL]
   AnnouncementRequested events with kind=="preamble" are
   forwarded to the chat WebSocket as a new message-role so the
   React frontend can render them as a separate bubble.
 
-jarvis/ui/web/frontend/src/types/messages.ts   [SMALL]
-  MessageRole = "user" | "jarvis" | "preamble"
+nexus/ui/web/frontend/src/types/messages.ts   [SMALL]
+  MessageRole = "user" | "nexus" | "preamble"
 
-jarvis/ui/web/frontend/src/views/.../ChatView.tsx
+nexus/ui/web/frontend/src/views/.../ChatView.tsx
                                                 [MODIFY]
   Render preamble role with subtler styling (muted color,
   italic) and a "preamble" chip so user knows this is the
@@ -230,17 +230,17 @@ scripts/smoke-test-preamble.ps1                [NEW, manual]
 
 | User Input                       | Router Decision                | Preamble Fires? | Notes / Example Output                                           |
 |----------------------------------|--------------------------------|-----------------|------------------------------------------------------------------|
-| `"Hallo Jarvis"` ("Hello Jarvis")                 | smalltalk (no tool)            | **No**          | Direct brain answer; no tool args, so no preamble field exists.  |
+| `"Hallo Nexus"` ("Hello Nexus")                 | smalltalk (no tool)            | **No**          | Direct brain answer; no tool args, so no preamble field exists.  |
 | `"Sei still"` ("Be quiet")                    | n/a (voice-control)            | **No**          | `is_voice_control_utterance` → True. Audio stops.                |
 | `"Mach Spotify auf"` ("Open Spotify")             | `open_app(name=Spotify)`       | **Yes**         | "Mach ich, Spotify öffnet sich." ("On it, Spotify is opening.")  | <!-- i18n-allow: quoted German voice example -->
 | `"Wie ist das Wetter?"` ("What's the weather?")          | `search_web(query=...)`        | **Yes**         | "Schau ich nach, einen Moment." ("Checking now, one moment.")    | <!-- i18n-allow: quoted German voice example -->
-| `"Find SF flights tomorrow"`     | `spawn_worker(task=...)`       | **Yes**         | "Ja Chef, ich gebe das an den Jarvis-Agent weiter, melde mich gleich." ("Yes, handing that off to the Jarvis-Agent, I'll be right back.") | <!-- i18n-allow: quoted German voice example -->
+| `"Find SF flights tomorrow"`     | `spawn_worker(task=...)`       | **Yes**         | "Ja Chef, ich gebe das an den Nexus-Agent weiter, melde mich gleich." ("Yes, handing that off to the Nexus-Agent, I'll be right back.") | <!-- i18n-allow: quoted German voice example -->
 | `"Klick auf Speichern"` ("Click Save")          | `click(target=...)`            | **No**          | `click` in ACK_SKIP_TOOLS — chattering on UI events forbidden.   | <!-- i18n-allow: quoted German voice example -->
 | `"Was läuft gerade?"` ("What's running right now?")            | `awareness_snapshot()`         | **No**          | Passive read in skip-list.                                       | <!-- i18n-allow: quoted German voice example -->
 | LLM omits `preamble_de`          | spawn_worker                   | **No**          | Silent fallback. `preamble_skipped_no_field_total` ++.           |
 | LLM emits 50-word preamble       | spawn_worker                   | **Yes, cut**    | First sentence kept, rest dropped. `preamble_truncated_total` ++.|
 | LLM emits `"Ich starte den Subagenten"` ("I am starting the subagent") | spawn_worker | **No** | scrub_for_voice strips "Subagent" → empty after scrub → silent.  |
-| Tool-inside-Jarvis-Agent (nested) | n/a — caller is worker         | **No**          | Recursion guard: only top-level main-Jarvis tool calls preamble. |
+| Tool-inside-Nexus-Agent (nested) | n/a — caller is worker         | **No**          | Recursion guard: only top-level main-Nexus tool calls preamble. |
 
 ---
 
@@ -337,7 +337,7 @@ Five scripted utterances per language replayed via simulated STT-final, audio re
 
 ## 9. Open Questions / Future Work
 
-- **Q1.** Should preamble emission also be wired into the `phase6` mission system (Worker Jarvis-Agents under `jarvis/missions/`)? Initial scope says no — those have their own `MissionAnnouncer` for completion announcements. Pre-thinking acks on internal mission steps would chatter.
+- **Q1.** Should preamble emission also be wired into the `phase6` mission system (Worker Nexus-Agents under `nexus/missions/`)? Initial scope says no — those have their own `MissionAnnouncer` for completion announcements. Pre-thinking acks on internal mission steps would chatter.
 - **Q2.** Should the user be able to disable preambles globally via a config flag (`[speech].pre_thinking_ack = false`)? Probably yes, but YAGNI for the first ship.
 - **Q3.** Telemetry: do we want the preamble counters to roll up into a Grafana / dashboard view, or is the in-memory bus + JSON-Lines flight recorder enough for now? Defer to operations.
 - **Q4.** Persona variation: today the prompt rule says "open with 'Ja Chef' in ~30 % of cases". After two weeks of usage we should sample the actual distribution and tune. Initial value is a guess.
@@ -348,6 +348,6 @@ Five scripted utterances per language replayed via simulated STT-final, audio re
 
 - **ADR-0011 (Router-Discipline)** — `docs/adr/0011-router-pure-dispatcher.md`. The preamble field lives **inside** tool args (not at top-level message content) precisely to preserve Router-Discipline's "no narrative output" property. The LLM cannot use the preamble field as a covert text channel — it is structurally bound to a concrete tool selection.
 - **AD-7 anti-pattern** — `CLAUDE.md` Phase-7 section. We partially relax AD-7 by letting the LLM generate the preamble *substance*, but enforce the *shape* (length, vocabulary, blacklist compliance) in code. A hybrid that preserves AD-7's intent (no constraint self-bypass) while gaining substance.
-- **`MissionAnnouncer`** — `jarvis/missions/voice/announcer.py`. The downstream `AnnouncementRequested` → `_on_announcement` → TTS path is reused unchanged. This spec adds a new producer of that bus event; the consumer side is identical.
-- **Output Filter** — `jarvis/brain/output_filter.py:scrub_for_voice`. The 40-case blacklist applies to the preamble. Specifically: `"Subagent"` is blocked, `"Jarvis-Agent"` is allowed. (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.)
-- **BUG-006 / BUG-014** — When deploying, remember the four-layer restore trap (`docs/BUGS.md`). The editable install can pin to a stale clone, in which case the preamble feature ships in code but not at runtime. Verify with `python -c "import jarvis; print(jarvis.__file__)"` after install.
+- **`MissionAnnouncer`** — `nexus/missions/voice/announcer.py`. The downstream `AnnouncementRequested` → `_on_announcement` → TTS path is reused unchanged. This spec adds a new producer of that bus event; the consumer side is identical.
+- **Output Filter** — `nexus/brain/output_filter.py:scrub_for_voice`. The 40-case blacklist applies to the preamble. Specifically: `"Subagent"` is blocked, `"Nexus-Agent"` is allowed. (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.)
+- **BUG-006 / BUG-014** — When deploying, remember the four-layer restore trap (`docs/BUGS.md`). The editable install can pin to a stale clone, in which case the preamble feature ships in code but not at runtime. Verify with `python -c "import nexus; print(nexus.__file__)"` after install.

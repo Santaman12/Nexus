@@ -12,11 +12,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.control import CancelToken
-from jarvis.core.config import ComputerUseConfig
-from jarvis.harness import cu_run_registry as reg
-from jarvis.ui.web import computer_use_routes as cu_routes
-from jarvis.ui.web.computer_use_routes import router as computer_use_router
+from nexus.control import CancelToken
+from nexus.core.config import ComputerUseConfig
+from nexus.harness import cu_run_registry as reg
+from nexus.ui.web import computer_use_routes as cu_routes
+from nexus.ui.web.computer_use_routes import router as computer_use_router
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +36,7 @@ def app() -> FastAPI:
 @pytest.fixture
 def wired(monkeypatch: pytest.MonkeyPatch):
     """Pretend the CU context is wired and capture launches (no desktop)."""
-    from jarvis.harness import computer_use_context as ctx_mod
+    from nexus.harness import computer_use_context as ctx_mod
 
     monkeypatch.setattr(
         ctx_mod, "peek_computer_use_context", lambda: object(),
@@ -184,22 +184,22 @@ def test_cancel_all_hits_only_active_runs(app: FastAPI) -> None:
 # ----------------------------------------------------------------------
 
 def test_danger_flag_is_declared_on_start_and_cancel(app: FastAPI) -> None:
-    """The dynamic CLI derives --yes gating from x-jarvis-dangerous."""
+    """The dynamic CLI derives --yes gating from x-nexus-dangerous."""
     with TestClient(app) as client:
         spec: dict[str, Any] = client.get("/openapi.json").json()
     paths = spec["paths"]
-    assert paths["/api/computer-use/goals"]["post"]["x-jarvis-dangerous"] is True
+    assert paths["/api/computer-use/goals"]["post"]["x-nexus-dangerous"] is True
     assert (
         paths["/api/computer-use/goals/{mission_id}/cancel"]["post"][
-            "x-jarvis-dangerous"
+            "x-nexus-dangerous"
         ]
         is True
     )
     assert (
-        paths["/api/computer-use/goals/cancel-all"]["post"]["x-jarvis-dangerous"]
+        paths["/api/computer-use/goals/cancel-all"]["post"]["x-nexus-dangerous"]
         is True
     )
-    # Every operation is tagged so `jarvis api computer-use` groups them.
+    # Every operation is tagged so `nexus api computer-use` groups them.
     for item in paths.values():
         for op in item.values():
             assert op["tags"] == ["computer-use"]

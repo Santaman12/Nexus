@@ -3,19 +3,19 @@
 The Brain-provider switch in the desktop app's API/Settings section persists
 across all three drift-defence layers (BUG-010):
 
-* ``jarvis.toml``                -> ``[brain].primary``
+* ``nexus.toml``                -> ``[brain].primary``
 * Desired-state JSON             -> ``brain.primary``
-* User-scope ENV override        -> ``JARVIS__BRAIN__PRIMARY``
+* User-scope ENV override        -> ``NEXUS__BRAIN__PRIMARY``
 
 For the UI switch to make the drift-guard a no-op (instead of reverting the
 choice on its next 5-minute run), the guard's derived ENV-variable name for
-``brain.primary`` MUST be exactly ``JARVIS__BRAIN__PRIMARY`` -- the same name
+``brain.primary`` MUST be exactly ``NEXUS__BRAIN__PRIMARY`` -- the same name
 the UI sets and the same name the maintainer sets by hand.
 
-``scripts/jarvis-config-drift-guard.ps1`` derives that name with the rule
+``scripts/nexus-config-drift-guard.ps1`` derives that name with the rule
 (see the ENV-override block around lines 153-163)::
 
-    "JARVIS__" + <section>.ToUpper() + "__" + <key>.ToUpper()
+    "NEXUS__" + <section>.ToUpper() + "__" + <key>.ToUpper()
 
 This test mirrors that rule in Python and pins the contract so a rename on
 either side (the JSON section/key, or the guard's derivation rule) fails CI
@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
 # Desired state: scripts/config-soll.json.  # i18n-allow: filename
 # This test file is at <repo>/tests/unit/scripts/, so parents[3] is the repo root.
@@ -46,12 +46,12 @@ DESIRED_STATE_PATH = (
 
 
 def _derive_env_name(section: str, key: str) -> str:
-    """Reproduce the drift-guard's JARVIS__<SECTION>__<KEY> derivation.
+    """Reproduce the drift-guard's NEXUS__<SECTION>__<KEY> derivation.
 
-    Mirrors ``scripts/jarvis-config-drift-guard.ps1``:
-        "JARVIS__" + $section.Name.ToUpper() + "__" + $keyProp.Name.ToUpper()
+    Mirrors ``scripts/nexus-config-drift-guard.ps1``:
+        "NEXUS__" + $section.Name.ToUpper() + "__" + $keyProp.Name.ToUpper()
     """
-    return "JARVIS__" + section.upper() + "__" + key.upper()
+    return "NEXUS__" + section.upper() + "__" + key.upper()
 
 
 @pytest.fixture(scope="module")
@@ -93,12 +93,12 @@ def test_brain_primary_is_non_empty_string(desired_state: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
-# brain.primary <-> JARVIS__BRAIN__PRIMARY ENV-name contract
+# brain.primary <-> NEXUS__BRAIN__PRIMARY ENV-name contract
 # ---------------------------------------------------------------------------
 
 
 def test_brain_primary_env_name_is_canonical(desired_state: dict) -> None:
-    """The guard-derived ENV name for brain.primary is JARVIS__BRAIN__PRIMARY.
+    """The guard-derived ENV name for brain.primary is NEXUS__BRAIN__PRIMARY.
 
     This is the exact variable the desktop app's provider switch sets and the
     maintainer sets by hand. If the desired-state section or key is renamed,
@@ -107,14 +107,14 @@ def test_brain_primary_env_name_is_canonical(desired_state: dict) -> None:
     """
     assert "primary" in desired_state["brain"]
     env_name = _derive_env_name("brain", "primary")
-    assert env_name == "JARVIS__BRAIN__PRIMARY"
+    assert env_name == "NEXUS__BRAIN__PRIMARY"
 
 
 def test_env_derivation_rule_matches_guard_for_all_keys(desired_state: dict) -> None:
-    """Every scalar desired-state entry maps to a JARVIS__-prefixed ENV name.
+    """Every scalar desired-state entry maps to a NEXUS__-prefixed ENV name.
 
     Pins the general derivation rule (double-underscore separator, upper-case,
-    JARVIS__ prefix) the guard relies on -- not just brain.primary -- so any
+    NEXUS__ prefix) the guard relies on -- not just brain.primary -- so any
     future key inherits the same contract.
     """
     for section, payload in desired_state.items():
@@ -124,8 +124,8 @@ def test_env_derivation_rule_matches_guard_for_all_keys(desired_state: dict) -> 
             if isinstance(value, (dict, list)) or value is None:
                 continue
             env_name = _derive_env_name(section, key)
-            assert env_name.startswith("JARVIS__"), env_name
-            assert "__" in env_name[len("JARVIS__"):], env_name
+            assert env_name.startswith("NEXUS__"), env_name
+            assert "__" in env_name[len("NEXUS__"):], env_name
             assert env_name == env_name.upper(), env_name
 
 
@@ -140,7 +140,7 @@ def test_structured_stt_models_never_becomes_one_env_override(
     guard = (
         Path(__file__).resolve().parents[3]
         / "scripts"
-        / "jarvis-config-drift-guard.ps1"
+        / "nexus-config-drift-guard.ps1"
     )
     sandbox = tmp_path / "repo"
     sandbox.mkdir()
@@ -149,13 +149,13 @@ def test_structured_stt_models_never_becomes_one_env_override(
         json.dumps({"stt": {"models": {"openrouter-stt": "openai/gpt-4o-transcribe"}}}),
         encoding="utf-8",
     )
-    toml_file = sandbox / "jarvis.toml"
+    toml_file = sandbox / "nexus.toml"
     toml_file.write_text(
         '[stt.models]\nopenrouter-stt = "openai/gpt-4o-transcribe"\n',
         encoding="utf-8",
     )
     env = os.environ.copy()
-    env["JARVIS__STT__MODELS"] = "@{openrouter-stt=openai/gpt-4o-transcribe}"
+    env["NEXUS__STT__MODELS"] = "@{openrouter-stt=openai/gpt-4o-transcribe}"
 
     result = subprocess.run(
         [
@@ -187,7 +187,7 @@ def test_structured_stt_models_never_becomes_one_env_override(
     log = (sandbox / "logs" / "config-drift-guard.log").read_text(
         encoding="utf-8-sig"
     )
-    assert "removed JARVIS__STT__MODELS from Process-scope environment" in log
+    assert "removed NEXUS__STT__MODELS from Process-scope environment" in log
     assert toml_file.read_text(encoding="utf-8") == (
         '[stt.models]\nopenrouter-stt = "openai/gpt-4o-transcribe"\n'
     )
@@ -204,7 +204,7 @@ def test_user_selected_stt_provider_survives_stale_desired_state(
     guard = (
         Path(__file__).resolve().parents[3]
         / "scripts"
-        / "jarvis-config-drift-guard.ps1"
+        / "nexus-config-drift-guard.ps1"
     )
     sandbox = tmp_path / "repo"
     sandbox.mkdir()
@@ -213,13 +213,13 @@ def test_user_selected_stt_provider_survives_stale_desired_state(
         json.dumps({"stt": {"provider": "groq-api"}}),
         encoding="utf-8",
     )
-    toml_file = sandbox / "jarvis.toml"
+    toml_file = sandbox / "nexus.toml"
     expected = (
         '[stt]\nprovider = "openrouter-stt"\nprovider_user_selected = true\n'
     )
     toml_file.write_text(expected, encoding="utf-8")
     env = os.environ.copy()
-    env["JARVIS__STT__PROVIDER"] = "groq-api"
+    env["NEXUS__STT__PROVIDER"] = "groq-api"
 
     result = subprocess.run(
         [
@@ -251,6 +251,6 @@ def test_user_selected_stt_provider_survives_stale_desired_state(
     log = (sandbox / "logs" / "config-drift-guard.log").read_text(
         encoding="utf-8-sig"
     )
-    assert "JARVIS__STT__PROVIDER := 'openrouter-stt'" in log
+    assert "NEXUS__STT__PROVIDER := 'openrouter-stt'" in log
     assert "[stt] provider: actual='openrouter-stt' desired='groq-api'" not in log
     assert toml_file.read_text(encoding="utf-8") == expected

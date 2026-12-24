@@ -1,12 +1,12 @@
-# Re-run Jarvis-Agent missions — Continue (cancelled) / Restart (failed)
+# Re-run Nexus-Agent missions — Continue (cancelled) / Restart (failed)
 
 **Date:** 2026-06-15
 **Status:** Design approved, pending spec review
-**Area:** Phase-6 Mission subsystem + Outputs view (`jarvis/ui/web/`)
+**Area:** Phase-6 Mission subsystem + Outputs view (`nexus/ui/web/`)
 
 ## Problem
 
-The Jarvis-Agent **Outputs** view shows each mission as a card with a status badge
+The Nexus-Agent **Outputs** view shows each mission as a card with a status badge
 (`CANCELLED`, `error`, `success`, `running`). Once a mission is cancelled by the
 user or fails (critic-loop exhaustion, crash recovery, task error, timeout),
 there is no way to run it again. The user must re-type the original request from
@@ -59,7 +59,7 @@ Status mapping is already correct for the gating
 
 ### New endpoint — `POST /api/missions/{mission_id}/rerun`
 
-Added to `jarvis/ui/web/missions_routes.py`. Mirrors the existing `dispatch` /
+Added to `nexus/ui/web/missions_routes.py`. Mirrors the existing `dispatch` /
 `cancel` route conventions (resource from `app.state`, `503` when absent,
 inline Pydantic body model).
 
@@ -202,7 +202,7 @@ verify a new RUNNING card appears and the original card stays CANCELLED.
 
 - True step-level resume / checkpointing.
 - Re-running `APPROVED` missions.
-- Voice-command trigger ("Jarvis, restart that mission").
+- Voice-command trigger ("Nexus, restart that mission").
 - A visible lineage badge ("re-run of X"). The `parent_mission_id` link is
   persisted in the `MissionDispatched` event, so this can be added later without
   rework; it is not required for the feature to work.

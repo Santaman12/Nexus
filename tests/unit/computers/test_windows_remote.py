@@ -19,14 +19,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.agent_chat import remote_cli
-from jarvis.computers import identity, remote_os, service, toolbox
-from jarvis.computers.probe import WINDOWS_PROBE_SCRIPT, parse_probe
-from jarvis.computers.remote_terminal import SshPtyPool, pane_argv
-from jarvis.computers.service import ComputerService
-from jarvis.computers.ssh import authorize_key_script_windows
-from jarvis.computers.store import ComputerStore
-from jarvis.society import remote
+from nexus.agent_chat import remote_cli
+from nexus.computers import identity, remote_os, service, toolbox
+from nexus.computers.probe import WINDOWS_PROBE_SCRIPT, parse_probe
+from nexus.computers.remote_terminal import SshPtyPool, pane_argv
+from nexus.computers.service import ComputerService
+from nexus.computers.ssh import authorize_key_script_windows
+from nexus.computers.store import ComputerStore
+from nexus.society import remote
 from tests.fakes.fake_ssh_server import TEST_PASSWORD, FakeSshServer
 
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
@@ -74,7 +74,7 @@ class WindowsBox:
             script = await process.stdin.read()
             self.scripts.append(("bash", script))
             if "pwd -W" in script:
-                process.stdout.write(f"{HOME}/jarvis-agents/scout\nfound\n")
+                process.stdout.write(f"{HOME}/nexus-agents/scout\nfound\n")
             else:
                 process.stdout.write("bash-ran\n")
             process.exit(0)
@@ -112,7 +112,7 @@ class WindowsBox:
 @pytest.fixture
 def computers(tmp_path: Path, secret_box, monkeypatch: pytest.MonkeyPatch) -> ComputerService:  # noqa: ANN001
     path = tmp_path / "computers.json"
-    monkeypatch.setattr("jarvis.computers.store.default_path", lambda: path)
+    monkeypatch.setattr("nexus.computers.store.default_path", lambda: path)
     svc = ComputerService(ComputerStore(path))
     monkeypatch.setattr(service, "_SERVICE", svc)
     return svc
@@ -155,8 +155,8 @@ def test_detection_tells_the_three_shells_apart() -> None:
 
 def test_command_lines_quote_the_program_once() -> None:
     cmd = remote_os.RemoteHost(os="windows", default_shell="cmd", home=HOME, bash=GIT_BASH)
-    assert cmd.launcher_command("jarvis-agents/.launch/x.sh") == (
-        f'"{GIT_BASH}" --noprofile --norc {HOME}/jarvis-agents/.launch/x.sh'
+    assert cmd.launcher_command("nexus-agents/.launch/x.sh") == (
+        f'"{GIT_BASH}" --noprofile --norc {HOME}/nexus-agents/.launch/x.sh'
     )
     powershell = remote_os.RemoteHost(
         os="windows", default_shell="powershell", home=HOME, bash=GIT_BASH
@@ -172,11 +172,11 @@ def test_command_lines_quote_the_program_once() -> None:
 def test_launcher_keeps_every_argument_intact() -> None:
     argv = ["claude", "--print", 'a "b" & c', "café Ω ✓", "multi\nline", "/help", "100%PATH%"]
     host = remote_os.RemoteHost(os="windows", home=HOME, bash=GIT_BASH)
-    script = remote_os.launcher_script(host, f"{HOME}/jarvis-agents/scout", argv, {"CI": "1"})
+    script = remote_os.launcher_script(host, f"{HOME}/nexus-agents/scout", argv, {"CI": "1"})
     lines = script.splitlines()
-    agent_env = '"$HOME/.config/jarvis/agent.env"'
+    agent_env = '"$HOME/.config/nexus/agent.env"'
     assert lines[0] == f"[ -f {agent_env} ] && . {agent_env}"
-    assert lines[1] == f"cd -- {HOME}/jarvis-agents/scout || exit 97"
+    assert lines[1] == f"cd -- {HOME}/nexus-agents/scout || exit 97"
     assert "export CI=1" in lines
     assert "MSYS_NO_PATHCONV=1" in script
     assert "PATH=" not in script, "Git Bash brings the Windows PATH itself"
@@ -228,7 +228,7 @@ def test_key_script_names_groups_by_sid_and_escapes_quotes() -> None:
 
 def test_powershell_workspace_quotes_the_folder() -> None:
     script = remote.powershell_in_workspace("scout", "Get-ChildItem", relative="it's/sub")
-    assert "Join-Path $HOME 'jarvis-agents\\scout\\it''s\\sub'" in script
+    assert "Join-Path $HOME 'nexus-agents\\scout\\it''s\\sub'" in script
     assert "\nGet-ChildItem\n" in script
     windows = remote_os.RemoteHost(os="windows", bash=GIT_BASH)
     assert pane_argv(windows, ("bash", "-l")) == ("powershell.exe", "-NoLogo")
@@ -303,20 +303,20 @@ async def test_cli_turn_starts_through_an_uploaded_launcher(
     assert first == {"type": "echo", "got": "naïve ✓"}
 
     home = tmp_path / "remote-home"
-    launcher = (home / "jarvis-agents/.launch/scout.sh").read_text(encoding="utf-8")
+    launcher = (home / "nexus-agents/.launch/scout.sh").read_text(encoding="utf-8")
     exec_line = launcher.split("exec ", 1)[1]
     assert shlex.split(exec_line) == [
         "claude",
         "--print",
         "--append-system-prompt-file",
-        f"{HOME}/jarvis-agents/.launch/scout-prompt-0.md",
+        f"{HOME}/nexus-agents/.launch/scout-prompt-0.md",
     ]
-    assert f"cd -- {HOME}/jarvis-agents/scout" in launcher
+    assert f"cd -- {HOME}/nexus-agents/scout" in launcher
     assert "secret-path" not in launcher
-    prompt = (home / "jarvis-agents/.launch/scout-prompt-0.md").read_text(encoding="utf-8")
+    prompt = (home / "nexus-agents/.launch/scout-prompt-0.md").read_text(encoding="utf-8")
     assert prompt.startswith("You are Scout. café Ω ✓!")
     assert '"Desk"' in prompt and "Windows 11 Pro" in prompt
-    launcher_path = f"{HOME}/jarvis-agents/.launch/scout.sh"
+    launcher_path = f"{HOME}/nexus-agents/.launch/scout.sh"
     assert box.launched == [f'"{GIT_BASH}" --noprofile --norc {launcher_path}']
 
 
@@ -350,7 +350,7 @@ async def test_agent_shell_runs_in_git_bash_or_powershell(
     assert result.ok and "bash-ran" in result.output
     kind, script = box.scripts[-1]
     assert kind == "bash" and script.rstrip().endswith("ls -la")
-    assert 'cd "$HOME"/jarvis-agents/scout || exit 97' in script
+    assert 'cd "$HOME"/nexus-agents/scout || exit 97' in script
     assert backend.where == "Desk (Windows, Git Bash)"
 
     box.bash = False
@@ -404,7 +404,7 @@ async def test_ide_pane_runs_without_tmux_and_ends_with_its_channel(
         spawned = await pool.spawn(
             shell_argv=("bash", "-l"),
             shell_id="agentic-ide:t1",
-            cwd=f"{HOME}/jarvis-workspaces/app",
+            cwd=f"{HOME}/nexus-workspaces/app",
             cols=100,
             rows=30,
             on_output=screen.output,
@@ -415,7 +415,7 @@ async def test_ide_pane_runs_without_tmux_and_ends_with_its_channel(
         # The fake server edits lines (a real ConPTY would pass keys through).
         assert pool.write(spawned.terminal_id, "hi\r")
         await screen.wait_for(lambda: "echo:hi" in screen.text)
-        launcher = (tmp_path / "remote-home/jarvis-agents/.launch/jv-pane-1.sh").read_text()
+        launcher = (tmp_path / "remote-home/nexus-agents/.launch/jv-pane-1.sh").read_text()
         assert "exec powershell.exe -NoLogo" in launcher
         assert not any("tmux" in c for c in box.launched)
 
@@ -431,7 +431,7 @@ async def test_keep_working_never_moves_panes_to_windows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Without tmux its agents would stop with the app's connection at quit."""
-    from jarvis.agentic_ide import offload_on_quit
+    from nexus.agentic_ide import offload_on_quit
 
     monkeypatch.setattr(offload_on_quit, "target", lambda: desk.id)
     placed: list[str] = []
@@ -469,7 +469,7 @@ async def test_cancelling_a_turn_ends_the_remote_process_tree(
             if "taskkill" in script:
                 stopped.set()
             elif "pwd -W" in script:
-                process.stdout.write(f"{HOME}/jarvis-agents/scout\nfound\n")
+                process.stdout.write(f"{HOME}/nexus-agents/scout\nfound\n")
             process.exit(0)
             return True
         return await box(command, process)
@@ -484,10 +484,10 @@ async def test_cancelling_a_turn_ends_the_remote_process_tree(
         local_cwd="/ws",
         env={},
     )
-    launcher = (tmp_path / "remote-home/jarvis-agents/.launch/scout.sh").read_text(encoding="utf-8")
-    assert 'cat /proc/$$/winpid > "$HOME"/jarvis-agents/.launch/scout.pid' in launcher
+    launcher = (tmp_path / "remote-home/nexus-agents/.launch/scout.sh").read_text(encoding="utf-8")
+    assert 'cat /proc/$$/winpid > "$HOME"/nexus-agents/.launch/scout.pid' in launcher
 
     proc.kill()
     assert await asyncio.wait_for(proc.wait(), timeout=30) == 1
     stop = next(script for _kind, script in box.scripts if "taskkill" in script)
-    assert "jarvis-agents/.launch/scout.pid" in stop and "/T /F" in stop
+    assert "nexus-agents/.launch/scout.pid" in stop and "/T /F" in stop

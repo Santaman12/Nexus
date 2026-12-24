@@ -6,12 +6,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from jarvis.marketplace.auth.oauth_pkce_loopback import (
+from nexus.marketplace.auth.oauth_pkce_loopback import (
     PkceLoopbackConfig,
     PkceLoopbackHandler,
     _PendingPkceFlow,
 )
-from jarvis.marketplace.token_store import Tokens
+from nexus.marketplace.token_store import Tokens
 
 TEST_CLIENT_SECRET = "unit-test-client-secret"  # noqa: S105
 OLD_REFRESH_TOKEN = "old-refresh"  # noqa: S105
@@ -89,10 +89,10 @@ def test_shopify_authorize_params_carry_resource_and_comma_scopes():
     indicator and comma-joined read scopes — never back to DCR."""
     manifest_path = (
         Path(__file__).resolve().parents[3]
-        / "jarvis/marketplace/drafts/shopify/plugin.json"
+        / "nexus/marketplace/drafts/shopify/plugin.json"
     )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    auth = manifest["extensions"]["io.github.personaljarvis"]["auth"]
+    auth = manifest["extensions"]["io.github.personalnexus"]["auth"]
     handler = PkceLoopbackHandler(PkceLoopbackConfig(
         plugin_id="shopify",
         authorization_url=auth["authorization_url"],
@@ -244,8 +244,8 @@ async def test_refresh_legacy_public_client_binds_client_id_without_secret(
         "client_id": "public-client",
         "token_endpoint_auth_method": "none",
     }
-    from jarvis.marketplace.catalog_data import load_catalog
-    from jarvis.marketplace.revoke import revoke_tokens
+    from nexus.marketplace.catalog_data import load_catalog
+    from nexus.marketplace.revoke import revoke_tokens
 
     assert await revoke_tokens(load_catalog().by_id("google_drive"), tokens) == "revoked"
     assert captured["data"]["token"] == OLD_REFRESH_TOKEN

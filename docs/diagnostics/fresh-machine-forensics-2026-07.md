@@ -10,7 +10,7 @@ working tree + the public repo; no fixes are applied here.
 
 **Test-machine context (from the bug PDF screenshots).** The install was a
 manual desktop clone of the public repo (NOT `install/install.ps1`, which
-installs to `~\.personal-jarvis`); brain = OpenRouter on a **no-credit
+installs to `~\.personal-nexus`); brain = OpenRouter on a **no-credit
 account**, running `nvidia/nemotron-3-ultra-550b-a55b:free` /
 `google/gemini-3.5-flash`; assistant renamed ("Nova"); Obsidian connected;
 Notion plugin "CONNECTED · LIVE".
@@ -24,9 +24,9 @@ features have **no path to work without it** and fail dishonestly.
 
 | Bug | Symptom | Evidence |
 |---|---|---|
-| 3 | Gmail connect → Google error page "401: invalid_client" | Shipped catalog has literal placeholders: `seed_catalog.json:116` (`REPLACE_WITH_JARVIS_SLACK_APP_CLIENT_ID`), `:253` (Asana), `:278` (Google). Real ids live only in the maintainer's git-ignored `data/plugin_catalog.json` / keyring (`catalog_data.py:13-35`, `connect_helpers.py:44-87`). |
+| 3 | Gmail connect → Google error page "401: invalid_client" | Shipped catalog has literal placeholders: `seed_catalog.json:116` (`REPLACE_WITH_NEXUS_SLACK_APP_CLIENT_ID`), `:253` (Asana), `:278` (Google). Real ids live only in the maintainer's git-ignored `data/plugin_catalog.json` / keyring (`catalog_data.py:13-35`, `connect_helpers.py:44-87`). |
 | 3/4 | Browser opens and fails; no honest in-app error | `is_placeholder_client_id()` EXISTS (`connect_helpers.py:53-61`) but `connect_start` never calls it (`marketplace_routes.py:355-382`) — the placeholder is fired at Google/Slack unchecked. |
-| 9 | Every Computer-Use request: `RuntimeError: ComputerUseHarness context not set` | `[computer_use].enabled` defaults **False** (`config.py:1486`); `jarvis.toml.example` has no section; maintainer's private `jarvis.toml` has `enabled = true`. The context is wired only behind `if tier=="router" and cu_enabled and vision_engine…` (`factory.py:1008` → `:1092`), but the `computer-use` tool is loaded UNCONDITIONALLY (`factory.py:158`, `:374-381`) → router calls it → raise (`computer_use_context.py:303-311`). Secondary: a VisionEngine build error is swallowed to `None` (`factory.py:957-1003`). |
+| 9 | Every Computer-Use request: `RuntimeError: ComputerUseHarness context not set` | `[computer_use].enabled` defaults **False** (`config.py:1486`); `nexus.toml.example` has no section; maintainer's private `nexus.toml` has `enabled = true`. The context is wired only behind `if tier=="router" and cu_enabled and vision_engine…` (`factory.py:1008` → `:1092`), but the `computer-use` tool is loaded UNCONDITIONALLY (`factory.py:158`, `:374-381`) → router calls it → raise (`computer_use_context.py:303-311`). Secondary: a VisionEngine build error is swallowed to `None` (`factory.py:957-1003`). |
 
 ## Root 2 — Free-model default + missing capability gates
 
@@ -44,7 +44,7 @@ and several subsystems assume a strong, tool-capable model.
 | Bug | Symptom | Evidence |
 |---|---|---|
 | — | "Only Nemotron works; other models don't" | Full unfiltered catalog is shown (`model_catalog.py:974-1000`); picking any paid model on a 0-credit account → 402 → **dead-lists the whole provider** (`manager.py:7991,8012-8027`) instead of falling back to the working free model; save happens before probe (`provider_routes.py:986-1033`); no "top up / accept data policy" hint. |
-| 10 | ALL Jarvis-Agent missions fail | `ApiAgentWorker.spawn` sends `tools=WORKER_TOOL_SPECS` unconditionally, never consults `can_call_tools()` (`api_agent_worker.py:229-266`). Free default model without tool support → no tool calls → empty diff → deterministic critic revise ×3 → `critic_loop_exhausted` (`runner.py:635-768`). Critic fallback spawns the `claude` CLI, absent on a fresh box (`runner.py:1226-1275`). Note: the AP-22 in-process OpenRouter worker/critic path DOES exist and shipped in v1.0.0 — the failure is runtime capability, not a missing path. |
+| 10 | ALL Nexus-Agent missions fail | `ApiAgentWorker.spawn` sends `tools=WORKER_TOOL_SPECS` unconditionally, never consults `can_call_tools()` (`api_agent_worker.py:229-266`). Free default model without tool support → no tool calls → empty diff → deterministic critic revise ×3 → `critic_loop_exhausted` (`runner.py:635-768`). Critic fallback spawns the `claude` CLI, absent on a fresh box (`runner.py:1226-1275`). Note: the AP-22 in-process OpenRouter worker/critic path DOES exist and shipped in v1.0.0 — the failure is runtime capability, not a missing path. |
 | 12/18 | "I wrote it to your wiki" — but nothing written; later confabulated travel data | Nothing forces the tool call: weak model must pick `wiki-ingest` out of ~30 tools at 13-17k tokens and usually just answers; system prompt even biases AGAINST manual storing (`tool_use_loop.py:566-574`). "No pages were modified" returns `success=True` (`wiki_ingest.py:175-185`) → model paraphrases as success. Curator LLM defaults to the same free model (`curator_llm.py:81`). Nothing stored → later turns confabulate ("flight to SF tomorrow"). |
 | 16 | Profile shows a birth-year string stuffed into the `Name` field | Profile learner runs on the same weak free model; no field-level validation of learned facts. |
 
@@ -61,10 +61,10 @@ and several subsystems assume a strong, tool-capable model.
 
 | Bug | Symptom | Evidence |
 |---|---|---|
-| 1 | "A different app" until ~5-6 restarts | First boots do heavy warmup: wake models are untracked → first-run download; deferred background init answers 503/placeholder ("Jarvis is starting…", `server.py:1560-1597`, `fast_bootstrap.py:118-129`); combined with the Python taskbar icon + console window, early launches genuinely read as a different, buggy app. The public repo DOES ship a prebuilt `dist/` (publish skill step 2b builds + injects it), so "no UI at all" is not the cause on this machine — but the dev repo neither tracks nor builds it (`.gitignore:46`; `installer.py:190-241` is pip-only), so the guarantee hangs on one manual publish step. |
+| 1 | "A different app" until ~5-6 restarts | First boots do heavy warmup: wake models are untracked → first-run download; deferred background init answers 503/placeholder ("Nexus is starting…", `server.py:1560-1597`, `fast_bootstrap.py:118-129`); combined with the Python taskbar icon + console window, early launches genuinely read as a different, buggy app. The public repo DOES ship a prebuilt `dist/` (publish skill step 2b builds + injects it), so "no UI at all" is not the cause on this machine — but the dev repo neither tracks nor builds it (`.gitignore:46`; `installer.py:190-241` is pip-only), so the guarantee hangs on one manual publish step. |
 | 2/8 | Taskbar/window icon is the generic Python logo | Taskbar identity needs the AUMID-tagged Start-Menu shortcut to exist BEFORE the button is created (`icon_utils.py:123-142`); the shortcut is created during that same first run → Windows caches the pythonw/Python icon; correct only on a later launch. Shortcut creation needs pywin32 (`icon_utils.py:154-159`) from the best-effort `[desktop]` extra. |
 | 6 | A terminal opens with the app | The only launch path after install is `run.bat` (installer creates no shortcut; `installer.py:285-287,313-314`): a cmd console + a synchronous PowerShell drift-check (`run.bat:17-19`) always appear; the app itself is windowless via `start pythonw` (`run.bat:35`). Maintainer never sees this because he launches via the pythonw shortcut/autostart (`autostart/command.py:32-93`). |
-| 11 | "Jarvis is starting up" banner while voice already works | Frontend flips only on `VoiceBootStatus(ready=true)` fired at the END of warmup (`pipeline.py:3721-3733`; `useWebSocket.ts:127-129`), but the wake loop listens earlier; 45 s server watchdog is the backstop (`server.py:442-477`). Cold caches widen the gap on a fresh machine. |
+| 11 | "Nexus is starting up" banner while voice already works | Frontend flips only on `VoiceBootStatus(ready=true)` fired at the END of warmup (`pipeline.py:3721-3733`; `useWebSocket.ts:127-129`), but the wake loop listens earlier; 45 s server watchdog is the backstop (`server.py:442-477`). Cold caches widen the gap on a fresh machine. |
 | 17 | Mic level bars near zero on the laptop (same headset fine on PC) | Fixed ABSOLUTE floors in the meter: `_MIN_PEAK = 0.01` (`mic_level.py:31`), `speech_threshold = noise_floor*3` (`:50-59`), while STT/wake are level-robust (VAD gate 0.002, `vad.py:65`; Whisper log-mel normalizes) → a real band (~0.002-0.012 RMS) where recognition works but bars sit at zero. Laptop input path is quieter (host-API order MME>DS>WASAPI, `capture.py:117-131`). |
 
 ## Root 5 — User-model mismatches the app does not catch
@@ -72,7 +72,7 @@ and several subsystems assume a strong, tool-capable model.
 | Bug | Symptom | Evidence |
 |---|---|---|
 | 15 | Hand-made `NOVA.MD` mostly ignored; in-app file EMPTY | The app reads only fixed paths: packaged persona (`persona_loader.py:29`), `data/custom_system_prompt.md` (`:109`), `data/agent_instructions/<AssistantName>.md` (`agent_instructions.py:92-99`). A user-named file elsewhere lands nowhere; the in-app editor file stays empty unless saved through the UI (`settings_routes.py:1078-1093,1141-1158`). Even when read as agent-instructions, it is framed as PREFERENCES that never override safety/capabilities (`agent_instructions.py:216-217`) → "only some instructions followed". Ack preamble + workers ignore the custom persona (`persona_prompt.py`; `workspace.py:195-202`). |
-| 12 (part) | "Obsidian connected" but user sees no pages | Connect registers Jarvis's OWN vault (`wiki/obsidian-vault`, auto-created, `config.py:1788-1791`) into Obsidian (`setup_routes.py:90-108`); a user looking at their pre-existing vault sees nothing. |
+| 12 (part) | "Obsidian connected" but user sees no pages | Connect registers Nexus's OWN vault (`wiki/obsidian-vault`, auto-created, `config.py:1788-1791`) into Obsidian (`setup_routes.py:90-108`); a user looking at their pre-existing vault sees nothing. |
 
 Bug 13 (agents spawn too eagerly) is design feedback, not a fresh-machine
 defect — tracked separately.
@@ -118,8 +118,8 @@ feature actually used).
   pre-existing shared-tree issues with no plan file involved (provider-test
   NoneType, navigate section-id parity, wiki session-rollup links).
 - **Headless Linux (real run, `python:3.11-slim` container, git-archived
-  tree):** BASE `pip install -e .` OK → `import jarvis` OK →
-  `python -m jarvis --check` exit 0 → all 229 focused tests of the six fixes
+  tree):** BASE `pip install -e .` OK → `import nexus` OK →
+  `python -m nexus --check` exit 0 → all 229 focused tests of the six fixes
   pass. The §3 headless contract holds.
 - **macOS (no hardware available):** the plan's whole diff contains zero
   OS-specific constructs (verified by pattern scan: no win32/ctypes/

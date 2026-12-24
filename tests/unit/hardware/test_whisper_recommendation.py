@@ -12,7 +12,7 @@ Two guarantees under test:
    host (``gpu_inference_verified=True``). CUDA *presence* alone — the value a
    driver/runtime mismatch or the Blackwell hang leaves ``torch.cuda.is_available()``
    reporting — falls back to the CPU-first floor, so no ``cuda`` choice a host cannot
-   actually run is ever persisted into ``jarvis.toml``. This also keeps the path
+   actually run is ever persisted into ``nexus.toml``. This also keeps the path
    vendor-neutral: an Apple-Silicon Mac (no NVIDIA, no CUDA) lands on CPU int8.
 """
 from __future__ import annotations
@@ -21,8 +21,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.hardware.detection import recommend_whisper
-from jarvis.plugins.stt.fwhisper import _ENGLISH_ONLY_MODELS
+from nexus.hardware.detection import recommend_whisper
+from nexus.plugins.stt.fwhisper import _ENGLISH_ONLY_MODELS
 
 
 def _gpu_report(vram_mb: int) -> SimpleNamespace:

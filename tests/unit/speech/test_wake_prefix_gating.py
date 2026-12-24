@@ -1,7 +1,7 @@
 """SpeechPipeline gates OpenWakeWord hits behind a strict "hey + jarv"
 transcript check.
 
-Background: ``hey_jarvis_v0.1`` ONNX also fires on bare "Jarvis". Threshold
+Background: ``hey_jarvis_v0.1`` ONNX also fires on bare "Nexus". Threshold
 edits are forbidden by ``test_wake_threshold`` (BUG-009). The pipeline must
 treat an OWW hit as a *candidate* only and require the prefix-verifier to
 confirm before emitting the wake event.
@@ -12,8 +12,8 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from jarvis.core.config import STTConfig, TriggerConfig
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.config import STTConfig, TriggerConfig
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -74,18 +74,18 @@ def _bare_pipeline(
     if wake_plan is not None:
         pipe._wake_plan = wake_plan
     # No default pattern ships (design 2026-07-07): the gate always runs on
-    # the wake plan's matcher — these tests use the "Hey Jarvis" phrase.
-    from jarvis.speech.wake_phrase import compile_wake_matcher
+    # the wake plan's matcher — these tests use the "Hey Nexus" phrase.
+    from nexus.speech.wake_phrase import compile_wake_matcher
 
     pipe._wake_matcher = (
-        wake_matcher if wake_matcher is not None else compile_wake_matcher("Hey Jarvis")
+        wake_matcher if wake_matcher is not None else compile_wake_matcher("Hey Nexus")
     )
     return pipe
 
 
 async def test_gate_passes_when_flag_disabled() -> None:
     """require_hey_prefix=False restores raw OWW behaviour (legacy escape)."""
-    stt = _FakeSTT("Jarvis")  # would reject, but must not even be called
+    stt = _FakeSTT("Nexus")  # would reject, but must not even be called
     pipe = _bare_pipeline(require_hey_prefix=False, utterance_stt=stt)
 
     assert await pipe._verify_oww_hit(PCM_2S_16K) is True
@@ -100,15 +100,15 @@ async def test_gate_passes_when_no_utterance_stt_configured() -> None:
 
 
 async def test_gate_passes_on_hey_jarvis_transcript() -> None:
-    stt = _FakeSTT("Hey Jarvis, was läuft heute")  # i18n-allow
+    stt = _FakeSTT("Hey Nexus, was läuft heute")  # i18n-allow
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=stt)
 
     assert await pipe._verify_oww_hit(PCM_2S_16K) is True
     assert stt.calls == 1
 
 
-async def test_gate_rejects_bare_jarvis_transcript() -> None:
-    stt = _FakeSTT("Jarvis")
+async def test_gate_rejects_bare_nexus_transcript() -> None:
+    stt = _FakeSTT("Nexus")
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=stt)
 
     assert await pipe._verify_oww_hit(PCM_2S_16K) is False
@@ -116,7 +116,7 @@ async def test_gate_rejects_bare_jarvis_transcript() -> None:
 
 
 async def test_gate_rejects_empty_pcm_without_stt_call() -> None:
-    stt = _FakeSTT("Hey Jarvis")
+    stt = _FakeSTT("Hey Nexus")
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=stt)
 
     assert await pipe._verify_oww_hit(b"") is False
@@ -127,7 +127,7 @@ async def test_gate_degrades_open_on_stt_hallucination() -> None:
     """REGRESSION (live 2026-06-28): a strong OWW hit whose verify STT returns a
     KNOWN silence/noise hallucination ("Untertitelung des ZDF", "Vielen Dank.")
     must DEGRADE OPEN. Such a transcript means the STT failed to transcribe the
-    real "Hey Jarvis" — it is NOT evidence the user stayed silent. Dropping these
+    real "Hey Nexus" — it is NOT evidence the user stayed silent. Dropping these
     made the wake "stop working" for ~half of valid utterances (24 ok / 31 fail
     in one afternoon). Same intent as the transient-STT-failure degrade-open."""
     for phrase in (
@@ -144,7 +144,7 @@ async def test_gate_degrades_open_on_stt_hallucination() -> None:
 async def test_gate_still_rejects_genuine_other_speech() -> None:
     """The hallucination degrade-open must NOT accept arbitrary non-wake speech:
     genuine other words (no "hey + jarv", not a known hallucination) are still
-    suppressed, so the bare-"Jarvis" false-positive guard (BUG-009) stays."""
+    suppressed, so the bare-"Nexus" false-positive guard (BUG-009) stays."""
     stt = _FakeSTT("wie spät ist es")  # i18n-allow
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=stt)
 
@@ -167,13 +167,13 @@ class _RaisingSTT:
 
 
 async def test_gate_degrades_open_on_empty_transcript_with_real_audio(monkeypatch) -> None:
-    """REGRESSION ("Hey Jarvis sometimes stops working entirely"): a strong OWW
+    """REGRESSION ("Hey Nexus sometimes stops working entirely"): a strong OWW
     hit captured real audio (non-empty buffer) but the verify STT came back with
     NO transcript — a momentary outage / rate-limit / silence-mis-transcription.
     That is not evidence the user stayed silent, so it must DEGRADE OPEN (accept)
     rather than brick the wake while the STT recovers (AP-22). This is distinct
     from empty PCM (nothing captured yet), which still rejects."""
-    import jarvis.speech.wake_verifier as wv
+    import nexus.speech.wake_verifier as wv
 
     monkeypatch.setattr(wv, "_WAKE_VERIFY_BACKOFF_S", 0.0, raising=False)
     stt = _FakeSTT("")  # STT returned nothing for genuine captured audio
@@ -187,7 +187,7 @@ async def test_gate_degrades_open_when_stt_persistently_fails(monkeypatch) -> No
     """A persistently failing verify STT (every attempt raises) on a strong OWW
     hit must degrade open, not suppress — the wake survives a provider outage and
     recovers in-app with no restart (AP-22). The empty-PCM reject is unchanged."""
-    import jarvis.speech.wake_verifier as wv
+    import nexus.speech.wake_verifier as wv
 
     monkeypatch.setattr(wv, "_WAKE_VERIFY_BACKOFF_S", 0.0, raising=False)
     stt = _RaisingSTT(RuntimeError("groq 503"))
@@ -217,7 +217,7 @@ async def test_gate_degrades_open_when_stt_persistently_fails(monkeypatch) -> No
 
 
 def _custom_pipeline(stt: object | None) -> SpeechPipeline:
-    from jarvis.speech.wake_phrase import compile_wake_matcher
+    from nexus.speech.wake_phrase import compile_wake_matcher
 
     return _bare_pipeline(
         require_hey_prefix=True,
@@ -271,7 +271,7 @@ async def test_gate_hey_jarvis_has_no_silence_gate() -> None:
     """The silence gate is custom_onnx-only: the pretrained hey_jarvis path
     keeps verifying silent-ish buffers via STT (its 2026-06-28 forensics rely
     on the transcript, not on energy)."""
-    stt = _FakeSTT("Hey Jarvis")
+    stt = _FakeSTT("Hey Nexus")
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=stt)
 
     assert await pipe._verify_oww_hit(PCM_2S_16K) is True
@@ -282,7 +282,7 @@ async def test_gate_custom_model_rejects_empty_transcript(monkeypatch) -> None:
     """The "fires out of nowhere" half of the bug: the model fires on breath /
     noise, the verify STT works fine and hears NO speech. For a custom model an
     empty transcript is evidence of a false fire — suppress, do not degrade open."""
-    import jarvis.speech.wake_verifier as wv
+    import nexus.speech.wake_verifier as wv
 
     monkeypatch.setattr(wv, "_WAKE_VERIFY_BACKOFF_S", 0.0, raising=False)
     stt = _FakeSTT("")
@@ -304,12 +304,12 @@ async def test_gate_custom_model_rejects_hallucination_boilerplate() -> None:
 async def test_gate_custom_model_fails_closed_on_stt_outage(monkeypatch) -> None:
     """REGRESSION (live 2026-07-02, 3 ghost activations overnight): the fire
     flood of a weak custom model eventually hits a verify-STT timeout/429, and
-    the old degrade-open then activated Jarvis although nobody spoke. For a
+    the old degrade-open then activated Nexus although nobody spoke. For a
     custom-model hit an STT outage now SUPPRESSES (fail-closed): the session a
     wake opens needs that same STT anyway (it would be a deaf session), and
     hotkey/orb-click remain as in-app activation paths — so this does not brick
     the wake (AP-22 honoured by honest degradation, not by guessing)."""
-    import jarvis.speech.wake_verifier as wv
+    import nexus.speech.wake_verifier as wv
 
     monkeypatch.setattr(wv, "_WAKE_VERIFY_BACKOFF_S", 0.0, raising=False)
     stt = _RaisingSTT(RuntimeError("groq 503"))
@@ -322,7 +322,7 @@ async def test_gate_custom_model_fails_closed_on_stt_outage(monkeypatch) -> None
 # ---------------------------------------------------------------------------
 # Optimistic overlay reveal: only safe for precise pretrained candidates.
 #
-# The optimistic bar exists so a genuine "Hey Jarvis" feels instant on the
+# The optimistic bar exists so a genuine "Hey Nexus" feels instant on the
 # precise pretrained model (false candidates are rare — a reject costs one
 # brief flash). A custom model fires many times a minute, so the same
 # optimism made the bar pop open/closed on auto-repeat (user GIF 2026-07-02).
@@ -332,7 +332,7 @@ async def test_gate_custom_model_fails_closed_on_stt_outage(monkeypatch) -> None
 
 
 def test_optimistic_candidate_shown_for_pretrained_when_idle() -> None:
-    from jarvis.speech.pipeline import PipelineState
+    from nexus.speech.pipeline import PipelineState
 
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=None)
     pipe._state = PipelineState.IDLE
@@ -340,7 +340,7 @@ def test_optimistic_candidate_shown_for_pretrained_when_idle() -> None:
 
 
 def test_optimistic_candidate_hidden_for_custom_model() -> None:
-    from jarvis.speech.pipeline import PipelineState
+    from nexus.speech.pipeline import PipelineState
 
     pipe = _custom_pipeline(None)
     pipe._state = PipelineState.IDLE
@@ -348,7 +348,7 @@ def test_optimistic_candidate_hidden_for_custom_model() -> None:
 
 
 def test_optimistic_candidate_hidden_when_not_idle() -> None:
-    from jarvis.speech.pipeline import PipelineState
+    from nexus.speech.pipeline import PipelineState
 
     pipe = _bare_pipeline(require_hey_prefix=True, utterance_stt=None)
     pipe._state = PipelineState.ACTIVE
@@ -357,7 +357,7 @@ def test_optimistic_candidate_hidden_when_not_idle() -> None:
 
 def test_optimistic_candidate_hidden_for_vosk_kws_when_idle() -> None:
     """Vosk stage-one grammar hits are unverified and frequently match speech."""
-    from jarvis.speech.pipeline import PipelineState
+    from nexus.speech.pipeline import PipelineState
 
     pipe = _bare_pipeline(
         require_hey_prefix=True,

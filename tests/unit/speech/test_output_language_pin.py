@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _pipe(

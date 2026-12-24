@@ -12,7 +12,7 @@ audience: developer
 # ADR-0030 — Worker Knowledge-Surface Parity
 
 **Status:** Accepted (2026-07-25)
-**Phase:** 6 — Self-Healing Jarvis-Agents Orchestrator
+**Phase:** 6 — Self-Healing Nexus-Agents Orchestrator
 **Reference:** ADR-0025 (broker mechanism), ADR-0012 (superseded placement
 note), ADR-0031 (pre-authorization); AP-5, AP-14, AP-21
 
@@ -33,12 +33,12 @@ were written when workers could not reach in-process tools at all. The broker
 removed that premise — the tool object, the store, and the credentials stay
 in the supervisor; a worker only sends a named request that still runs
 through `ToolExecutor`. ADR-0012 explicitly invites this reopening ("Reopen
-if/when Jarvis-Agent workers need recall directly").
+if/when Nexus-Agent workers need recall directly").
 
 ## Decision
 
 `restricted_worker_knowledge_tools()`
-(`jarvis/missions/workers/capabilities.py`) becomes dynamic and gate-driven;
+(`nexus/missions/workers/capabilities.py`) becomes dynamic and gate-driven;
 the static wiki triple stays exported for read-compat. Per tool:
 
 | Tool | Decision | Gate |
@@ -87,7 +87,7 @@ Rules the decision preserves:
 * **Grant `awareness-snapshot` too** — rejected: value decays within seconds
   of spawn; a worktree worker acting on the live-desktop state would blur the
   isolation story ADR-0025 depends on.
-* **Let workers call the wiki via the `jarvis` control CLI** — rejected:
+* **Let workers call the wiki via the `nexus` control CLI** — rejected:
   ADR-0025 already names the CLI adapters as a forbidden surface; the broker
   is the single sanctioned path.
 * **Relevance-gate the knowledge tools like MCP servers** — rejected for

@@ -8,23 +8,23 @@
 
 Add a first-class **"Chats"** experience to the desktop app: a section where the user sees their
 conversation history (text *and* voice), can re-open any past conversation and **continue it by
-typing**, and can press **"Speak in this conversation"** to start a Jarvis voice session that already
-has that conversation loaded into the brain — i.e. exactly like saying "Hey Jarvis", but Jarvis
+typing**, and can press **"Speak in this conversation"** to start a Nexus voice session that already
+has that conversation loaded into the brain — i.e. exactly like saying "Hey Nexus", but Nexus
 remembers where you left off.
 
 ## Problem / current state (verified in code)
 
-- **Text chat is ephemeral.** `jarvis/state/chat_store.py` is an in-memory dict (`_threads`), a single
+- **Text chat is ephemeral.** `nexus/state/chat_store.py` is an in-memory dict (`_threads`), a single
   `"default"` thread, lost on restart. Its own docstring says SQLite persistence was always the Phase-2
-  plan ("Persistenz (SQLite) kommt in Phase 2 zusammen mit `jarvis.memory.recall`").
+  plan ("Persistenz (SQLite) kommt in Phase 2 zusammen mit `nexus.memory.recall`").
 - **Voice sessions are already durable.** `data/sessions.db` (`voice_sessions`/`voice_turns`/`voice_events`),
-  exposed via `GET /api/sessions` + `GET /api/sessions/{id}` (`jarvis/ui/web/sessions_routes.py`) and an
+  exposed via `GET /api/sessions` + `GET /api/sessions/{id}` (`nexus/ui/web/sessions_routes.py`) and an
   existing `SessionsView`.
 - **The brain history is a single global buffer.** `BrainManager._history: list[BrainMessage]`
-  (`jarvis/brain/manager.py:608`), capped at 40, with `clear_history()` (2723) but **no** seed method.
+  (`nexus/brain/manager.py:608`), capped at 40, with `clear_history()` (2723) but **no** seed method.
   It is *not* keyed by thread — so re-opening an old text chat will not make the brain "remember" it
   unless we seed the buffer.
-- **Voice session start hangs on `self._call_event`** (`jarvis/speech/pipeline.py:2475`), set by the wake
+- **Voice session start hangs on `self._call_event`** (`nexus/speech/pipeline.py:2475`), set by the wake
   word and PTT. There is **no** bus event / API to start listening yet — but there is a clean precedent
   (`VoiceMuteToggleRequested`, commented "future hotkey/REST").
 - **Single event loop.** uvicorn (FastAPI routes), the speech pipeline, `ChatStore`, and the brain all run
@@ -58,7 +58,7 @@ desktop wiring is unchanged except for an `await store.open()` at boot. Adds: `u
 `prune_older_than(days)`. Bus publishing (`ThreadCreated`/`MessageSent`) is preserved so the
 `MessageRecorder` → recall path is unaffected.
 
-### Slice 3 — Unified index + REST (`jarvis/ui/web/chats_routes.py`)
+### Slice 3 — Unified index + REST (`nexus/ui/web/chats_routes.py`)
 - `conversation_kind` vocabulary as a documented frozenset + parity test (open `str`, **not** a Pydantic
   `Literal` — mirrors the BUG-008 lesson in `sessions/models.py`).
 - `GET /api/chats?days=N` → merged `ConversationSummary[]` (text threads + voice sessions), newest-first.
@@ -80,7 +80,7 @@ desktop wiring is unchanged except for an `await store.open()` at boot. Adds: `u
 `seed_history`, seed it; then, guarded by `_activation_allowed()` + the post-hangup wake-lock + a
 `state == IDLE` check, set `self._call_event` (same-loop, safe). Returns whether a session was armed.
 The `/speak` route calls this directly (TTS-switch precedent). Wake-style (`_ptt_mode=False`), so the
-session behaves like "Hey Jarvis".
+session behaves like "Hey Nexus".
 
 ### Slice 5 — Frontend two-pane Chats manager
 Evolve `ChatsView.tsx` into: **left** a history list (fetch `/api/chats`, grouped by day, type badge
@@ -98,7 +98,7 @@ Resume (text):  click chat → POST /resume → seed web brain + load messages a
                 → user types → existing MessageSent WS round-trip (thread_id) → coherent reply
 Speak (voice):  click "Speak in this conversation" → POST /speak
                 → pipeline.request_voice_session(seed_messages) → seed pipeline brain
-                → _call_event.set() → mic opens (like wake) → Jarvis continues by voice
+                → _call_event.set() → mic opens (like wake) → Nexus continues by voice
 List:           GET /api/chats → merge ChatStore.list_threads() + SessionStore.list_sessions()
 ```
 

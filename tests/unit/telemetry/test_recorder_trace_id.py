@@ -12,9 +12,9 @@ import json
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import DictationTranscribing
-from jarvis.telemetry import FlightRecorder
+from nexus.core.bus import EventBus
+from nexus.core.events import DictationTranscribing
+from nexus.telemetry import FlightRecorder
 
 
 @pytest.mark.asyncio

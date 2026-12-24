@@ -23,15 +23,15 @@ per-command guidance. Four maintainer requirements:
 ## Current state (evidence-anchored)
 
 - The **only deterministic forcing path** to a `cli_<name>` tool is the
-  **evidence gate** (`jarvis/brain/evidence_gate.py:check_evidence_domain`,
-  wired in `jarvis/brain/manager.py:_run_evidence_gate` → called at the
+  **evidence gate** (`nexus/brain/evidence_gate.py:check_evidence_domain`,
+  wired in `nexus/brain/manager.py:_run_evidence_gate` → called at the
   `generate()` turn). It emits a `require_tool` directive that the system
   prompt turns into a mandatory tool call. The legacy
   `CapabilityRegistry.resolve_intent` path only *suppresses refusals/force-spawn*;
   it never triggers a CLI tool.
 - The gate's machinery is **fully generic**, but its trigger vocabulary comes
   from a **hand-curated** keyword list, `[brain.evidence_domains].domains` in
-  `jarvis/core/config.py`, which is **decoupled** from the CLIs' own catalog
+  `nexus/core/config.py`, which is **decoupled** from the CLIs' own catalog
   `objects`. gcloud (`cloud`) and gh (`repos`) trigger implicitly only because
   those domains happen to be curated there. **Stripe breaks**: it declares
   domain `payments` with objects (`stripe`, `umsatz`, `payment`, `invoice`),
@@ -57,7 +57,7 @@ Four components, each with one clear purpose and a well-bounded interface.
 ### Component 1 — Derive implicit-trigger vocabulary from connected CLIs (req 1+2)
 
 **New:** `connected_domain_keyword_map(cli_registry) -> dict[str, list[str]]` in
-`jarvis/clis/capability_provider.py`, next to `connected_domain_tool_map`
+`nexus/clis/capability_provider.py`, next to `connected_domain_tool_map`
 (both walk the same catalog + active-tool set). For every *usable* CLI, union
 its `CliCapabilityDecl.objects` per declared `domain`, normalized via
 `_normalize`, minus an ambiguous-bare-noun **denylist**.
@@ -126,7 +126,7 @@ the turn.
 ### Component 4 — Self-documentation via `<cli> --help` + CLI-first wording (req 3)
 
 Prompt-only (Option A — chosen). Extend the "CONNECTED CLIS" section
-(`jarvis/clis/prompt_section.py`) with two instructions:
+(`nexus/clis/prompt_section.py`) with two instructions:
 
 1. **CLI-first:** "Prefer these CLIs over any equivalent plugin — they are
    faster and cheaper. Use a plugin only when no CLI covers the task."
@@ -180,12 +180,12 @@ plugin is never a competing choice.
 
 ## Files touched
 
-- `jarvis/clis/capability_provider.py` — `connected_domain_keyword_map`,
+- `nexus/clis/capability_provider.py` — `connected_domain_keyword_map`,
   `PLUGIN_CLI_OVERLAP`, `suppress_plugin_tools_covered_by_cli` (+ denylist).
-- `jarvis/brain/evidence_gate.py` — invert AD-CLI6; consume derived domains.
-- `jarvis/brain/manager.py` — `_run_evidence_gate` merge; dedup step in tool
+- `nexus/brain/evidence_gate.py` — invert AD-CLI6; consume derived domains.
+- `nexus/brain/manager.py` — `_run_evidence_gate` merge; dedup step in tool
   assembly.
-- `jarvis/clis/prompt_section.py` — CLI-first + `--help` wording.
+- `nexus/clis/prompt_section.py` — CLI-first + `--help` wording.
 - Tests: `tests/unit/brain/test_evidence_gate.py`,
   `tests/unit/clis/test_capability_provider.py`,
   `tests/unit/core/test_evidence_domains_config.py` (override semantics),

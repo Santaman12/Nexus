@@ -13,7 +13,7 @@ import { line, TimelineScene } from "./timeline";
 /**
  * Scenes for the ~87s README promo film — same narrated, calm grammar as the
  * onboarding example (voiceover drives every reveal; real screenshots; real
- * brand logos), retold as a compact "what is Personal Jarvis" pitch.
+ * brand logos), retold as a compact "what is Personal Nexus" pitch.
  */
 
 const Accent: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -68,7 +68,7 @@ export const HookPromo: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
               color: COLORS.textFaint,
             }}
           >
-            Personal Jarvis
+            Personal Nexus
           </span>
         </div>
       </AbsoluteFill>
@@ -198,13 +198,13 @@ export const VoicePromo: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
         </div>
         <SpokenCommand
           delay={ask + 8}
-          wake="Hey Jarvis"
+          wake="Hey Nexus"
           text="book a table for two at eight."
           size={34}
         />
         <SpokenCommand
           delay={reply}
-          speaker="jarvis"
+          speaker="nexus"
           text="Done — table for two, tonight at eight."
           size={34}
         />
@@ -352,7 +352,7 @@ export const OutroPromo: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
         <Mascot size={148} />
         <Title delay={6} size={68}>
-          Personal Jarvis
+          Personal Nexus
         </Title>
         <Chip delay={o1 + 8}>★ Free &amp; open source · MIT</Chip>
         <div
@@ -378,7 +378,7 @@ export const OutroPromo: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
             letterSpacing: 0.3,
           }}
         >
-          github.com/<span style={{ color: COLORS.primary }}>PersonalJarvis</span>/PersonalJarvis
+          github.com/<span style={{ color: COLORS.primary }}>PersonalNexus</span>/PersonalNexus
         </div>
       </div>
     </SceneWrap>

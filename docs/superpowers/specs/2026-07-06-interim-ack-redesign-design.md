@@ -20,7 +20,7 @@ Root causes:
   guards "once per `generate()` call" but nothing prevents the SAME phrase on
   the next utterance seconds later.
 - **R2 — single-phrase templates.** Every family in
-  `jarvis/brain/ack_generator.py` maps to exactly one string per language.
+  `nexus/brain/ack_generator.py` maps to exactly one string per language.
 - **R3 — contentless shell/CLI ack.** `run_shell` and every `cli_<name>` tool
   collapse to `"Moment."` even when the target service (GitHub, Vercel, …) is
   known from the tool name.
@@ -41,7 +41,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ## Design
 
-### 1. Phrase engine upgrade (`jarvis/brain/ack_generator.py`)
+### 1. Phrase engine upgrade (`nexus/brain/ack_generator.py`)
 
 - Each tool-family handler returns a **pool** of 4–6 phrase variants per
   language, covering **de/en/es** (runtime-output-language doctrine: every
@@ -66,7 +66,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 - Manager-level `_last_grounded_ack_monotonic`; when the previous grounded ack
   was published less than `grounded_ack_min_gap_s` ago (new `[ack_brain]`
   knob, default 20 s, `0` disables), the emitter stays silent for the turn.
-  Rationale: if Jarvis just said it is working, another ack within seconds is
+  Rationale: if Nexus just said it is working, another ack within seconds is
   chatter; a genuinely new question after the gap still gets its bridge.
 
 ### 3. Usefulness gate (speech pipeline `_on_announcement`)
@@ -91,8 +91,8 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ### 5. Umlaut fixes in adjacent canned phrases
 
-- `_ANTI_SILENCE_PHRASES["de"]` in `jarvis/brain/tool_use_loop.py` and the
-  equivalent string in `jarvis/brain/manager.py` get real umlauts
+- `_ANTI_SILENCE_PHRASES["de"]` in `nexus/brain/tool_use_loop.py` and the
+  equivalent string in `nexus/brain/manager.py` get real umlauts
   ("ausführen", "dafür"). <!-- i18n-allow: quoted German spoken-phrase tokens -->
 
 
@@ -146,7 +146,7 @@ Root causes:
   guards "once per `generate()` call" but nothing prevents the SAME phrase on
   the next utterance seconds later.
 - **R2 — single-phrase templates.** Every family in
-  `jarvis/brain/ack_generator.py` maps to exactly one string per language.
+  `nexus/brain/ack_generator.py` maps to exactly one string per language.
 - **R3 — contentless shell/CLI ack.** `run_shell` and every `cli_<name>` tool
   collapse to `"Moment."` even when the target service (GitHub, Vercel, …) is
   known from the tool name.
@@ -167,7 +167,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ## Design
 
-### 1. Phrase engine upgrade (`jarvis/brain/ack_generator.py`)
+### 1. Phrase engine upgrade (`nexus/brain/ack_generator.py`)
 
 - Each tool-family handler returns a **pool** of 4–6 phrase variants per
   language, covering **de/en/es** (runtime-output-language doctrine: every
@@ -191,7 +191,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 - Manager-level `_last_grounded_ack_monotonic`; when the previous grounded ack
   was published less than `grounded_ack_min_gap_s` ago (new `[ack_brain]`
   knob, default 20 s, `0` disables), the emitter stays silent for the turn.
-  Rationale: if Jarvis just said it is working, another ack within seconds is
+  Rationale: if Nexus just said it is working, another ack within seconds is
   chatter; a genuinely new question after the gap still gets its bridge.
 
 ### 3. Usefulness gate (speech pipeline `_on_announcement`)
@@ -216,8 +216,8 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ### 5. Umlaut fixes in adjacent canned phrases
 
-- `_ANTI_SILENCE_PHRASES["de"]` in `jarvis/brain/tool_use_loop.py` and the
-  equivalent string in `jarvis/brain/manager.py` get real umlauts
+- `_ANTI_SILENCE_PHRASES["de"]` in `nexus/brain/tool_use_loop.py` and the
+  equivalent string in `nexus/brain/manager.py` get real umlauts
   ("ausführen", "dafür").
 
 ### Config summary (`AckBrainConfig`, all with safe defaults)
@@ -271,7 +271,7 @@ Root causes:
   guards "once per `generate()` call" but nothing prevents the SAME phrase on
   the next utterance seconds later.
 - **R2 — single-phrase templates.** Every family in
-  `jarvis/brain/ack_generator.py` maps to exactly one string per language.
+  `nexus/brain/ack_generator.py` maps to exactly one string per language.
 - **R3 — contentless shell/CLI ack.** `run_shell` and every `cli_<name>` tool
   collapse to `"Moment."` even when the target service (GitHub, Vercel, …) is
   known from the tool name.
@@ -292,7 +292,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ## Design
 
-### 1. Phrase engine upgrade (`jarvis/brain/ack_generator.py`)
+### 1. Phrase engine upgrade (`nexus/brain/ack_generator.py`)
 
 - Each tool-family handler returns a **pool** of 4–6 phrase variants per
   language, covering **de/en/es** (runtime-output-language doctrine: every
@@ -316,7 +316,7 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 - Manager-level `_last_grounded_ack_monotonic`; when the previous grounded ack
   was published less than `grounded_ack_min_gap_s` ago (new `[ack_brain]`
   knob, default 20 s, `0` disables), the emitter stays silent for the turn.
-  Rationale: if Jarvis just said it is working, another ack within seconds is
+  Rationale: if Nexus just said it is working, another ack within seconds is
   chatter; a genuinely new question after the gap still gets its bridge.
 
 ### 3. Usefulness gate (speech pipeline `_on_announcement`)
@@ -341,8 +341,8 @@ Flash-Brain preamble (off by default), the `_on_announcement` gate chain
 
 ### 5. Umlaut fixes in adjacent canned phrases
 
-- `_ANTI_SILENCE_PHRASES["de"]` in `jarvis/brain/tool_use_loop.py` and the
-  equivalent string in `jarvis/brain/manager.py` get real umlauts
+- `_ANTI_SILENCE_PHRASES["de"]` in `nexus/brain/tool_use_loop.py` and the
+  equivalent string in `nexus/brain/manager.py` get real umlauts
   ("ausführen", "dafür").
 
 ### Config summary (`AckBrainConfig`, all with safe defaults)

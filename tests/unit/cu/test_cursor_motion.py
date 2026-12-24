@@ -1,14 +1,14 @@
 """Computer-Use cursor latency defaults and the verified landing seam."""
 
-from jarvis.control import cursor_motion
-from jarvis.core.config import ComputerUseConfig
+from nexus.control import cursor_motion
+from nexus.core.config import ComputerUseConfig
 
 
 def test_default_cursor_move_lands_once_without_animation(monkeypatch):
     positions: list[tuple[int, int]] = []
     sleeps: list[float] = []
     old_default = cursor_motion._resolve_glide_ms()
-    monkeypatch.setattr(cursor_motion, "ping_jarvis_cursor", lambda: None)
+    monkeypatch.setattr(cursor_motion, "ping_nexus_cursor", lambda: None)
     try:
         cursor_motion.set_glide_ms(cursor_motion.DEFAULT_GLIDE_MS)
 
@@ -31,7 +31,7 @@ def test_default_cursor_move_lands_once_without_animation(monkeypatch):
 def test_positive_cursor_glide_remains_available(monkeypatch):
     positions: list[tuple[int, int]] = []
     sleeps: list[float] = []
-    monkeypatch.setattr(cursor_motion, "ping_jarvis_cursor", lambda: None)
+    monkeypatch.setattr(cursor_motion, "ping_nexus_cursor", lambda: None)
 
     cursor_motion.glide_os_cursor(
         120,

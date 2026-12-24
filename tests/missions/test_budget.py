@@ -5,15 +5,15 @@ import asyncio
 
 import pytest
 
-from jarvis.missions.budget import (
+from nexus.missions.budget import (
     DEFAULT_DAILY_USD,
     DEFAULT_PER_MISSION_USD,
     DEFAULT_WARN_PCT,
     BudgetExceeded,
     BudgetTracker,
 )
-from jarvis.missions.event_bus import MissionBus
-from jarvis.missions.events import (
+from nexus.missions.event_bus import MissionBus
+from nexus.missions.events import (
     EventEnvelope,
     MissionBudgetWarning,
     WorkerDraftReady,
@@ -39,7 +39,7 @@ async def _capture_emitter() -> tuple[list[EventEnvelope], "asyncio.Future"]:
 # --- Defaults sane ---
 
 
-def test_defaults_match_jarvis_toml() -> None:
+def test_defaults_match_nexus_toml() -> None:
     assert DEFAULT_PER_MISSION_USD == 5.0
     assert DEFAULT_DAILY_USD == 50.0
     assert DEFAULT_WARN_PCT == (50, 80)
@@ -276,11 +276,11 @@ async def test_bind_to_event_bus_ignores_non_draft_events() -> None:
     bt = BudgetTracker()
     bt.bind_to_event_bus(bus)
 
-    from jarvis.missions.events import MissionDispatched
+    from nexus.missions.events import MissionDispatched
 
     env = EventEnvelope(
         mission_id="m1",
-        source_actor="hauptjarvis",
+        source_actor="hauptnexus",
         ts_ms=now_ms(),
         payload=MissionDispatched(prompt="x"),
     )

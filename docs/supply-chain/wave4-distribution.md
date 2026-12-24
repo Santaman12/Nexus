@@ -10,7 +10,7 @@
 > security record; the **package-manager delivery mechanism** it recommends is
 > no longer the plan.
 
-**Status:** Foundation complete (SA-1). Integration into the CI/CD workflow + verifier + signing pipeline is the work of SA-W4-2..SA-W4-5 follow-up Jarvis-Agents.
+**Status:** Foundation complete (SA-1). Integration into the CI/CD workflow + verifier + signing pipeline is the work of SA-W4-2..SA-W4-5 follow-up Nexus-Agents.
 
 **Branch:** `feat/wave4-foundation`.
 
@@ -34,7 +34,7 @@ If **any** of those three is broken — DNS hijack on the user's network, a sing
 
 This is **CAPEC-438 (Modification During Manufacture)** at the bootstrap layer, and it is structurally outside the threat model of Waves 1-3.
 
-**Real-world precedent:** The 2024 **Polyfill.io supply-chain attack** (MITRE-tracked) compromised >100k websites by acquiring an established domain that downstream sites trusted via plain `<script src="https://cdn.polyfill.io/...">`. The TLS chain was intact; the trust assumption ("polyfill.io serves the polyfill we expect") was the failure mode. Personal Jarvis's `curl | bash` has the same structural weakness — TLS does not authenticate the *bytes*, only the *channel*.
+**Real-world precedent:** The 2024 **Polyfill.io supply-chain attack** (MITRE-tracked) compromised >100k websites by acquiring an established domain that downstream sites trusted via plain `<script src="https://cdn.polyfill.io/...">`. The TLS chain was intact; the trust assumption ("polyfill.io serves the polyfill we expect") was the failure mode. Personal Nexus's `curl | bash` has the same structural weakness — TLS does not authenticate the *bytes*, only the *channel*.
 
 Wave 4 distributes the verifier through **already-trusted channels with signing chains independent of github.com TLS**:
 
@@ -64,17 +64,17 @@ These remain supported. The 12-stage verifier (Wave 1+2+3) still runs. They are 
 **macOS / Linux:**
 
 ```bash
-brew tap personal-jarvis/jarvis
-brew install personal-jarvis-installer
-personal-jarvis-installer        # runs the 12-stage verifier, then hands off to install.sh
+brew tap personal-nexus/nexus
+brew install personal-nexus-installer
+personal-nexus-installer        # runs the 12-stage verifier, then hands off to install.sh
 ```
 
 **Windows:**
 
 ```powershell
-scoop bucket add jarvis https://github.com/personal-jarvis/scoop-jarvis
-scoop install personal-jarvis-installer
-personal-jarvis-installer        # runs the 12-stage verifier, then hands off to install.ps1
+scoop bucket add nexus https://github.com/personal-nexus/scoop-nexus
+scoop install personal-nexus-installer
+personal-nexus-installer        # runs the 12-stage verifier, then hands off to install.ps1
 ```
 
 The verifier behaviour is **identical** in both paths. Wave 4 only changes the bootstrap-trust root; once `install-verify.sh` or `install-verify.ps1` runs, Waves 1-3 take over.
@@ -117,12 +117,12 @@ Scenarios S-1..S-3 are the Wave 1-3 axes; Wave 4 leaves them as-is (the 12-stage
 - It does **not** add an "axis D (post-quantum)" verification stage to `install-verify.sh` / `install-verify.ps1`.
 - It does **not** rotate the existing Ed25519 ceremony key.
 
-**What Wave 4.1 (follow-up Jarvis-Agents) MUST do:**
+**What Wave 4.1 (follow-up Nexus-Agents) MUST do:**
 
 - SA-W4-2: Add ML-DSA-65 signing step to the GitHub Actions workflow, reading the private key from the `WAVE4_MLDSA65_KEY_B64` GitHub Actions secret (base64 PKCS#8 PEM — same secret-only custody as Wave 2's `WAVE2_OFFLINE_KEY_B64`).
 - SA-W4-3: Add `install-verify.sh.pqsig` and `install-verify.ps1.pqsig` to every release asset bundle.
 - SA-W4-4: Add stage `[11.5/12]` to both verifier scripts: ML-DSA-65 signature verification using `openssl pkeyutl -verify -inkey pq-mldsa65.pub.pem -rawin -in <asset> -sigfile <asset>.pqsig`. Hard-fail-closed identical to the other axes.
-- SA-W4-5: Integrate the Homebrew Formula + Scoop manifest into the org repos (`personal-jarvis/homebrew-jarvis`, `personal-jarvis/scoop-jarvis`), publish the v0.5.0-wave4 release, update SHA-256 pins, smoke-test the new install path.
+- SA-W4-5: Integrate the Homebrew Formula + Scoop manifest into the org repos (`personal-nexus/homebrew-nexus`, `personal-nexus/scoop-nexus`), publish the v0.5.0-wave4 release, update SHA-256 pins, smoke-test the new install path.
 
 **PQ key storage strategy:**
 
@@ -137,11 +137,11 @@ Scenarios S-1..S-3 are the Wave 1-3 axes; Wave 4 leaves them as-is (the 12-stage
 Probed at SA-1 time on `2026-05-27`:
 
 ```
-gh repo create personal-jarvis/homebrew-jarvis ... → SUCCESS
-gh repo create personal-jarvis/scoop-jarvis     ... → SUCCESS
+gh repo create personal-nexus/homebrew-nexus ... → SUCCESS
+gh repo create personal-nexus/scoop-nexus     ... → SUCCESS
 ```
 
-Both org repos exist as empty public repositories. SA-1 placed the Formula/manifest scaffolding **in this repo** under `homebrew-tap/Formula/personal-jarvis-installer.rb` and `scoop-bucket/personal-jarvis-installer.json` — those files are the canonical source of truth. SA-W4-5 will copy them into the org repos at v0.5.0-wave4 release time (the org-repo path is the user-facing distribution channel; the in-repo path is the maintainer-visible source).
+Both org repos exist as empty public repositories. SA-1 placed the Formula/manifest scaffolding **in this repo** under `homebrew-tap/Formula/personal-nexus-installer.rb` and `scoop-bucket/personal-nexus-installer.json` — those files are the canonical source of truth. SA-W4-5 will copy them into the org repos at v0.5.0-wave4 release time (the org-repo path is the user-facing distribution channel; the in-repo path is the maintainer-visible source).
 
 ---
 

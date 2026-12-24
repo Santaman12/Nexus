@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.speech.stt_eval.corpus import STTEvalItem, load_corpus
-from jarvis.speech.stt_eval.harness import Recognition, evaluate_contender
+from nexus.speech.stt_eval.corpus import STTEvalItem, load_corpus
+from nexus.speech.stt_eval.harness import Recognition, evaluate_contender
 
 
 def _wav(path: Path, seconds: float = 1.0) -> None:

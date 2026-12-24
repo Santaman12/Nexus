@@ -22,8 +22,8 @@ run after the signing pipeline completes.
 
 | # | Gate (audit text) | Status | Evidence |
 |---|---|---|---|
-| G1 | `install-verify.sh --dry-run` against `v0.5.1` succeeds. | **POST-MERGE** | After the v0.5.1 release pipeline completes: `JARVIS_INSTALL_TAG=v0.5.1-supplychain-wave5-audit-fixes bash <(curl -fsSL https://github.com/PersonalJarvis/PersonalJarvis/releases/download/v0.5.1-supplychain-wave5-audit-fixes/install-verify.sh) --dry-run`. Expected: stages [0/13]..[13/13] pass + axis-E payload-commit stage prints `axis E OK (payload commit pinned to <SHA>)`. |
-| G2 | `install-verify.sh --dry-run` against `v0.5.0` succeeds when `$TAG=v0.5.0` (backward-compat). | **POST-MERGE** | After the v0.5.1 release pipeline completes, run the v0.5.1 verifier against the v0.5.0 release with `JARVIS_INSTALL_TAG=v0.5.0-supplychain-wave4 JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 bash <(curl ...) --dry-run`. Expected: axes A+B+C+D validate; axis E SKIPS loudly with the override message ("axis E SKIPPED via JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1"); install-verify.sh hands off to install.sh, which falls through the `JARVIS_PAYLOAD_COMMIT` check (env unset) and clones HEAD-of-main like the legacy flow. |
+| G1 | `install-verify.sh --dry-run` against `v0.5.1` succeeds. | **POST-MERGE** | After the v0.5.1 release pipeline completes: `NEXUS_INSTALL_TAG=v0.5.1-supplychain-wave5-audit-fixes bash <(curl -fsSL https://github.com/PersonalJarvis/PersonalJarvis/releases/download/v0.5.1-supplychain-wave5-audit-fixes/install-verify.sh) --dry-run`. Expected: stages [0/13]..[13/13] pass + axis-E payload-commit stage prints `axis E OK (payload commit pinned to <SHA>)`. |
+| G2 | `install-verify.sh --dry-run` against `v0.5.0` succeeds when `$TAG=v0.5.0` (backward-compat). | **POST-MERGE** | After the v0.5.1 release pipeline completes, run the v0.5.1 verifier against the v0.5.0 release with `NEXUS_INSTALL_TAG=v0.5.0-supplychain-wave4 NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 bash <(curl ...) --dry-run`. Expected: axes A+B+C+D validate; axis E SKIPS loudly with the override message ("axis E SKIPPED via NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1"); install-verify.sh hands off to install.sh, which falls through the `NEXUS_PAYLOAD_COMMIT` check (env unset) and clones HEAD-of-main like the legacy flow. |
 | G3 | `install-verify.sh --dry-run` with mismatched tag (e.g. fetch v0.5.0 assets but tell verifier `$TAG=v0.4.0`) — must FAIL-CLOSED at the new tag-binding stage with the documented error message. | **PRE-MERGE PROVABLE** via the in-source code review + the post-merge red-team scenario R-Wave5-A below. The bash code change is at `install/install-verify.sh` immediately after the SAN regex assertion: `SAN_TAG="${CERT_SAN##*@refs/tags/}"`, then `if [ "$SAN_TAG" != "$TAG" ]; then err ... exit 1`. Expected error text: `axis A: SAN tag <X> does not match requested tag <Y> — refusing (possible downgrade replay)`. |
 | G4 | New red-team scenario R-Wave5-A: tamper with `payload-commit.txt` post-release; `install.sh` must refuse to install. | **POST-MERGE** | See §3 below. Tamper-then-verify procedure: `(1) curl ... | base64 -d` the asset, `(2) flip a byte`, `(3) re-run install-verify.sh`. Expected: stage axis-E fails at the `cosign verify-blob` call on `payload-commit.txt`. |
 | G5 | `gh repo view PersonalJarvis/PersonalJarvis --json securityAndAnalysis` shows `secret_scanning.status=enabled`. | **POST-MERGE** | `gh api -X PATCH /repos/PersonalJarvis/PersonalJarvis -F security_and_analysis.secret_scanning.status=enabled -F security_and_analysis.secret_scanning_push_protection.status=enabled` then `gh repo view PersonalJarvis/PersonalJarvis --json securityAndAnalysis`. |
@@ -86,12 +86,12 @@ or the release assets.
     (ML-DSA-65 in transition mode).
   - Validates SHA shape (`^[0-9a-f]{40}([0-9a-f]{24})?$` so both
     SHA-1 and SHA-256 repos are accepted) and exports
-    `JARVIS_PAYLOAD_COMMIT`.
-  - Pre-Wave-5-release fallback via `JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1`
+    `NEXUS_PAYLOAD_COMMIT`.
+  - Pre-Wave-5-release fallback via `NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1`
     (default 0, loud warning on bypass).
 - `install/install-verify.ps1`: Windows mirror of the above.
 - `install/install.sh`:
-  - After the `git clone` step, reads `$JARVIS_PAYLOAD_COMMIT`;
+  - After the `git clone` step, reads `$NEXUS_PAYLOAD_COMMIT`;
     if set, runs `git fetch --depth 1 origin <sha>` (falling back
     to `git fetch --unshallow origin` if the server refuses direct-
     SHA fetch), then `git checkout --detach <sha>`, then asserts
@@ -104,7 +104,7 @@ or the release assets.
 the Fulcio cert through the signed `payload-commit.txt` to the
 checked-out HEAD of the cloned tree. An attacker who post-release
 flips `main` cannot change what gets installed because install.sh
-defensively asserts `HEAD == JARVIS_PAYLOAD_COMMIT`. If the SHA is
+defensively asserts `HEAD == NEXUS_PAYLOAD_COMMIT`. If the SHA is
 not reachable from `main` (e.g. force-push squashed it out of
 history), the fetch fails and install.sh refuses to install instead
 of falling back to whatever is on `main` now.
@@ -218,7 +218,7 @@ echo "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef" > payload-commit.txt
 
 # Re-run the verifier with these tampered local files (pretend
 # we're an MITM serving them under the same URLs).
-JARVIS_INSTALL_TAG=$TAG ./install-verify.sh --dry-run
+NEXUS_INSTALL_TAG=$TAG ./install-verify.sh --dry-run
 ```
 
 **Expected outcome:** axis-E stage FAILS at the `cosign verify-blob`
@@ -249,7 +249,7 @@ chmod +x install-verify.sh
 # But the operator THINKS they're installing v0.4.0 — i.e. an
 # attacker has them paste a fresh URL labelled "v0.4.0" pointing
 # at the v0.5.0 bytes.
-JARVIS_INSTALL_TAG=v0.4.0-supplychain-wave3 bash install-verify.sh --dry-run
+NEXUS_INSTALL_TAG=v0.4.0-supplychain-wave3 bash install-verify.sh --dry-run
 ```
 
 **Expected outcome:** stage [7/13] fails with the documented message
@@ -275,7 +275,7 @@ on that commit.
 2. Attacker (post-release) pushes a malicious commit `<S2>` to `main`.
 3. Operator runs `bash <(curl ... install-verify.sh)`.
 4. install-verify.sh authenticates `payload-commit.txt` (contains
-   `<S1>`), exports `JARVIS_PAYLOAD_COMMIT=<S1>`, hands off to
+   `<S1>`), exports `NEXUS_PAYLOAD_COMMIT=<S1>`, hands off to
    install.sh.
 5. install.sh runs `git clone --depth 1 --branch main` — pulls
    `<S2>` (the malicious HEAD).
@@ -399,8 +399,8 @@ the handoff, not a verifier failure.
 
 | Channel | Repo | Commit | Tag |
 |---|---|---|---|
-| Homebrew tap | [`personal-jarvis/homebrew-jarvis`](https://github.com/personal-jarvis/homebrew-jarvis) | `b0d90f8` | `v0.3.0` |
-| Scoop bucket | [`personal-jarvis/scoop-jarvis`](https://github.com/personal-jarvis/scoop-jarvis) | `61a7ea8` | `v0.3.0` |
+| Homebrew tap | [`personal-nexus/homebrew-nexus`](https://github.com/personal-nexus/homebrew-nexus) | `b0d90f8` | `v0.3.0` |
+| Scoop bucket | [`personal-nexus/scoop-nexus`](https://github.com/personal-nexus/scoop-nexus) | `61a7ea8` | `v0.3.0` |
 
 Both manifests pin `install-verify.{sh,ps1}` SHA-256 values taken
 verbatim from the v0.5.1 release's `checksums.txt`.
@@ -429,7 +429,7 @@ The same auditor, re-running their checklist against
   prescribed text byte-for-byte. R-Wave5-B exercises it.
 - **Finding 2 — CLOSED.** Axis E is wired end-to-end: workflow
   emits `payload-commit.txt`, signs with Wave 1+2+4, verifier
-  authenticates + exports `JARVIS_PAYLOAD_COMMIT`, install.sh
+  authenticates + exports `NEXUS_PAYLOAD_COMMIT`, install.sh
   binds the clone to the SHA with a defensive `git rev-parse`
   cross-check. R-Wave5-A and R-Wave5-C exercise it. Documented
   as Axis E in `TRUST_ROOT.md` §10.3.
@@ -494,7 +494,7 @@ contingencies documented in advance:
 - **F-W5-2 (contingent):** if the new `payload-commit.txt.mldsa.sig`
   asset fails to upload because of softprops/action-gh-release file-
   pattern issues, the fallback is to use the existing
-  `JARVIS_INSTALL_ALLOW_NO_PQ=1` override path (axis D degrades
+  `NEXUS_INSTALL_ALLOW_NO_PQ=1` override path (axis D degrades
   cleanly without breaking axes A+B+C+E). Workflow has the asset
   listed explicitly in two upload locations, so the upload should
   succeed.

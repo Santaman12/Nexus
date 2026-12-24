@@ -3,13 +3,13 @@
 - **Date:** 2026-06-19
 - **Status:** Approved for planning (brainstorming complete)
 - **Author:** Onboarding working session
-- **Topic:** First-time-user experience (FTUE) shown on the first launch of the Personal Jarvis desktop app
+- **Topic:** First-time-user experience (FTUE) shown on the first launch of the Personal Nexus desktop app
 
 ---
 
 ## 1. Context & Goal
 
-A user who clones or downloads Personal Jarvis from GitHub and launches it for the first
+A user who clones or downloads Personal Nexus from GitHub and launches it for the first
 time today lands on a fully functional but unguided app. The only first-run UX is the
 `WakeWordOnboardingGate` — a blocking overlay that forces a single wake-word entry.
 
@@ -22,7 +22,7 @@ the project's cloud-first / cross-platform doctrine.
 The guide also carries a **legal layer**: a Terms & Disclaimer acceptance gate, a
 trademark-awareness notice with reference links on the wake-word step, and a required
 self-certification that the user reviewed them and is responsible (no technical blocking). The wake-word
-feature exists specifically because the name "Jarvis" is trademarked (Marvel/Disney) and
+feature exists specifically because the name "Nexus" is trademarked (Marvel/Disney) and
 cannot ship as a default; users must choose their own activation word.
 
 ### Success criteria
@@ -45,7 +45,7 @@ cannot ship as a default; users must choose their own activation word.
 - Re-implementing wake-word / language / API-key / persona logic — the guide reuses the
   existing REST endpoints and settings panels.
 - A cloud backend, telemetry, or any data collection by the project. Everything is local.
-- Replacing the CLI wizard (`jarvis/setup/wizard.py`) — it remains for headless/terminal
+- Replacing the CLI wizard (`nexus/setup/wizard.py`) — it remains for headless/terminal
   installs; the GUI guide is the desktop-app counterpart.
 
 ---
@@ -54,7 +54,7 @@ cannot ship as a default; users must choose their own activation word.
 
 **Approach (chosen): extend the existing overlay gate into a multi-step flow.**
 
-The current `WakeWordOnboardingGate` (`jarvis/ui/web/frontend/src/components/onboarding/`)
+The current `WakeWordOnboardingGate` (`nexus/ui/web/frontend/src/components/onboarding/`)
 is a full-screen overlay mounted unconditionally in `App.tsx`. It already self-hides when
 its precondition is met and fails open on error. We keep that pattern and replace its
 single-step body with a stepper.
@@ -151,7 +151,7 @@ keys are added. Keys are never accepted via voice (AP-2).
 **5 — Mic / voice test (skippable).** Detect microphone → level meter → "say your wake
 word" → confirm a hit → play a short TTS sample so the user hears the voice. On
 headless/VPS/browser without a usable mic: a clear message ("No microphone detected — you
-can talk to Jarvis by text or via a channel like Telegram") and skip. Never blocks.
+can talk to Nexus by text or via a channel like Telegram") and skip. Never blocks.
 
 **6 — Persona / name + theme (skippable).** Assistant name override (reusing
 `AssistantNamePanel`), a few optional tone presets, and orb/theme appearance. Pure
@@ -210,9 +210,9 @@ responsibility.
 Stored versioned at `docs/legal/TERMS.md`; translations live as i18n strings. The English
 version prevails.
 
-> **Personal Jarvis — Terms of Use & Disclaimer (v1.0)**
+> **Personal Nexus — Terms of Use & Disclaimer (v1.0)**
 >
-> Personal Jarvis is free, open-source software provided "as is", without warranty of any
+> Personal Nexus is free, open-source software provided "as is", without warranty of any
 > kind. By using it you agree:
 >
 > 1. **Your responsibility.** You alone are responsible for how you configure and use this
@@ -285,7 +285,7 @@ trademark validation.
 
 ## 7. Data Model
 
-Extend `data/setup_state.json` (via `jarvis/setup/state.py`), mirroring the existing
+Extend `data/setup_state.json` (via `nexus/setup/state.py`), mirroring the existing
 `obsidian_setup_seen_at` pattern, with:
 
 - `onboarding_completed_at` — ISO-8601 UTC, set on completion; `null`/absent = not onboarded.
@@ -305,10 +305,10 @@ untouched.
 
 ## 8. Backend
 
-- **`jarvis/setup/state.py`** — add the fields above with getter/setter helpers
+- **`nexus/setup/state.py`** — add the fields above with getter/setter helpers
   (`get_onboarding_state()`, `set_onboarding_step()`, `mark_onboarding_complete()`,
   `accept_terms(version)`), atomic write, same JSON store.
-- **`jarvis/ui/web/onboarding_routes.py`** (new; or extend `setup_routes.py`):
+- **`nexus/ui/web/onboarding_routes.py`** (new; or extend `setup_routes.py`):
   - `GET /api/onboarding/state` → `{completed, current_step, skipped_steps, terms: {accepted, version, current_version}}`.
   - `POST /api/onboarding/step` → persist current step + skip set.
   - `POST /api/onboarding/accept-terms` → record acceptance of the shipped version.
@@ -318,11 +318,11 @@ untouched.
   `PUT /api/settings/wake-word` performs **no** trademark rejection. The acknowledgment
   (`wake_word_acknowledged_at`) is recorded via the onboarding state when the user proceeds
   from the wake-word step.
-- **`jarvis/__main__.py`**:
+- **`nexus/__main__.py`**:
   - `--reset-onboarding` — back up and clear the onboarding markers
     (`onboarding_*`, `terms_*` in `setup_state.json`; optionally `.setup-complete`) for a
     clean fresh-run, without touching unrelated config.
-  - Honor `JARVIS_FORCE_ONBOARDING=1` → backend reports `completed: false` regardless of
+  - Honor `NEXUS_FORCE_ONBOARDING=1` → backend reports `completed: false` regardless of
     stored state (live walkthrough without deleting anything).
 - **Terms doc** served/read from `docs/legal/TERMS.md`; the *current shipped* `terms_version`
   is a backend constant compared against the stored acceptance.
@@ -372,9 +372,9 @@ paths (AP-7 / AP-12). No new hard dependency; nothing Windows-only in the import
    `npm run dev` regardless of stored state, touching no config. Fastest UI loop.
 2. **vitest + MSW mock walkthrough** — render `OnboardingFlow` with mocked endpoints; click
    through every step without a backend. Best for design iteration.
-3. **`python -m jarvis --reset-onboarding`** — backs up + clears only the onboarding markers
+3. **`python -m nexus --reset-onboarding`** — backs up + clears only the onboarding markers
    for a true fresh run. Repeatable, no manual file hunting.
-4. **`JARVIS_FORCE_ONBOARDING=1`** — full live walkthrough (real saves) without deleting
+4. **`NEXUS_FORCE_ONBOARDING=1`** — full live walkthrough (real saves) without deleting
    real state.
 
 ### Automated tests (TDD)

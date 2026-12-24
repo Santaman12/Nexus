@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Cartesia.ai as a selectable TTS provider in Personal Jarvis, surfaced in the desktop app under API Keys → TTS, alongside Gemini Flash TTS and Grok Voice.
+**Goal:** Add Cartesia.ai as a selectable TTS provider in Personal Nexus, surfaced in the desktop app under API Keys → TTS, alongside Gemini Flash TTS and Grok Voice.
 
-**Architecture:** Structural copy of `jarvis/plugins/tts/grok_voice_tts.py` — Bearer-auth unary endpoint (`POST https://api.cartesia.ai/tts/bytes`), sentence-chunking pseudo-streaming, cross-provider fallback to Gemini Flash TTS with optional SAPI5 last resort. The plugin is discovered structurally via `pyproject.toml` entry-point (`jarvis.tts` group), surfaced in the UI via a `ProviderSpec` row, and configured via a three-layer pin (`jarvis.toml` + `scripts/config-soll.json` + ENV doc) to survive BUG-010 drift-guard rewrites. <!-- i18n-allow -->
+**Architecture:** Structural copy of `nexus/plugins/tts/grok_voice_tts.py` — Bearer-auth unary endpoint (`POST https://api.cartesia.ai/tts/bytes`), sentence-chunking pseudo-streaming, cross-provider fallback to Gemini Flash TTS with optional SAPI5 last resort. The plugin is discovered structurally via `pyproject.toml` entry-point (`nexus.tts` group), surfaced in the UI via a `ProviderSpec` row, and configured via a three-layer pin (`nexus.toml` + `scripts/config-soll.json` + ENV doc) to survive BUG-010 drift-guard rewrites. <!-- i18n-allow -->
 
 **Tech Stack:** Python 3.11, `httpx` async client, `pytest` + `pytest-asyncio`, React/TypeScript frontend (Vite + shadcn UI, builds via `npm run build`).
 
@@ -14,11 +14,11 @@
 
 | Path | Action | Responsibility |
 |---|---|---|
-| `jarvis/plugins/tts/cartesia_tts.py` | **Create** | The `CartesiaTTS` provider class. Owns: Cartesia HTTP client, sentence-chunking, Cartesia-specific payload + error mapping, fallback delegation. ~250 LOC. |
+| `nexus/plugins/tts/cartesia_tts.py` | **Create** | The `CartesiaTTS` provider class. Owns: Cartesia HTTP client, sentence-chunking, Cartesia-specific payload + error mapping, fallback delegation. ~250 LOC. |
 | `tests/unit/plugins/tts/test_cartesia_tts.py` | **Create** | Unit tests with mocked `httpx.AsyncClient`. Covers happy path, 401/403/429 cooldown, empty body soft-fail, voice_id validation. |
 | `pyproject.toml:149` | **Modify** | Rename entry-point `cartesia-sonic3` → `cartesia`, repoint to new class. |
-| `jarvis/ui/web/provider_spec.py:122` | **Modify** | Append `ProviderSpec(id="cartesia", …)` after the Grok-Voice spec so the API Keys view renders a card. |
-| `jarvis.toml` | **Modify** | Add `[tts.cartesia]` section with defaults; clean up the stray sonic-3 comment in `[tts]`. |
+| `nexus/ui/web/provider_spec.py:122` | **Modify** | Append `ProviderSpec(id="cartesia", …)` after the Grok-Voice spec so the API Keys view renders a card. |
+| `nexus.toml` | **Modify** | Add `[tts.cartesia]` section with defaults; clean up the stray sonic-3 comment in `[tts]`. |
 | `scripts/config-soll.json` | **Modify** | Mirror the `[tts.cartesia]` defaults so the drift-guard daemon doesn't roll them back. |  <!-- i18n-allow -->
 
 ---
@@ -26,7 +26,7 @@
 ## Task 1: Plugin module — `CartesiaTTS`
 
 **Files:**
-- Create: `jarvis/plugins/tts/cartesia_tts.py`
+- Create: `nexus/plugins/tts/cartesia_tts.py`
 
 This task introduces the plugin module **before** the entry-point rename, so the import path exists when `pip install -e .` is re-run later.
 
@@ -49,9 +49,9 @@ import time
 from collections.abc import AsyncIterator
 from typing import Any
 
-from jarvis.core import config as cfg
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.tts.gemini_flash_tts import (
+from nexus.core import config as cfg
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.tts.gemini_flash_tts import (
     SAPI5_SAMPLE_RATE,
     _sapi5_synthesize,
 )
@@ -79,7 +79,7 @@ class CartesiaTTS:
     """TTS provider for Cartesia Sonic (api.cartesia.ai/tts/bytes).
 
     Structurally compatible with the ``TTSProvider`` protocol — no
-    inheritance from ``jarvis.*`` (entry_point-discovery pattern).
+    inheritance from ``nexus.*`` (entry_point-discovery pattern).
     """
 
     name = "cartesia"
@@ -97,7 +97,7 @@ class CartesiaTTS:
         if not voice_id:
             raise ValueError(
                 "CartesiaTTS requires a voice_id. Set [tts.cartesia].voice_id "
-                "in jarvis.toml (find UUIDs at https://play.cartesia.ai/voices)."
+                "in nexus.toml (find UUIDs at https://play.cartesia.ai/voices)."
             )
         self._model_id = model_id
         self._voice_id = voice_id
@@ -149,7 +149,7 @@ class CartesiaTTS:
             return
 
         voice_id = voice or self._voice_id
-        log = logging.getLogger("jarvis.tts.cartesia")
+        log = logging.getLogger("nexus.tts.cartesia")
 
         if self._quota_blocked_until and time.monotonic() < self._quota_blocked_until:
             async for chunk in self._fallback(text, language_code):
@@ -238,7 +238,7 @@ class CartesiaTTS:
         voice_id: str,
         language_code: str | None,
     ) -> bytes:
-        log = logging.getLogger("jarvis.tts.cartesia")
+        log = logging.getLogger("nexus.tts.cartesia")
         text = text[:_MAX_CHARS_PER_REQUEST]
 
         payload: dict[str, Any] = {
@@ -281,9 +281,9 @@ class CartesiaTTS:
     async def _fallback(
         self, text: str, language_code: str | None
     ) -> AsyncIterator[AudioChunk]:
-        log = logging.getLogger("jarvis.tts.cartesia")
+        log = logging.getLogger("nexus.tts.cartesia")
         try:
-            from jarvis.plugins.tts.gemini_flash_tts import GeminiFlashTTS
+            from nexus.plugins.tts.gemini_flash_tts import GeminiFlashTTS
 
             gemini = GeminiFlashTTS(
                 language_code=language_code or "de-DE",
@@ -338,12 +338,12 @@ def _normalize_language(code: str | None) -> str:
 - [ ] **Step 1.2: Commit the module**
 
 ```bash
-git add jarvis/plugins/tts/cartesia_tts.py
+git add nexus/plugins/tts/cartesia_tts.py
 git commit -m "feat(tts): add Cartesia Sonic 3.5 plugin
 
 Structurally identical to GrokVoiceTTS — Bearer auth, unary /tts/bytes
 endpoint, sentence-chunking pseudo-stream, fallback chain Cartesia → Gemini
-→ optional SAPI5. Voice/model configurable via [tts.cartesia] in jarvis.toml.
+→ optional SAPI5. Voice/model configurable via [tts.cartesia] in nexus.toml.
 "
 ```
 
@@ -366,7 +366,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from jarvis.plugins.tts.cartesia_tts import (
+from nexus.plugins.tts.cartesia_tts import (
     CARTESIA_TTS_SAMPLE_RATE,
     CartesiaTTS,
     _CartesiaFatalError,
@@ -385,7 +385,7 @@ class _Resp:
 @pytest.fixture
 def patched_secret():
     with patch(
-        "jarvis.plugins.tts.cartesia_tts.cfg.get_secret",
+        "nexus.plugins.tts.cartesia_tts.cfg.get_secret",
         return_value="sk_car_test_key",
     ):
         yield
@@ -450,7 +450,7 @@ async def test_401_triggers_cooldown_and_falls_back(tts):
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(pcm=b"FALLBACK", sample_rate=24_000, timestamp_ns=0, channels=1)
 
@@ -469,7 +469,7 @@ async def test_429_triggers_cooldown_and_falls_back(tts):
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(pcm=b"FALLBACK", sample_rate=24_000, timestamp_ns=0, channels=1)
 
@@ -488,7 +488,7 @@ async def test_empty_body_does_not_raise(tts):
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(pcm=b"FB", sample_rate=24_000, timestamp_ns=0, channels=1)
 
@@ -533,25 +533,25 @@ empty-body soft-fail, missing voice_id raises, list_voices.
 
 **Files:**
 - Modify: `pyproject.toml:149`
-- Modify: `jarvis/ui/web/provider_spec.py` (append after Grok-Voice spec at line 122)
+- Modify: `nexus/ui/web/provider_spec.py` (append after Grok-Voice spec at line 122)
 
 - [ ] **Step 3.1: Rename the entry-point**
 
 In `pyproject.toml`, replace the line
 
 ```toml
-cartesia-sonic3 = "jarvis.plugins.tts.cartesia_sonic3:CartesiaSonic3TTS"
+cartesia-sonic3 = "nexus.plugins.tts.cartesia_sonic3:CartesiaSonic3TTS"
 ```
 
 with
 
 ```toml
-cartesia = "jarvis.plugins.tts.cartesia_tts:CartesiaTTS"
+cartesia = "nexus.plugins.tts.cartesia_tts:CartesiaTTS"
 ```
 
 - [ ] **Step 3.2: Append the `ProviderSpec` row**
 
-In `jarvis/ui/web/provider_spec.py`, after the `grok-voice` spec (between lines 121 and 122, before the STT comment block), add:
+In `nexus/ui/web/provider_spec.py`, after the `grok-voice` spec (between lines 121 and 122, before the STT comment block), add:
 
 ```python
     ProviderSpec(
@@ -572,20 +572,20 @@ Run from the repo root:
 pip install -e . --no-deps
 ```
 
-Expected: `Successfully installed jarvis-…`. Without this, the new entry-point is invisible to `python -m jarvis --plugins` (BUG-006 lesson).
+Expected: `Successfully installed nexus-…`. Without this, the new entry-point is invisible to `python -m nexus --plugins` (BUG-006 lesson).
 
 - [ ] **Step 3.4: Verify the plugin is discoverable**
 
 ```bash
-python -m jarvis --plugins | grep -i cartesia
+python -m nexus --plugins | grep -i cartesia
 ```
 
-Expected: a line listing `cartesia` in the `jarvis.tts` group.
+Expected: a line listing `cartesia` in the `nexus.tts` group.
 
 - [ ] **Step 3.5: Commit**
 
 ```bash
-git add pyproject.toml jarvis/ui/web/provider_spec.py
+git add pyproject.toml nexus/ui/web/provider_spec.py
 git commit -m "feat(tts): wire Cartesia entry-point + UI ProviderSpec
 
 Rename entry-point cartesia-sonic3 → cartesia (decouples plugin identity
@@ -599,12 +599,12 @@ Keys view renders a Cartesia card under the TTS tier.
 ## Task 4: Three-layer config pin
 
 **Files:**
-- Modify: `jarvis.toml` (insert `[tts.cartesia]` section after `[tts]`)
+- Modify: `nexus.toml` (insert `[tts.cartesia]` section after `[tts]`)
 - Modify: `scripts/config-soll.json` (mirror the keys)  <!-- i18n-allow -->
 
 - [ ] **Step 4.1: Clean up the stray Sonic-3 comment in `[tts]`**
 
-In `jarvis.toml`, replace lines 100-102
+In `nexus.toml`, replace lines 100-102
 
 ```toml
 # Leave the Sonic-3 voice_id empty when not active. When cartesia-sonic3
@@ -622,7 +622,7 @@ voice_id = ""
 
 - [ ] **Step 4.2: Append the `[tts.cartesia]` section**
 
-At the end of the `[tts]` block in `jarvis.toml` (before the `[brain]` header on the line that currently starts `# Brain: Multi-Provider …`), add:
+At the end of the `[tts]` block in `nexus.toml` (before the `[brain]` header on the line that currently starts `# Brain: Multi-Provider …`), add:
 
 ```toml
 # ── Cartesia.ai Sonic TTS ─────────────────────────────────────────────
@@ -630,8 +630,8 @@ At the end of the `[tts]` block in `jarvis.toml` (before the `[brain]` header on
 # 42 languages including German. Endpoint: POST api.cartesia.ai/tts/bytes,
 # returns raw pcm_s16le @ 24 kHz mono — same format as Gemini/Grok.
 # ENV overrides (drift-guard-safe):
-#   JARVIS__TTS__CARTESIA__MODEL_ID
-#   JARVIS__TTS__CARTESIA__VOICE_ID
+#   NEXUS__TTS__CARTESIA__MODEL_ID
+#   NEXUS__TTS__CARTESIA__VOICE_ID
 [tts.cartesia]
 model_id = "sonic-3.5"
 # Default voice = Cartesia's documented multilingual reference voice ("Sarah").
@@ -666,7 +666,7 @@ Open `scripts/config-soll.json`. Locate the top-level `tts` object and add a `ca
 - [ ] **Step 4.4: Verify the TOML parses and Pydantic accepts the extras**
 
 ```bash
-python -c "from jarvis.core.config import load_config; c = load_config(); print(c.tts.model_dump().get('cartesia'))"
+python -c "from nexus.core.config import load_config; c = load_config(); print(c.tts.model_dump().get('cartesia'))"
 ```
 
 Expected: a dict with `model_id`, `voice_id`, `language`, etc. (TTSConfig has `model_config={'extra':'allow'}`, so this Just Works without a new Pydantic class.)
@@ -674,10 +674,10 @@ Expected: a dict with `model_id`, `voice_id`, `language`, etc. (TTSConfig has `m
 - [ ] **Step 4.5: Commit**
 
 ```bash
-git add jarvis.toml scripts/config-soll.json  <!-- i18n-allow -->
+git add nexus.toml scripts/config-soll.json  <!-- i18n-allow -->
 git commit -m "config(tts): three-layer pin for [tts.cartesia]
 
-Adds the Cartesia provider config to jarvis.toml plus its drift-guard
+Adds the Cartesia provider config to nexus.toml plus its drift-guard
 mirror in scripts/config-soll.json (BUG-010 defense). Default model  <!-- i18n-allow -->
 sonic-3.5, default voice Sarah (UUID 694f9389-...). Replaces the stale
 sonic-3 comment in [tts].
@@ -694,18 +694,18 @@ sonic-3 comment in [tts].
 - [ ] **Step 5.1: Re-build the React frontend**
 
 ```bash
-npm --prefix jarvis/ui/web/frontend install
-npm --prefix jarvis/ui/web/frontend run build
+npm --prefix nexus/ui/web/frontend install
+npm --prefix nexus/ui/web/frontend run build
 ```
 
-Expected: clean `dist/` under `jarvis/ui/web/dist`. If `npm install` was already up to date, the second command is the only one that matters.
+Expected: clean `dist/` under `nexus/ui/web/dist`. If `npm install` was already up to date, the second command is the only one that matters.
 
 - [ ] **Step 5.2: Run the API Keys smoke test against the backend**
 
 Start the headless backend (no Tk windows, no voice):
 
 ```bash
-JARVIS_VOICE=0 python -m jarvis.ui.web.launcher --headless --no-lock &
+NEXUS_VOICE=0 python -m nexus.ui.web.launcher --headless --no-lock &
 sleep 6
 curl -s http://127.0.0.1:8765/api/providers | python -c "import sys,json; d=json.load(sys.stdin); print([p for p in d['providers'] if p['id']=='cartesia'])"
 ```
@@ -715,7 +715,7 @@ Expected: a one-element list with `tier: tts`, `auth_mode: api_key`, `secret_key
 - [ ] **Step 5.3: Launch the full desktop app and screenshot**
 
 ```bash
-JARVIS_VOICE=0 python -m jarvis.ui.web.launcher --no-lock
+NEXUS_VOICE=0 python -m nexus.ui.web.launcher --no-lock
 ```
 
 Once the window is up, navigate to **API Keys** in the sidebar. Take a screenshot showing the Cartesia card under the TTS section. Save the screenshot to:

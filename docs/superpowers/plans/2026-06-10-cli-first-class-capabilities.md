@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Connected CLIs become automatically discoverable capabilities (capability registry + system-prompt section), and questions about external-data domains (calendar, email, tasks, repos, deployments) are never answered from the model's head — either a tool is mandated or Jarvis refuses honestly.
+**Goal:** Connected CLIs become automatically discoverable capabilities (capability registry + system-prompt section), and questions about external-data domains (calendar, email, tasks, repos, deployments) are never answered from the model's head — either a tool is mandated or Nexus refuses honestly.
 
 **Architecture:** Per the approved spec `docs/superpowers/specs/2026-06-10-cli-first-class-capabilities-design.md` (AD-CLI1..AD-CLI10). CLIs stay plain router tools; we add metadata (a `capabilities` block on `CliSpec`), a provider that mirrors connect/disconnect into the `CapabilityRegistry` (new `source="cli"`), a "CONNECTED CLIS" system-prompt section, and a deterministic pre-brain **evidence gate** (regex only, no LLM, AP-9/AP-11). One source of truth: the CLI catalog.
 
-**Tech Stack:** Python 3.11, frozen dataclasses + Pydantic (existing `jarvis/clis/spec.py` pattern), pytest (`asyncio_mode=auto`), no new dependencies, no entry-point changes (no `pip install -e .` needed).
+**Tech Stack:** Python 3.11, frozen dataclasses + Pydantic (existing `nexus/clis/spec.py` pattern), pytest (`asyncio_mode=auto`), no new dependencies, no entry-point changes (no `pip install -e .` needed).
 
 **Language policy reminder:** every artifact is English. The only German strings are the spoken refusal templates — each such line MUST carry an inline `# i18n-allow` marker (CI language gate) and the strings must be TTS-safe (no tool slugs, no markdown).
 
@@ -29,7 +29,7 @@ Expected: all pass (note the count — it must not shrink later).
 ## Task 1: `CliCapabilityDecl` on the spec model
 
 **Files:**
-- Modify: `jarvis/clis/spec.py`
+- Modify: `nexus/clis/spec.py`
 - Test: `tests/unit/clis/test_spec.py`
 
 - [ ] **Step 1: Write the failing tests** (append to `tests/unit/clis/test_spec.py`)
@@ -49,7 +49,7 @@ def _base_model_kwargs() -> dict:
 
 
 def test_capabilities_block_roundtrip():
-    from jarvis.clis.spec import CliSpec, CliSpecModel
+    from nexus.clis.spec import CliSpec, CliSpecModel
 
     model = CliSpecModel(
         **_base_model_kwargs(),
@@ -68,7 +68,7 @@ def test_capabilities_block_roundtrip():
 
 
 def test_capabilities_default_empty():
-    from jarvis.clis.spec import CliSpec, CliSpecModel
+    from nexus.clis.spec import CliSpec, CliSpecModel
 
     spec = CliSpec.from_model(CliSpecModel(**_base_model_kwargs()))
     assert spec.capabilities == ()
@@ -77,7 +77,7 @@ def test_capabilities_default_empty():
 def test_capabilities_reject_empty_lists():
     import pytest
     from pydantic import ValidationError
-    from jarvis.clis.spec import CliSpecModel
+    from nexus.clis.spec import CliSpecModel
 
     with pytest.raises(ValidationError):
         CliSpecModel(
@@ -94,7 +94,7 @@ def test_capabilities_reject_empty_lists():
 Run: `pytest tests/unit/clis/test_spec.py -q`
 Expected: FAIL — `ValidationError`/`TypeError` ("capabilities" unknown field) or `AttributeError`.
 
-- [ ] **Step 3: Implement in `jarvis/clis/spec.py`**
+- [ ] **Step 3: Implement in `nexus/clis/spec.py`**
 
 Insert the dataclass after `RiskConfig` (line 83):
 
@@ -105,7 +105,7 @@ class CliCapabilityDecl:
 
     Mirrors the paired-skill pairing fields (intent verbs + domain nouns) so
     ``resolve_intent`` works without changes. ``domains`` ties the CLI to the
-    evidence-gate domains (see jarvis/clis/capability_provider.py DOMAIN_VOCAB).
+    evidence-gate domains (see nexus/clis/capability_provider.py DOMAIN_VOCAB).
     """
 
     domains: tuple[str, ...]
@@ -160,7 +160,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/spec.py tests/unit/clis/test_spec.py
+git add nexus/clis/spec.py tests/unit/clis/test_spec.py
 git commit -m "feat(clis): capabilities declaration block on CliSpec (AD-CLI9)"
 ```
 
@@ -169,14 +169,14 @@ git commit -m "feat(clis): capabilities declaration block on CliSpec (AD-CLI9)"
 ## Task 2: `source="cli"` in the CapabilityRegistry
 
 **Files:**
-- Modify: `jarvis/core/capabilities.py:121` (Literal) and `:215` (object-required rule)
+- Modify: `nexus/core/capabilities.py:121` (Literal) and `:215` (object-required rule)
 - Test: `tests/unit/core/test_capabilities_cli_source.py` (create)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 """CLI-source capabilities: registrable, object-required matching (AD-CLI2)."""
-from jarvis.core.capabilities import Capability, CapabilityRegistry
+from nexus.core.capabilities import Capability, CapabilityRegistry
 
 
 def _cli_cap() -> Capability:
@@ -227,7 +227,7 @@ def test_paired_skill_beats_cli_on_tie():
 Run: `pytest tests/unit/core/test_capabilities_cli_source.py -q`
 Expected: FAIL — Pydantic-free dataclass accepts any string, BUT `test_cli_source_requires_object_match` fails (verb-only currently scores 1 and resolves).
 
-- [ ] **Step 3: Implement in `jarvis/core/capabilities.py`**
+- [ ] **Step 3: Implement in `nexus/core/capabilities.py`**
 
 Line 121, extend the Literal:
 
@@ -256,7 +256,7 @@ Expected: PASS, and no regressions in the existing `tests/unit/core/` suite (esp
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/capabilities.py tests/unit/core/test_capabilities_cli_source.py
+git add nexus/core/capabilities.py tests/unit/core/test_capabilities_cli_source.py
 git commit -m "feat(capabilities): cli source with object-required matching (AD-CLI2)"
 ```
 
@@ -265,7 +265,7 @@ git commit -m "feat(capabilities): cli source with object-required matching (AD-
 ## Task 3: Capability provider module
 
 **Files:**
-- Create: `jarvis/clis/capability_provider.py`
+- Create: `nexus/clis/capability_provider.py`
 - Test: `tests/unit/clis/test_capability_provider.py` (create)
 
 - [ ] **Step 1: Write the failing tests**
@@ -274,17 +274,17 @@ git commit -m "feat(capabilities): cli source with object-required matching (AD-
 """Capability provider: CliSpec.capabilities -> CapabilityRegistry (AD-CLI1..3)."""
 from dataclasses import dataclass, field
 
-from jarvis.clis.capability_provider import (
+from nexus.clis.capability_provider import (
     DOMAIN_VOCAB,
     capability_for_spec,
     connected_domain_tool_map,
     refusal_hint,
     sync_registry,
 )
-from jarvis.clis.spec import (
+from nexus.clis.spec import (
     AuthConfig, CliCapabilityDecl, CliSpec, CliStatus, InstallMethods, RiskConfig,
 )
-from jarvis.core.capabilities import CapabilityRegistry
+from nexus.core.capabilities import CapabilityRegistry
 
 
 def _spec(name: str, domains: tuple[str, ...] = ("repos",)) -> CliSpec:
@@ -393,9 +393,9 @@ def test_domain_vocab_contains_evidence_domains():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/clis/test_capability_provider.py -q`
-Expected: FAIL — `ModuleNotFoundError: jarvis.clis.capability_provider`.
+Expected: FAIL — `ModuleNotFoundError: nexus.clis.capability_provider`.
 
-- [ ] **Step 3: Create `jarvis/clis/capability_provider.py`**
+- [ ] **Step 3: Create `nexus/clis/capability_provider.py`**
 
 ```python
 """Bridge connected CLIs into the CapabilityRegistry.
@@ -411,9 +411,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from jarvis.clis.spec import CliSpec
-from jarvis.clis.tool import TOOL_NAME_PREFIX
-from jarvis.core.capabilities import Capability
+from nexus.clis.spec import CliSpec
+from nexus.clis.tool import TOOL_NAME_PREFIX
+from nexus.core.capabilities import Capability
 
 log = logging.getLogger(__name__)
 
@@ -545,7 +545,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
+git add nexus/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
 git commit -m "feat(clis): capability provider bridges connected CLIs into the registry (AD-CLI1..3)"
 ```
 
@@ -554,7 +554,7 @@ git commit -m "feat(clis): capability provider bridges connected CLIs into the r
 ## Task 4: Lifecycle wiring in `CliToolRegistry`
 
 **Files:**
-- Modify: `jarvis/clis/registry.py` (bootstrap + refresh_status)
+- Modify: `nexus/clis/registry.py` (bootstrap + refresh_status)
 - Test: `tests/unit/clis/test_registry.py` (append)
 
 - [ ] **Step 1: Write the failing test** (append to `tests/unit/clis/test_registry.py`; first READ that file and reuse its existing fake catalog/prober helpers for constructing the registry — the assertions below are the contract)
@@ -562,8 +562,8 @@ git commit -m "feat(clis): capability provider bridges connected CLIs into the r
 ```python
 async def test_refresh_status_syncs_capability_registry(monkeypatch):
     """Connect transition registers cli.<name>; disconnect deregisters it."""
-    from jarvis.core.capabilities import CapabilityRegistry
-    import jarvis.core.capabilities as cap_mod
+    from nexus.core.capabilities import CapabilityRegistry
+    import nexus.core.capabilities as cap_mod
 
     spy = CapabilityRegistry()
     monkeypatch.setattr(cap_mod, "get_registry", lambda: spy)
@@ -591,7 +591,7 @@ async def test_refresh_status_syncs_capability_registry(monkeypatch):
 Run: `pytest tests/unit/clis/test_registry.py -q`
 Expected: the new test FAILS (no capability ever registered); pre-existing tests still pass.
 
-- [ ] **Step 3: Implement in `jarvis/clis/registry.py`**
+- [ ] **Step 3: Implement in `nexus/clis/registry.py`**
 
 Add a private method (after `_is_usable`, line 215):
 
@@ -603,8 +603,8 @@ Add a private method (after `_is_usable`, line 215):
         lifecycle (bootstrap/refresh), only disable intent resolution.
         """
         try:
-            from jarvis.clis.capability_provider import sync_registry
-            from jarvis.core.capabilities import get_registry
+            from nexus.clis.capability_provider import sync_registry
+            from nexus.core.capabilities import get_registry
 
             sync_registry(self, get_registry())
         except Exception:  # noqa: BLE001
@@ -634,7 +634,7 @@ Expected: PASS (all, including pre-existing).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/registry.py tests/unit/clis/test_registry.py
+git add nexus/clis/registry.py tests/unit/clis/test_registry.py
 git commit -m "feat(clis): registry lifecycle mirrors usable CLIs into CapabilityRegistry (AD-CLI3)"
 ```
 
@@ -643,8 +643,8 @@ git commit -m "feat(clis): registry lifecycle mirrors usable CLIs into Capabilit
 ## Task 5: "CONNECTED CLIS" system-prompt section
 
 **Files:**
-- Create: `jarvis/clis/prompt_section.py`
-- Modify: `jarvis/brain/manager.py` (`_build_system_prompt`, insert after the skills-section block ending at line 1291)
+- Create: `nexus/clis/prompt_section.py`
+- Modify: `nexus/brain/manager.py` (`_build_system_prompt`, insert after the skills-section block ending at line 1291)
 - Test: `tests/unit/clis/test_prompt_section.py` (create)
 
 - [ ] **Step 1: Write the failing tests**
@@ -655,7 +655,7 @@ from tests.unit.clis.test_capability_provider import _FakeCliRegistry, _FakeTool
 
 
 def test_renders_connected_cli_with_description_and_examples():
-    from jarvis.clis.prompt_section import render_connected_clis_section
+    from nexus.clis.prompt_section import render_connected_clis_section
 
     fake = _FakeCliRegistry({"gh": _spec("gh")}, active=[_FakeTool("cli_gh")])
     section = render_connected_clis_section(fake)
@@ -666,14 +666,14 @@ def test_renders_connected_cli_with_description_and_examples():
 
 
 def test_empty_when_nothing_connected():
-    from jarvis.clis.prompt_section import render_connected_clis_section
+    from nexus.clis.prompt_section import render_connected_clis_section
 
     fake = _FakeCliRegistry({"gh": _spec("gh")}, active=[])
     assert render_connected_clis_section(fake) == ""
 
 
 def test_defensive_on_broken_registry():
-    from jarvis.clis.prompt_section import render_connected_clis_section
+    from nexus.clis.prompt_section import render_connected_clis_section
 
     class _Broken:
         def active_tools(self):
@@ -687,15 +687,15 @@ def test_defensive_on_broken_registry():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/clis/test_prompt_section.py -q`
-Expected: FAIL — `ModuleNotFoundError: jarvis.clis.prompt_section`.
+Expected: FAIL — `ModuleNotFoundError: nexus.clis.prompt_section`.
 
-- [ ] **Step 3: Create `jarvis/clis/prompt_section.py`**
+- [ ] **Step 3: Create `nexus/clis/prompt_section.py`**
 
 ```python
 """Render the CONNECTED CLIS system-prompt section.
 
 Design §5.3: only connected/usable CLIs appear; section is "" when none are.
-Mirrors render_available_skills_section (jarvis/skills/prompt_injection.py):
+Mirrors render_available_skills_section (nexus/skills/prompt_injection.py):
 static per connect/disconnect, cheap to render, defensive against any
 registry fault (the system prompt build must never crash, AP-18 spirit).
 """
@@ -704,7 +704,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from jarvis.clis.tool import TOOL_NAME_PREFIX
+from nexus.clis.tool import TOOL_NAME_PREFIX
 
 log = logging.getLogger(__name__)
 
@@ -757,7 +757,7 @@ __all__ = ["render_connected_clis_section"]
 Run: `pytest tests/unit/clis/test_prompt_section.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Wire into `_build_system_prompt`** (`jarvis/brain/manager.py`, insert directly after the skills-section `except` block that ends at line 1291, before `if self._system_prompt_extra:`)
+- [ ] **Step 5: Wire into `_build_system_prompt`** (`nexus/brain/manager.py`, insert directly after the skills-section `except` block that ends at line 1291, before `if self._system_prompt_extra:`)
 
 ```python
         # CLI first-class capabilities (design 2026-06-10, §5.3): list the
@@ -765,8 +765,8 @@ Expected: PASS.
         # Mirrors the skills section above. Rendered from the shared registry
         # published by the UI server; absent registry → section omitted.
         try:
-            from jarvis.clis.prompt_section import render_connected_clis_section
-            from jarvis.clis.shared import get_active_registry
+            from nexus.clis.prompt_section import render_connected_clis_section
+            from nexus.clis.shared import get_active_registry
 
             _cli_reg = get_active_registry()
             if _cli_reg is not None:
@@ -785,7 +785,7 @@ Expected: same pass count as baseline (the new block is additive + defensive).
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/clis/prompt_section.py tests/unit/clis/test_prompt_section.py tests/unit/clis/_fakes.py tests/unit/clis/test_capability_provider.py jarvis/brain/manager.py
+git add nexus/clis/prompt_section.py tests/unit/clis/test_prompt_section.py tests/unit/clis/_fakes.py tests/unit/clis/test_capability_provider.py nexus/brain/manager.py
 git commit -m "feat(brain): CONNECTED CLIS system-prompt section from shared registry (design 5.3)"
 ```
 
@@ -794,14 +794,14 @@ git commit -m "feat(brain): CONNECTED CLIS system-prompt section from shared reg
 ## Task 6: `EvidenceDomainsConfig`
 
 **Files:**
-- Modify: `jarvis/core/config.py` (new model before `BrainConfig` line 510; new field on `BrainConfig` after `routing` line 545)
+- Modify: `nexus/core/config.py` (new model before `BrainConfig` line 510; new field on `BrainConfig` after `routing` line 545)
 - Test: `tests/unit/core/test_evidence_domains_config.py` (create)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 """[brain.evidence_domains] config model defaults + override (AD-CLI5)."""
-from jarvis.core.config import BrainConfig, EvidenceDomainsConfig
+from nexus.core.config import BrainConfig, EvidenceDomainsConfig
 
 
 def test_defaults_ship_five_domains_enabled():
@@ -833,7 +833,7 @@ def test_toml_override_shape():
 Run: `pytest tests/unit/core/test_evidence_domains_config.py -q`
 Expected: FAIL — `ImportError: EvidenceDomainsConfig`.
 
-- [ ] **Step 3: Implement in `jarvis/core/config.py`** (insert before `class BrainConfig`, line 510)
+- [ ] **Step 3: Implement in `nexus/core/config.py`** (insert before `class BrainConfig`, line 510)
 
 ```python
 class EvidenceDomainsConfig(BaseModel):
@@ -843,7 +843,7 @@ class EvidenceDomainsConfig(BaseModel):
     either a capability covers the domain (the gate injects a mandatory-tool
     directive) or the gate returns a deterministic honest refusal. Keyword
     lists are DE+EN, lowercase; matching is word-boundary, umlaut-normalised
-    (jarvis/brain/evidence_gate.py). TOML shape:
+    (nexus/brain/evidence_gate.py). TOML shape:
 
         [brain.evidence_domains]
         enabled = true
@@ -892,7 +892,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_evidence_domains_config.py
+git add nexus/core/config.py tests/unit/core/test_evidence_domains_config.py
 git commit -m "feat(config): [brain.evidence_domains] model with shipped defaults (AD-CLI5)"
 ```
 
@@ -901,15 +901,15 @@ git commit -m "feat(config): [brain.evidence_domains] model with shipped default
 ## Task 7: Evidence gate (pure function)
 
 **Files:**
-- Create: `jarvis/brain/evidence_gate.py`
+- Create: `nexus/brain/evidence_gate.py`
 - Test: `tests/unit/brain/test_evidence_gate.py` (create)
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
 """Evidence gate verdicts + hard negatives (AD-CLI4..AD-CLI8)."""
-from jarvis.brain.evidence_gate import EvidenceVerdict, check_evidence_domain
-from jarvis.core.capabilities import Capability, CapabilityRegistry
+from nexus.brain.evidence_gate import EvidenceVerdict, check_evidence_domain
+from nexus.core.capabilities import Capability, CapabilityRegistry
 
 DOMAINS = {
     "calendar": ["kalender", "termin", "termine", "steht heute", "calendar"],
@@ -1013,9 +1013,9 @@ def test_empty_and_garbage_pass():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/brain/test_evidence_gate.py -q`
-Expected: FAIL — `ModuleNotFoundError: jarvis.brain.evidence_gate`.
+Expected: FAIL — `ModuleNotFoundError: nexus.brain.evidence_gate`.
 
-- [ ] **Step 3: Create `jarvis/brain/evidence_gate.py`**
+- [ ] **Step 3: Create `nexus/brain/evidence_gate.py`**
 
 ```python
 """Evidence gate — deterministic honesty guard for external-data domains.
@@ -1038,7 +1038,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Literal, Mapping, Sequence
 
-from jarvis.core.capabilities import _normalize
+from nexus.core.capabilities import _normalize
 
 # A domain keyword alone must not trigger (hard negative: "Ich habe dir das
 # per Mail geschickt" mentions mail in passing). The utterance must also look
@@ -1193,7 +1193,7 @@ Expected: PASS (all, including every hard negative).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/evidence_gate.py tests/unit/brain/test_evidence_gate.py
+git add nexus/brain/evidence_gate.py tests/unit/brain/test_evidence_gate.py
 git commit -m "feat(brain): evidence gate — deterministic honesty guard for external-data domains (AD-CLI4..8)"
 ```
 
@@ -1202,7 +1202,7 @@ git commit -m "feat(brain): evidence gate — deterministic honesty guard for ex
 ## Task 8: Wire the gate into `BrainManager.generate()`
 
 **Files:**
-- Modify: `jarvis/brain/manager.py`:
+- Modify: `nexus/brain/manager.py`:
   - class attributes near `_skill_turn_match` (line 1803)
   - per-turn reset right after `self._skill_turn_match = self._match_skill_for_turn(user_text)` (line 2987)
   - gate call after the force-spawn block (after line 3081, before the budget gate at 3083)
@@ -1216,7 +1216,7 @@ git commit -m "feat(brain): evidence gate — deterministic honesty guard for ex
 """Manager wiring for the evidence gate: override + defensive degradation."""
 from types import SimpleNamespace
 
-from jarvis.brain.manager import BrainManager
+from nexus.brain.manager import BrainManager
 
 
 def _bare_manager() -> BrainManager:
@@ -1248,7 +1248,7 @@ def test_run_evidence_gate_degrades_to_pass_on_missing_config():
 
 
 def test_run_evidence_gate_refuses_without_any_integration(monkeypatch):
-    import jarvis.clis.shared as shared
+    import nexus.clis.shared as shared
 
     m = _bare_manager()
     m._config = SimpleNamespace(
@@ -1261,7 +1261,7 @@ def test_run_evidence_gate_refuses_without_any_integration(monkeypatch):
     )
     monkeypatch.setattr(shared, "get_active_registry", lambda: None)
     # Fresh, empty capability registry so no other source covers the domain:
-    import jarvis.core.capabilities as cap_mod
+    import nexus.core.capabilities as cap_mod
     monkeypatch.setattr(cap_mod, "get_registry", lambda: cap_mod.CapabilityRegistry())
     verdict = m._run_evidence_gate("Was steht heute noch an?")
     assert verdict.kind == "honest_refusal"
@@ -1272,7 +1272,7 @@ def test_run_evidence_gate_refuses_without_any_integration(monkeypatch):
 Run: `pytest tests/unit/brain/test_evidence_gate_wiring.py -q`
 Expected: FAIL — `AttributeError: _evidence_required_tool` / `_run_evidence_gate`.
 
-- [ ] **Step 3: Implement in `jarvis/brain/manager.py`**
+- [ ] **Step 3: Implement in `nexus/brain/manager.py`**
 
 (a) Class attributes — add directly under the `_skills_omit_warned: bool = False` line (1812):
 
@@ -1333,18 +1333,18 @@ Expected: FAIL — `AttributeError: _evidence_required_tool` / `_run_evidence_ga
         registry, capabilities module error) degrades to PASS — the gate adds
         behaviour, it must never block the voice path.
         """
-        from jarvis.brain.evidence_gate import EvidenceVerdict, check_evidence_domain
+        from nexus.brain.evidence_gate import EvidenceVerdict, check_evidence_domain
 
         try:
             cfg = self._config.brain.evidence_domains
             if not cfg.enabled:
                 return EvidenceVerdict(kind="pass")
-            from jarvis.clis.capability_provider import (
+            from nexus.clis.capability_provider import (
                 connected_domain_tool_map,
                 refusal_hint,
             )
-            from jarvis.clis.shared import get_active_registry
-            from jarvis.core.capabilities import get_registry
+            from nexus.clis.shared import get_active_registry
+            from nexus.core.capabilities import get_registry
 
             cli_reg = get_active_registry()
             domain_map = (
@@ -1403,7 +1403,7 @@ Expected: pass count ≥ baseline from Task 0; zero new failures (the gate retur
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_evidence_gate_wiring.py
+git add nexus/brain/manager.py tests/unit/brain/test_evidence_gate_wiring.py
 git commit -m "feat(brain): wire evidence gate into generate() with per-turn directive (AD-CLI8)"
 ```
 
@@ -1412,15 +1412,15 @@ git commit -m "feat(brain): wire evidence gate into generate() with per-turn dir
 ## Task 9: Seed-catalog curation (capabilities + read-only whitelists + GAM entry)
 
 **Files:**
-- Modify: `jarvis/clis/catalog/seed_catalog.json`
+- Modify: `nexus/clis/catalog/seed_catalog.json`
 - Test: `tests/unit/clis/test_seed_catalog_capabilities.py` (create)
 
 - [ ] **Step 1: Write the failing parity test**
 
 ```python
 """Parity guard: curated capabilities blocks stay valid (anti-drift, AD-CLI9)."""
-from jarvis.clis.capability_provider import DOMAIN_VOCAB
-from jarvis.clis.catalog import CliCatalog
+from nexus.clis.capability_provider import DOMAIN_VOCAB
+from nexus.clis.catalog import CliCatalog
 
 CURATED = {
     "gam", "gh", "glab", "gcloud", "az", "aws", "wrangler", "vercel",
@@ -1664,7 +1664,7 @@ Expected: PASS — including the new parity test and all pre-existing catalog/sp
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/clis/catalog/seed_catalog.json tests/unit/clis/test_seed_catalog_capabilities.py
+git add nexus/clis/catalog/seed_catalog.json tests/unit/clis/test_seed_catalog_capabilities.py
 git commit -m "feat(clis): curate capabilities + read-only whitelists for seed catalog, add GAM entry (AD-CLI9)"
 ```
 
@@ -1684,10 +1684,10 @@ Expected: PASS, unchanged counts.
 
 - [ ] **Step 3: Lint + types**
 
-Run: `ruff check jarvis/clis/ jarvis/brain/evidence_gate.py jarvis/core/capabilities.py jarvis/core/config.py && ruff format --check jarvis/clis/capability_provider.py jarvis/clis/prompt_section.py jarvis/brain/evidence_gate.py`
+Run: `ruff check nexus/clis/ nexus/brain/evidence_gate.py nexus/core/capabilities.py nexus/core/config.py && ruff format --check nexus/clis/capability_provider.py nexus/clis/prompt_section.py nexus/brain/evidence_gate.py`
 Expected: clean.
 
-Run: `mypy jarvis/clis/capability_provider.py jarvis/clis/prompt_section.py jarvis/brain/evidence_gate.py`
+Run: `mypy nexus/clis/capability_provider.py nexus/clis/prompt_section.py nexus/brain/evidence_gate.py`
 Expected: no new errors.
 
 - [ ] **Step 4: Final commit (leftovers only, if any)**

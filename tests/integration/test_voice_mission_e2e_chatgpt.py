@@ -1,6 +1,6 @@
 """Live end-to-end integration test for the Wave-6 ChatGPT worker/critic.
 
-This test drives a real Personal Jarvis mission through the entire
+This test drives a real Personal Nexus mission through the entire
 Phase-6 stack -- ``bootstrap_missions`` boots the MissionManager,
 WorktreeManager, BudgetTracker, CriticRunner, and Kontrollierer; the
 mission is dispatched through ``manager.dispatch`` and then executed
@@ -31,9 +31,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.events import CriticVerdictReady, EventEnvelope
-from jarvis.missions.init import bootstrap_missions
-from jarvis.missions.state_machine import MissionState
+from nexus.missions.events import CriticVerdictReady, EventEnvelope
+from nexus.missions.init import bootstrap_missions
+from nexus.missions.state_machine import MissionState
 
 
 def _codex_logged_in() -> bool:
@@ -125,7 +125,7 @@ def short_root(request: pytest.FixtureRequest) -> Path:
     `tmp_path` lives under ``%TEMP%\\pytest-of-<user>\\pytest-<N>\\…``
     which alone is 50-70 chars, and the per-mission sub-path adds
     another ~160 chars; on Windows this trips the cap immediately.
-    A purpose-built short root under ``C:/tmp/p-jarvis-e2e/<short>``
+    A purpose-built short root under ``C:/tmp/p-nexus-e2e/<short>``
     keeps the full worktree path well below 200 chars.
 
     Cleanup policy: ONLY remove the dir on test success. On failure we
@@ -136,7 +136,7 @@ def short_root(request: pytest.FixtureRequest) -> Path:
     """
     import uuid as _uuid
 
-    base = Path("C:/tmp/p-jarvis-e2e") / _uuid.uuid4().hex[:8]
+    base = Path("C:/tmp/p-nexus-e2e") / _uuid.uuid4().hex[:8]
     base.mkdir(parents=True, exist_ok=True)
 
     # Intentionally no automatic cleanup -- the dir stays so a failing
@@ -152,7 +152,7 @@ def short_root(request: pytest.FixtureRequest) -> Path:
 async def test_chatgpt_mission_writes_proof_file_and_reaches_approved(
     short_root: Path,
 ) -> None:
-    """Boots the full Phase-6 stack with ``[brain.sub_jarvis].provider=chatgpt``,
+    """Boots the full Phase-6 stack with ``[brain.sub_nexus].provider=chatgpt``,
     dispatches one mission, waits for completion, and verifies three
     independent witnesses of success: (1) MissionDB state = APPROVED,
     (2) the requested proof file exists in the per-task artefact
@@ -161,7 +161,7 @@ async def test_chatgpt_mission_writes_proof_file_and_reaches_approved(
     the mission bus.
     """
     # Use a dedicated EMPTY git repo as the worker base, not Personal
-    # Jarvis itself. If we used the real repo, the worker would clone
+    # Nexus itself. If we used the real repo, the worker would clone
     # main into the per-task worktree and see ~500 source files; live
     # repro 2026-05-18 showed Codex then deletes random files instead
     # of creating the requested proof file. A pristine 1-commit repo

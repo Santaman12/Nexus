@@ -12,8 +12,8 @@
 
 ## File Structure
 
-- Create `jarvis/harness/computer_use_planner.py`: provider selection and failure classification for Computer-Use brain calls.
-- Modify `jarvis/harness/screenshot_only_loop.py`: delegate provider iteration in `_call_brain` to `ComputerUsePlannerSelector`.
+- Create `nexus/harness/computer_use_planner.py`: provider selection and failure classification for Computer-Use brain calls.
+- Modify `nexus/harness/screenshot_only_loop.py`: delegate provider iteration in `_call_brain` to `ComputerUsePlannerSelector`.
 - Modify `tests/unit/harness/test_cu_loop_robustness.py`: add red-green tests for cooldown/dead-provider behavior and selector integration.
 - Optional modify `tests/unit/harness/test_cu_read_informational_goal.py` only if current read-goal tests do not already pin "app open is not enough".
 
@@ -21,7 +21,7 @@
 
 **Files:**
 - Modify: `tests/unit/harness/test_cu_loop_robustness.py`
-- Later create: `jarvis/harness/computer_use_planner.py`
+- Later create: `nexus/harness/computer_use_planner.py`
 
 - [ ] **Step 1: Add failing tests for provider health updates**
 
@@ -127,7 +127,7 @@ Expected: the new tests fail because `_call_brain` does not mark rate-limited or
 ## Task 2: Implement `ComputerUsePlannerSelector`
 
 **Files:**
-- Create: `jarvis/harness/computer_use_planner.py`
+- Create: `nexus/harness/computer_use_planner.py`
 
 - [ ] **Step 1: Add selector implementation**
 
@@ -173,7 +173,7 @@ class ComputerUsePlannerSelector:
         raise NotImplementedError
 ```
 
-Use `jarvis.brain.manager._classify_provider_error` and `_is_rate_limit_exc` inside `record_failure` to match normal BrainManager semantics. Treat classified `missing_key` and `account_blocked` as session-dead by adding to `manager._dead_providers` when available. Treat `rate_limit` as `_rate_tracker.mark_rate_limited(provider, model)` when available. Treat transient/default failures as mission-local blocked only.
+Use `nexus.brain.manager._classify_provider_error` and `_is_rate_limit_exc` inside `record_failure` to match normal BrainManager semantics. Treat classified `missing_key` and `account_blocked` as session-dead by adding to `manager._dead_providers` when available. Treat `rate_limit` as `_rate_tracker.mark_rate_limited(provider, model)` when available. Treat transient/default failures as mission-local blocked only.
 
 - [ ] **Step 2: Keep capability filtering provider-agnostic**
 
@@ -182,14 +182,14 @@ In `iter_candidates`, call `manager._get_brain(provider, model)` and skip if `im
 ## Task 3: Wire Selector Into `_call_brain`
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py`
+- Modify: `nexus/harness/screenshot_only_loop.py`
 
 - [ ] **Step 1: Replace local provider-loop health logic**
 
 Inside `_call_brain`, after building `chain`, import and instantiate:
 
 ```python
-from jarvis.harness.computer_use_planner import ComputerUsePlannerSelector
+from nexus.harness.computer_use_planner import ComputerUsePlannerSelector
 
 selector = ComputerUsePlannerSelector(manager=manager, chain=chain)
 attempted = 0
@@ -230,7 +230,7 @@ Expected: all tests in that file pass.
 
 **Files:**
 - Inspect: `tests/unit/harness/test_cu_read_informational_goal.py`
-- Modify only if needed: `tests/unit/harness/test_cu_read_informational_goal.py` and `jarvis/harness/screenshot_only_loop.py`
+- Modify only if needed: `tests/unit/harness/test_cu_read_informational_goal.py` and `nexus/harness/screenshot_only_loop.py`
 
 - [ ] **Step 1: Inspect existing read-goal tests**
 
@@ -278,7 +278,7 @@ Expected: pass.
 Run:
 
 ```powershell
-git diff -- jarvis/harness/computer_use_planner.py jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py tests/unit/harness/test_cu_read_informational_goal.py
+git diff -- nexus/harness/computer_use_planner.py nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py tests/unit/harness/test_cu_read_informational_goal.py
 ```
 
 Expected: scoped diff, no unrelated refactors.

@@ -17,14 +17,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.factory import ROUTER_TOOLS
-from jarvis.core import runtime_refs
-from jarvis.core.protocols import BrainDelta, ExecutionContext
-from jarvis.plugins.tool.create_skill import CreateSkillTool
-from jarvis.skills import prefs
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.schema import SkillLifecycleState
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.factory import ROUTER_TOOLS
+from nexus.core import runtime_refs
+from nexus.core.protocols import BrainDelta, ExecutionContext
+from nexus.plugins.tool.create_skill import CreateSkillTool
+from nexus.skills import prefs
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.schema import SkillLifecycleState
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 _DRAFT_JSON = """{
   "name": "Morgenroutine",
@@ -122,7 +122,7 @@ def _ctx(language: str = "de") -> ExecutionContext:
 
 
 def test_registered_and_router_visible() -> None:
-    names = {e.name for e in entry_points(group="jarvis.tool")}
+    names = {e.name for e in entry_points(group="nexus.tool")}
     assert "create-skill" in names
     assert "create-skill" in ROUTER_TOOLS
 

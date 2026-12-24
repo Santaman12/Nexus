@@ -1,15 +1,15 @@
 @echo off
-REM Personal Jarvis — Voice-Pipeline-Launcher
+REM Personal Nexus — Voice-Pipeline-Launcher
 REM Startet den Speech-Watchdog (Wake-Word + STT + Brain + TTS).
 REM
 REM Benutzung:
-REM   voice          → Default: Console sichtbar, volle Logs in data/jarvis_watchdog.log
+REM   voice          → Default: Console sichtbar, volle Logs in data/nexus_watchdog.log
 REM   voice --quiet  → im Hintergrund (pythonw), kein Console-Fenster
 REM   voice --stop   → alle laufenden Voice-Watchdogs beenden
 
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
-set PIDFILE=data\jarvis_watchdog.pid
+set PIDFILE=data\nexus_watchdog.pid
 
 if exist ".venv\Scripts\activate.bat" (
     call .venv\Scripts\activate.bat
@@ -27,7 +27,7 @@ if "!WATCHDOG_PID!"=="" goto :stop_empty
 tasklist /FI "PID eq !WATCHDOG_PID!" 2>NUL | find "!WATCHDOG_PID!" >NUL
 if errorlevel 1 goto :stop_stale
 REM PID is alive — verify it is really our watchdog (PID reuse guard).
-python -c "import sys; from jarvis.speech.watchdog import recorded_watchdog_alive; sys.exit(0 if recorded_watchdog_alive() else 1)" >NUL 2>&1
+python -c "import sys; from nexus.speech.watchdog import recorded_watchdog_alive; sys.exit(0 if recorded_watchdog_alive() else 1)" >NUL 2>&1
 if errorlevel 1 goto :stop_foreign
 echo Stoppe PID !WATCHDOG_PID!
 taskkill /PID !WATCHDOG_PID! /F
@@ -58,7 +58,7 @@ set /p WATCHDOG_PID=<"%PIDFILE%"
 if "!WATCHDOG_PID!"=="" goto :stale_pid
 tasklist /FI "PID eq !WATCHDOG_PID!" 2>NUL | find "!WATCHDOG_PID!" >NUL
 if errorlevel 1 goto :stale_pid
-python -c "import sys; from jarvis.speech.watchdog import recorded_watchdog_alive; sys.exit(0 if recorded_watchdog_alive() else 1)" >NUL 2>&1
+python -c "import sys; from nexus.speech.watchdog import recorded_watchdog_alive; sys.exit(0 if recorded_watchdog_alive() else 1)" >NUL 2>&1
 if not errorlevel 1 goto :already_running
 :stale_pid
 del "%PIDFILE%" 2>NUL
@@ -70,17 +70,17 @@ goto :end
 :do_start
 
 if "%1"=="--quiet" (
-    REM Headless: pythonw laesst keine Console, Logs gehen in data/jarvis_watchdog.log
-    start "" pythonw -m jarvis.speech.watchdog
+    REM Headless: pythonw laesst keine Console, Logs gehen in data/nexus_watchdog.log
+    start "" pythonw -m nexus.speech.watchdog
     echo Voice-Watchdog gestartet im Hintergrund.
-    echo Logs: data\jarvis_watchdog.log
+    echo Logs: data\nexus_watchdog.log
 ) else (
     REM Default: Console bleibt offen — du siehst Live-Logs.
     echo ================================================================
     echo   Voice-Watchdog startet. Beenden mit Strg+C oder 'voice --stop'.
-    echo   Logs laufen ins Terminal + data\jarvis_watchdog.log
+    echo   Logs laufen ins Terminal + data\nexus_watchdog.log
     echo ================================================================
-    python -m jarvis.speech.watchdog
+    python -m nexus.speech.watchdog
 )
 
 :end

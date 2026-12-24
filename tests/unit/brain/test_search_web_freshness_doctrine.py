@@ -6,7 +6,7 @@ Live forensic 2026-06-20: a plain knowledge question — "Kannst du mir sagen,
 was ich alles beachten muss, wenn ich auswandern moechte?" — made the  # i18n-allow
 router LLM fire ``search_web`` THREE
 times (proven from sessions.db voice_events: 3x ``ActionProposed search_web``,
-``jarvis_text`` empty) instead of just answering. The Run-Inspector labels a
+``nexus_text`` empty) instead of just answering. The Run-Inspector labels a
 ``search_web`` call "Recherche"; the user read that as an unwanted
 sub-agent / research spawn for a trivial question.
 
@@ -22,8 +22,8 @@ request.
 """
 from __future__ import annotations
 
-from jarvis.brain.router import SYSTEM_PROMPT
-from jarvis.plugins.tool.search_web import SearchWebTool
+from nexus.brain.router import SYSTEM_PROMPT
+from nexus.plugins.tool.search_web import SearchWebTool
 
 
 def test_search_web_description_reserved_for_fresh_facts() -> None:

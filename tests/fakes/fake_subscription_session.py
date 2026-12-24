@@ -4,8 +4,8 @@ import asyncio
 import copy
 from types import SimpleNamespace
 
-from jarvis.core.model_selection import operation_model
-from jarvis.core.protocols import SupervisorToolDescriptor, ToolResult
+from nexus.core.model_selection import operation_model
+from nexus.core.protocols import SupervisorToolDescriptor, ToolResult
 
 
 class SubscriptionGateway:

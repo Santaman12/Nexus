@@ -1,4 +1,4 @@
-"""Jarvis-Orb as a native desktop overlay (Tkinter + Pillow + numpy).
+"""Nexus-Orb as a native desktop overlay (Tkinter + Pillow + numpy).
 
 History of approaches tried and why we landed on Tkinter:
     - pywebview + WebView2 Canvas: WebView2 renders via DirectComposition,
@@ -33,8 +33,8 @@ Public API:
     overlay.set_style("mascot")             # runtime switch, no restart
 
 ENV overrides:
-    JARVIS_ORB_STYLE=mascot|voice_orb       # legacy "orb" requests are ignored
-    JARVIS_ORB_MASCOT_PATH=<path.png>       # alternative mascot path
+    NEXUS_ORB_STYLE=mascot|voice_orb       # legacy "orb" requests are ignored
+    NEXUS_ORB_MASCOT_PATH=<path.png>       # alternative mascot path
 
 Standalone test:
     python -m ui.orb.overlay                    # demo sequence (mascot)
@@ -65,11 +65,11 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
-from jarvis.core.config import DEFAULT_CONFIG_FILE as JARVIS_TOML_PATH
-from jarvis.core.win32_dpi import ensure_dpi_awareness as _ensure_dpi_awareness
-from jarvis.ui.jarvisbar.modes import MODES
-from jarvis.ui.overlay_styles import LEGACY_STYLE_ALIASES, ORB_STYLES, PERSISTENT_ORB_STYLES
-from jarvis.ui.pets.states import ACTION_STATES, DEFAULT_PET_ID, NO_PET_ID, ONE_SHOT_STATES
+from nexus.core.config import DEFAULT_CONFIG_FILE as NEXUS_TOML_PATH
+from nexus.core.win32_dpi import ensure_dpi_awareness as _ensure_dpi_awareness
+from nexus.ui.nexusbar.modes import MODES
+from nexus.ui.overlay_styles import LEGACY_STYLE_ALIASES, ORB_STYLES, PERSISTENT_ORB_STYLES
+from nexus.ui.pets.states import ACTION_STATES, DEFAULT_PET_ID, NO_PET_ID, ONE_SHOT_STATES
 from ui.orb import controls as orb_controls
 from ui.orb.animations import (
     ANIMATION_REGISTRY,
@@ -101,7 +101,7 @@ from ui.orb.taskbar import (
 from ui.orb.thought_bubble import PetThoughtBubble
 from ui.orb.voice_orb import VoiceOrbRenderer
 
-#: The looks this window can wear (ONE definition, in jarvis.ui.overlay_styles):
+#: The looks this window can wear (ONE definition, in nexus.ui.overlay_styles):
 #: ``mascot`` is the Gigi ghost, ``voice_orb`` the procedural weather sphere —
 #: the desktop twin of the in-app orb. Both share this window, so both are
 #: always on top and draggable to any monitor. The removed legacy procedural
@@ -174,7 +174,7 @@ DRAG_THRESHOLD_PX = 16
 # Mute gesture window (ms). After one ``<Double-Button-1>`` event we wait
 # this long for a second double-click; only then does the mute toggle
 # actually fire. The 2026-05-17 single-double-click implementation
-# muted Jarvis whenever the user clicked the freshly popped-up orb,
+# muted Nexus whenever the user clicked the freshly popped-up orb,
 # silently locking the wake-loop. Two double-clicks (four clicks total)
 # in under 600 ms is intentional, easy to perform when wanted, and
 # practically impossible to trigger by accident on an aware-popup hit.
@@ -341,7 +341,7 @@ def apply_macos_clear_backing() -> None:
         return
     import logging  # noqa: PLC0415
 
-    orb_log = logging.getLogger("jarvis.orb")
+    orb_log = logging.getLogger("nexus.orb")
     try:
         from AppKit import NSApp, NSColor  # type: ignore[import-not-found] # noqa: PLC0415
     except Exception:  # noqa: BLE001
@@ -354,7 +354,7 @@ def apply_macos_clear_backing() -> None:
             orb_log.warning(
                 "pyobjc (AppKit) unavailable — Tk 9 paints the mascot backing "
                 "as an opaque grey box. Install the [desktop-macos] extra "
-                "(pip install 'personal-jarvis[desktop-macos]') to fix it."
+                "(pip install 'personal-nexus[desktop-macos]') to fix it."
             )
         return
     try:
@@ -363,7 +363,7 @@ def apply_macos_clear_backing() -> None:
             win.setOpaque_(False)
             win.setBackgroundColor_(NSColor.clearColor())
             win.setHasShadow_(False)
-        from jarvis.platform.capture_exclusion import (  # noqa: PLC0415
+        from nexus.platform.capture_exclusion import (  # noqa: PLC0415
             exclude_macos_app_windows,
         )
 
@@ -381,7 +381,7 @@ TAU = math.tau
 
 # Default path for the SWG/Gigi mascot. Looked up by MascotRenderer when no
 # explicit path is passed in. Resolved relative to the project root.
-DEFAULT_MASCOT_REL = "assets/icons/jarvis-gigi-256.png"
+DEFAULT_MASCOT_REL = "assets/icons/nexus-gigi-256.png"
 
 
 def _transcript_visible_line_count(text_height: int, line_height: int) -> int:
@@ -451,14 +451,14 @@ def mode_energy(mode: str, t: float, ext_level: float | None) -> float:
 def _resolve_mascot_path(path_str: str | None) -> Path | None:
     """Looks for the mascot PNG in the common locations.
 
-    Order: explicit path → ENV ``JARVIS_ORB_MASCOT_PATH`` → project root
+    Order: explicit path → ENV ``NEXUS_ORB_MASCOT_PATH`` → project root
     (walking up from the module). Returns None when no asset is available; callers
     keep the overlay invisible instead of falling back to the removed legacy orb.
     """
     candidates: list[Path] = []
     if path_str:
         candidates.append(Path(path_str))
-    env_path = os.environ.get("JARVIS_ORB_MASCOT_PATH")
+    env_path = os.environ.get("NEXUS_ORB_MASCOT_PATH")
     if env_path:
         candidates.append(Path(env_path))
     # Find the project root: this file lives at <root>/ui/orb/overlay.py
@@ -471,23 +471,23 @@ def _resolve_mascot_path(path_str: str | None) -> Path | None:
     return None
 
 
-def _apply_jarvis_icon_to_tk_root(root: tk.Tk) -> None:
-    """Set the Jarvis taskbar/titlebar icon on this Tk root.
+def _apply_nexus_icon_to_tk_root(root: tk.Tk) -> None:
+    """Set the Nexus taskbar/titlebar icon on this Tk root.
 
     Thin wrapper over the canonical, cross-platform
-    :func:`jarvis.ui.icon_utils.apply_tk_window_icon` so the orb and the
-    JarvisBar share ONE implementation — the two used to drift apart, which is
-    how the JarvisBar regressed to the Python logo (BUG #UI-Pin-2026-05-05).
+    :func:`nexus.ui.icon_utils.apply_tk_window_icon` so the orb and the
+    NexusBar share ONE implementation — the two used to drift apart, which is
+    how the NexusBar regressed to the Python logo (BUG #UI-Pin-2026-05-05).
     Best-effort; any failure is silent (the orb is cosmetic).
     """
     try:
-        from jarvis.ui.icon_utils import apply_tk_window_icon
+        from nexus.ui.icon_utils import apply_tk_window_icon
 
         apply_tk_window_icon(root)
     except Exception:  # noqa: BLE001
         import logging
 
-        logging.getLogger("jarvis.orb").debug(
+        logging.getLogger("nexus.orb").debug(
             "Tk icon setup failed; continuing without it.",
             exc_info=True,
         )
@@ -497,7 +497,7 @@ def _coerce_style(style: str | None) -> str:
     """Return a style this window can actually render.
 
     Unknown values (the removed legacy ``"orb"``, a typo, a value written by a
-    newer build into an older ``jarvis.toml``) fall back to the mascot with one
+    newer build into an older ``nexus.toml``) fall back to the mascot with one
     warning rather than leaving the desktop without any overlay at all.
     """
     candidate = (style or "").strip().lower()
@@ -506,7 +506,7 @@ def _coerce_style(style: str | None) -> str:
         return candidate
     import logging
 
-    logging.getLogger("jarvis.orb").warning(
+    logging.getLogger("nexus.orb").warning(
         "Unknown orb style %r — falling back to %r (known: %s).",
         style,
         DEFAULT_ORB_STYLE,
@@ -531,7 +531,7 @@ def _apply_color_key(root: tk.Tk) -> bool:
     except tk.TclError:
         import logging
 
-        logging.getLogger("jarvis.orb").warning(
+        logging.getLogger("nexus.orb").warning(
             "This desktop session does not support Tk's transparent colour key "
             "(typical for Wayland or X11 without a compositor) — the on-screen "
             "orb stays hidden. Voice, the tray icon and the app window are "
@@ -564,7 +564,7 @@ def _hide_tk_window_from_task_switcher(root: tk.Tk) -> None:
 def _exclude_tk_window_from_capture(root: tk.Tk) -> None:
     """Keep the orb / transcription bubble out of screenshots. Best-effort."""
     try:
-        from jarvis.platform.capture_exclusion import (  # noqa: PLC0415
+        from nexus.platform.capture_exclusion import (  # noqa: PLC0415
             exclude_tk_window_from_capture,
         )
 
@@ -636,7 +636,7 @@ class MascotRenderer:
         self._mouth_anim_until_t: float = -1.0
 
     # Hard-coded arm bounding boxes (measured on the 108x108 render of
-    # jarvis-gigi-256.png, 2026-04-25). Heuristic detection was unreliable
+    # nexus-gigi-256.png, 2026-04-25). Heuristic detection was unreliable
     # because the body outline also contains yellow pixels (clusters overlap).
     # These bboxes capture ONLY the actual stub — a clean separation.
     # If the asset changes: re-measure manually and update these here.
@@ -1272,7 +1272,7 @@ class OrbCommentBubble:
             except tk.TclError:
                 import logging
 
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "macOS -transparent unsupported — the comment bubble renders opaque"
                 )
                 top.configure(bg=COLOR_KEY_HEX)
@@ -1608,7 +1608,7 @@ class OrbCommentBubble:
             try:
                 self._top.after_cancel(after_id)
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("bubble timer cancel failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("bubble timer cancel failed", exc_info=True)
             setattr(self, attr, None)
         self._queued_text = None
 
@@ -1704,7 +1704,7 @@ class OrbControlRow:
     #: vanish under the pointer on its way to being clicked.
     HOVER_GRACE_MS = 260
 
-    #: After a hang-up, ignore clicks for this long. Same guard as the Jarvis
+    #: After a hang-up, ignore clicks for this long. Same guard as the Nexus
     #: Bar's close-X: the optimistic state flip must not let a second click
     #: land as "start a new session" (the request_hangup storm, 2026-06-19).
     CLICK_GUARD_S = 0.6
@@ -1774,7 +1774,7 @@ class OrbControlRow:
                 top.configure(bg="systemTransparent")
                 self._mac_transparent = True
             except tk.TclError:
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "macOS -transparent unsupported — the orb controls render opaque"
                 )
                 top.configure(bg=COLOR_KEY_HEX)
@@ -2001,7 +2001,7 @@ class OrbControlRow:
         try:
             callback(pressed)
         except Exception:  # noqa: BLE001 — a bad action must not kill the Tk loop
-            logging.getLogger("jarvis.orb").debug(
+            logging.getLogger("nexus.orb").debug(
                 "orb control action %r failed", pressed, exc_info=True
             )
 
@@ -2010,7 +2010,7 @@ class PetControlStrip(OrbControlRow):
     """The pet's control strip — see ``ui.orb.controls`` (``PET_ACTIONS``).
 
     The voice orb's row with three differences that make it the pet's own: it
-    shows only while the overlay's ``keep_visible`` says so (Jarvis is engaged,
+    shows only while the overlay's ``keep_visible`` says so (Nexus is engaged,
     the pointer is on the pet, or there is no figure to hover), its empty area
     is a drag handle for the whole group (the only one when the pet is "None"),
     and its orb pulses with the live audio level through cached frames, so a
@@ -2094,7 +2094,7 @@ class PetControlStrip(OrbControlRow):
             try:
                 self._canvas.configure(width=self._width, height=self._height)
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("strip resize failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("strip resize failed", exc_info=True)
         self._repaint()
         if self._visible:
             self._place()
@@ -2230,7 +2230,7 @@ class OrbOverlay:
 
     tkinter itself is not thread-safe, but `root.after(0, fn)` schedules
     fn safely onto the Tk main loop. So we route every call from other
-    threads (Jarvis-Core, demo thread) through it.
+    threads (Nexus-Core, demo thread) through it.
     """
 
     def __init__(
@@ -2253,7 +2253,7 @@ class OrbOverlay:
         pet_id / pet_scale / pet_bubble: the pet style's ``[ui]`` settings — which
         pet, its size multiplier (0.5–2.0) and whether the status bubble shows.
         pet_strip_always: keep the pet's control strip up even at rest.
-        ENV-Override: ``JARVIS_ORB_STYLE=mascot|voice_orb`` selects the look;
+        ENV-Override: ``NEXUS_ORB_STYLE=mascot|voice_orb`` selects the look;
         unknown values are ignored.
         """
         self._sticky = sticky
@@ -2272,7 +2272,7 @@ class OrbOverlay:
         self._drag_state: _DragState | None = None
         # Double-double-click on the orb fires this callback (user spec
         # 2026-05-17 + revision 2026-05-18: two double-clicks within
-        # MUTE_GESTURE_WINDOW_MS toggle the Jarvis-wide mute). The orb
+        # MUTE_GESTURE_WINDOW_MS toggle the Nexus-wide mute). The orb
         # stays decoupled from the bus — OrbBusBridge injects a
         # callable that publishes ``VoiceMuteToggleRequested``.
         self._mute_toggle_callback: Callable[[], None] | None = None
@@ -2283,7 +2283,7 @@ class OrbOverlay:
         # The control row's actions. Each is optional: wired, the callback
         # decides (the macOS host forwards it to the parent process, which is
         # the only place a SpeechPipeline exists); unwired, the row falls back
-        # to the live pipeline in THIS process — the same two-step the Jarvis
+        # to the live pipeline in THIS process — the same two-step the Nexus
         # Bar uses for its own talk / hang-up buttons.
         self._on_talk: Callable[[], None] | None = None
         self._on_hangup: Callable[[], None] | None = None
@@ -2312,7 +2312,7 @@ class OrbOverlay:
         self._on_notify_toggle: Callable[[bool], None] | None = None
         #: The notification cards' window, created with the first card.
         self._notices: PetNoticeStack | None = None
-        #: The thought bubble above the pet's head, created when Jarvis first thinks.
+        #: The thought bubble above the pet's head, created when Nexus first thinks.
         self._thought: PetThoughtBubble | None = None
         self._ring_after_id: str | None = None
         #: The phone disc's ringing timer, like the bell's.
@@ -2328,7 +2328,7 @@ class OrbOverlay:
         self._topmost_fns: tuple[Callable[..., Any], Callable[..., Any]] | None = None
         self._work_area_cache: tuple[tuple[int, int], int] | None = None
         # Counter + Tk timer-id for the two-double-click gesture. The
-        # earlier single-double-click implementation muted Jarvis as soon
+        # earlier single-double-click implementation muted Nexus as soon
         # as the user clicked twice on the popup logo, which fired
         # accidentally whenever the user clicked the freshly appeared
         # orb. Two double-clicks (four rapid clicks) is intentional.
@@ -2357,7 +2357,7 @@ class OrbOverlay:
 
         # Style resolution. Keep accepting the old knobs so existing launchers
         # do not crash, but never render the removed legacy orb.
-        env_style = (os.environ.get("JARVIS_ORB_STYLE") or "").strip().lower()
+        env_style = (os.environ.get("NEXUS_ORB_STYLE") or "").strip().lower()
         requested_style = env_style or (style or DEFAULT_ORB_STYLE).lower()
         self._style = _coerce_style(requested_style)
         self._mascot_path_hint = str(mascot_path) if mascot_path else None
@@ -2370,18 +2370,18 @@ class OrbOverlay:
     def start(self, auto_demo: bool = False) -> None:
         self._tk_thread_id = threading.get_ident()
         # Test-safety guard: under pytest, never put a REAL mascot window on the
-        # developer's desktop unless explicitly opted in (JARVIS_GUI_TESTS=1).
+        # developer's desktop unless explicitly opted in (NEXUS_GUI_TESTS=1).
         # A routine `pytest tests/unit/` run (and parallel runs across worktrees)
-        # would otherwise leave a live 'JarvisOrb' Tk window on screen until the
+        # would otherwise leave a live 'NexusOrb' Tk window on screen until the
         # test process exits — users saw several mascots stacked beside their
         # chosen overlay style even though the desktop app was rendering only the
         # selected one. No production effect: pytest is never imported in the
         # live app, so this branch is dead there. ``_started`` is still set so a
         # ``start_in_thread`` caller unblocks immediately instead of timing out.
-        if "pytest" in sys.modules and not os.environ.get("JARVIS_GUI_TESTS"):
+        if "pytest" in sys.modules and not os.environ.get("NEXUS_GUI_TESTS"):
             self._started.set()
             return
-        from jarvis.ui.tk_runtime import prepare_tk_runtime
+        from nexus.ui.tk_runtime import prepare_tk_runtime
 
         prepare_tk_runtime()
         # DPI awareness MUST be set before Win32 GetWindowRect calls, else
@@ -2389,7 +2389,7 @@ class OrbOverlay:
         # misplaced on 125%/150% scaled displays.
         _ensure_dpi_awareness()
         self._root = tk.Tk()
-        self._root.title("JarvisOrb")
+        self._root.title("NexusOrb")
         self._root.overrideredirect(True)  # Frameless, no drop shadow
         self._root.wm_attributes("-topmost", True)
         # Per-pixel transparency, per platform: Windows keys out the magenta
@@ -2406,7 +2406,7 @@ class OrbOverlay:
             except tk.TclError:
                 import logging
 
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "macOS -transparent unsupported — the mascot will show its key colour"
                 )
                 self._root.configure(bg=COLOR_KEY_HEX)
@@ -2429,24 +2429,24 @@ class OrbOverlay:
             # same rectangle, and the keyed-out padding arrives as an opaque
             # black box around the mascot. Same defect as the bar's.
             try:
-                from jarvis.core.process_utils import disable_windows_app_ghosting
+                from nexus.core.process_utils import disable_windows_app_ghosting
 
                 disable_windows_app_ghosting()
             except Exception:  # noqa: BLE001 — cosmetic; the orb must still boot
                 import logging
 
-                logging.getLogger("jarvis.orb").debug(
+                logging.getLogger("nexus.orb").debug(
                     "window-ghosting suppression unavailable — a stalled orb may "
                     "show an opaque box",
                     exc_info=True,
                 )
-        # Apply the Jarvis icon BEFORE hiding from the task switcher: Windows
+        # Apply the Nexus icon BEFORE hiding from the task switcher: Windows
         # caches the taskbar entry on first show, so even a brief flash with
         # the default pythonw icon sticks. Belt-and-suspenders: stable AppID
         # so this process doesn't share Python.exe's taskbar group, then Tk's
         # own iconbitmap, then Win32 WM_SETICON + SetClassLongPtrW (the only
         # way to override the class-default that drives the taskbar icon).
-        _apply_jarvis_icon_to_tk_root(self._root)
+        _apply_nexus_icon_to_tk_root(self._root)
         _hide_tk_window_from_task_switcher(self._root)
         _exclude_tk_window_from_capture(self._root)
         self._dpi_ratio = self._read_dpi_ratio()
@@ -2464,10 +2464,10 @@ class OrbOverlay:
         # monitor, resolve_placement reports recovered=True so we clear the
         # stale entry and fall back to the primary anchor. The user can opt
         # out via ``[overlay.mascot] allow_secondary_monitor_pin = true``
-        # in jarvis.toml.
+        # in nexus.toml.
         screen_w = self._root.winfo_screenwidth()
         screen_h = self._root.winfo_screenheight()
-        persisted = load_position_from_toml(JARVIS_TOML_PATH)
+        persisted = load_position_from_toml(NEXUS_TOML_PATH)
         # ADR-0016 L1 — boot-flash state. Populated only when the pin
         # honours a secondary monitor (Power-User escape hatch). In that
         # case we deiconify the orb at the PRIMARY anchor for ~800 ms
@@ -2476,7 +2476,7 @@ class OrbOverlay:
         self._boot_flash_target_xy: tuple[int, int] | None = None
         if persisted is not None and persisted.monitor:
             screens = screens_from_tk(self._root)
-            allow_secondary = load_allow_secondary_monitor_pin(JARVIS_TOML_PATH)
+            allow_secondary = load_allow_secondary_monitor_pin(NEXUS_TOML_PATH)
             placement = resolve_placement(
                 persisted,
                 screens,
@@ -2521,7 +2521,7 @@ class OrbOverlay:
                 # while require_primary is set — fall back to default and
                 # clear the stale entry so next boot starts clean.
                 try:
-                    clear_position_in_toml(JARVIS_TOML_PATH)
+                    clear_position_in_toml(NEXUS_TOML_PATH)
                 except OSError:
                     pass
                 anchor = self._resolve_anchor(screen_w, screen_h)
@@ -2556,9 +2556,9 @@ class OrbOverlay:
         #   <Double-Button-1> → mute toggle (fires after Button-1+Release)
         #   <Button-3>       → raise the main desktop window (spec 2026-06-02)
         #   <Button-2>       → reset position (moved off the old right-click menu)
-        # User spec 2026-05-17: double-click on the orb mutes Jarvis.
-        # Spec 2026-06-02: right-click now opens the Jarvis window (same as the
-        # jarvis-bar). "Reset position" moved from the old right-click menu to
+        # User spec 2026-05-17: double-click on the orb mutes Nexus.
+        # Spec 2026-06-02: right-click now opens the Nexus window (same as the
+        # nexus-bar). "Reset position" moved from the old right-click menu to
         # middle-click; mute stays on the double-double-click gesture. Drag-start
         # does not commit any geometry change until the threshold is crossed, so
         # a fast double-click stays harmless.
@@ -2577,14 +2577,14 @@ class OrbOverlay:
         # Pure addition, fully guarded: a no-op when tkinterdnd2 is absent
         # (NullDropTarget) so the live overlay is never destabilised. Dropped
         # paths/text go to the process-global bridge, which the desktop app
-        # marshals to the brain intake (jarvis/brain/drop_context.ingest_drop).
+        # marshals to the brain intake (nexus/brain/drop_context.ingest_drop).
         try:
-            from jarvis.overlay.drop_bridge import dispatch_drop
-            from jarvis.overlay.drop_target import make_drop_target
+            from nexus.overlay.drop_bridge import dispatch_drop
+            from nexus.overlay.drop_target import make_drop_target
 
             make_drop_target().register(self._canvas, dispatch_drop)
         except Exception:  # noqa: BLE001 — drop is optional; never block orb boot.
-            logging.getLogger("jarvis.orb").debug(
+            logging.getLogger("nexus.orb").debug(
                 "mascot drop target registration skipped", exc_info=True
             )
 
@@ -2758,7 +2758,7 @@ class OrbOverlay:
                     self._move_attached(clamped_x, clamped_y, screen_w)
                     try:
                         save_position_to_toml(
-                            JARVIS_TOML_PATH,
+                            NEXUS_TOML_PATH,
                             MascotPosition(
                                 monitor=monitor_name,
                                 x_relative=clamped_x - monitor_geo[0],
@@ -2779,22 +2779,22 @@ class OrbOverlay:
                 # under a freshly opened window (see _reassert_topmost).
                 self._reassert_topmost()
         except (tk.TclError, OSError):
-            logging.getLogger("jarvis.orb").debug("orb position recheck skipped", exc_info=True)
+            logging.getLogger("nexus.orb").debug("orb position recheck skipped", exc_info=True)
         if self._root is not None:
             self._root.after(POSITION_RECHECK_MS, self._schedule_position_recheck)
 
     def _topmost_helpers(
         self,
     ) -> tuple[Callable[..., Any], Callable[..., Any]] | None:
-        """The Jarvis Bar's Win32 Z-order probe and repair, imported once."""
+        """The Nexus Bar's Win32 Z-order probe and repair, imported once."""
         if self._topmost_fns is None:
             try:
-                from jarvis.ui.jarvisbar.overlay import (  # noqa: PLC0415
+                from nexus.ui.nexusbar.overlay import (  # noqa: PLC0415
                     _win32_force_topmost,
                     _win32_topmost_band_is_healthy,
                 )
             except Exception:  # noqa: BLE001 — cosmetic; the -topmost flag remains
-                logging.getLogger("jarvis.orb").debug("topmost helpers unavailable", exc_info=True)
+                logging.getLogger("nexus.orb").debug("topmost helpers unavailable", exc_info=True)
                 return None
             self._topmost_fns = (_win32_topmost_band_is_healthy, _win32_force_topmost)
         return self._topmost_fns
@@ -2803,7 +2803,7 @@ class OrbOverlay:
         """Put the pet's windows back in Windows' real topmost band.
 
         A mapped Tk window can keep its topmost flag and still sit under an
-        ordinary window (the Jarvis Bar's bug, same cure). ``SWP_NOACTIVATE``
+        ordinary window (the Nexus Bar's bug, same cure). ``SWP_NOACTIVATE``
         inside the helper keeps this from ever stealing focus. Windows only;
         elsewhere Tk's ``-topmost`` request is all there is.
         """
@@ -2828,7 +2828,7 @@ class OrbOverlay:
                 if force or is_healthy(window) is not True:
                     force_topmost(window)
             except Exception:  # noqa: BLE001 — Z-order repair is best-effort
-                logging.getLogger("jarvis.orb").debug("topmost re-assert failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("topmost re-assert failed", exc_info=True)
 
     # ------------------------------------------------------------------
     # Drag-and-pin handlers (Spec: docs/superpowers/specs/2026-05-17-orb-drag-design.md)
@@ -2892,7 +2892,7 @@ class OrbOverlay:
             try:
                 self._root.geometry(f"{self._win_w}x{self._win_h}+{clamped_x}+{clamped_y}")
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("orb clamp move failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("orb clamp move failed", exc_info=True)
         if self._style == "pet":
             # The monitor may have changed with the drop: re-read its work area.
             self._work_area_cache = None
@@ -2903,7 +2903,7 @@ class OrbOverlay:
         self._manual_pinned = True
         try:
             save_position_to_toml(
-                JARVIS_TOML_PATH,
+                NEXUS_TOML_PATH,
                 MascotPosition(
                     monitor=monitor_name,
                     x_relative=self._mascot_x - monitor_geo[0],
@@ -2916,7 +2916,7 @@ class OrbOverlay:
             print(f"[orb] save_position_to_toml failed: {exc}")
 
     def set_on_mute_toggle(self, callback: Callable[[], None] | None) -> None:
-        """Inject the Jarvis-wide mute toggle action.
+        """Inject the Nexus-wide mute toggle action.
 
         Fired when the user double-clicks the orb. The callback is
         responsible for the actual mute logic — this layer just
@@ -2924,7 +2924,7 @@ class OrbOverlay:
 
         Architectural note: keeping this as an opaque callback preserves
         the rule from ``ui/orb/bus_bridge.py`` that the orb knows nothing
-        about Jarvis-Core, EventBus, or Supervisor states. The bridge in
+        about Nexus-Core, EventBus, or Supervisor states. The bridge in
         the upper layer is the one that publishes events.
         """
         self._mute_toggle_callback = callback
@@ -2981,7 +2981,7 @@ class OrbOverlay:
                     orb_h=self._win_h,
                 )
         except tk.TclError:
-            logging.getLogger("jarvis.orb").debug("orb control row unavailable", exc_info=True)
+            logging.getLogger("nexus.orb").debug("orb control row unavailable", exc_info=True)
             return
         row.set_on_action(self._on_control_action)
         row.set_state(
@@ -3002,7 +3002,7 @@ class OrbOverlay:
         """Should the pet's strip be up right now?
 
         Always when the user asked for it (``[ui] pet_strip_always``). Else
-        only while it is useful: Jarvis is listening, thinking or talking, the
+        only while it is useful: Nexus is listening, thinking or talking, the
         pointer is on the figure or the strip, or the pet is "None" (the strip
         is all there is, so hiding it would leave nothing to hover).
         """
@@ -3094,7 +3094,7 @@ class OrbOverlay:
             self._do_call()
 
     def _do_call(self) -> None:
-        """The phone disc: call Jarvis (ringing as it dials), or hang up."""
+        """The phone disc: call Nexus (ringing as it dials), or hang up."""
         if self._mode not in ("listen", "think", "speak"):
             self._ring_phone()
         self._do_talk_or_hangup()
@@ -3110,7 +3110,7 @@ class OrbOverlay:
             try:
                 root.after_cancel(self._call_ring_after_id)
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("phone timer cancel failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("phone timer cancel failed", exc_info=True)
         if phase >= orb_controls.PET_RING_PHASES * orb_controls.PET_CALL_RING_PASSES:
             self._call_ring_after_id = None
             row.set_state(call_ring=0)
@@ -3138,7 +3138,7 @@ class OrbOverlay:
             try:
                 callback(self._notify_enabled)
             except Exception:  # noqa: BLE001 — a bad callback must not kill the Tk loop
-                logging.getLogger("jarvis.orb").debug(
+                logging.getLogger("nexus.orb").debug(
                     "notify toggle callback failed", exc_info=True
                 )
 
@@ -3153,7 +3153,7 @@ class OrbOverlay:
             try:
                 root.after_cancel(self._ring_after_id)
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("bell timer cancel failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("bell timer cancel failed", exc_info=True)
         if phase >= orb_controls.PET_RING_PHASES:
             self._ring_after_id = None
             row.set_state(ring=0)
@@ -3170,19 +3170,19 @@ class OrbOverlay:
         """
         callback = self._on_compose or self._on_show_window
         if callback is None:
-            logging.getLogger("jarvis.orb").info("pet compose ignored — nothing wired")
+            logging.getLogger("nexus.orb").info("pet compose ignored — nothing wired")
             return
         callback()
 
     def _do_mic_mute(self) -> None:
-        """The strip's microphone: flip Jarvis's mute.
+        """The strip's microphone: flip Nexus's mute.
 
         The flip on the strip is optimistic; ``set_muted`` (fed by
         ``VoiceMuteChanged``) reconciles it with what the pipeline really did.
         Unwired, nothing is flipped — a mute icon that mutes nothing lies.
         """
         if self._mute_toggle_callback is None:
-            logging.getLogger("jarvis.orb").info("pet mic mute ignored — nothing wired")
+            logging.getLogger("nexus.orb").info("pet mic mute ignored — nothing wired")
             return
         self._mic_muted = not self._mic_muted
         row = self._controls
@@ -3192,7 +3192,7 @@ class OrbOverlay:
 
     def _do_attach(self) -> None:
         """Pick files and hand them to the conversation (same path as a drop)."""
-        log = logging.getLogger("jarvis.orb")
+        log = logging.getLogger("nexus.orb")
         count = orb_controls.pick_and_dispatch_files(
             self._root, on_error=lambda message: log.warning("orb attach: %s", message)
         )
@@ -3252,7 +3252,7 @@ class OrbOverlay:
                 source="pet" if self._style == "pet" else "orb"
             )
             if result is None:
-                logging.getLogger("jarvis.orb").info(
+                logging.getLogger("nexus.orb").info(
                     "orb speaker toggle ignored — no live speech pipeline"
                 )
                 return
@@ -3277,7 +3277,7 @@ class OrbOverlay:
     def _speech_pipeline():
         """The live pipeline, or ``None`` off the desktop process."""
         try:
-            from jarvis.core.runtime_refs import get_speech_pipeline
+            from nexus.core.runtime_refs import get_speech_pipeline
         except Exception:  # noqa: BLE001 — importable in practice; never fatal
             return None
         return get_speech_pipeline()
@@ -3285,7 +3285,7 @@ class OrbOverlay:
     def set_on_talk(self, callback: Callable[[], None] | None) -> None:
         """Inject "start a voice session" (the mic disc while idle).
 
-        Wired by ``jarvis.ui.jarvisbar.host`` when the orb runs in the macOS
+        Wired by ``nexus.ui.nexusbar.host`` when the orb runs in the macOS
         companion process, where no SpeechPipeline exists; the parent applies
         it. In-process the orb calls the pipeline itself.
         """
@@ -3322,7 +3322,7 @@ class OrbOverlay:
             # The Tk thread must not crash on a downstream bus hiccup.
             import logging
 
-            logging.getLogger("jarvis.orb").warning("orb show-window callback raised: %r", exc)
+            logging.getLogger("nexus.orb").warning("orb show-window callback raised: %r", exc)
 
     def _on_mute_double_click(self, _event: tk.Event) -> None:
         """First half of the mute gesture: increment a counter and arm a
@@ -3403,7 +3403,7 @@ class OrbOverlay:
             callback()
         except Exception as exc:  # noqa: BLE001
             # Tk thread must not crash on a downstream bus hiccup — the
-            # gesture is supposed to silence Jarvis, not blow up the orb.
+            # gesture is supposed to silence Nexus, not blow up the orb.
             print(f"[orb] mute toggle callback raised: {exc!r}")
 
     def _on_reset_double_click(self, _event: tk.Event | None = None) -> None:
@@ -3421,7 +3421,7 @@ class OrbOverlay:
         self._manual_pinned = False
         self._drag_state = None
         try:
-            clear_position_in_toml(JARVIS_TOML_PATH)
+            clear_position_in_toml(NEXUS_TOML_PATH)
         except OSError as exc:
             print(f"[orb] clear_position_in_toml failed: {exc}")
         screen_w = self._root.winfo_screenwidth()
@@ -3541,7 +3541,7 @@ class OrbOverlay:
             try:
                 self._root.withdraw()
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("boot-flash withdraw failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("boot-flash withdraw failed", exc_info=True)
         elif self._style == "pet":
             self._move_attached(target_x, target_y, self._root.winfo_screenwidth())
         self._boot_flash_target_xy = None
@@ -3591,7 +3591,7 @@ class OrbOverlay:
         except Exception:  # noqa: BLE001
             import logging
 
-            logging.getLogger("jarvis.orb").debug(
+            logging.getLogger("nexus.orb").debug(
                 "feedback publisher raised; suppressed", exc_info=True
             )
 
@@ -3628,7 +3628,7 @@ class OrbOverlay:
             try:
                 self._root.withdraw()
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("orb withdraw failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("orb withdraw failed", exc_info=True)
 
     def stop(self) -> None:
         """Tear the mascot overlay down at runtime (live display-style swap).
@@ -3651,14 +3651,14 @@ class OrbOverlay:
                 if bubble is not None and hasattr(bubble, "hide"):
                     bubble.hide()
             except Exception:  # noqa: BLE001 — teardown must reach root.destroy
-                logging.getLogger("jarvis.orb").debug("orb bubble teardown failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("orb bubble teardown failed", exc_info=True)
             try:
                 row = self._controls
                 self._controls = None
                 if row is not None:
                     row.destroy()
             except Exception:  # noqa: BLE001 — teardown must reach root.destroy
-                logging.getLogger("jarvis.orb").debug(
+                logging.getLogger("nexus.orb").debug(
                     "orb control row teardown failed", exc_info=True
                 )
             try:
@@ -3671,16 +3671,16 @@ class OrbOverlay:
                 if thought is not None:
                     thought.destroy()
             except Exception:  # noqa: BLE001 — teardown must reach root.destroy
-                logging.getLogger("jarvis.orb").debug("notice stack teardown failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("notice stack teardown failed", exc_info=True)
             try:
                 root.destroy()
             except Exception:  # noqa: BLE001 — the process may be exiting anyway
-                logging.getLogger("jarvis.orb").debug("orb root destroy failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("orb root destroy failed", exc_info=True)
 
         try:
             root.after(0, _teardown)
         except Exception:  # noqa: BLE001 — a dead interpreter has nothing to tear down
-            logging.getLogger("jarvis.orb").debug("orb teardown scheduling failed", exc_info=True)
+            logging.getLogger("nexus.orb").debug("orb teardown scheduling failed", exc_info=True)
 
     def _cancel_pending_hide(self) -> None:
         if self._pending_hide_after_id is not None and self._root is not None:
@@ -3712,7 +3712,7 @@ class OrbOverlay:
         On the pet the text lands in its status bubble instead.
         """
         if self._style == "pet":
-            # The pet's card shows what Jarvis thinks (``show_status``), never
+            # The pet's card shows what Nexus thinks (``show_status``), never
             # spoken text; a comment is still a sign of life.
             self._note_activity()
             return
@@ -3724,7 +3724,7 @@ class OrbOverlay:
     def show_listening_transcript(self, text: str = "", duration_ms: int = 30000) -> None:
         """Show the larger live transcript bubble used while the user speaks.
 
-        The pet's card does not echo the transcript: it shows what Jarvis
+        The pet's card does not echo the transcript: it shows what Nexus
         thinks (``show_status``), and the bridge clears it. Hearing the user is
         still a sign of life that keeps the pet awake.
         """
@@ -3841,7 +3841,7 @@ class OrbOverlay:
                     art_px=self._thought_art_px(),
                 )
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("card column unavailable", exc_info=True)
+                logging.getLogger("nexus.orb").debug("card column unavailable", exc_info=True)
                 return None
             self._notices = notices
         self._sync_notice_anchor()
@@ -3905,7 +3905,7 @@ class OrbOverlay:
                     self._root, art_px=self._thought_art_px(), scale=self._pet_strip_scale()
                 )
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("thought bubble unavailable", exc_info=True)
+                logging.getLogger("nexus.orb").debug("thought bubble unavailable", exc_info=True)
                 return None
         self._thought.set_anchor(*self._thought_anchor())
         return self._thought
@@ -3941,7 +3941,7 @@ class OrbOverlay:
         self._enqueue_ui(lambda: self._apply_outcome(outcome))
 
     def set_pet_action(self, kind: str | None) -> None:
-        """Show what Jarvis is doing inside a turn. Thread-safe.
+        """Show what Nexus is doing inside a turn. Thread-safe.
 
         ``working`` (a tool step) or ``searching`` (a lookup); ``None`` ends it.
         """
@@ -3964,7 +3964,7 @@ class OrbOverlay:
         self._kick_frame()
 
     def show_status(self, title: str = "", detail: str = "") -> None:
-        """Show or update what Jarvis is thinking, in the thought bubble. Thread-safe.
+        """Show or update what Nexus is thinking, in the thought bubble. Thread-safe.
 
         The current step when there is one (``detail``), else the heading
         (``title``) — except the bare "Thinking …" label, which the bubble
@@ -3996,7 +3996,7 @@ class OrbOverlay:
         self._enqueue_ui(_apply)
 
     def set_muted(self, muted: bool) -> None:
-        """Mirror Jarvis's microphone mute on the strip. Thread-safe."""
+        """Mirror Nexus's microphone mute on the strip. Thread-safe."""
         self._mic_muted = bool(muted)
         self._note_activity()
         self._enqueue_ui(self._sync_strip_flags)
@@ -4022,7 +4022,7 @@ class OrbOverlay:
         return self._style == "pet" and self._user_hidden
 
     def _note_activity(self) -> None:
-        """Every call from Jarvis keeps the pet awake (docs/pets.md "States")."""
+        """Every call from Nexus keeps the pet awake (docs/pets.md "States")."""
         if self._style != "pet":
             return
         self._enqueue_ui(self._apply_activity)
@@ -4112,13 +4112,13 @@ class OrbOverlay:
             return cached[1]
         bottom: int | None = None
         try:
-            from jarvis.platform.monitors import work_area_at  # noqa: PLC0415
+            from nexus.platform.monitors import work_area_at  # noqa: PLC0415
 
             area = work_area_at(*center)
             if area:
                 bottom = int(area[1]) + int(area[3])
         except Exception:  # noqa: BLE001 — placement falls back to the screen edge
-            logging.getLogger("jarvis.orb").debug("work area lookup failed", exc_info=True)
+            logging.getLogger("nexus.orb").debug("work area lookup failed", exc_info=True)
         if bottom is None:
             try:
                 bottom = int(self._root.winfo_screenheight()) if self._root else 1080
@@ -4159,7 +4159,7 @@ class OrbOverlay:
                 apply_macos_clear_backing()
             root.lift()
         except tk.TclError:
-            logging.getLogger("jarvis.orb").debug("pet reveal failed", exc_info=True)
+            logging.getLogger("nexus.orb").debug("pet reveal failed", exc_info=True)
             return
         self._sync_controls_visibility()
         if raise_to_front:
@@ -4222,7 +4222,7 @@ class OrbOverlay:
         if name not in ANIMATION_REGISTRY:
             import logging
 
-            logging.getLogger("jarvis.orb").warning(
+            logging.getLogger("nexus.orb").warning(
                 "play_animation(%r) unknown — available: %s",
                 name,
                 sorted(ANIMATION_REGISTRY),
@@ -4238,7 +4238,7 @@ class OrbOverlay:
             except Exception:
                 import logging
 
-                logging.getLogger("jarvis.orb").exception(
+                logging.getLogger("nexus.orb").exception(
                     "play_animation(%r) failed",
                     name,
                 )
@@ -4332,7 +4332,7 @@ class OrbOverlay:
             if self._canvas is not None:
                 self._canvas.configure(width=self._win_w, height=self._win_h)
         except tk.TclError:
-            logging.getLogger("jarvis.orb").debug("orb resize failed", exc_info=True)
+            logging.getLogger("nexus.orb").debug("orb resize failed", exc_info=True)
             return
         try:
             screen_w = self._root.winfo_screenwidth()
@@ -4357,7 +4357,7 @@ class OrbOverlay:
                 renderer.on_mode(self._mode)
                 return renderer
             except Exception as exc:  # noqa: BLE001
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "PetRenderer init failed (%s); overlay will stay hidden.", exc
                 )
                 return None
@@ -4370,7 +4370,7 @@ class OrbOverlay:
             except Exception as exc:  # noqa: BLE001
                 import logging
 
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "VoiceOrbRenderer init failed (%s); overlay will stay hidden.",
                     exc,
                 )
@@ -4380,9 +4380,9 @@ class OrbOverlay:
             if mascot_path is None:
                 import logging
 
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "Mascot style requested but PNG not found "
-                    "(looked in: %s, ENV JARVIS_ORB_MASCOT_PATH, %s) — "
+                    "(looked in: %s, ENV NEXUS_ORB_MASCOT_PATH, %s) — "
                     "overlay will stay hidden.",
                     self._mascot_path_hint,
                     DEFAULT_MASCOT_REL,
@@ -4393,7 +4393,7 @@ class OrbOverlay:
             except Exception as exc:  # noqa: BLE001
                 import logging
 
-                logging.getLogger("jarvis.orb").warning(
+                logging.getLogger("nexus.orb").warning(
                     "MascotRenderer init failed (%s); overlay will stay hidden.",
                     exc,
                 )
@@ -4443,7 +4443,7 @@ class OrbOverlay:
             except Exception:
                 import logging
 
-                logging.getLogger("jarvis.orb").exception("Orb UI command failed")
+                logging.getLogger("nexus.orb").exception("Orb UI command failed")
         self._root.after(20, self._schedule_ui_queue)
 
     # --- Thread lifecycle for integration into async/asyncio worlds -----
@@ -4465,7 +4465,7 @@ class OrbOverlay:
         """
         import logging
 
-        _log = logging.getLogger("jarvis.orb")
+        _log = logging.getLogger("nexus.orb")
 
         if sys.platform == "darwin":
             _log.info(
@@ -4512,7 +4512,7 @@ class OrbOverlay:
         except Exception:  # noqa: BLE001 — logged once; the loop must survive a bad frame
             if not getattr(self, "_frame_error_logged", False):
                 self._frame_error_logged = True
-                logging.getLogger("jarvis.orb").exception("orb frame failed; animation continues")
+                logging.getLogger("nexus.orb").exception("orb frame failed; animation continues")
         finally:
             self._arm_frame(delay_ms)
 
@@ -4604,7 +4604,7 @@ class OrbOverlay:
         try:
             self._frame_after_id = root.after(max(1, int(delay_ms)), self._schedule_frame)
         except (tk.TclError, RuntimeError):
-            logging.getLogger("jarvis.orb").debug("orb frame re-arm failed", exc_info=True)
+            logging.getLogger("nexus.orb").debug("orb frame re-arm failed", exc_info=True)
 
     def _kick_frame(self) -> None:
         """Repaint right away (a state change), replacing the pending tick."""
@@ -4617,7 +4617,7 @@ class OrbOverlay:
             try:
                 root.after_cancel(pending)
             except tk.TclError:
-                logging.getLogger("jarvis.orb").debug("frame tick cancel failed", exc_info=True)
+                logging.getLogger("nexus.orb").debug("frame tick cancel failed", exc_info=True)
         self._arm_frame(1)
 
     def _ensure_frame_loop(self) -> None:
@@ -4658,7 +4658,7 @@ class OrbOverlay:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Jarvis-Orb Overlay")
+    parser = argparse.ArgumentParser(description="Nexus-Orb Overlay")
     parser.add_argument(
         "--sticky",
         action="store_true",
@@ -4684,7 +4684,7 @@ def main() -> int:
         type=str,
         default=None,
         help=(
-            "Optional: explicit path to a mascot PNG (otherwise assets/icons/jarvis-gigi-256.png)."
+            "Optional: explicit path to a mascot PNG (otherwise assets/icons/nexus-gigi-256.png)."
         ),
     )
     parser.add_argument(

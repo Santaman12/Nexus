@@ -1,9 +1,9 @@
-"""REST contract of the desktop pets (``jarvis/ui/web/pets_routes.py``, docs/pets.md).
+"""REST contract of the desktop pets (``nexus/ui/web/pets_routes.py``, docs/pets.md).
 
 Everything runs against the real pet engine and the real TOML writers, pointed
 at a tmp directory: one hand-built "built-in" pet under a tmp built-in root,
-user pets under a tmp data directory, and ``JARVIS_CONFIG`` at a tmp
-``jarvis.toml``. The DesktopApp and the bus are hand-written recorders.
+user pets under a tmp data directory, and ``NEXUS_CONFIG`` at a tmp
+``nexus.toml``. The DesktopApp and the bus are hand-written recorders.
 """
 from __future__ import annotations
 
@@ -19,14 +19,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from jarvis.core import config as config_module
-from jarvis.core.config import UIConfig
-from jarvis.core.events import PetChanged
-from jarvis.ui.pets import loader
-from jarvis.ui.pets import store as store_module
-from jarvis.ui.pets.manifest import MAX_SHEET_BYTES
-from jarvis.ui.pets.states import DEFAULT_PET_ID, PET_STATES
-from jarvis.ui.web.pets_routes import MAX_REQUEST_BYTES, router
+from nexus.core import config as config_module
+from nexus.core.config import UIConfig
+from nexus.core.events import PetChanged
+from nexus.ui.pets import loader
+from nexus.ui.pets import store as store_module
+from nexus.ui.pets.manifest import MAX_SHEET_BYTES
+from nexus.ui.pets.states import DEFAULT_PET_ID, PET_STATES
+from nexus.ui.web.pets_routes import MAX_REQUEST_BYTES, router
 
 FRAME = 32
 
@@ -52,7 +52,7 @@ def _write_builtin(root: Path, pet_id: str) -> None:
     (folder / "pet.json").write_text(
         json.dumps(
             {
-                "format": "jarvis-pet/1",
+                "format": "nexus-pet/1",
                 "id": pet_id,
                 "name": pet_id.title(),
                 "description": "A test pet.",
@@ -107,10 +107,10 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     data = tmp_path / "data"
     data.mkdir()
     monkeypatch.setattr(config_module, "DATA_DIR", data)
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[ui]\norb_style = \"pet\"\n", encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(toml))
-    monkeypatch.delenv("JARVIS_INSTANCE", raising=False)
+    monkeypatch.setenv("NEXUS_CONFIG", str(toml))
+    monkeypatch.delenv("NEXUS_INSTANCE", raising=False)
 
     app = FastAPI()
     app.include_router(router)
@@ -189,7 +189,7 @@ def test_template_is_the_shipped_sheet_template(env) -> None:
 
 
 @pytest.mark.parametrize(
-    "pet_id", ["nope", "..", "..%2F..%2Fjarvis.toml", "none", "u0123456789abcdef", "GIGI.png"]
+    "pet_id", ["nope", "..", "..%2F..%2Fnexus.toml", "none", "u0123456789abcdef", "GIGI.png"]
 )
 def test_unknown_or_malformed_sheet_ids_are_404(env, pet_id: str) -> None:
     assert env.client.get(f"/api/pets/{pet_id}/sheet.png").status_code == 404
@@ -241,7 +241,7 @@ def test_put_active_headless_saves_and_waits_for_the_next_start(env) -> None:
 
 
 def test_a_dev_instance_does_not_change_the_shared_pet(env, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_INSTANCE", "dev")
+    monkeypatch.setenv("NEXUS_INSTANCE", "dev")
     assert env.client.put("/api/pets/active", json={"pet_id": "miso"}).status_code == 409
     assert env.client.put("/api/pets/settings", json={"scale": 1.5}).status_code == 409
     assert "pet_id" not in _toml_ui(env)
@@ -429,5 +429,5 @@ def test_deleting_something_that_is_not_a_user_pet_changes_nothing(env, pet_id: 
 def test_delete_is_flagged_dangerous_for_the_cli(env) -> None:
     spec = env.app.openapi()
     operation = spec["paths"]["/api/pets/{pet_id}"]["delete"]
-    assert operation.get("x-jarvis-dangerous") is True
+    assert operation.get("x-nexus-dangerous") is True
     assert operation["tags"] == ["pets"]

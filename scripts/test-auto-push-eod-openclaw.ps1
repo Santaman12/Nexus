@@ -44,9 +44,9 @@ function Assert-NotContains {
 }
 
 # --- Setup: temp-Repo ---
-$repoRoot = Join-Path $env:TEMP "jarvis-eod-test-$([guid]::NewGuid().ToString('N').Substring(0,8))"
-$wtClean  = Join-Path $env:TEMP "jarvis-eod-test-wt-clean-$([guid]::NewGuid().ToString('N').Substring(0,8))"
-$wtOC     = Join-Path $env:TEMP "jarvis-eod-test-wt-oc-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+$repoRoot = Join-Path $env:TEMP "nexus-eod-test-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+$wtClean  = Join-Path $env:TEMP "nexus-eod-test-wt-clean-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+$wtOC     = Join-Path $env:TEMP "nexus-eod-test-wt-oc-$([guid]::NewGuid().ToString('N').Substring(0,8))"
 
 try {
     Write-Host "=== SETUP ===" -ForegroundColor Cyan

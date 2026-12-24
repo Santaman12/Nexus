@@ -16,7 +16,7 @@ audience: developer
 
 ## Context
 
-Phases 0-5 deliver Voice→Brain→Tool/Harness, but every tool call is a single shot: if it fails, the user hears an error message and has to try again. The master-plan goal "Jarvis-Agent as Kontrollierer with critic loop" (see `Jarvis-Behavior/persona-delegation-mandate.md`) cannot be fulfilled with the current `SubJarvisManager` (Phase 5) — it spawns a sub-brain, but without verification, without retry, without worktree isolation, and writes directly into the user's working tree.
+Phases 0-5 deliver Voice→Brain→Tool/Harness, but every tool call is a single shot: if it fails, the user hears an error message and has to try again. The master-plan goal "Nexus-Agent as Kontrollierer with critic loop" (see `Nexus-Behavior/persona-delegation-mandate.md`) cannot be fulfilled with the current `SubNexusManager` (Phase 5) — it spawns a sub-brain, but without verification, without retry, without worktree isolation, and writes directly into the user's working tree.
 
 The private research note later moved to `docs/research/self-healing-architecture.md` distills six converging pattern lines (Reflexion, Self-Refine, CRITIC, Constitutional AI, Aider Architect/Editor, OpenHands Action/Observation) into a single viable architecture for a single-user Windows orchestrator. Phase 6 implements this architecture.
 
@@ -33,11 +33,11 @@ Every worker step is a pair `(Action, Observation)`:
 - **Action** = typed Pydantic object emitted by the LLM (`ToolCall`, `Edit`, `Bash`, etc.).
 - **Observation** = typed Pydantic response produced by the runtime (`CommandOutput`, `FileEdit`, `Error`).
 
-The LLM may **never formulate an Observation itself** — only the runtime module that executed the Action signs the Observation. The voice-readback path (the main Jarvis telling the user the result) reads back **only Observations**, never LLM narrative ("I did X…"). Violating this rule = BLOCKER in code review.
+The LLM may **never formulate an Observation itself** — only the runtime module that executed the Action signs the Observation. The voice-readback path (the main Nexus telling the user the result) reads back **only Observations**, never LLM narrative ("I did X…"). Violating this rule = BLOCKER in code review.
 
 > **Amendment 2026-06-28 — natural surface form of a signed Observation.**
 > The invariant binds the *content* of an Observation, not its exact spoken
-> wording. A bounded flash-LLM (`jarvis/voice/contextual_readback.py`) MAY render
+> wording. A bounded flash-LLM (`nexus/voice/contextual_readback.py`) MAY render
 > the already-signed `summary_de`/`summary_en` into a more natural spoken sentence
 > on the readback path, under two hard guards: (a) it is given ONLY the signed
 > line as ground truth and instructed to rephrase, never invent; (b) an
@@ -83,9 +83,9 @@ The WebSocket layer (Mission Control UI) replays via the `Last-Event-ID` pattern
 
 ### 5. Positioning relative to existing Phase-5 components
 
-The Phase-5 `SubJarvisManager` (`jarvis/brain/sub_jarvis.py`) stays **untouched**. Phase-6 code lives in parallel under `jarvis/missions/` (see file layout in the research document §"Recommended file/module structure"). The main Jarvis dispatches depending on the risk tier:
+The Phase-5 `SubNexusManager` (`nexus/brain/sub_nexus.py`) stays **untouched**. Phase-6 code lives in parallel under `nexus/missions/` (see file layout in the research document §"Recommended file/module structure"). The main Nexus dispatches depending on the risk tier:
 
-- **safe / monitor / single-shot** -> existing `SubJarvisManager` (Phase 5, tool loop without critic)
+- **safe / monitor / single-shot** -> existing `SubNexusManager` (Phase 5, tool loop without critic)
 - **ask / multi-step / repair / refactor / cross-file** -> new `MissionManager` (Phase 6, Worker-Critic-Loop)
 
 Heuristic: a mission is Phase-6-eligible if the router classifier returns `code` **or** the user utterance contains an `external_system_marker` OR more than two `spawn_verbs` (cf. ADR-0011 §2). Exact wiring comes in the Phase-6 plan.
@@ -93,38 +93,38 @@ Heuristic: a mission is Phase-6-eligible if the router classifier returns `code`
 ## Consequences
 
 + **Six failure modes mitigated in one stroke** via event stream + WAL: hallucinated execution, file races, lost mission state, WS-disconnect data loss, cascading failures, triangle deadlock (see research document Section I).
-+ **The voice path stays untouched.** The main Jarvis (Haiku tier) still emits a single `MissionDispatched` event in Phase 5 — Phase 6 is just a new subscriber.
-+ **Cost discipline via $5 per-mission + $50 daily budget** (`jarvis.toml:[budget]`). Hard abort + voice warning at 50%/80%.
-+ **Crash safety without a daemon.** SQLite WAL + Job Objects replace Temporal/Redis. If Jarvis crashes: recovery on the next start. If the user pulls the power: ditto.
++ **The voice path stays untouched.** The main Nexus (Haiku tier) still emits a single `MissionDispatched` event in Phase 5 — Phase 6 is just a new subscriber.
++ **Cost discipline via $5 per-mission + $50 daily budget** (`nexus.toml:[budget]`). Hard abort + voice warning at 50%/80%.
++ **Crash safety without a daemon.** SQLite WAL + Job Objects replace Temporal/Redis. If Nexus crashes: recovery on the next start. If the user pulls the power: ditto.
 + **Critic verdicts are grounded.** Empty-evidence verdicts are rejected. Sycophancy risk (SycEval: 58% default rate) is countered through adversarial framing + anchor token (original goal in every critic call).
-- **Two tool stacks in parallel** (`SubJarvisManager` + `MissionManager`) until Phase 6 is in production. No big-bang refactor, but additive. Risk: cognitive overhead at routing — when Phase 5 / when Phase 6?
+- **Two tool stacks in parallel** (`SubNexusManager` + `MissionManager`) until Phase 6 is in production. No big-bang refactor, but additive. Risk: cognitive overhead at routing — when Phase 5 / when Phase 6?
 - **Worker subprocesses are out-of-process**, not in-process. A pattern break from ADR-0008 (Computer-Use). **Rationale:** Computer-Use is Plan-Observe-Act in a single-brain loop; Phase-6 workers are third-party binaries (`openclaw agent`, `codex exec`) with their own permission surface — subprocess isolation is correct here, not stubborn.
 - **Worktree-per-task costs disk** (Cursor community measurement: 9.8 GB over a 2 GB codebase with many worktrees). Mitigation: `cleanup_period_days = 14`, optional Dev Drive (ReFS block cloning).
 
 ## Alternatives Considered
 
-- **In-process worker (like ADR-0008 Computer-Use):** fails in three places — (1) `openclaw agent` and `codex exec` are external binaries, not Python code; (2) parallel file edits without a worktree would have race conditions; (3) a worker crash would take Jarvis down as a whole. **Rejected.**
+- **In-process worker (like ADR-0008 Computer-Use):** fails in three places — (1) `openclaw agent` and `codex exec` are external binaries, not Python code; (2) parallel file edits without a worktree would have race conditions; (3) a worker crash would take Nexus down as a whole. **Rejected.**
 - **MAX_CRITIC_LOOPS as config:** abused forever as a tuning knob ("just bump it to 5 briefly for this one problem"). Cost discipline requires hardcoding. **Rejected.**
 - **Single-critic pass (no loop):** the Self-Refine paper shows that even one iteration yields ~20%; the Reflexion paper shows 3 iterations are the cost/value optimum. A single-pass critic is throwaway money. **Rejected.**
 - **Docker-per-worker (OpenHands pattern):** 30-60s cold start destroys the voice UX. Single-tenant, no security gain over Job Object + worktree. **Rejected.**
-- **Redis Streams / NATS / Temporal as the event backbone:** an additional daemon lifecycle that Alex would have to maintain. SQLite WAL delivers 95% of the value at 0% ops cost. Escape hatch documented: if the main Jarvis and the Kontrollierer ever move into separate processes, swap `EventBus.publish` -> `redis.xadd`. **Rejected for now.**
+- **Redis Streams / NATS / Temporal as the event backbone:** an additional daemon lifecycle that Alex would have to maintain. SQLite WAL delivers 95% of the value at 0% ops cost. Escape hatch documented: if the main Nexus and the Kontrollierer ever move into separate processes, swap `EventBus.publish` -> `redis.xadd`. **Rejected for now.**
 - **Cross-model critic as default** (Worker = Claude, Critic = Codex/GPT): the multi-agent-debate literature supports it, but it doubles auth flows + cost trackers. **Optional via config flag, not default.**
-- **Phase 6 overrides Phase 5:** unnecessary risk concentration. Phase 5 works for the smalltalk-tier Jarvis-Agent (see ADR-0011); Phase 6 is additive for multi-step missions. **Rejected.**
+- **Phase 6 overrides Phase 5:** unnecessary risk concentration. Phase 5 works for the smalltalk-tier Nexus-Agent (see ADR-0011); Phase 6 is additive for multi-step missions. **Rejected.**
 
 ## References
 
 - Research document: private source note, later moved to `docs/research/self-healing-architecture.md`.
 - Phase-6 plan: `docs/phase6-plan.md` (TBD).
 - Prompt chain: `docs/phase6-prompt-chain.md` (skeleton created).
-- Persona mandate: `Jarvis-Behavior/persona-delegation-mandate.md` §"Phase 4 — Multi-Step-Missions".
+- Persona mandate: `Nexus-Behavior/persona-delegation-mandate.md` §"Phase 4 — Multi-Step-Missions".
 - Master plan: `<USER_HOME>\.claude\plans\also-er-muss-auch-lexical-pond.md` §"Phase 6 — Self-Healing".  <!-- i18n-allow -->
-- Existing code (NOT to be changed): `jarvis/brain/sub_jarvis.py:SubJarvisManager`.
-- Planned new modules: `jarvis/missions/{manager,state_machine,kontrollierer,workers,critic,isolation}/*`.
-- Subagents for the Phase-6 implementation: `.claude/agents/jarvis-{architect-explorer,test-runner,critic-design-reviewer}.md`.
+- Existing code (NOT to be changed): `nexus/brain/sub_nexus.py:SubNexusManager`.
+- Planned new modules: `nexus/missions/{manager,state_machine,kontrollierer,workers,critic,isolation}/*`.
+- Subagents for the Phase-6 implementation: `.claude/agents/nexus-{architect-explorer,test-runner,critic-design-reviewer}.md`.
 
 ## Open
 
-- **Reflexion memory layout:** do we persist the last 3 critic reflections as `reflections.md` in the worktree (Reflexion-paper pattern) or as JSON in SQLite (query-baker)? Decision when writing `jarvis/missions/critic/runner.py`.
+- **Reflexion memory layout:** do we persist the last 3 critic reflections as `reflections.md` in the worktree (Reflexion-paper pattern) or as JSON in SQLite (query-baker)? Decision when writing `nexus/missions/critic/runner.py`.
 - **Cross-model-critic trigger:** should the switch to Codex/GPT as the critic happen automatically when Worker = Claude and iteration == 3, or only via config? Gather observations during Phase 6, amend if needed.
 - **Worktree-cleanup policy on MissionFailed:** immediate `git worktree remove --force` or keep for N days for forensics? Proposal: keep + automatic prune after 7 days.
 - **Voice readback at iteration 2:** should the user hear "I'm trying again" after the critic verdict `revise`, or loop silently until approval? Default silent, opt-in via `[voice].announce_critic_loop = true`.

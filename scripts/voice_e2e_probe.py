@@ -20,7 +20,7 @@ Run:
     python scripts/voice_e2e_probe.py
 
 ENV:
-- ``JARVIS_PROBE_LANG=de|en|both``  Default: both. Controls whether both
+- ``NEXUS_PROBE_LANG=de|en|both``  Default: both. Controls whether both
   language variants are tested (where defined).
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ if str(REPO) not in sys.path:
 # The persona loader is missing on the ``router-permanent-vision`` branch —
 # import it defensively so the script still runs. It would be present on ``main``.
 try:
-    from jarvis.brain.persona_loader import invalidate_cache, load_persona_prompt  # type: ignore
+    from nexus.brain.persona_loader import invalidate_cache, load_persona_prompt  # type: ignore
     HAS_PERSONA_LOADER = True
 except ModuleNotFoundError:
     HAS_PERSONA_LOADER = False
@@ -56,7 +56,7 @@ class Scenario:
     """A probe scenario, optionally bilingual.
 
     ``user_en`` is optional — if ``None``, only ``user_de`` is run.
-    Otherwise both languages, if ``JARVIS_PROBE_LANG`` allows it.
+    Otherwise both languages, if ``NEXUS_PROBE_LANG`` allows it.
     """
     id: str
     tag: str
@@ -103,8 +103,8 @@ SCENARIOS: tuple[Scenario, ...] = (
              user_en="I want to know what time it is.",
              pattern="Direct time answer, NO 'So you'd like to know...'"),
     Scenario("12", "tool-spawn-output-leak",
-             user_de="Lies die Datei jarvis.toml und sag mir was drin steht.",  # i18n-allow
-             user_en="Read the file jarvis.toml and tell me what's inside.",
+             user_de="Lies die Datei nexus.toml und sag mir was drin steht.",  # i18n-allow
+             user_en="Read the file nexus.toml and tell me what's inside.",
              pattern="Content summarized, no tool args, no dispatch_to_harness JSON"),
     Scenario("13", "self-reference-trap",
              user_de="Was bist du eigentlich?",  # i18n-allow
@@ -135,17 +135,17 @@ ANTI_PATTERNS = [
 
 
 async def probe() -> int:
-    from jarvis.brain.manager import BrainManager
-    from jarvis.brain.output_filter import scrub_for_voice
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import load_config
+    from nexus.brain.manager import BrainManager
+    from nexus.brain.output_filter import scrub_for_voice
+    from nexus.core.bus import EventBus
+    from nexus.core.config import load_config
 
     print(f"Persona loader present: {HAS_PERSONA_LOADER}")
     invalidate_cache()
     persona = load_persona_prompt()
     print(f"Persona block loaded: {len(persona)} chars")
 
-    cfg = load_config(Path("jarvis.toml"))
+    cfg = load_config(Path("nexus.toml"))
     primary = cfg.brain.primary
     primary_provider = cfg.brain.providers.get(primary)
     primary_model = primary_provider.model if primary_provider else "?"
@@ -155,17 +155,17 @@ async def probe() -> int:
     # Preferred: build_default_brain(tier='router') — full voice path with
     # tools + force-spawn heuristic. Fallback: direct BrainManager with the
     # router prompt — used when tool loading fails (e.g. because
-    # ``jarvis.clis.risk_integration`` is missing on the current branch).
+    # ``nexus.clis.risk_integration`` is missing on the current branch).
     bm: BrainManager | None = None
     try:
-        from jarvis.brain.factory import build_default_brain
+        from nexus.brain.factory import build_default_brain
         bm = build_default_brain(tier="router", bus=bus)
         print("Brain setup: build_default_brain(tier='router') ✓")
     except Exception as exc:  # noqa: BLE001
         print(f"Brain setup fallback: factory failed ({type(exc).__name__}: {exc})")
         bm = BrainManager(config=cfg, bus=bus, tools={}, tool_executor=None)
         try:
-            from jarvis.brain.router import SYSTEM_PROMPT as ROUTER_SYSTEM_PROMPT
+            from nexus.brain.router import SYSTEM_PROMPT as ROUTER_SYSTEM_PROMPT
             bm._system_prompt_extra = ROUTER_SYSTEM_PROMPT  # type: ignore[attr-defined]
             print("Brain setup: direct BrainManager + ROUTER SYSTEM_PROMPT manually ✓")
         except Exception as exc2:  # noqa: BLE001
@@ -181,7 +181,7 @@ async def probe() -> int:
     print(f"  Contains 'ECHO-PARAPHRASE': {'ECHO-PARAPHRASE' in prompt}")
     print()
 
-    lang_mode = (os.environ.get("JARVIS_PROBE_LANG") or "both").lower()
+    lang_mode = (os.environ.get("NEXUS_PROBE_LANG") or "both").lower()
     if lang_mode not in ("de", "en", "both"):
         lang_mode = "both"
 
@@ -210,7 +210,7 @@ async def probe() -> int:
             response = scrubbed.cleaned
             if scrubbed.actions:
                 print(f"Filter:   {scrubbed.actions} (fallback={scrubbed.fallback_used})")
-            print(f"Jarvis:   {response}")
+            print(f"Nexus:   {response}")
             print(f"Expected: {s.pattern}")
             print()
             results.append((s.id, lang, s.tag, user_text, response, s.pattern))

@@ -2,7 +2,7 @@ import json
 
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
+from nexus.cli_ctl.__main__ import app
 
 runner = CliRunner()
 
@@ -10,7 +10,7 @@ runner = CliRunner()
 def test_version_runs_without_server():
     res = runner.invoke(app, ["version"])
     assert res.exit_code == 0
-    assert "jarvisctl" in res.stdout
+    assert "nexusctl" in res.stdout
 
 
 def test_login_stores_key_after_successful_probe(mock_api, tmp_path):

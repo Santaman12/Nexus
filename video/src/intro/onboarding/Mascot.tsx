@@ -2,7 +2,7 @@ import { Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { COLORS } from "../theme";
 
 /**
- * The REAL Jarvis brand mark — the Gigi ghost mascot (public/jarvis-logo.png),
+ * The REAL Nexus brand mark — the Gigi ghost mascot (public/nexus-logo.png),
  * NOT the gold four-point star (which the maintainer rejects as "AI slop").
  * Renders with a soft yellow glow and a gentle float/pulse.
  */
@@ -37,7 +37,7 @@ export const Mascot: React.FC<{ size?: number; float?: boolean }> = ({
         }}
       />
       <Img
-        src={staticFile("jarvis-logo.png")}
+        src={staticFile("nexus-logo.png")}
         style={{
           width: size,
           height: size,

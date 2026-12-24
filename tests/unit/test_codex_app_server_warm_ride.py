@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-import jarvis.codex_app_server as transport
-from jarvis.codex_app_server import (
+import nexus.codex_app_server as transport
+from nexus.codex_app_server import (
     CodexAppServerCapability,
     CodexAppServerClient,
     CodexAppServerRPCError,
@@ -203,7 +203,7 @@ class SpawnHarness:
         self.trees: list[FakeProcessTree] = []
         self._responder = responder
         self._pending_tree: FakeProcessTree | None = None
-        self.codex_home = Path("C:/isolated-jarvis-codex-voice-test")
+        self.codex_home = Path("C:/isolated-nexus-codex-voice-test")
         self.home_validations = 0
 
         capability = CodexAppServerCapability(
@@ -456,20 +456,20 @@ async def test_realtime_start_sends_audited_fields_when_set_and_version_trusted(
         "thread-1",
         version="v3",
         trusted_prompt="Voice contract",
-        realtime_start_instructions="  Speak as Jarvis.  ",
+        realtime_start_instructions="  Speak as Nexus.  ",
         realtime_end_instructions="Close the call politely.",
         codex_responses_as_items=True,
-        codex_response_item_prefix="jarvis:",
+        codex_response_item_prefix="nexus:",
         codex_response_handoff_mode="items",
         codex_response_handoff_channel_prefixes=(" delegate ", "handoff"),
     )
 
     params = _realtime_start_params(harness)
     assert params["prompt"] == "Voice contract"
-    assert params["realtimeStartInstructions"] == "Speak as Jarvis."
+    assert params["realtimeStartInstructions"] == "Speak as Nexus."
     assert params["realtimeEndInstructions"] == "Close the call politely."
     assert params["codexResponsesAsItems"] is True
-    assert params["codexResponseItemPrefix"] == "jarvis:"
+    assert params["codexResponseItemPrefix"] == "nexus:"
     assert params["codexResponseHandoffMode"] == "items"
     assert params["codexResponseHandoffChannelPrefixes"] == ["delegate", "handoff"]
     assert params["delegationAckFiller"] is False
@@ -513,7 +513,7 @@ async def test_realtime_start_never_sends_audited_fields_to_an_untrusted_binary(
         "thread-1",
         version="v3",
         trusted_prompt="Contract",
-        realtime_start_instructions="Speak as Jarvis.",
+        realtime_start_instructions="Speak as Nexus.",
         codex_response_handoff_mode="items",
     )
 
@@ -567,7 +567,7 @@ async def test_login_survives_a_transient_rpc_failure_in_warm_audit_priming(
     client._warm_audit_process = None
     client._warm_audit_at = 0.0
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.codex_app_server"):
+    with caplog.at_level(logging.WARNING, logger="nexus.codex_app_server"):
         await client.require_chatgpt_login()
 
     assert client.running is True
@@ -611,7 +611,7 @@ async def test_login_survives_a_subscription_refusal_in_warm_audit_priming(
     client._warm_audit_process = None
     client._warm_audit_at = 0.0
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.codex_app_server"):
+    with caplog.at_level(logging.WARNING, logger="nexus.codex_app_server"):
         await client.require_chatgpt_login()
 
     assert client.running is True
@@ -661,7 +661,7 @@ async def test_realtime_start_drops_initial_items_for_an_untrusted_binary(
     await client.ensure_started()
     client._trusted_binary_version = transport._LEGACY_CODEX_VERSION
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.codex_app_server"):
+    with caplog.at_level(logging.WARNING, logger="nexus.codex_app_server"):
         await client.realtime_start(
             "thread-1",
             version="v3",

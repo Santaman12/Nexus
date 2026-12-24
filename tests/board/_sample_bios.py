@@ -21,8 +21,8 @@ from test_profile import (  # type: ignore[import-not-found]
     _power_user_db,
 )
 
-from jarvis.board.profile import BioGenerator, BioStore, make_resolver_from_brain
-from jarvis.board.store import BoardStore
+from nexus.board.profile import BioGenerator, BioStore, make_resolver_from_brain
+from nexus.board.store import BoardStore
 
 
 async def _run_sample(tmp: Path, brain_text: str, db_factory, *, memory: str, soul: str) -> None:
@@ -46,7 +46,7 @@ async def main() -> None:
         await _run_sample(
             Path(tmp), SCRIPTED_POWER_USER_BIO, _power_user_db,
             memory="User is a non-coder, works autonomously. Multi-provider brain.",
-            soul="Jarvis: lakonisch, trocken, kurz.",
+            soul="Nexus: lakonisch, trocken, kurz.",
         )
 
     print("=== B - Casual-User (wenig Daten) ===")

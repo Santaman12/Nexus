@@ -10,9 +10,9 @@ from types import SimpleNamespace
 import httpx
 from fastapi import FastAPI
 
-from jarvis.core.bus import EventBus
-from jarvis.state.chat_store import ChatStore
-from jarvis.ui.web.chats_routes import router as chats_router
+from nexus.core.bus import EventBus
+from nexus.state.chat_store import ChatStore
+from nexus.ui.web.chats_routes import router as chats_router
 
 
 class _FakeBrain:
@@ -55,7 +55,7 @@ def _fake_session_store():
     turns = [
         SimpleNamespace(
             user_text="how is the weather",
-            jarvis_text="Sunny.",
+            nexus_text="Sunny.",
             started_ms=1_000,
             ended_ms=1_500,
         )
@@ -156,7 +156,7 @@ async def test_voice_history_keeps_preambles_when_hangup_precedes_reply() -> Non
     app, _ = await _make_app(with_session=True, with_brain=True)
     turn = app.state.session_store.get_turns("v1")[0]
     turn.id = "v1-auto-1"
-    turn.jarvis_text = ""
+    turn.nexus_text = ""
     events = [
         SimpleNamespace(
             turn_id=turn.id,
@@ -189,7 +189,7 @@ async def test_voice_history_prefers_heard_reply_and_keeps_spoken_fallback() -> 
     app, _ = await _make_app(with_session=True)
     turn = app.state.session_store.get_turns("v1")[0]
     turn.id = "v1-turn-1"
-    turn.jarvis_text = "Unspoken original reply."
+    turn.nexus_text = "Unspoken original reply."
     events = [
         SimpleNamespace(
             turn_id=turn_id,

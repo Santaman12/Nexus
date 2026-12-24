@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui.desktop_app import _AsyncLogWriter
+from nexus.ui.desktop_app import _AsyncLogWriter
 
 
 class _BlockingHandle:
@@ -47,7 +47,7 @@ def test_logging_never_blocks_the_caller(tmp_path: Path) -> None:
     entered = threading.Event()
     handle = _BlockingHandle(release, entered)
 
-    writer = _AsyncLogWriter(tmp_path / "jarvis_desktop.log", max_queue=5000)
+    writer = _AsyncLogWriter(tmp_path / "nexus_desktop.log", max_queue=5000)
     writer._ensure_handle = lambda: handle  # type: ignore[method-assign]
     try:
         writer("first record\n")
@@ -65,7 +65,7 @@ def test_logging_never_blocks_the_caller(tmp_path: Path) -> None:
 
 
 def test_records_reach_the_file(tmp_path: Path) -> None:
-    log_path = tmp_path / "jarvis_desktop.log"
+    log_path = tmp_path / "nexus_desktop.log"
     writer = _AsyncLogWriter(log_path)
     writer("hello\n")
     writer("world\n")
@@ -78,7 +78,7 @@ def test_records_reach_the_file(tmp_path: Path) -> None:
 
 def test_rotation_and_retention(tmp_path: Path) -> None:
     """Oversized logs rotate, and only `retention` old files survive."""
-    log_path = tmp_path / "jarvis_desktop.log"
+    log_path = tmp_path / "nexus_desktop.log"
     writer = _AsyncLogWriter(log_path, rotation_bytes=200, retention=2)
     try:
         for index in range(60):
@@ -86,7 +86,7 @@ def test_rotation_and_retention(tmp_path: Path) -> None:
     finally:
         writer.stop()
 
-    rotated = sorted(tmp_path.glob("jarvis_desktop.*.log"))
+    rotated = sorted(tmp_path.glob("nexus_desktop.*.log"))
     assert rotated, "nothing rotated despite exceeding the size limit"
     assert len(rotated) <= 2, f"retention ignored: {[p.name for p in rotated]}"
 
@@ -97,7 +97,7 @@ def test_overflow_is_reported_not_silent(tmp_path: Path) -> None:
     entered = threading.Event()
     handle = _BlockingHandle(release, entered)
 
-    log_path = tmp_path / "jarvis_desktop.log"
+    log_path = tmp_path / "nexus_desktop.log"
     writer = _AsyncLogWriter(log_path, max_queue=2)
     writer._ensure_handle = lambda: handle  # type: ignore[method-assign]
     try:
@@ -119,7 +119,7 @@ def test_overflow_is_reported_not_silent(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("payload", ["ascii\n", "café — naïve ✓ 日本語\n"])
 def test_unicode_survives(tmp_path: Path, payload: str) -> None:
-    log_path = tmp_path / "jarvis_desktop.log"
+    log_path = tmp_path / "nexus_desktop.log"
     writer = _AsyncLogWriter(log_path)
     writer(payload)
     writer.stop()

@@ -1,4 +1,4 @@
-"""The set of languages Jarvis can HEAR is one list, and it is not three.
+"""The set of languages Nexus can HEAR is one list, and it is not three.
 
 Two things are pinned here.
 
@@ -9,7 +9,7 @@ hand-written tuples, which is the drift trap that has bitten this repo before
 user sees an option that will not save.
 
 **Wide enough to be honest.** The list used to be ``auto/de/en/es`` — the three
-locales the product *speaks*. But what Jarvis can understand is a different
+locales the product *speaks*. But what Nexus can understand is a different
 question from what it can answer in, and capping recognition at three languages
 meant a Mandarin, Japanese or Arabic speaker could not dictate at all. That is
 the maintainer's-config-is-the-baseline mistake in miniature (AGENTS.md §3), so
@@ -17,7 +17,7 @@ the floor is asserted, not assumed.
 """
 from __future__ import annotations
 
-from jarvis.core.config import (
+from nexus.core.config import (
     AUTO_LANGUAGE,
     DICTATION_LANGUAGES,
     RECOGNITION_LANGUAGE_CHOICES,
@@ -27,7 +27,7 @@ from jarvis.core.config import (
 
 
 def test_dictation_and_voice_offer_the_same_languages() -> None:
-    from jarvis.ui.web.settings_routes import _STT_LANGUAGES
+    from nexus.ui.web.settings_routes import _STT_LANGUAGES
 
     assert tuple(DICTATION_LANGUAGES) == tuple(_STT_LANGUAGES), (
         "the two recognition-language lists drifted apart — one microphone, "

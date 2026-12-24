@@ -25,7 +25,7 @@ runtime — and any character that passes the gate walks correctly, whoever or w
 
 | Piece | Where | What it gives the figures |
 |---|---|---|
-| three `0.185.1`, `@react-three/fiber` v8, `@react-three/drei` `^9.122` | `jarvis/ui/web/frontend/package.json` | `GLTFLoader`, `SkinnedMesh` + `AnimationMixer`, `RenderPixelatedPass`, `SkeletonUtils.clone`, drei `useGLTF` / `useAnimations` / `Clone` / `Html` / `OrthographicCamera`. No `postprocessing` package — the pixel pass comes from three's own addons. `InstancedMesh` has NO skinning support in this version (checked `src/objects/InstancedMesh.js`): walkers are cloned skinned meshes, not instances. |
+| three `0.185.1`, `@react-three/fiber` v8, `@react-three/drei` `^9.122` | `nexus/ui/web/frontend/package.json` | `GLTFLoader`, `SkinnedMesh` + `AnimationMixer`, `RenderPixelatedPass`, `SkeletonUtils.clone`, drei `useGLTF` / `useAnimations` / `Clone` / `Html` / `OrthographicCamera`. No `postprocessing` package — the pixel pass comes from three's own addons. `InstancedMesh` has NO skinning support in this version (checked `src/objects/InstancedMesh.js`): walkers are cloned skinned meshes, not instances. |
 | Vite `^6.4` | `frontend/vite.config.ts` | `.glb`/`.gltf` are known asset types: `import url from "./biped.glb"` yields a fingerprinted URL in `dist/assets/` — the same route the app mark took in commit `65f3b826d` (never `public/`, which is copied verbatim and caches stale). |
 | `useWebglSurface` (AP-32) | `src/hooks/useWebglSurface.ts` | context release on unmount, `webglcontextlost` recovery, remount key. Enforced by `scripts/ci/check_webgl_contexts_released.py` — every figure canvas mounts through it or the build is red. |
 | `useCanvasAwake` | `src/hooks/useCanvasAwake.ts` (untracked, model-card session) | IntersectionObserver gate for rAF; never `document.hidden` (WebView2 lies for minutes). |
@@ -124,7 +124,7 @@ cannot check does not belong in this section; it belongs in §8 (workflow guidan
 ### 4.2 Files and packaging
 
 ```
-jarvis/ui/web/frontend/src/assets/society/figures/
+nexus/ui/web/frontend/src/assets/society/figures/
   biped-small.glb        biped-medium.glb        biped-large.glb
   quadruped.glb          spirit.glb
   parts/                 one GLB per swappable part, skinned to the archetype skeleton (§4.5)
@@ -143,7 +143,7 @@ scripts/ci/check_society_figures.py   the validator (§10)
   JS chunk.
 - Binary `.glb` only. No `.gltf` + `.bin` pairs, no Draco, no meshopt, no KHR_texture_basisu:
   the assets are tiny and every extra decoder is a lazy chunk and a failure mode.
-- Every GLB carries `asset.extras.jarvis_figure`:
+- Every GLB carries `asset.extras.nexus_figure`:
 
 ```json
 {
@@ -212,7 +212,7 @@ looks complete without any part (a plain-clothes human, a plain fox) so an empty
 | `spirit` | `headgear` · `hand_l` · `hand_r` |
 
 Part GLB naming: `<archetype>/<slot>-<name>.glb`. A part declares its slot in
-`extras.jarvis_part = { "contract": 1, "archetype": "biped", "slot": "headgear", "hides": ["hair"] }`
+`extras.nexus_part = { "contract": 1, "archetype": "biped", "slot": "headgear", "hides": ["hair"] }`
 — `hides` lets a hood suppress the hair mesh under it, the standard trick for keeping poke-through
 out of a low-poly stack.
 
@@ -349,11 +349,11 @@ authored at 24 fps so nearest-filtered motion reads as deliberate pixel steps.
 `scripts/figures/build_figures.py` runs inside Blender's Python:
 
 ```
-blender -b --python scripts/figures/build_figures.py -- --out jarvis/ui/web/frontend/src/assets/society/figures
+blender -b --python scripts/figures/build_figures.py -- --out nexus/ui/web/frontend/src/assets/society/figures
 ```
 
 It works on Windows, macOS and a headless Linux CI runner (Blender runs without a display in `-b`
-mode); it is the ONLY producer of shipped GLBs. It never imports `jarvis.*` (Blender's bundled
+mode); it is the ONLY producer of shipped GLBs. It never imports `nexus.*` (Blender's bundled
 interpreter). What it does, in order, for every target in `scripts/figures/contract.json`:
 
 1. **Load the source** (`scripts/figures/src/*.blend`, or a downloaded CC0 source recorded in
@@ -369,7 +369,7 @@ interpreter). What it does, in order, for every target in `scripts/figures/contr
 5. **Sheet + UVs:** assign the archetype UV template (palette-cell islands + detail area), embed
    the default sheet, set NEAREST samplers, `alphaMode MASK`.
 6. **Export GLB** (glTF 2.0, binary, +Y up, embedded images, skins, animations, no Draco), add
-   the `FWD` marker, write `extras.jarvis_figure` / `jarvis_part`.
+   the `FWD` marker, write `extras.nexus_figure` / `nexus_part`.
 7. **Run the validator (§10)** on the output; a failing target fails the build.
 
 Everything the script needs — bone maps, clip maps, proportions, sheet templates — is data in
@@ -537,7 +537,7 @@ Exit 0 pass, 1 fail, 78 skipped (no assets yet), like the bundle gate.
 
 | # | Check | Rule |
 |---|---|---|
-| 1 | `extras.jarvis_figure` or `jarvis_part` present, `contract == 1`, archetype known | §4.2 |
+| 1 | `extras.nexus_figure` or `nexus_part` present, `contract == 1`, archetype known | §4.2 |
 | 2 | `FWD` node exists, world z > 0.9 after applying the node chain | §4.1 forward |
 | 3 | No node with a negative scale component; every node scale within `1 ± 1e-4` | §4.1 scale |
 | 4 | Rest-pose bounds: `min y ∈ [−0.01, 0.01]`, height within the archetype band, feet centroid XZ within 0.05 | §4.1 origin/height |
@@ -582,7 +582,7 @@ never reaches the island. No production code path imports it.
 
 ### 5.1 The third kind of file: a clip library
 
-`asset.extras.jarvis_clips` marks a file that is a skeleton and its clips and nothing else — no
+`asset.extras.nexus_clips` marks a file that is a skeleton and its clips and nothing else — no
 mesh, no sheet, no `FWD`. A figure that borrows from one carries `extras.clips_from` with the
 library's filename and the clip FACTS it needs (duration, loop, stride) copied in, so the runtime
 reads nothing new. The gate checks the clips on whichever file actually holds them and refuses a
@@ -665,9 +665,9 @@ steps or plain Lambert; whether `run` exists in V1 or every purposeful move walk
 | F3 ✅ 2026-09-02 (partly) | `figureRecipe`, `figureRegistry`, `assembleFigure`, `AgentFigureViewer` (pixel pass, orbit from above and below, wave on open), the creator's live look editor; the walker maths live in `world/walkerKinematics.ts` (world session). Open: unit tests for `assembleFigure`, the Figure Lab | card and creator render the real figure; palette from the recipe |
 | F4 ✅ 2026-09-02 (parts; variants open) | Four bases (Ranger, Knight, Mage, Barbarian) and 15 parts (helmets, hats, capes, sword, shields, staff, spellbook, knife, axe, mug) built from the CC0 pack; `catalog.json` GENERATED by the build with style tags, palettes and credits; hair as its own primitive so headgear hides it; the creator picks style → base → parts per slot; the roster rail shows rendered headshots (`faceCrop.ts`); a person's own GLB imports through `POST /api/society/figures` behind the same gate. Open: `biped-small`/`-large` (`proportions.json`) | a knight in helmet, cape, sword and shield from a recipe alone; an imported figure refused with the gate's reasons |
 | F4b ✅ 2026-09-02 | **Every style has a body.** `humanoid_builder.py` models Office and Casual (`modern`), Chibi (`cartoon`) and Android (`scifi`) as box bodies on the CC0 donor's rig and its nine clips — the donor is imported for the skeleton alone and every mesh it ships is deleted — plus four accessories (backpack, tablet, wrench, cap) hung on bones every biped shares, so one file fits every base of its style. The Ranger is `fantasy` only again. Parts are filtered BY STYLE, the base carries its archetype into the recipe, a switch drops what the new base cannot wear, and the height band follows the archetype | the creator opens on a modern person, and every style tab yields a figure |
-| F4c ✅ 2026-09-02 | **A wardrobe, not a sample.** 26 bases and 50 parts: five modern bodies, three cartoon, four sci-fi, seven fantasy (four CC0 + Dwarf/Elf/Monk) and six animals; nine slots filled with hats, faces, coats, belts, packs and props. `Profile` and `Shape` grew the knobs that tell one look from the next, so a new body is an entry in a dict. **The clips ship once**: a rig's nine (or seven) clips are ~200 KB against a procedural body's 40 KB of geometry, so `biped-clips.glb` and `quadruped-clips.glb` carry them and a body names one in `extras.clips_from` — 240 KB a look became 45 KB. A part cut to a skull carries `fits_family`, so a cap for this module's crown is never offered on the wider KayKit head even though the two now share `fantasy`. `spirit` left the creator: there is one Gigi and he is Jarvis on the map | every style opens on several builds and fills at least three slots; the gate reads 78 files |
-| F5 ✅ 2026-09-02 | `spirit-gigi.glb`: Gigi modelled and keyed BY SCRIPT in Blender (`scripts/figures/gigi_builder.py` — body extruded from the mascot's SVG outline, eyes/mouth/scanlines/glitch pixels/tube arms, rig `root → body → face`, clips idle/walk-glide/talk/sleep/celebrate-spin/wave, two primitives: lit body + unlit `-marks`), 282 KB. `quadruped-fox.glb`: `quadruped_builder.py` writes the 21-bone rig, the body AND all seven clips — there is no CC0 donor of this archetype — plus a collar. Jarvis' default recipe is Gigi; the roster seeds only Jarvis | Gigi floats on the market square; the fox walks, sits and sleeps on the treadmill |
-| F6 ✅ 2026-09-02 (partly) | The island's walkers wear the real figure (`FigureRig` inside the world session's `WalkerFigure`), driven by the sim's mode and speed with the stride from the asset, at **hero scale 1.6×** — seen 50° from above at 64 m a true-scale person is a 20 px sliver, and every readable isometric game cheats the same way (the card keeps true scale). Open: mixer culling off-screen, the headless "not backwards" screenshot check | Jarvis walks the market square in his suit with his mug |
+| F4c ✅ 2026-09-02 | **A wardrobe, not a sample.** 26 bases and 50 parts: five modern bodies, three cartoon, four sci-fi, seven fantasy (four CC0 + Dwarf/Elf/Monk) and six animals; nine slots filled with hats, faces, coats, belts, packs and props. `Profile` and `Shape` grew the knobs that tell one look from the next, so a new body is an entry in a dict. **The clips ship once**: a rig's nine (or seven) clips are ~200 KB against a procedural body's 40 KB of geometry, so `biped-clips.glb` and `quadruped-clips.glb` carry them and a body names one in `extras.clips_from` — 240 KB a look became 45 KB. A part cut to a skull carries `fits_family`, so a cap for this module's crown is never offered on the wider KayKit head even though the two now share `fantasy`. `spirit` left the creator: there is one Gigi and he is Nexus on the map | every style opens on several builds and fills at least three slots; the gate reads 78 files |
+| F5 ✅ 2026-09-02 | `spirit-gigi.glb`: Gigi modelled and keyed BY SCRIPT in Blender (`scripts/figures/gigi_builder.py` — body extruded from the mascot's SVG outline, eyes/mouth/scanlines/glitch pixels/tube arms, rig `root → body → face`, clips idle/walk-glide/talk/sleep/celebrate-spin/wave, two primitives: lit body + unlit `-marks`), 282 KB. `quadruped-fox.glb`: `quadruped_builder.py` writes the 21-bone rig, the body AND all seven clips — there is no CC0 donor of this archetype — plus a collar. Nexus' default recipe is Gigi; the roster seeds only Nexus | Gigi floats on the market square; the fox walks, sits and sleeps on the treadmill |
+| F6 ✅ 2026-09-02 (partly) | The island's walkers wear the real figure (`FigureRig` inside the world session's `WalkerFigure`), driven by the sim's mode and speed with the stride from the asset, at **hero scale 1.6×** — seen 50° from above at 64 m a true-scale person is a 20 px sliver, and every readable isometric game cheats the same way (the card keeps true scale). Open: mixer culling off-screen, the headless "not backwards" screenshot check | Nexus walks the market square in his suit with his mug |
 | F7 | Route D sheet generation + validate-and-repair; route C helper (`tripo_fetch.py`) + custom-model normalization; card "Change avatar" | a consented likeness walks to the desk |
 
 F1–F3 are independent of the terrain (the treadmill is a flat plane) and can start the day the

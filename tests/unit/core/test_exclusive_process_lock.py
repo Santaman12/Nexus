@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import exclusive_process_lock as process_lock
-from jarvis.core.exclusive_process_lock import (
+from nexus.core import exclusive_process_lock as process_lock
+from nexus.core.exclusive_process_lock import (
     ExclusiveProcessLock,
     ExclusiveProcessLockError,
 )
-from jarvis.core.private_directory import ensure_owner_only_directory
+from nexus.core.private_directory import ensure_owner_only_directory
 
 
 def _paths(tmp_path: Path) -> tuple[Path, Path]:

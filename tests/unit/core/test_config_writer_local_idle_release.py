@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tomllib
 
-from jarvis.core.config_writer import set_local_idle_release_minutes
+from nexus.core.config_writer import set_local_idle_release_minutes
 
 
 def _minutes(path) -> int:
@@ -12,7 +12,7 @@ def _minutes(path) -> int:
 
 
 def test_idle_release_is_written_under_voice(tmp_path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text('[voice]\nmode = "realtime"\n', encoding="utf-8")
 
     set_local_idle_release_minutes(45, path=path)

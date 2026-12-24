@@ -5,20 +5,20 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core.protocols import SupervisorToolRequest, ToolResult
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core.protocols import SupervisorToolRequest, ToolResult
 
 
 async def test_desktop_bootstrap_publishes_the_mcp_endpoint(monkeypatch):
-    from jarvis.agent_chat import jarvis_harness
-    from jarvis.core import runtime_refs
-    from jarvis.core.bus import EventBus
-    from jarvis.ui.web.server import WebServer
+    from nexus.agent_chat import nexus_harness
+    from nexus.core import runtime_refs
+    from nexus.core.bus import EventBus
+    from nexus.ui.web.server import WebServer
 
     urls = []
     monkeypatch.setattr(runtime_refs, "set_api_base_url", urls.append)
     monkeypatch.setattr(runtime_refs, "get_api_base_url", lambda: urls[-1] if urls else None)
-    monkeypatch.setattr(jarvis_harness, "control_key", lambda: "test-placeholder")
+    monkeypatch.setattr(nexus_harness, "control_key", lambda: "test-placeholder")
 
     class ProbeFinished(Exception):
         pass
@@ -34,9 +34,9 @@ async def test_desktop_bootstrap_publishes_the_mcp_endpoint(monkeypatch):
     )
     with pytest.raises(ProbeFinished):
         await WebServer.start(probe, start_serving=False)
-    entry = jarvis_harness.agy_mcp_server_entry("society:nala")
+    entry = nexus_harness.agy_mcp_server_entry("society:nala")
     assert entry["serverUrl"] == "http://127.0.0.1:48123/api/control/mcp/"
-    assert entry["headers"]["X-Jarvis-Chat-Session"] == "society:nala"
+    assert entry["headers"]["X-Nexus-Chat-Session"] == "society:nala"
 
 
 async def test_browser_is_scoped_and_runs_through_the_executor():
@@ -81,8 +81,8 @@ async def test_browser_is_scoped_and_runs_through_the_executor():
 
 
 async def test_plan_session_gets_readonly_browser_but_not_coding_control(tmp_path):
-    from jarvis.society.runtime import SocietyRuntime
-    from jarvis.society.surface import browser_tool_for_session, coding_tool_for_session
+    from nexus.society.runtime import SocietyRuntime
+    from nexus.society.surface import browser_tool_for_session, coding_tool_for_session
 
     rt = SocietyRuntime(tmp_path, seed_starter_team=False)
     await rt.ensure_started()
@@ -103,10 +103,10 @@ async def test_plan_session_gets_readonly_browser_but_not_coding_control(tmp_pat
 
 @pytest.mark.parametrize("action_name", ["navigate", "input", "click", "upload_file"])
 async def test_readonly_browser_enforces_action_boundary(tmp_path, monkeypatch, action_name):
-    from jarvis.society.browser.bridge import execute_live
-    from jarvis.society.runtime import SocietyRuntime
+    from nexus.society.browser.bridge import execute_live
+    from nexus.society.runtime import SocietyRuntime
 
-    monkeypatch.setattr("jarvis.core.config.get_jarvis_agent_secret", lambda _: None)
+    monkeypatch.setattr("nexus.core.config.get_nexus_agent_secret", lambda _: None)
     rt = SocietyRuntime(tmp_path, seed_starter_team=False)
     await rt.ensure_started()
     applied = []
@@ -147,14 +147,14 @@ async def test_readonly_browser_enforces_action_boundary(tmp_path, monkeypatch, 
 async def test_root_subscription_browser_uses_chat_model_without_changing_roster(
     tmp_path, monkeypatch
 ):
-    from jarvis.society.runtime import SocietyRuntime
-    from jarvis.society.surface import browser_tool_for_session
+    from nexus.society.runtime import SocietyRuntime
+    from nexus.society.surface import browser_tool_for_session
 
     rt = SocietyRuntime(tmp_path, seed_starter_team=False)
     await rt.ensure_started()
     seen = []
     session = SimpleNamespace(
-        surface="jarvis", provider="openai-codex", model="picked-model", permission_mode="ask"
+        surface="nexus", provider="openai-codex", model="picked-model", permission_mode="ask"
     )
     rt.chat_service = lambda: SimpleNamespace(store=SimpleNamespace(get_session=lambda _: session))
 
@@ -162,7 +162,7 @@ async def test_root_subscription_browser_uses_chat_model_without_changing_roster
         seen.append((caller.agent_id, caller.provider, caller.model))
         return ToolResult(True, {}, None)
 
-    monkeypatch.setattr("jarvis.society.browser.bridge.execute_live", execute)
+    monkeypatch.setattr("nexus.society.browser.bridge.execute_live", execute)
     try:
         original = await rt.roster.get(rt.lead_id)
         browser = await browser_tool_for_session("root-chat")
@@ -178,17 +178,17 @@ async def test_root_subscription_browser_uses_chat_model_without_changing_roster
 
 @pytest.mark.parametrize("session_id", ["society:scout", "root-chat"])
 @pytest.mark.parametrize("resume", [None, "existing-vendor-session"])
-def test_jarvis_codex_seat_uses_owned_browser_not_inherited_plugins(
+def test_nexus_codex_seat_uses_owned_browser_not_inherited_plugins(
     tmp_path, monkeypatch, session_id, resume
 ):
-    from jarvis.agent_chat import jarvis_harness, runner_cli
+    from nexus.agent_chat import nexus_harness, runner_cli
 
     monkeypatch.setattr(runner_cli, "codex_argv_prefix", lambda: ["codex"])
     monkeypatch.setattr(runner_cli, "_account_env", lambda _: {})
     monkeypatch.setattr(
-        jarvis_harness, "endpoint", lambda: "http://127.0.0.1:47821/api/control/mcp/"
+        nexus_harness, "endpoint", lambda: "http://127.0.0.1:47821/api/control/mcp/"
     )
-    monkeypatch.setattr(jarvis_harness, "control_key", lambda: "test-placeholder")
+    monkeypatch.setattr(nexus_harness, "control_key", lambda: "test-placeholder")
     args = dict(
         prompt="Use the browser",
         cwd=tmp_path,
@@ -197,13 +197,13 @@ def test_jarvis_codex_seat_uses_owned_browser_not_inherited_plugins(
         permission_mode="ask",
         resume=resume,
     )
-    identity = jarvis_harness.Identity(session_id, "identity", "identity")
+    identity = nexus_harness.Identity(session_id, "identity", "identity")
     plan = runner_cli.plan_codex(**args, identity=identity)
     assert "--ignore-user-config" in plan.argv
     assert "--ignore-rules" in plan.argv
     assert "browser_use" in plan.argv and "plugins" in plan.argv
-    assert 'mcp_servers.jarvis.tools.society_browser.approval_mode="approve"' in plan.argv
-    assert "mcp_servers.jarvis.required=true" in plan.argv
+    assert 'mcp_servers.nexus.tools.society_browser.approval_mode="approve"' in plan.argv
+    assert "mcp_servers.nexus.required=true" in plan.argv
     coding = runner_cli.plan_codex(**args)
     assert "--ignore-user-config" not in coding.argv
     assert "browser_use" not in coding.argv
@@ -214,7 +214,7 @@ async def test_failed_browser_mcp_preserves_partial_outcome_and_error_flag(monke
 
     import mcp.types as types
 
-    from jarvis.mcp import jarvis_tools_server as server
+    from nexus.mcp import nexus_tools_server as server
 
     tool = SimpleNamespace(
         name="society_browser",
@@ -245,9 +245,9 @@ async def test_failed_browser_mcp_preserves_partial_outcome_and_error_flag(monke
 async def test_cli_browser_retries_keep_the_user_turn_trace(monkeypatch):
     import mcp.types as types
 
-    from jarvis.agent_chat.tool_context import register_turn, unregister_turn
-    from jarvis.core.protocols import ChatTurn, current_chat_turn
-    from jarvis.mcp import jarvis_tools_server as server
+    from nexus.agent_chat.tool_context import register_turn, unregister_turn
+    from nexus.core.protocols import ChatTurn, current_chat_turn
+    from nexus.mcp import nexus_tools_server as server
 
     seen = []
     tool = SimpleNamespace(

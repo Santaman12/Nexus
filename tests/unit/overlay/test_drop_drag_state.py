@@ -1,4 +1,4 @@
-"""A drop on the Jarvis Bar must not be read as a click on its close-X.
+"""A drop on the Nexus Bar must not be read as a click on its close-X.
 
 This is the reason bar drop was switched off for a month. On a frameless
 color-key topmost window, tkdnd's activity makes the window emit SYNTHETIC
@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.overlay.drop_target import NullDropTarget, OnDragState, TkDnDDropTarget
+from nexus.overlay.drop_target import NullDropTarget, OnDragState, TkDnDDropTarget
 
 
 class _FakeEvent:

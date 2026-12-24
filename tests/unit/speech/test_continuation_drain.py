@@ -7,7 +7,7 @@ timer of its own — it only drops a stale fragment lazily on the *next*
 ``process()`` call. The user said nothing more (only a VAD false-start), so
 ``process()`` never ran again, the fragment hung in LISTENING, and ~30 s later
 the session idle-timeout silently ``discard()``ed it — the brain was NEVER
-called. Jarvis "listened forever" and never answered (the recurring
+called. Nexus "listened forever" and never answered (the recurring
 "hört für immer zu" report).
 
 The clarifying-question timer (``_arm_clarify_question``) only covers the
@@ -30,9 +30,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from jarvis.speech.completion import REASON_TRAILING_ELLIPSIS
-from jarvis.speech.continuation_buffer import ContinuationBuffer
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.speech.completion import REASON_TRAILING_ELLIPSIS
+from nexus.speech.continuation_buffer import ContinuationBuffer
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 def _make_pipe(*, drain_timeout_s: float = 0.08) -> SpeechPipeline:
@@ -138,7 +138,7 @@ async def test_drain_dispatches_in_waiting_for_completion_state() -> None:
     # Regression for the review finding: WAITING_FOR_COMPLETION is the held-and-
     # idle state the drain EXISTS to resolve — it must DISPATCH there, not defer.
     # Deferring on it would let the held fragment rot until the idle-timeout (the
-    # very "Jarvis hört für immer zu" wedge). It is in the announcement floor set
+    # very "Nexus hört für immer zu" wedge). It is in the announcement floor set
     # but deliberately NOT in the drain floor set (_DRAIN_HOLDS_FLOOR).
     pipe = _make_pipe(drain_timeout_s=0.06)
     pipe._continuation_buffer.process("Nimm den Bus oder", language="de")
@@ -168,7 +168,7 @@ async def test_drain_defers_while_transcribing_continuation() -> None:
 @pytest.mark.asyncio
 async def test_drain_fires_after_floor_clears() -> None:
     # Deferring must NOT drop the fragment forever: once the floor clears the
-    # re-armed drain dispatches it (the zero-silent-drop contract — "Jarvis
+    # re-armed drain dispatches it (the zero-silent-drop contract — "Nexus
     # listens forever" must not return through the back door).
     pipe = _make_pipe(drain_timeout_s=0.06)
     pipe._continuation_buffer.process("Nimm den Bus oder", language="de")

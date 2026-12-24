@@ -1,10 +1,10 @@
-# Antigravity / Google-subscription Brain + Jarvis-Agent — Implementation Plan
+# Antigravity / Google-subscription Brain + Nexus-Agent — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let Jarvis run its Brain and Jarvis-Agents against the user's Google subscription by driving the official Antigravity/Gemini CLI as a subprocess over the existing OAuth login — selectable from the API-Keys section, no API key.
+**Goal:** Let Nexus run its Brain and Nexus-Agents against the user's Google subscription by driving the official Antigravity/Gemini CLI as a subprocess over the existing OAuth login — selectable from the API-Keys section, no API key.
 
-**Architecture:** A new `antigravity` brain provider mirrors the existing Codex provider (one provider, subscription-OAuth backend, drives an external CLI). A binary-agnostic resolver prefers `agy` and falls back to the installed Gemini CLI. An auth service reports login status from `~/.gemini/`. The provider is OAuth-only (no API key slot) and excluded from the live model catalog. A heavy-worker variant reuses the resolver for Jarvis-Agents.
+**Architecture:** A new `antigravity` brain provider mirrors the existing Codex provider (one provider, subscription-OAuth backend, drives an external CLI). A binary-agnostic resolver prefers `agy` and falls back to the installed Gemini CLI. An auth service reports login status from `~/.gemini/`. The provider is OAuth-only (no API key slot) and excluded from the live model catalog. A heavy-worker variant reuses the resolver for Nexus-Agents.
 
 **Tech Stack:** Python 3.11 (stdlib `asyncio`/`subprocess`/`pathlib`), FastAPI routes, React/TS frontend, pytest + vitest.
 
@@ -12,7 +12,7 @@
 
 - Output language of all artifacts is **English** (code, comments, docstrings, route descriptions, tests).
 - Cross-platform (CLOUD.md Rule #1): pure stdlib, `pathlib`, capability probes; degrade to a clean "not installed" snapshot when no CLI is present; must boot on `python:3.11-slim` with the provider simply unavailable. No new hard dependency.
-- Subprocess hygiene (AP-1): every `subprocess.*` / `asyncio.create_subprocess_exec` passes `creationflags=NO_WINDOW_CREATIONFLAGS` from `jarvis.core.process_utils` (visible-console flag only for the deliberate interactive login).
+- Subprocess hygiene (AP-1): every `subprocess.*` / `asyncio.create_subprocess_exec` passes `creationflags=NO_WINDOW_CREATIONFLAGS` from `nexus.core.process_utils` (visible-console flag only for the deliberate interactive login).
 - **ToS (hard):** only ever shell out to the official binary. Never read the OAuth token value to make our own HTTP request. Never log a token value.
 - Risk-tier / router discipline unchanged. No new spawn-tool in any worker set (AP-5/AP-14).
 - After editing `pyproject.toml` entry points: `pip install -e . --no-deps`.
@@ -23,18 +23,18 @@
 
 | File | Responsibility | New/Modify |
 |---|---|---|
-| `jarvis/google_cli/__init__.py` | package marker | New |
-| `jarvis/google_cli/resolver.py` | resolve which official CLI to drive + argv prefix | New |
-| `jarvis/google_cli/auth_service.py` | report login status, start/stop login | New |
-| `jarvis/plugins/brain/antigravity.py` | OAuth-only brain via CLI subprocess | New |
+| `nexus/google_cli/__init__.py` | package marker | New |
+| `nexus/google_cli/resolver.py` | resolve which official CLI to drive + argv prefix | New |
+| `nexus/google_cli/auth_service.py` | report login status, start/stop login | New |
+| `nexus/plugins/brain/antigravity.py` | OAuth-only brain via CLI subprocess | New |
 | `pyproject.toml` | brain entry point | Modify |
-| `jarvis/ui/web/provider_spec.py` | `AuthMode` literal + provider entry | Modify |
-| `jarvis/brain/model_catalog.py` | curated model list (exclude from live fetch) | Modify |
-| `jarvis/ui/web/provider_routes.py` | `/api/antigravity/{status,login,logout}` | Modify |
-| `jarvis/ui/web/frontend/src/components/AntigravityAuthWidget.tsx` | connect UI | New |
-| `jarvis/ui/web/frontend/src/views/ApiKeysView.tsx` | render widget for `auth_mode="antigravity"` | Modify |
-| `jarvis/ui/web/frontend/src/hooks/useProviders.ts` | login/logout/status fns | Modify |
-| `jarvis/missions/workers/google_cli_worker.py` | heavy worker via CLI | New (Phase 3) |
+| `nexus/ui/web/provider_spec.py` | `AuthMode` literal + provider entry | Modify |
+| `nexus/brain/model_catalog.py` | curated model list (exclude from live fetch) | Modify |
+| `nexus/ui/web/provider_routes.py` | `/api/antigravity/{status,login,logout}` | Modify |
+| `nexus/ui/web/frontend/src/components/AntigravityAuthWidget.tsx` | connect UI | New |
+| `nexus/ui/web/frontend/src/views/ApiKeysView.tsx` | render widget for `auth_mode="antigravity"` | Modify |
+| `nexus/ui/web/frontend/src/hooks/useProviders.ts` | login/logout/status fns | Modify |
+| `nexus/missions/workers/google_cli_worker.py` | heavy worker via CLI | New (Phase 3) |
 
 ---
 
@@ -43,8 +43,8 @@
 ### Task 1: Binary resolver
 
 **Files:**
-- Create: `jarvis/google_cli/__init__.py` (empty)
-- Create: `jarvis/google_cli/resolver.py`
+- Create: `nexus/google_cli/__init__.py` (empty)
+- Create: `nexus/google_cli/resolver.py`
 - Test: `tests/unit/google_cli/test_resolver.py`
 
 **Interfaces:**
@@ -53,7 +53,7 @@
 - [ ] **Step 1: Write the failing test** (`tests/unit/google_cli/test_resolver.py`)
 
 ```python
-from jarvis.google_cli.resolver import resolve_google_cli, GoogleCli
+from nexus.google_cli.resolver import resolve_google_cli, GoogleCli
 
 
 def test_prefers_agy_when_on_path():
@@ -87,7 +87,7 @@ def test_none_when_nothing_available():
 
 - [ ] **Step 2: Run test to verify it fails** — `pytest tests/unit/google_cli/test_resolver.py -v` → FAIL (module missing).
 
-- [ ] **Step 3: Write minimal implementation** (`jarvis/google_cli/resolver.py`)
+- [ ] **Step 3: Write minimal implementation** (`nexus/google_cli/resolver.py`)
 
 ```python
 """Resolve which official Google agent CLI to drive, and how to invoke it.
@@ -106,7 +106,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
 _AGY = ("agy", "agy.exe")
 _GEMINI = ("gemini", "gemini.cmd", "gemini.exe")
@@ -156,14 +156,14 @@ def resolve_google_cli(
 
 - [ ] **Step 4: Run test to verify it passes** — `pytest tests/unit/google_cli/test_resolver.py -v` → PASS (4 tests).
 
-- [ ] **Step 5: Commit** — `git add jarvis/google_cli/ tests/unit/google_cli/test_resolver.py && git commit -m "feat(antigravity): binary resolver (agy > gemini > npm bundle)"`
+- [ ] **Step 5: Commit** — `git add nexus/google_cli/ tests/unit/google_cli/test_resolver.py && git commit -m "feat(antigravity): binary resolver (agy > gemini > npm bundle)"`
 
 ---
 
 ### Task 2: Auth service
 
 **Files:**
-- Create: `jarvis/google_cli/auth_service.py`
+- Create: `nexus/google_cli/auth_service.py`
 - Test: `tests/unit/google_cli/test_auth_service.py`
 
 **Interfaces:**
@@ -174,7 +174,7 @@ def resolve_google_cli(
 
 ```python
 import json
-from jarvis.google_cli.auth_service import GoogleCliAuthService, _derive_google_auth
+from nexus.google_cli.auth_service import GoogleCliAuthService, _derive_google_auth
 
 
 def test_derive_oauth_personal():
@@ -213,7 +213,7 @@ def test_status_not_installed(monkeypatch):
 
 - [ ] **Step 2: Run** — `pytest tests/unit/google_cli/test_auth_service.py -v` → FAIL.
 
-- [ ] **Step 3: Write implementation** (`jarvis/google_cli/auth_service.py`) — mirror `jarvis/codex_auth.py`, adapted:
+- [ ] **Step 3: Write implementation** (`nexus/google_cli/auth_service.py`) — mirror `nexus/codex_auth.py`, adapted:
 
 ```python
 """Google agent CLI auth service — status / login / logout.
@@ -236,7 +236,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from jarvis.google_cli.resolver import GoogleCli, resolve_google_cli
+from nexus.google_cli.resolver import GoogleCli, resolve_google_cli
 
 log = logging.getLogger(__name__)
 
@@ -352,7 +352,7 @@ class GoogleCliAuthService:
             try:
                 proc = subprocess.run(
                     [*cli.argv_prefix, "logout"], capture_output=True, text=True,
-                    timeout=15.0, creationflags=__import__("jarvis.core.process_utils",
+                    timeout=15.0, creationflags=__import__("nexus.core.process_utils",
                     fromlist=["NO_WINDOW_CREATIONFLAGS"]).NO_WINDOW_CREATIONFLAGS)
                 if proc.returncode == 0:
                     return True, None
@@ -365,26 +365,26 @@ class GoogleCliAuthService:
             return False, str(exc)
 ```
 
-> Note for the implementer: the `__import__(...)` inline in `logout_blocking` is ugly — replace it with a module-level `from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS` import and use it directly. (Kept inline here only to keep the diff one block; fix it in the real edit.)
+> Note for the implementer: the `__import__(...)` inline in `logout_blocking` is ugly — replace it with a module-level `from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS` import and use it directly. (Kept inline here only to keep the diff one block; fix it in the real edit.)
 
 - [ ] **Step 4: Run** — `pytest tests/unit/google_cli/test_auth_service.py -v` → PASS.
 
-- [ ] **Step 5: Commit** — `git add jarvis/google_cli/auth_service.py tests/unit/google_cli/test_auth_service.py && git commit -m "feat(antigravity): Google CLI auth service (status/login/logout)"`
+- [ ] **Step 5: Commit** — `git add nexus/google_cli/auth_service.py tests/unit/google_cli/test_auth_service.py && git commit -m "feat(antigravity): Google CLI auth service (status/login/logout)"`
 
 ---
 
 ### Task 3: Brain plugin + entry point
 
 **Files:**
-- Create: `jarvis/plugins/brain/antigravity.py`
-- Modify: `pyproject.toml` (`[project.entry-points."jarvis.brain"]` → add `antigravity`)
+- Create: `nexus/plugins/brain/antigravity.py`
+- Modify: `pyproject.toml` (`[project.entry-points."nexus.brain"]` → add `antigravity`)
 - Test: `tests/unit/plugins/brain/test_antigravity_brain.py`
 
 **Interfaces:**
-- Consumes: `resolve_google_cli` (Task 1), `BrainDelta`/`BrainRequest` (`jarvis.core.protocols`).
+- Consumes: `resolve_google_cli` (Task 1), `BrainDelta`/`BrainRequest` (`nexus.core.protocols`).
 - Produces: `AntigravityBrain` (`name="antigravity"`, `complete(req) -> AsyncIterator[BrainDelta]`, OAuth-only).
 
-This mirrors `jarvis/plugins/brain/codex.py::CodexBrain._complete_via_cli`, with these deltas: resolve via `resolve_google_cli`; argv = `[*prefix, "-p", prompt, "-m", model, "--approval-mode", "plan", "-o", "json"]`; drop `GEMINI_API_KEY`/`GOOGLE_API_KEY`/`GOOGLE_APPLICATION_CREDENTIALS` from env; parse the gemini `-o json` result (a single JSON object with a `response` field) instead of codex's NDJSON `agent_message` frames.
+This mirrors `nexus/plugins/brain/codex.py::CodexBrain._complete_via_cli`, with these deltas: resolve via `resolve_google_cli`; argv = `[*prefix, "-p", prompt, "-m", model, "--approval-mode", "plan", "-o", "json"]`; drop `GEMINI_API_KEY`/`GOOGLE_API_KEY`/`GOOGLE_APPLICATION_CREDENTIALS` from env; parse the gemini `-o json` result (a single JSON object with a `response` field) instead of codex's NDJSON `agent_message` frames.
 
 - [ ] **Step 1: Write the failing test** — fake the subprocess (patch `asyncio.create_subprocess_exec` to return a stub proc whose `communicate()` yields `(b'{"response":"OK"}', b"")`), assert the brain yields a `BrainDelta(content="OK")`; a second test with `resolve_google_cli` returning `None` asserts `RuntimeError`. (Mirror `tests/unit/plugins/brain/test_codex_brain.py` if present.)
 
@@ -393,21 +393,21 @@ This mirrors `jarvis/plugins/brain/codex.py::CodexBrain._complete_via_cli`, with
 - [ ] **Step 3: Implement** `AntigravityBrain` — copy `CodexBrain`'s CLI structure (temp dir, `communicate()` task, 3s progress ticks, `_CLI_TIMEOUT_S=120`, kill-on-timeout), swapping the argv/env/parse per the deltas above. Default model `gemini-3.1-pro-preview`. Then add the entry point:
 
 ```toml
-# pyproject.toml, under [project.entry-points."jarvis.brain"]
-antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"
+# pyproject.toml, under [project.entry-points."nexus.brain"]
+antigravity = "nexus.plugins.brain.antigravity:AntigravityBrain"
 ```
 
-- [ ] **Step 4: Run** → PASS; then `pip install -e . --no-deps` and `python -m jarvis --plugins` shows `antigravity`.
+- [ ] **Step 4: Run** → PASS; then `pip install -e . --no-deps` and `python -m nexus --plugins` shows `antigravity`.
 
-- [ ] **Step 5: Commit** — `git add jarvis/plugins/brain/antigravity.py pyproject.toml tests/unit/plugins/brain/test_antigravity_brain.py && git commit -m "feat(antigravity): OAuth-only brain via official Google CLI"`
+- [ ] **Step 5: Commit** — `git add nexus/plugins/brain/antigravity.py pyproject.toml tests/unit/plugins/brain/test_antigravity_brain.py && git commit -m "feat(antigravity): OAuth-only brain via official Google CLI"`
 
 ---
 
 ### Task 4: Provider spec + catalog wiring
 
 **Files:**
-- Modify: `jarvis/ui/web/provider_spec.py` (AuthMode literal + ProviderSpec entry)
-- Modify: `jarvis/brain/model_catalog.py` (curated list, keep out of live fetch)
+- Modify: `nexus/ui/web/provider_spec.py` (AuthMode literal + ProviderSpec entry)
+- Modify: `nexus/brain/model_catalog.py` (curated list, keep out of live fetch)
 - Test: `tests/unit/ui/test_provider_spec_antigravity.py`
 
 - [ ] **Step 1: Test** — assert `get_spec("antigravity").auth_mode == "antigravity"`, `secret_keys == ()`, `tier == "brain"`; assert `"antigravity" not in model_catalog.CATALOG_PROVIDERS`; assert the curated list for `antigravity` is non-empty and contains `gemini-3.1-pro-preview`.
@@ -427,7 +427,7 @@ antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"
 ### Task 5: Backend routes
 
 **Files:**
-- Modify: `jarvis/ui/web/provider_routes.py` (add `/api/antigravity/{status,login,logout}`)
+- Modify: `nexus/ui/web/provider_routes.py` (add `/api/antigravity/{status,login,logout}`)
 - Test: `tests/integration/test_antigravity_routes.py`
 
 - [ ] **Step 1: Test** — FastAPI `TestClient`: `GET /api/antigravity/status` returns the `GoogleCliAuthStatus.to_dict()` shape; `POST /api/antigravity/login` returns 409 with an install hint when no CLI is present (stub the service).
@@ -447,9 +447,9 @@ antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"
 ### Task 6: Connect widget + API-Keys wiring
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/components/AntigravityAuthWidget.tsx`
-- Modify: `jarvis/ui/web/frontend/src/views/ApiKeysView.tsx` (render the widget for `auth_mode="antigravity"`, mirror the `CodexAuthWidget` branch)
-- Modify: `jarvis/ui/web/frontend/src/hooks/useProviders.ts` (`startAntigravityLogin`, `antigravityLogout`, `getAntigravityStatus`)
+- Create: `nexus/ui/web/frontend/src/components/AntigravityAuthWidget.tsx`
+- Modify: `nexus/ui/web/frontend/src/views/ApiKeysView.tsx` (render the widget for `auth_mode="antigravity"`, mirror the `CodexAuthWidget` branch)
+- Modify: `nexus/ui/web/frontend/src/hooks/useProviders.ts` (`startAntigravityLogin`, `antigravityLogout`, `getAntigravityStatus`)
 - Test: `AntigravityAuthWidget.test.tsx`
 
 - [ ] **Step 1: Test** — render connected/disconnected states; clicking "Connect with Google" calls `POST /api/antigravity/login`.
@@ -460,14 +460,14 @@ antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"
 
 ---
 
-## Phase 3 — Jarvis-Agent worker
+## Phase 3 — Nexus-Agent worker
 
 ### Task 7: Heavy worker backend
 
 **Files:**
-- Create: `jarvis/missions/workers/google_cli_worker.py`
-- Modify: Jarvis-Agent mapping source (the `/api/jarvis-agent/status` mapping rows) to add an `antigravity` row whose `key_set` = `GoogleCliAuthService().status().connected`
-- Modify: `jarvis/ui/web/frontend/src/components/SubagentSection.tsx` (`PROVIDER_LABELS`: `"antigravity" → "Antigravity (Google subscription)"`)
+- Create: `nexus/missions/workers/google_cli_worker.py`
+- Modify: Nexus-Agent mapping source (the `/api/nexus-agent/status` mapping rows) to add an `antigravity` row whose `key_set` = `GoogleCliAuthService().status().connected`
+- Modify: `nexus/ui/web/frontend/src/components/SubagentSection.tsx` (`PROVIDER_LABELS`: `"antigravity" → "Antigravity (Google subscription)"`)
 - Test: `tests/missions/test_google_cli_worker.py`
 
 - [ ] **Step 1: Test** — fake subprocess emitting `stream-json` worker frames; assert the worker streams `WorkerProgress` and a final result. (Mirror `tests/missions/test_codex_worker.py`.)
@@ -481,11 +481,11 @@ antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"
 ## Verification (whole feature)
 
 - `pytest tests/unit/google_cli/ tests/unit/plugins/brain/test_antigravity_brain.py tests/integration/test_antigravity_routes.py tests/missions/test_google_cli_worker.py -v`
-- `pytest tests/unit/ -q` (no regressions) + `npm run test` + `ruff check jarvis/` + `npx tsc -b` + `npm run build`
-- `python -m jarvis --plugins` lists `antigravity`.
+- `pytest tests/unit/ -q` (no regressions) + `npm run test` + `ruff check nexus/` + `npx tsc -b` + `npm run build`
+- `python -m nexus --plugins` lists `antigravity`.
 - Manual: API-Keys → "Antigravity (Google subscription)" card → Connect → status flips to connected → set active → "Test" button (user-triggered, D2).
 
 ## Self-review notes
 
-- Spec coverage: resolver (§5.1)→T1, auth (§5.2)→T2, brain (§5.3)→T3, spec/config/catalog (§5.5/5.6)→T4, routes (§5.7)→T5, UI (§5.8)→T6, Jarvis-Agent (§5.4)→T7. All covered.
+- Spec coverage: resolver (§5.1)→T1, auth (§5.2)→T2, brain (§5.3)→T3, spec/config/catalog (§5.5/5.6)→T4, routes (§5.7)→T5, UI (§5.8)→T6, Nexus-Agent (§5.4)→T7. All covered.
 - Open points carried from spec §10: live billed verification + browser tier-check deferred; `agy` Windows install unconfirmed (resolver falls back to Gemini CLI).

@@ -8,17 +8,17 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     SystemStateChanged,
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 from tests.fakes.fake_realtime import (
     FakeRealtimeProvider,
     FakeRealtimeToolBridge,
@@ -205,7 +205,7 @@ async def test_every_realtime_surface_provider_and_tool_mode_persists_complete_t
             RealtimeEvent(
                 type="tool_call",
                 call_id="matrix-delegate",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": expected_user},
             ),
         )
@@ -229,7 +229,7 @@ async def test_every_realtime_surface_provider_and_tool_mode_persists_complete_t
         turns = store.get_turns("matrix-session")
         assert len(turns) == 1
         assert turns[0].user_text == expected_user
-        assert turns[0].jarvis_text == "The settings view is open."
+        assert turns[0].nexus_text == "The settings view is open."
         assert turns[0].tier == "realtime"
         assert turns[0].provider == provider_name
         assert turns[0].model == "live-model"
@@ -244,7 +244,7 @@ async def test_every_realtime_surface_provider_and_tool_mode_persists_complete_t
 
         tool_names = [tool["name"] for tool in provider.opened_with.tools]
         if tool_mode == "delegate":
-            assert tool_names == ["jarvis_action", "end_call"]
+            assert tool_names == ["nexus_action", "end_call"]
         else:
             assert tool_names == ["open_app", "end_call"]
     finally:
@@ -288,7 +288,7 @@ async def test_session_end_flushes_pending_turn_without_provider_completion(
         turns = store.get_turns("unfinished-session")
         assert len(turns) == 1
         assert turns[0].user_text == "Explain the status"
-        assert turns[0].jarvis_text == "The current status is partial."
+        assert turns[0].nexus_text == "The current status is partial."
         assert turns[0].tier == "realtime"
         assert turns[0].ended_ms is not None
     finally:
@@ -331,7 +331,7 @@ async def test_streamed_output_deltas_keep_spaces_in_persisted_transcript(
 
         turns = store.get_turns("streamed-spacing-session")
         assert len(turns) == 1
-        assert turns[0].jarvis_text == "All right, I can help."
+        assert turns[0].nexus_text == "All right, I can help."
     finally:
         store.close()
 
@@ -368,7 +368,7 @@ async def test_assistant_output_without_input_transcript_still_persists_turn(
         turns = store.get_turns("no-input-transcript")
         assert len(turns) == 1
         assert turns[0].user_text == ""
-        assert turns[0].jarvis_text == (
+        assert turns[0].nexus_text == (
             "I heard audio, but its transcript was unavailable."
         )
         assert turns[0].tier == "realtime"
@@ -413,7 +413,7 @@ async def test_transcription_failure_keeps_truthful_empty_user_text_and_error_ev
         turns = store.get_turns("failed-transcription")
         assert len(turns) == 1
         assert turns[0].user_text == ""
-        assert turns[0].jarvis_text == "Please repeat that request."
+        assert turns[0].nexus_text == "Please repeat that request."
         errors = [
             event.payload
             for event in store.get_events("failed-transcription")
@@ -459,7 +459,7 @@ async def test_repeated_browser_audio_start_does_not_split_pending_turn(tmp_path
         turns = store.get_turns("browser-restart")
         assert len(turns) == 1
         assert turns[0].user_text == "Keep this turn"
-        assert turns[0].jarvis_text == "This answer is still pending."
+        assert turns[0].nexus_text == "This answer is still pending."
         assert store.list_sessions()[0].hangup_reason == "client_stop"
     finally:
         store.close()
@@ -511,7 +511,7 @@ async def test_barge_in_finalizes_previous_turn_before_next_user_transcript(
         await _end_session(session, bus=bus, surface="browser", reason="ws_closed")
 
         turns = store.get_turns("barge-session")
-        assert [(turn.user_text, turn.jarvis_text) for turn in turns] == [
+        assert [(turn.user_text, turn.nexus_text) for turn in turns] == [
             ("First question", "First partial answer."),
             ("Second question", "Second answer."),
         ]
@@ -594,7 +594,7 @@ async def test_terminal_provider_error_still_plays_gate_held_audio_tail(
         )
         turns = store.get_turns("tail-audio-session")
         assert len(turns) == 1
-        assert turns[0].jarvis_text == "Tomorrow is Thursday."
+        assert turns[0].nexus_text == "Tomorrow is Thursday."
     finally:
         store.close()
 

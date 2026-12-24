@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.paths import skill_prefs_path
-from jarvis.skills import prefs
+from nexus.core.paths import skill_prefs_path
+from nexus.skills import prefs
 
 
 @pytest.fixture(autouse=True)

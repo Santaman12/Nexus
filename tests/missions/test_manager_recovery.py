@@ -6,16 +6,16 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from jarvis.missions.event_bus import MissionBus
-from jarvis.missions.events import (
+from nexus.missions.event_bus import MissionBus
+from nexus.missions.events import (
     EventEnvelope,
     MissionDispatched,
     MissionFailed,
     MissionStateChanged,
     now_ms,
 )
-from jarvis.missions.manager import MissionManager, MissionView
-from jarvis.missions.state_machine import IllegalStateTransition, MissionState
+from nexus.missions.manager import MissionManager, MissionView
+from nexus.missions.state_machine import IllegalStateTransition, MissionState
 
 
 # --- Fixtures ---

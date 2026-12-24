@@ -1,4 +1,4 @@
-"""The *instance* contract (``jarvis.core.instance``): two desktop apps from one
+"""The *instance* contract (``nexus.core.instance``): two desktop apps from one
 checkout — the default app and a freely restartable ``dev`` app — must never
 collide on data, ports, lock or OS identity, and the dev app must leave the
 ambient duties (wake word, hotkeys, channels, autostart) to the default one.
@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import instance as inst
-from jarvis.core.branding import (
+from nexus.core import instance as inst
+from nexus.core.branding import (
     PRODUCT_NAME,
     WINDOWS_APP_USER_MODEL_ID,
     WINDOWS_BRANDED_LAUNCHER_FILE_NAME,
     WINDOWS_MUTEX_NAME,
     WINDOWS_SHORTCUT_FILE_NAME,
 )
-from jarvis.core.instance_data import SEED_FILES, ensure_instance_data_dir
+from nexus.core.instance_data import SEED_FILES, ensure_instance_data_dir
 
 # ---------------------------------------------------------------------------
 # Name resolution
@@ -61,10 +61,10 @@ def test_select_instance_pins_and_clears_the_env(monkeypatch) -> None:
 
 
 def test_env_var_is_single_underscore_so_restarts_keep_it() -> None:
-    # The relauncher strips every JARVIS__* (double underscore) config override
+    # The relauncher strips every NEXUS__* (double underscore) config override
     # on an in-app restart; the instance must survive exactly that restart.
-    assert inst.INSTANCE_ENV_VAR.startswith("JARVIS_")
-    assert not inst.INSTANCE_ENV_VAR.startswith("JARVIS__")
+    assert inst.INSTANCE_ENV_VAR.startswith("NEXUS_")
+    assert not inst.INSTANCE_ENV_VAR.startswith("NEXUS__")
 
 
 # ---------------------------------------------------------------------------
@@ -124,9 +124,9 @@ def test_environ_pins_or_clears_the_variable() -> None:
 def test_dev_icons_ship_in_both_icon_homes() -> None:
     # Rendered by scripts/make_dev_icon.py; the taskbar/tray/dock resolve them.
     root = Path(inst.__file__).resolve().parents[2]
-    for home in (root / "jarvis" / "assets" / "icons", root / "assets" / "icons"):
+    for home in (root / "nexus" / "assets" / "icons", root / "assets" / "icons"):
         assert (home / inst.DEV_ICON_FILE_NAME).is_file(), home
-        assert (home / "jarvis-dev.png").is_file(), home
+        assert (home / "nexus-dev.png").is_file(), home
 
 
 # ---------------------------------------------------------------------------

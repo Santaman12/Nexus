@@ -1,5 +1,5 @@
 """The CLI coverage gate must hold: every REST route module is mounted, so every
-WebUI action is reachable from the dynamic `jarvis api ...` layer."""
+WebUI action is reachable from the dynamic `nexus api ...` layer."""
 from __future__ import annotations
 
 import importlib.util

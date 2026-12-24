@@ -22,12 +22,12 @@ honest reason **`attempts_timed_out`** → voice says **"Das Zeitlimit wurde
 überschritten."** instead of the false, alarming **"Der Worker ist
 abgebrochen."** Implemented test-first; see **§8.A-IMPLEMENTED**.
 
-- `jarvis/missions/kontrollierer/orchestrator.py` — new `TaskOutcome.TIMED_OUT`
+- `nexus/missions/kontrollierer/orchestrator.py` — new `TaskOutcome.TIMED_OUT`
   (mirrors the `SETUP_FAILED` precedent); the terminal worker-error branch
   returns it when `is_timeout`; a new aggregation branch maps it to
   `attempts_timed_out` (ranked below the more-specific reasons, above the
   generic `task_error` fallback).
-- `jarvis/missions/voice/readback.py` — `FAILURE_REASON_PHRASES` gains
+- `nexus/missions/voice/readback.py` — `FAILURE_REASON_PHRASES` gains
   `attempts_timed_out` in de + en (parity-pinned).
 - Tests: `tests/missions/kontrollierer/test_loop.py`,
   `tests/missions/test_voice_readback.py`, `tests/missions/test_voice_announcer.py`.
@@ -38,8 +38,8 @@ abgebrochen."** Implemented test-first; see **§8.A-IMPLEMENTED**.
 
 ## 1. TL;DR (one paragraph)
 
-The user heard Jarvis say **"Die Mission ist fehlgeschlagen. Der Worker ist
-abgebrochen."** and reported they had *never spawned a Jarvis-Agent*. The forensic
+The user heard Nexus say **"Die Mission ist fehlgeschlagen. Der Worker ist
+abgebrochen."** and reported they had *never spawned a Nexus-Agent*. The forensic
 ground truth says otherwise but **proves the user's perception is the real
 bug**: a normal-sounding voice command — *"…Explorer öffnen mit Computer-User"*
 — was silently turned into a full background **Worker-Critic mission** by the
@@ -73,11 +73,11 @@ barge-in), in German, synthesized by Gemini Flash TTS and actually played
 
 The German string has **exactly one source** in the codebase:
 
-- `jarvis/missions/voice/readback.py:181` — `FAILURE_REASON_PHRASES["de"]["task_error"] = "Der Worker ist abgebrochen."`
-- The `"Die Mission ist fehlgeschlagen. …"` wrapper is `jarvis/missions/voice/announcer.py:202`.
+- `nexus/missions/voice/readback.py:181` — `FAILURE_REASON_PHRASES["de"]["task_error"] = "Der Worker ist abgebrochen."`
+- The `"Die Mission ist fehlgeschlagen. …"` wrapper is `nexus/missions/voice/announcer.py:202`.
 
 So the phrase is a deterministic function of **one failure reason code:
-`task_error`**, emitted on a **voice-triggered** (`source_actor == "hauptjarvis"`)
+`task_error`**, emitted on a **voice-triggered** (`source_actor == "hauptnexus"`)
 mission.
 
 ---
@@ -85,14 +85,14 @@ mission.
 ## 3. Forensic ground truth (the "last transcription")
 
 Source: live event store `data/missions.db` (read via Python `sqlite3`, WAL
-included) + live log `data/jarvis_desktop.log`. Both timestamp-consistent.
+included) + live log `data/nexus_desktop.log`. Both timestamp-consistent.
 
 | Field | Value |
 |---|---|
 | `mission_id` | `019f101f-0001-7000-8000-00000000101f` |
-| Dispatched | 2026-06-07 **13:31:36.914** by `source_actor = hauptjarvis` (voice), `language=de` |
+| Dispatched | 2026-06-07 **13:31:36.914** by `source_actor = hauptnexus` (voice), `language=de` |
 | Originating utterance | ContinuationBuffer join of two fragments: **"Kannst du für mich bitte meinen… Man nen Explorer öffnen mit Computer-User."** |
-| Spawn trigger | `Force-Spawn OpenClaw` (log line 30558; log format since renamed to `Force-Spawn Jarvis-Agent`) — action verb *"öffnen"* + "Computer-User" marker |
+| Spawn trigger | `Force-Spawn OpenClaw` (log line 30558; log format since renamed to `Force-Spawn Nexus-Agent`) — action verb *"öffnen"* + "Computer-User" marker |
 | Worker iterations | **3 real subprocesses** (`ClaudeDirectWorker`, `model=claude-opus-4-8`) |
 | iter0 | exit=0, wall=30.3 s, `tool_use_seen=True` → Critic **revise** (used raw `explorer.exe` shell / prose self-report, **empty diff**) |
 | iter1 | exit=0, wall=377.6 s, `tool_use_seen=True` → Critic **revise** (**empty diff**, only prose self-report, no tool-call evidence) |
@@ -203,12 +203,12 @@ The force-spawn heuristic (`BrainManager._should_force_spawn`,
 *"open Explorer with Computer-Use"* into a heavyweight background Worker-Critic
 mission. The user received a brief optimistic ACK
 ("Mach ich, ich kümmere mich im Hintergrund darum…", log 30575) but does **not**
-mentally model that as *"I spawned a Jarvis-Agent."* So when it fails much later,
+mentally model that as *"I spawned a Nexus-Agent."* So when it fails much later,
 the announcement references a "Worker" the user never knowingly created.
-**This is why the user says "I never spawned a Jarvis-Agent."** They are right at
+**This is why the user says "I never spawned a Nexus-Agent."** They are right at
 the level of intent; the system spawned one on their behalf and never made that
 legible.
-**Files:** `manager.py:1736-1845, 2085-2086, 2494`, `jarvis/.../spawn_worker.py:479,549-565`.
+**Files:** `manager.py:1736-1845, 2085-2086, 2494`, `nexus/.../spawn_worker.py:479,549-565`.
 
 ### Layer D — Computer-Use has no verifiable-evidence channel (the *enabler*)
 "Open Explorer" produces **nothing to git-diff**. The worker (correctly) opened
@@ -219,7 +219,7 @@ completed in 30 s instead of failing after 18 min. This is the same family as
 the 2026-06-07 memory entry *"Computer-Use 'das dauert zu lange' = Voice-Stall-
 Guard köpft arbeitenden CU-Loop bei 30 s"* — Computer-Use work is opaque to the
 diff/stall machinery that assumes file output.
-**Files:** Critic GROUND-TRUTH rule in `jarvis/missions/critic/*`,
+**Files:** Critic GROUND-TRUTH rule in `nexus/missions/critic/*`,
 `orchestrator.py:811-834` (diff capture + augmentation), Computer-Use harness.
 
 ---
@@ -245,7 +245,7 @@ hypothesis space to the one true timeline**. Neither alone was sufficient.
 
 ## 7. Why the user's framing is correct (and important)
 
-"I never spawned a Jarvis-Agent" is **literally false** (they said
+"I never spawned a Nexus-Agent" is **literally false** (they said
 "…Explorer öffnen mit Computer-User", which force-spawned) but **experientially
 true**: the system never made the spawn legible, ran it for 18 minutes off-
 transcript, mislabeled the timeout as an abort, and announced it un-softened.
@@ -366,16 +366,16 @@ Only the wall-clock-timeout path was relabelled.
 ---
 
 ## 11. Appendix — primary sources
-- Phrase origin: `jarvis/missions/voice/readback.py:177-202`
-- Voice paths: `jarvis/missions/voice/announcer.py:115-232`,
-  `jarvis/missions/voice/listener.py:78-185`
-- Collapse point: `jarvis/missions/kontrollierer/orchestrator.py:858-924`
-- Aggregation: `jarvis/missions/kontrollierer/orchestrator.py:587-628`
-- Recovery (ruled out): `jarvis/missions/recovery.py:166-171`
-- Force-spawn: `jarvis/brain/manager.py` (`_should_force_spawn`)
-- Bootstrap wiring: `jarvis/missions/init.py` (listener/announcer mode resolve)
+- Phrase origin: `nexus/missions/voice/readback.py:177-202`
+- Voice paths: `nexus/missions/voice/announcer.py:115-232`,
+  `nexus/missions/voice/listener.py:78-185`
+- Collapse point: `nexus/missions/kontrollierer/orchestrator.py:858-924`
+- Aggregation: `nexus/missions/kontrollierer/orchestrator.py:587-628`
+- Recovery (ruled out): `nexus/missions/recovery.py:166-171`
+- Force-spawn: `nexus/brain/manager.py` (`_should_force_spawn`)
+- Bootstrap wiring: `nexus/missions/init.py` (listener/announcer mode resolve)
 - Runtime evidence: `data/missions.db` (mission `019f101f…`, event seqs
-  3734/3738/3745/3752/3753/3754/3755), `data/jarvis_desktop.log` (lines
+  3734/3738/3745/3752/3753/3754/3755), `data/nexus_desktop.log` (lines
   ~30476–31220, 2026-06-07 13:31:26 → 13:49:54)
 - Related memory: *Computer-Use "das dauert zu lange" = Voice-Stall-Guard köpft
   arbeitenden CU-Loop bei 30 s* (2026-06-07); *Outputs ~88% FAILED = vier

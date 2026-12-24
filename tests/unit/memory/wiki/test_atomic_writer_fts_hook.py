@@ -1,6 +1,6 @@
 """Tests for the FTS5 upsert hook wired into AtomicWriter.
 
-Requires ``jarvis.memory.wiki.fts_index`` — skipped when not available.
+Requires ``nexus.memory.wiki.fts_index`` — skipped when not available.
 
 Test matrix
 -----------
@@ -17,12 +17,12 @@ from pathlib import Path
 import pytest
 
 fts_index = pytest.importorskip(
-    "jarvis.memory.wiki.fts_index",
+    "nexus.memory.wiki.fts_index",
     reason="fts_index peer module not yet available",
 )
 
-from jarvis.memory.wiki.atomic_writer import AtomicWriter  # noqa: E402
-from jarvis.memory.wiki.protocols import PageUpdate  # noqa: E402
+from nexus.memory.wiki.atomic_writer import AtomicWriter  # noqa: E402
+from nexus.memory.wiki.protocols import PageUpdate  # noqa: E402
 
 from .conftest import FakePageRepository  # noqa: E402
 
@@ -49,9 +49,9 @@ def writer(tmp_path: Path, db_conn: sqlite3.Connection) -> AtomicWriter:
         backup_dir=tmp_path / "backups",
         max_backups=5,
         concurrent_edit_lock_seconds=0.0,   # bypass 30-second guard in tests
-        db_path=tmp_path / "jarvis.db",
+        db_path=tmp_path / "nexus.db",
     )
-    # Inject the in-memory test connection so we don't touch data/jarvis.db.
+    # Inject the in-memory test connection so we don't touch data/nexus.db.
     w._fts_conn = db_conn
     return w
 

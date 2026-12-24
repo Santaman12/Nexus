@@ -17,7 +17,7 @@ Three subcommands:
           again over the reconciled distribution tree before commit). Exits
           non-zero if any BLOCKING finding survives the allowlist. (Layer D.)
 
-  set-version  Set the version string in pyproject.toml + jarvis/__init__.py
+  set-version  Set the version string in pyproject.toml + nexus/__init__.py
                inside a staged tree and assert the two agree.
 
 Design rules:
@@ -64,7 +64,7 @@ SECRET_PATTERNS: dict[str, str] = {
 # .gitignore / denylist (defence in depth). Matched on the basename.
 FORBIDDEN_BASENAMES = (
     ".env",
-    "jarvis.toml",
+    "nexus.toml",
     "mcp.json",
 )
 FORBIDDEN_SUFFIXES = (".pem", ".key", ".sqlite", ".sqlite3", ".db")
@@ -573,13 +573,13 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
 # verify  (integrity: nothing got silently dropped; imports resolve)
 # ----------------------------------------------------------------------------
 _INTERNAL_IMPORT_RX = re.compile(
-    r"^([ \t]*)(?:from|import)[ \t]+(jarvis(?:\.[A-Za-z0-9_]+)+)", re.MULTILINE
+    r"^([ \t]*)(?:from|import)[ \t]+(nexus(?:\.[A-Za-z0-9_]+)+)", re.MULTILINE
 )
 
 
 def _module_candidates(dotted: str) -> list[str]:
-    """jarvis.state.chat_store -> ['jarvis/state/chat_store.py',
-    'jarvis/state/chat_store/__init__.py']."""
+    """nexus.state.chat_store -> ['nexus/state/chat_store.py',
+    'nexus/state/chat_store/__init__.py']."""
     base = dotted.replace(".", "/")
     return [base + ".py", base + "/__init__.py"]
 
@@ -591,9 +591,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
       1. Completeness — every file in the clean staged tree must actually be
          committed in the dist clone. The classic trap is `git add -A` honouring
          the dist .gitignore and SILENTLY dropping files that are tracked in the
-         working repo only because they were force-added there (e.g. jarvis/state
+         working repo only because they were force-added there (e.g. nexus/state
          vs the unanchored `state/` ignore rule). Run AFTER `git add`.
-      2. Internal-import resolution — every `import jarvis.x.y` in the staged
+      2. Internal-import resolution — every `import nexus.x.y` in the staged
          tree must resolve to a file that is actually in the staged tree. Catches
          a module that is imported but untracked (so it never shipped) or
          denylisted-yet-imported.
@@ -688,7 +688,7 @@ def cmd_set_version(args: argparse.Namespace) -> int:
             re.compile(r'^(version\s*=\s*")[^"]*(")', re.MULTILINE),
             rf'\g<1>{version}\g<2>',
         ),
-        tree / "jarvis" / "__init__.py": (
+        tree / "nexus" / "__init__.py": (
             re.compile(r'^(__version__\s*=\s*")[^"]*(")', re.MULTILINE),
             rf'\g<1>{version}\g<2>',
         ),
@@ -697,7 +697,7 @@ def cmd_set_version(args: argparse.Namespace) -> int:
         # portable-install-matrix gate went red on the release commit).
         tree / "uv.lock": (
             re.compile(
-                r'(\[\[package\]\]\nname = "personal-jarvis"\nversion = ")[^"]*(")'
+                r'(\[\[package\]\]\nname = "personal-nexus"\nversion = ")[^"]*(")'
             ),
             rf'\g<1>{version}\g<2>',
         ),

@@ -9,23 +9,23 @@
 
 These marketplace plugins use browser-login OAuth against an app **you** register
 once. This is the providers' security model — no one can do it for you, and there
-is no shared Jarvis-owned client: every user connects their *own* Google account
+is no shared Nexus-owned client: every user connects their *own* Google account
 through their *own* OAuth client.
 
-The simplest way to hand the resulting **Client ID** to Jarvis is right in the
+The simplest way to hand the resulting **Client ID** to Nexus is right in the
 app: click **Connect** on the plugin, expand **"Use your own OAuth client
 (advanced)"**, and paste your Client ID (and secret, if needed) there — no env
-vars, no file edits, no restart. Jarvis stores it as a secret for you. (You can
+vars, no file edits, no restart. Nexus stores it as a secret for you. (You can
 still set it as an env var / credential-manager secret or edit
 `data/plugin_catalog.json`; see "Applying Client IDs" below.)
 
 | Plugin | App to register | Client ID placeholder to replace |
 |---|---|---|
-| Gmail | one Google Cloud "Desktop" OAuth client | `REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID` |
-| Google Drive | **the same** Google client (shared) | `REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID` |
-| Google Calendar | **the same** Google client (shared) | `REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID` |
-| YouTube Music | **the same** Google client (shared) — see [`youtube-music-setup.md`](youtube-music-setup.md) | `REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID` |
-| Asana | an Asana OAuth app | `REPLACE_WITH_JARVIS_ASANA_CLIENT_ID` |
+| Gmail | one Google Cloud "Desktop" OAuth client | `REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID` |
+| Google Drive | **the same** Google client (shared) | `REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID` |
+| Google Calendar | **the same** Google client (shared) | `REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID` |
+| YouTube Music | **the same** Google client (shared) — see [`youtube-music-setup.md`](youtube-music-setup.md) | `REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID` |
+| Asana | an Asana OAuth app | `REPLACE_WITH_NEXUS_ASANA_CLIENT_ID` |
 
 ---
 
@@ -41,7 +41,7 @@ still set it as an env var / credential-manager secret or edit
    `.../auth/gmail.send`, `.../auth/drive.file`, `.../auth/calendar`,
    `.../auth/youtube` (YouTube Music).
    (Drive's `drive.file` is non-sensitive; the Gmail scopes are
-   sensitive/restricted; the full `calendar` scope is sensitive — it lets Jarvis
+   sensitive/restricted; the full `calendar` scope is sensitive — it lets Nexus
    read events across ALL your calendars, not just the primary one, so a lesson
    on a secondary "School" calendar isn't missed. See "Keeping it connected".)
 5. **Test users** → add your own Google address. In Testing mode only listed
@@ -66,7 +66,7 @@ still set it as an env var / credential-manager secret or edit
     http://127.0.0.1:3123/oauth/callback   (YouTube Music)
     http://127.0.0.1:43891/oauth/callback  (Google Cloud, YouTube Studio)
     ```
-7. Give the Client ID to Jarvis. **Preferred: store it as a secret** so it
+7. Give the Client ID to Nexus. **Preferred: store it as a secret** so it
    survives a catalog re-sync (a plain edit of `data/plugin_catalog.json` is
    overwritten the next time the seed catalog is synced — this is how a working
    client can silently get reset back to the placeholder):
@@ -79,9 +79,9 @@ still set it as an env var / credential-manager secret or edit
    ```
 
    Or store it permanently in the credential manager (service
-   `personal-jarvis`), keys `google_oauth_client_id` /
+   `personal-nexus`), keys `google_oauth_client_id` /
    `google_oauth_client_secret`. One client covers **Gmail, Drive, Calendar AND
-   YouTube Music** (the shared Google family). Then restart Jarvis and
+   YouTube Music** (the shared Google family). Then restart Nexus and
    **connect the plugin** in the Plugins view.
 
    (Editing `data/plugin_catalog.json` directly still works as a fallback, but
@@ -89,9 +89,9 @@ still set it as an env var / credential-manager secret or edit
 
 ### What happens when the connection dies
 
-Jarvis now self-heals: when a Gmail call hits an expired token it refreshes once
+Nexus now self-heals: when a Gmail call hits an expired token it refreshes once
 and retries automatically. If the refresh can't succeed (revoked token, or the
-client_id is still the placeholder), Jarvis flags the connection for re-auth and
+client_id is still the placeholder), Nexus flags the connection for re-auth and
 makes it impossible to miss:
 
 - the plugin **stays in the Plugins "Installed" tab** with an amber
@@ -113,10 +113,10 @@ and used to be indistinguishable once the log line rotated away:
 |---|---|---|
 | The provider withdrew the authorization | The grant is gone: a Testing-mode expiry, a revoke, or an account policy change | Reconnect; for the Testing-mode case, publish the app first (below) |
 | The provider no longer accepts this app's OAuth client | The OAuth client itself was refused or has been dropped | Check the client still exists, then reconnect |
-| Connected before Jarvis stored the OAuth client | An old token that predates the client_id being persisted | Reconnect once; it will not recur |
-| A renewed token could not be saved, so it was retired | The provider rotated the token but the write failed | Reconnect (this is the one case Jarvis will not retry — see below) |
+| Connected before Nexus stored the OAuth client | An old token that predates the client_id being persisted | Reconnect once; it will not recur |
+| A renewed token could not be saved, so it was retired | The provider rotated the token but the write failed | Reconnect (this is the one case Nexus will not retry — see below) |
 
-Jarvis also retries a flagged connection **once a day** on its own, so one
+Nexus also retries a flagged connection **once a day** on its own, so one
 provider outage or DNS blip no longer strands a grant whose refresh token is
 still good — it comes back without you doing anything. The single exception is
 the last row: replaying a token the provider has already retired is what some
@@ -128,7 +128,7 @@ that one waits for a deliberate reconnect.
 Google authorizations issued while an external app's publishing status is
 **Testing** expire seven days after consent whenever the request includes any
 scope beyond basic identity (`openid`, email, and profile). That includes
-`drive.file`, `calendar`, and the Gmail scopes. Jarvis cannot extend that
+`drive.file`, `calendar`, and the Gmail scopes. Nexus cannot extend that
 provider-enforced lifetime.
 
 For durable offline refresh, open **Google Auth Platform → Audience** and choose
@@ -150,7 +150,7 @@ Production status removes the scheduled seven-day Testing expiry; it does not
 make a grant irrevocable. Google can still require authorization again after a
 user revokes access, an account or administrator changes policy, credentials are
 rotated, or another provider security condition invalidates the refresh token.
-Jarvis handles ordinary access-token expiry automatically and only asks for
+Nexus handles ordinary access-token expiry automatically and only asks for
 reconnection when the refresh grant itself is no longer usable.
 
 ---
@@ -161,7 +161,7 @@ reconnection when the refresh grant itself is no longer usable.
 2. Under the app's **OAuth** settings, add the redirect URI
    `http://127.0.0.1:3119/oauth/callback`.
 3. Copy the **Client ID**.
-4. Hand it to Jarvis the same way as Google — easiest is the in-app **Connect**
+4. Hand it to Nexus the same way as Google — easiest is the in-app **Connect**
    dialog ("Use your own OAuth client"), which stores the `asana_oauth_client_id`
    secret for you. (Setting that secret yourself, or editing
    `data/plugin_catalog.json` + restart, also works.)
@@ -182,7 +182,7 @@ Three ways, in precedence order:
 
 1. **In-app, in the Connect dialog (recommended).** Click **Connect** (or
    **Reconnect**) on the plugin → expand **"Use your own OAuth client
-   (advanced)"** → paste the Client ID (+ secret if needed). Jarvis writes it to
+   (advanced)"** → paste the Client ID (+ secret if needed). Nexus writes it to
    the right secret for you (Google: `google_oauth_client_id`; Asana:
    `asana_oauth_client_id`; Slack: `slack_oauth_client_id`) — no env vars, no file
    edits, no restart. This is the same durable secret as option 2, just entered
@@ -198,6 +198,6 @@ Three ways, in precedence order:
    and restart. Note this file is re-synced from the seed, so a real Client ID
    written here can be reset back to the placeholder — prefer a secret.
 
-After any change, restart Jarvis and reconnect the plugin. The tracked
-`jarvis/marketplace/seed_catalog.json` keeps the placeholders (never commit your
+After any change, restart Nexus and reconnect the plugin. The tracked
+`nexus/marketplace/seed_catalog.json` keeps the placeholders (never commit your
 real Client IDs).

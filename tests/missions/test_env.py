@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from jarvis.missions.isolation.env import build_worker_env
+from nexus.missions.isolation.env import build_worker_env
 
 
 # --- Allowlist strikt ---------------------------------------------------------
@@ -174,7 +174,7 @@ def test_plugin_skills_pre_seed_is_idempotent(tmp_path: Path) -> None:
 def test_worker_state_dir_is_run_dir_subpath(tmp_path: Path) -> None:
     """Regression: `MISSION_STATE_DIR` must sit directly under `run_dir`
     (the mission root), not under any deeper `tasks/<id>/logs/` path. The
-    SubJarvisWorker materializes `openclaw.json` here, and the openclaw CLI
+    SubNexusWorker materializes `openclaw.json` here, and the openclaw CLI
     reads `agents.defaults.workspace` from that file to redirect file_write
     tools into the per-mission git worktree. If the state-dir is one level
     too deep, the openclaw worker can't find the config, falls back to its
@@ -228,7 +228,7 @@ def test_does_not_inherit_anthropic_key_from_parent_env(tmp_path: Path) -> None:
     assert "ANTHROPIC_API_KEY" not in env
 
 
-# --- _seed_jarvis_agent_plugin_skills (CRIT-3 from 2026-05-17 audit) -----------
+# --- _seed_nexus_agent_plugin_skills (CRIT-3 from 2026-05-17 audit) -----------
 #
 # Before the 2026-05-17 fix, this helper materialised a plain *directory*
 # at <state_dir>/plugin-skills/browser-automation/. The openclaw worker then
@@ -243,12 +243,12 @@ def test_seed_does_nothing_when_no_source_available(
     tmp_path: Path, monkeypatch
 ) -> None:
     """No npm-installed openclaw source on disk -> helper is a no-op."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
 
     state_dir = tmp_path / "state"
     # Empty candidate list -> nothing to point a symlink at.
-    monkeypatch.setattr(env_mod, "_JARVIS_AGENT_BROWSER_SKILL_CANDIDATES", ())
-    env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+    monkeypatch.setattr(env_mod, "_NEXUS_AGENT_BROWSER_SKILL_CANDIDATES", ())
+    env_mod._seed_nexus_agent_plugin_skills(state_dir)
 
     target = state_dir / "plugin-skills" / "browser-automation"
     assert not target.exists(), (
@@ -262,7 +262,7 @@ def test_seed_creates_real_symlink_when_privilege_available(
     """With a usable source and a working os.symlink, the target ends up
     as a symlink (not a directory) -- the exact thing the openclaw worker's
     readlink() call expects."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
     import os
 
     # Synthesise a fake source dir layout: <source>/SKILL.md
@@ -271,12 +271,12 @@ def test_seed_creates_real_symlink_when_privilege_available(
     (source / "SKILL.md").write_text("# real skill\n", encoding="utf-8")
 
     monkeypatch.setattr(
-        env_mod, "_JARVIS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
+        env_mod, "_NEXUS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
     )
 
     state_dir = tmp_path / "state"
     try:
-        env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+        env_mod._seed_nexus_agent_plugin_skills(state_dir)
     except OSError:
         pytest.skip("os.symlink unsupported in this environment")
 
@@ -301,14 +301,14 @@ def test_seed_eperm_keeps_target_missing(
     helper must NOT fall back to creating a directory -- that was the
     EINVAL trap. Target stays missing so the openclaw worker sees the same
     file-not-found state it would see without our intervention."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
     import os
 
     source = tmp_path / "fake_worker_cli"
     source.mkdir()
     (source / "SKILL.md").write_text("# real\n", encoding="utf-8")
     monkeypatch.setattr(
-        env_mod, "_JARVIS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
+        env_mod, "_NEXUS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
     )
 
     def boom(*args, **kwargs):
@@ -316,7 +316,7 @@ def test_seed_eperm_keeps_target_missing(
     monkeypatch.setattr(os, "symlink", boom)
 
     state_dir = tmp_path / "state"
-    env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+    env_mod._seed_nexus_agent_plugin_skills(state_dir)
 
     target = state_dir / "plugin-skills" / "browser-automation"
     # The CRIT-3 contract: must NOT materialise a directory just because
@@ -332,19 +332,19 @@ def test_seed_idempotent_existing_symlink_is_left_alone(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Second invocation must not break a working symlink from the first."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
     import os
 
     source = tmp_path / "src"
     source.mkdir()
     (source / "SKILL.md").write_text("# real\n", encoding="utf-8")
     monkeypatch.setattr(
-        env_mod, "_JARVIS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
+        env_mod, "_NEXUS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
     )
 
     state_dir = tmp_path / "state"
     try:
-        env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+        env_mod._seed_nexus_agent_plugin_skills(state_dir)
     except OSError:
         pytest.skip("os.symlink unsupported")
 
@@ -354,7 +354,7 @@ def test_seed_idempotent_existing_symlink_is_left_alone(
     first_link = os.readlink(target)
 
     # Second call -- must be a no-op.
-    env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+    env_mod._seed_nexus_agent_plugin_skills(state_dir)
     assert target.is_symlink(), "second call must not destroy the symlink"
     assert os.readlink(target) == first_link, (
         "symlink target changed across calls"
@@ -368,13 +368,13 @@ def test_seed_cleans_up_stale_directory_from_old_buggy_runs(
     those have a stale directory at the target path. On the next mission
     we must clean it up and (try to) replace it with a symlink, so the
     EINVAL on readlink() stops repeating."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
 
     source = tmp_path / "src"
     source.mkdir()
     (source / "SKILL.md").write_text("# real\n", encoding="utf-8")
     monkeypatch.setattr(
-        env_mod, "_JARVIS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
+        env_mod, "_NEXUS_AGENT_BROWSER_SKILL_CANDIDATES", (str(source),),
     )
 
     state_dir = tmp_path / "state"
@@ -382,7 +382,7 @@ def test_seed_cleans_up_stale_directory_from_old_buggy_runs(
     stale.mkdir(parents=True)
     (stale / "leftover.txt").write_text("from old buggy run\n", encoding="utf-8")
 
-    env_mod._seed_jarvis_agent_plugin_skills(state_dir)
+    env_mod._seed_nexus_agent_plugin_skills(state_dir)
 
     # Either the stale dir is gone (cleaned + symlink succeeded) or it
     # is gone (cleaned + symlink failed -- still better than leaving
@@ -514,19 +514,19 @@ def test_home_and_xdg_passed_through_for_posix_auth(tmp_path: Path) -> None:
     Windows (usually unset there)."""
     fake_env = {
         "PATH": "/usr/bin:/bin",
-        "HOME": "/home/jarvis",
-        "USER": "jarvis",
-        "LOGNAME": "jarvis",
-        "XDG_CONFIG_HOME": "/home/jarvis/.config",
-        "TMPDIR": "/home/jarvis/.tmp",
+        "HOME": "/home/nexus",
+        "USER": "nexus",
+        "LOGNAME": "nexus",
+        "XDG_CONFIG_HOME": "/home/nexus/.config",
+        "TMPDIR": "/home/nexus/.tmp",
     }
     with patch.dict("os.environ", fake_env, clear=True):
         env = build_worker_env(run_dir=tmp_path)
-    assert env["HOME"] == "/home/jarvis"
-    assert env["USER"] == "jarvis"
-    assert env["LOGNAME"] == "jarvis"
-    assert env["XDG_CONFIG_HOME"] == "/home/jarvis/.config"
-    assert env["TMPDIR"] == "/home/jarvis/.tmp"
+    assert env["HOME"] == "/home/nexus"
+    assert env["USER"] == "nexus"
+    assert env["LOGNAME"] == "nexus"
+    assert env["XDG_CONFIG_HOME"] == "/home/nexus/.config"
+    assert env["TMPDIR"] == "/home/nexus/.tmp"
 
 
 def test_posix_user_is_derived_when_gui_environment_omits_it(
@@ -534,11 +534,11 @@ def test_posix_user_is_derived_when_gui_environment_omits_it(
 ) -> None:
     if os.name != "posix":
         pytest.skip("POSIX account fallback is not used on Windows")
-    fake_env = {"PATH": "/usr/bin:/bin", "HOME": "/home/jarvis"}
+    fake_env = {"PATH": "/usr/bin:/bin", "HOME": "/home/nexus"}
     with (
         patch.dict("os.environ", fake_env, clear=True),
         patch(
-            "jarvis.missions.isolation.env.getpass.getuser",
+            "nexus.missions.isolation.env.getpass.getuser",
             return_value="derived-user",
         ),
     ):
@@ -560,18 +560,18 @@ def test_classic_api_key_does_not_set_claude_code_oauth_token(tmp_path: Path) ->
 
 # --- DEGRADED-LAUNCH PATH REPAIR (live incident 2026-06-20) -----------------
 #
-# jarvis was launched by an agent runtime (hermes-agent) with a PATH that did
+# nexus was launched by an agent runtime (hermes-agent) with a PATH that did
 # NOT contain the Node.js dir. build_worker_env forwarded that broken PATH
 # verbatim, so the codex worker's `codex.CMD` shim resolved bare `node` via PATH,
 # cmd.exe failed "'node' is not recognized" and exited 1 in ~25 ms — every
 # mission died `task_error` ("Der Worker ist abgebrochen."). The env builder must  # i18n-allow: quotes the actual German TTS readback phrase
 # ADDITIVELY repair the worker PATH (never reorder/drop) so essential System32 /
 # Node.js dirs are always present, and forward ComSpec/PATHEXT so .cmd shims and
-# `chcp` resolve regardless of how jarvis itself was launched.
+# `chcp` resolve regardless of how nexus itself was launched.
 
 import sys  # noqa: E402
 
-from jarvis.missions.isolation.env import _repair_windows_worker_path  # noqa: E402
+from nexus.missions.isolation.env import _repair_windows_worker_path  # noqa: E402
 
 
 def test_repair_path_appends_system32_when_missing() -> None:
@@ -615,7 +615,7 @@ def test_build_worker_env_repairs_broken_path_and_forwards_comspec(
 ) -> None:
     """End-to-end: a degraded inherited PATH (no System32, no node) yields a
     worker PATH that DOES contain both, plus ComSpec/PATHEXT forwarded."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
 
     monkeypatch.setattr(
         env_mod, "resolve_node_executable",
@@ -644,7 +644,7 @@ def test_build_worker_env_leaves_posix_path_untouched(
 ) -> None:
     """Cross-platform doctrine: the Windows-shaped PATH repair must NOT run on
     POSIX (a Linux VPS PATH must arrive verbatim)."""
-    from jarvis.missions.isolation import env as env_mod
+    from nexus.missions.isolation import env as env_mod
 
     monkeypatch.setattr(env_mod, "_worker_path_repair_is_windows", lambda: False)
     with patch.dict("os.environ", {"PATH": "/usr/bin:/bin"}, clear=True):

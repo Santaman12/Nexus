@@ -10,7 +10,7 @@ which lever applies is a transport CAPABILITY:
 
 * a transport that answers on its own boundary folds the pause into its
   native turn detection (``RealtimeSessionConfig.turn_pause_ms``);
-* a transport whose responses Jarvis requests itself is held by the SESSION:
+* a transport whose responses Nexus requests itself is held by the SESSION:
   a final input transcript does not request the response until the
   microphone has been quiet for the whole pause, and every final that lands
   meanwhile appends to the open turn — one response for the whole request.
@@ -26,9 +26,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.realtime import session as session_module
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.realtime import session as session_module
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 _FIRST = "What is the capital"
 _SECOND = "of Peru, and how many people live there"

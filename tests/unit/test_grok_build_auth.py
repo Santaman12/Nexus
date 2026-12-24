@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.grok_build_auth import (
+from nexus.grok_build_auth import (
     GrokBuildAuthService,
     GrokBuildAuthStatus,
     _derive_auth,
@@ -29,7 +29,7 @@ def isolated_auth_scope(monkeypatch):
 
 
 def test_current_cli_store_connects_cards_and_agent_picker(monkeypatch, tmp_path):
-    from jarvis.ui.web.agent_chat_routes import _cli_subscription_connected
+    from nexus.ui.web.agent_chat_routes import _cli_subscription_connected
 
     (tmp_path / "auth.json").write_text(
         json.dumps(
@@ -205,11 +205,11 @@ def test_prepare_worker_home_wipes_stale_copy_after_logout(tmp_path: Path) -> No
         json.dumps({"tokens": {"access_token": "stale"}}),
         encoding="utf-8",
     )
-    (dest / ".jarvis_src_mtime").write_text("1.0", encoding="utf-8")
+    (dest / ".nexus_src_mtime").write_text("1.0", encoding="utf-8")
     isolated = prepare_worker_home(src_home=src, dest_root=dest)
     assert isolated is None
     assert not (dest / "auth.json").exists()
-    assert not (dest / ".jarvis_src_mtime").exists()
+    assert not (dest / ".nexus_src_mtime").exists()
 
 
 def test_status_not_installed(monkeypatch, tmp_path: Path) -> None:

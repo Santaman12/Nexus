@@ -1,4 +1,4 @@
-"""Unit tests for the persona loader (`jarvis.brain.persona_loader`).
+"""Unit tests for the persona loader (`nexus.brain.persona_loader`).
 
 Covers:
 - Extraction of the first code fence after `## System-Prompt`.
@@ -10,14 +10,14 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-# `jarvis.brain.__init__` pulls in the BrainManager + safety chain —
+# `nexus.brain.__init__` pulls in the BrainManager + safety chain —
 # the latter had WIP dependencies outside this scope at refactor time.
 # The persona loader itself has no brain imports, so we isolate it
 # with `importlib.util` from the file path.
 _loader_spec = importlib.util.spec_from_file_location(
-    "jarvis.brain.persona_loader",
+    "nexus.brain.persona_loader",
     Path(__file__).resolve().parents[3]
-    / "jarvis"
+    / "nexus"
     / "brain"
     / "persona_loader.py",
 )
@@ -37,14 +37,14 @@ def test_extract_fence_returns_code_block_body() -> None:
         "## System-Prompt\n"
         "\n"
         "```\n"
-        "You are JARVIS.\n"
+        "You are NEXUS.\n"
         "Be concise.\n"
         "```\n"
         "\n"
         "## Quellen\n"
     )
     block = _extract_fence_after_marker(md)
-    assert "You are JARVIS." in block
+    assert "You are NEXUS." in block
     assert "Be concise." in block
     # The "Quellen" section after it must not be included
     assert "Quellen" not in block
@@ -76,7 +76,7 @@ def test_extract_fence_missing_fence_returns_empty() -> None:
 
 
 def test_load_persona_prompt_extracts_real_persona(monkeypatch) -> None:
-    """Integration test against the real JARVIS_PERSONA.md in the repo.
+    """Integration test against the real NEXUS_PERSONA.md in the repo.
 
     Checks sections that have been live in the MD since persona mandate
     phase 2 (2026-04-25) — critical for the hangup contract and echo
@@ -90,9 +90,9 @@ def test_load_persona_prompt_extracts_real_persona(monkeypatch) -> None:
     assert prompt
     # Name-neutral persona (2026-06-29): the assistant name is injected at
     # runtime from the wake word (see assistant_name.py), so the default persona
-    # must NOT bake in a fixed product name like "Jarvis". This guards against a
-    # regression back to a hardcoded "You are JARVIS" opener.
-    assert "JARVIS" not in prompt
+    # must NOT bake in a fixed product name like "Nexus". This guards against a
+    # regression back to a hardcoded "You are NEXUS" opener.
+    assert "NEXUS" not in prompt
     assert "voice companion" in prompt
     assert "LANGUAGE POLICY" in prompt
     # Mandate phase 2: ECHO-PARAPHRASE section right after OUTPUT RULES
@@ -117,7 +117,7 @@ def test_compact_persona_is_a_real_distillation() -> None:
     assert compact
     assert compact != full
     assert len(compact) < len(full) / 4
-    assert "JARVIS" not in compact  # name-neutral, like the full block
+    assert "NEXUS" not in compact  # name-neutral, like the full block
     assert "voice companion" in compact
     # The strict spoken-output core must survive the distillation.
     assert "digit" in compact
@@ -130,7 +130,7 @@ def test_compact_falls_back_to_full_when_section_missing(
     """A persona that silently shrank to nothing would change the voice;
     a missing compact section must serve the full block instead."""
     invalidate_cache()
-    md_file = tmp_path / "JARVIS_PERSONA.md"
+    md_file = tmp_path / "NEXUS_PERSONA.md"
     md_file.write_text(
         "## System-Prompt\n```\nFull only.\n```\n", encoding="utf-8"
     )
@@ -167,7 +167,7 @@ def test_load_persona_prompt_missing_file_returns_empty(monkeypatch, tmp_path) -
 def test_load_persona_prompt_cache_reuses_read(monkeypatch, tmp_path) -> None:
     """`load_persona_prompt` reads the file only once per cache window."""
     invalidate_cache()
-    md_file = tmp_path / "JARVIS_PERSONA.md"
+    md_file = tmp_path / "NEXUS_PERSONA.md"
     md_file.write_text(
         "## System-Prompt\n```\nFirst version.\n```\n", encoding="utf-8"
     )
@@ -191,7 +191,7 @@ def test_load_persona_prompt_cache_reuses_read(monkeypatch, tmp_path) -> None:
 def test_load_persona_prompt_crlf_normalized(monkeypatch, tmp_path) -> None:
     """Windows CRLF is processed as LF."""
     invalidate_cache()
-    md_file = tmp_path / "JARVIS_PERSONA.md"
+    md_file = tmp_path / "NEXUS_PERSONA.md"
     md_file.write_bytes(
         b"## System-Prompt\r\n```\r\nCRLF content.\r\n```\r\n"
     )
@@ -211,8 +211,8 @@ def test_persona_loader_path_points_to_real_file() -> None:
 
 
 def test_persona_fence_carries_end_call_sentinel() -> None:
-    from jarvis.brain.persona_loader import invalidate_cache, load_persona_prompt
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.brain.persona_loader import invalidate_cache, load_persona_prompt
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     invalidate_cache()
     try:

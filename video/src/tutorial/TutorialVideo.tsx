@@ -23,7 +23,7 @@ const REGISTRY: Record<string, React.FC<{ scene: TimelineScene }>> = {
 };
 
 /**
- * "Say it. It happens." — the setup tutorial, narrated by Jarvis itself.
+ * "Say it. It happens." — the setup tutorial, narrated by Nexus itself.
  * Cold open, six numbered steps (install → key → wake → talk → act →
  * delegate), close. Scene lengths and every voiceover placement come from
  * generated/timeline.json (scripts/gen_vo_tutorial.py), so picture and

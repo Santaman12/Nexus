@@ -1,7 +1,7 @@
 """The two ways a spoken order lost its task on the way to a coding agent.
 
 Both were measured on one live composition (2026-07-29). The user said, of a
-transcription-quality discussion Jarvis had just answered with four numbered
+transcription-quality discussion Nexus had just answered with four numbered
 levers: "mach bitte für T2 und T3 den Prompt … vor allen Dingen Punkt zwei und
 drei". What the two panes received was a brief whose ``## Task`` read "Create or
 update the system prompts for terminals T2 and T3" and whose acceptance
@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import conversation
-from jarvis.agentic_ide.prompt_blueprint import system_prompt, user_block
-from jarvis.agentic_ide.task_kind import (
+from nexus.agentic_ide import conversation
+from nexus.agentic_ide.prompt_blueprint import system_prompt, user_block
+from nexus.agentic_ide.task_kind import (
     KIND_IMPLEMENT,
     KIND_INVESTIGATE,
     KIND_NEUTRAL,
@@ -86,8 +86,8 @@ def test_user_block_carries_the_conversation_and_keeps_it_before_the_request():
         terminal_name="T2",
         agent_display="Claude Code",
         profile_lines=["Folder: /repo"],
-        candidates=["jarvis/stt.py"],
-        skeletons={"jarvis/stt.py": "def transcribe(): ..."},
+        candidates=["nexus/stt.py"],
+        skeletons={"nexus/stt.py": "def transcribe(): ..."},
         house_rules="",
         conversation=(
             ("user", "wie können wir die Transkription schärfen?"),
@@ -186,14 +186,14 @@ def test_an_over_long_message_keeps_both_of_its_ends():
 
 
 def test_render_labels_who_said_what():
-    """"Points two and three" points into Jarvis's answer, not the question."""
+    """"Points two and three" points into Nexus's answer, not the question."""
     out = conversation.render(
         (("user", "how do we sharpen it?"), ("assistant", "Four levers."))
     )
 
     assert out.splitlines() == [
         "The user: how do we sharpen it?",
-        "Jarvis: Four levers.",
+        "Nexus: Four levers.",
     ]
 
 

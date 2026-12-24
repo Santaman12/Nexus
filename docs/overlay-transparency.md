@@ -1,4 +1,4 @@
-# JarvisBar "black box around the pill" — transparency deep dive
+# NexusBar "black box around the pill" — transparency deep dive
 
 **Status:** analysis, 2026-07-28. Companion to BUG-075 and BUG-093 in
 [`docs/BUGS.md`](BUGS.md); the surface lifecycle around it lives in
@@ -20,12 +20,12 @@ independently:
 
 | OS | Surface | Mechanism |
 |---|---|---|
-| Windows | `JarvisBarOverlay` (Tk) | Layered window **color key**: the renderer paints the padding pure magenta `#FF00FF`; `wm_attributes("-transparentcolor")` makes Win32 drop exactly those pixels (`LWA_COLORKEY`). |
-| Linux | `JarvisBarOverlay` (Tk) | Same color-key path, compositor permitting. |
-| macOS | `QtJarvisBarOverlay` (Qt) | Real per-pixel alpha: `WA_TranslucentBackground` + every paint clearing the destination under `CompositionMode_Source`. |
+| Windows | `NexusBarOverlay` (Tk) | Layered window **color key**: the renderer paints the padding pure magenta `#FF00FF`; `wm_attributes("-transparentcolor")` makes Win32 drop exactly those pixels (`LWA_COLORKEY`). |
+| Linux | `NexusBarOverlay` (Tk) | Same color-key path, compositor permitting. |
+| macOS | `QtNexusBarOverlay` (Qt) | Real per-pixel alpha: `WA_TranslucentBackground` + every paint clearing the destination under `CompositionMode_Source`. |
 
 The renderer is shared and identical everywhere:
-`jarvis/ui/jarvisbar/renderer.py::JarvisBarRenderer.render` starts every frame
+`nexus/ui/nexusbar/renderer.py::NexusBarRenderer.render` starts every frame
 with
 
 ```python
@@ -42,7 +42,7 @@ diagnosis: the color of the visible box tells you which layer broke.
   out. `-transparentcolor` was rejected, or the layered attributes were lost
   (window recreated, moved across monitors, re-shown after `withdraw`).
 * **Black padding** → nothing is keying the padding out, because what is on
-  screen is no longer the window Jarvis owns. On Windows this is almost always
+  screen is no longer the window Nexus owns. On Windows this is almost always
   the **ghost window** (§4). Otherwise: an RGBA path ran where a color-key path
   was expected (magenta with `alpha=0` resolves to `(0,0,0)` when flattened
   without a backdrop).
@@ -58,7 +58,7 @@ Two rounds, both macOS-only, both presenting as "a box around the pill":
 `systemTransparent` background onto a genuinely clear window backing. Tk 9 —
 which is what uv's python-build-standalone ships, i.e. *every fresh macOS
 install* — paints it as an opaque appearance color instead. The fix
-(`_apply_macos_clear_backing` in `jarvis/ui/jarvisbar/overlay.py`) sets every
+(`_apply_macos_clear_backing` in `nexus/ui/nexusbar/overlay.py`) sets every
 `NSWindow` of the host process non-opaque with `NSColor.clearColor()` via
 AppKit.
 
@@ -73,7 +73,7 @@ That produced both symptoms at once — a black rectangle, and concentric ghost
 outlines of every earlier pill size.
 
 The fix was a **platform split**, not another patch: on Darwin the companion
-host builds `QtJarvisBarOverlay`, which keeps the same deterministic PIL
+host builds `QtNexusBarOverlay`, which keeps the same deterministic PIL
 renderer but presents each frame on a `WA_TranslucentBackground` Qt tool window
 and clears the whole destination under `CompositionMode_Source` before drawing.
 Transparent pixels then *replace* old alpha instead of blending over it.
@@ -94,7 +94,7 @@ Measured on a live Windows 11 install, 4K display, with the bar running
 (2026-07-28):
 
 ```
-JarvisBar (TkTopLevel)  WS_EX_LAYERED set
+NexusBar (TkTopLevel)  WS_EX_LAYERED set
 GetLayeredWindowAttributes -> key=0x00ff00ff  alpha=153  flags=3
 ```
 
@@ -103,7 +103,7 @@ Tk sets both flags unconditionally; a window with no `-alpha` at all reports the
 same `flags=3` with `alpha=255`. Do not "fix" this.
 
 An isolated probe rebuilt two frameless Tk windows over a known backdrop, both
-showing a real `JarvisBarRenderer` frame — one with `-transparentcolor` +
+showing a real `NexusBarRenderer` frame — one with `-transparentcolor` +
 `-alpha 0.6` (exactly the live configuration), one with the color key alone —
 and read back the composited screen with `BitBlt(..., SRCCOPY | CAPTUREBLT)`:
 
@@ -148,7 +148,7 @@ with the fix:      before stall black=0   during stall black=0
 **This does not require the app to be broken.** The bar paints from a Tk loop,
 and that loop stops pumping whenever *another* thread holds the GIL through a
 long CPU-bound stretch. The trigger in the field was exactly that: the backend
-thread sat `active+gil` inside `load_config()` → `JarvisConfig(**data)` on the
+thread sat `active+gil` inside `load_config()` → `NexusConfig(**data)` on the
 event loop, reached from `resolve_provider_endpoint()` in `_ensure_client` on
 every brain call (same family as the freeze fixed in `325af16d`, which cached
 the TOML parse but not the pydantic construction above it).
@@ -156,8 +156,8 @@ the TOML parse but not the pydantic construction above it).
 So the user-visible symptom of a **stall** is a **rendering defect**, which is
 why this reads as "the bar has a black border" rather than "the app is busy".
 
-**Fix.** `disable_windows_app_ghosting()` (`jarvis/core/process_utils.py`),
-called from both color-key surfaces — the bar (`jarvis/ui/jarvisbar/overlay.py`)
+**Fix.** `disable_windows_app_ghosting()` (`nexus/core/process_utils.py`),
+called from both color-key surfaces — the bar (`nexus/ui/nexusbar/overlay.py`)
 and the mascot (`ui/orb/overlay.py`). `DisableProcessWindowsGhosting` is
 process-wide and cannot be undone, which is the right trade: a frameless
 click-through overlay gains nothing from a ghost (no title bar to grey out, no
@@ -179,7 +179,7 @@ display is always real.
 1. **Two implementations, no shared guard.** Windows/Linux color-key and macOS
    Qt alpha are exercised by different code with no common regression test that
    asserts "the padding is not visible". Either can regress alone.
-2. **The macOS path depends on an optional extra.** `QtJarvisBarOverlay` needs
+2. **The macOS path depends on an optional extra.** `QtNexusBarOverlay` needs
    `pyside6-essentials`, which lives in the `[desktop]` extra (shipped with the
    advertised `[full]` profile). A base install on macOS loses the bar entirely
    rather than degrading to a visible-but-boxed one.
@@ -204,16 +204,16 @@ display is always real.
 
 ```bash
 # What the running window is actually configured with (Windows):
-#   read WS_EX_LAYERED + GetLayeredWindowAttributes for the "JarvisBar" HWND.
+#   read WS_EX_LAYERED + GetLayeredWindowAttributes for the "NexusBar" HWND.
 #   key must be 0x00ff00ff; flags=3 is expected, not a bug.
 
 # What the renderer emits (any OS) — the padding must be magenta:
-python -c "from jarvis.ui.jarvisbar import renderer as R; \
-r=R.JarvisBarRenderer(); f=r.render(t=.3, mode='listen', ext_level=.7); \
+python -c "from nexus.ui.nexusbar import renderer as R; \
+r=R.NexusBarRenderer(); f=r.render(t=.3, mode='listen', ext_level=.7); \
 print(f.mode, f.size, f.getpixel((0,0)))"
 # -> RGB (82, 35) (255, 0, 255)
 ```
 
-On macOS the equivalent check is whether `QtJarvisBarOverlay` was selected at
+On macOS the equivalent check is whether `QtNexusBarOverlay` was selected at
 all — the host logs its surface choice; a Tk bar on Darwin means the platform
 split did not take effect and BUG-093 will reappear.

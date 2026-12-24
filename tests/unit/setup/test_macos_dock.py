@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.setup.macos_dock as dock
+import nexus.setup.macos_dock as dock
 
-_BUNDLE = Path("/Applications/Personal Jarvis.app")
+_BUNDLE = Path("/Applications/Personal Nexus.app")
 
 
 def _tile(url: str, bundle_id: str | None) -> dict:
@@ -28,8 +28,8 @@ def _tile(url: str, bundle_id: str | None) -> dict:
 
 
 _SAFARI = _tile("file:///Applications/Safari.app/", "com.apple.Safari")
-_OURS = _tile("file:///Applications/Personal%20Jarvis.app/", "com.personal-jarvis.desktop")
-_DMG = _tile("file:///Applications/Personal%20Jarvis.app/", "ai.personaljarvis.desktop")
+_OURS = _tile("file:///Applications/Personal%20Nexus.app/", "com.personal-nexus.desktop")
+_DMG = _tile("file:///Applications/Personal%20Nexus.app/", "ai.personaljarvis.desktop")
 
 
 class _Result:
@@ -69,7 +69,7 @@ def test_a_fresh_install_lands_in_the_dock(fake_dock) -> None:
     assert write[2:5] == ["com.apple.dock", "persistent-apps", "-array-add"]
     tile = plistlib.loads(b'<plist version="1.0">' + write[5].encode("utf-8") + b"</plist>")
     assert tile["tile-data"]["file-data"]["_CFURLString"] == (
-        "file:///Applications/Personal%20Jarvis.app/"
+        "file:///Applications/Personal%20Nexus.app/"
     )
     # The Dock drops a hand-written tile that names a bundle id (seen live).
     assert "bundle-identifier" not in tile["tile-data"]
@@ -100,7 +100,7 @@ def test_the_dmg_build_is_not_mistaken_for_the_managed_app() -> None:
     assert not dock.is_our_tile(_DMG)
     assert not dock.is_our_tile(_SAFARI)
     # Written by us, not yet resolved by the Dock: recognised by its name.
-    assert dock.is_our_tile(_tile("file:///Users/u/Applications/Personal%20Jarvis.app/", None))
+    assert dock.is_our_tile(_tile("file:///Users/u/Applications/Personal%20Nexus.app/", None))
 
 
 def test_uninstall_takes_only_our_tile_out(fake_dock) -> None:

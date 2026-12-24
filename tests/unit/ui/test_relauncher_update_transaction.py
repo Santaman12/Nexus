@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.ui import relauncher
+from nexus.ui import relauncher
 
 
 def _write_pending(root: Path) -> tuple[str, str]:
@@ -66,7 +66,7 @@ def test_installer_command_preserves_managed_profile(
 def test_ui_bundle_requires_a_tracked_javascript_entry(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    dist = tmp_path / "jarvis" / "ui" / "web" / "dist"
+    dist = tmp_path / "nexus" / "ui" / "web" / "dist"
     assets = dist / "assets"
     assets.mkdir(parents=True)
     (dist / "index.html").write_text(
@@ -183,7 +183,7 @@ def test_relauncher_finalizes_before_spawning_new_app(tmp_path: Path) -> None:
 
 
 def _seed_user_state(root: Path) -> None:
-    (root / "jarvis.toml").write_text("[brain]\n", encoding="utf-8")
+    (root / "nexus.toml").write_text("[brain]\n", encoding="utf-8")
     (root / ".env").write_text("GROQ_API_KEY=gsk-x\n", encoding="utf-8")
     (root / "data").mkdir()
     (root / "data" / "credentials.json").write_text("{}", encoding="utf-8")
@@ -206,7 +206,7 @@ def test_snapshot_user_state_saves_precious_items_outside_the_checkout(
         "the snapshot must live OUTSIDE the checkout so a tree wipe cannot "
         "take it down too"
     )
-    assert (target / "jarvis.toml").is_file()
+    assert (target / "nexus.toml").is_file()
     assert (target / ".env").is_file()
     assert (target / "data" / "credentials.json").is_file()
     assert (target / "wiki" / "obsidian-vault" / "Home.md").is_file()

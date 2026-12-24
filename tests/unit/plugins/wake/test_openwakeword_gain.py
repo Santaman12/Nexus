@@ -5,7 +5,7 @@ OpenWakeWord detector is the sole wake path in the default lightweight config
 (the RollingWhisperWake low-volume backstop is a power-user opt-in). That fast
 path fed RAW int16 frames into the neural model — no gain. The model's
 activation score scales with input level, so on this project's documented
-quiet-mic hardware (normal-speech rms ~0.01-0.02) a genuine "Hey Jarvis" peaks
+quiet-mic hardware (normal-speech rms ~0.01-0.02) a genuine "Hey Nexus" peaks
 at ~0.10-0.14, just *below* the pinned 0.15 threshold. Only shouting lifted the
 level over the bar.
 
@@ -35,8 +35,8 @@ from collections.abc import AsyncIterator
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.wake.openwakeword_provider import (
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.wake.openwakeword_provider import (
     OWW_FRAME_SAMPLES,
     OpenWakeWordProvider,
     WakeGainNormalizer,

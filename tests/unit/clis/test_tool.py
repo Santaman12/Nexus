@@ -14,17 +14,17 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.clis.auth import CliAuthManager
-from jarvis.clis.spec import AuthConfig, CliSpec, InstallMethods, RiskConfig
-from jarvis.clis.tool import (
+from nexus.clis.auth import CliAuthManager
+from nexus.clis.spec import AuthConfig, CliSpec, InstallMethods, RiskConfig
+from nexus.clis.tool import (
     MAX_HELP_STDOUT_CHARS,
     MAX_STDERR_CHARS,
     MAX_STDOUT_CHARS,
     CliTool,
     _noninteractive_env_for,
 )
-from jarvis.clis.usage_log import UsageLog
-from jarvis.core.protocols import ExecutionContext
+from nexus.clis.usage_log import UsageLog
+from nexus.core.protocols import ExecutionContext
 
 
 def _python_spec() -> CliSpec:
@@ -193,16 +193,16 @@ async def test_execute_injects_noninteractive_env(
 ) -> None:
     # Configure the policy table so the test binary gets a probe var, then
     # prove execute() actually merges _noninteractive_env_for() into the child.
-    import jarvis.clis.tool as tool_mod
+    import nexus.clis.tool as tool_mod
 
     binary = Path(sys.executable).name
     monkeypatch.setitem(
-        tool_mod._NONINTERACTIVE_ENV, binary, {"JARVIS_NONINTERACTIVE_PROBE": "1"}
+        tool_mod._NONINTERACTIVE_ENV, binary, {"NEXUS_NONINTERACTIVE_PROBE": "1"}
     )
     tool, _ = _make_tool(tmp_path)
     cmd = _script_command(
         tmp_path,
-        "import os; print(os.environ.get('JARVIS_NONINTERACTIVE_PROBE', 'UNSET'))",
+        "import os; print(os.environ.get('NEXUS_NONINTERACTIVE_PROBE', 'UNSET'))",
     )
     result = await tool.execute({"command": cmd}, _ctx())
     assert result.success is True
@@ -252,14 +252,14 @@ async def test_stdin_is_devnull_so_reading_stdin_gets_eof(tmp_path: Path) -> Non
     assert "STDIN_EOF" in result.output["stdout"]
 
 
-def test_jarvisctl_tool_description_carries_the_command_index(tmp_path: Path) -> None:
+def test_nexusctl_tool_description_carries_the_command_index(tmp_path: Path) -> None:
     """The brain's own-CLI tool shows the whole command tree, so a spoken
-    request lands on `jarvisctl skills enable X` directly instead of costing
+    request lands on `nexusctl skills enable X` directly instead of costing
     three `--help` rounds (voice session 2026-08-18 17:51). Every other CLI
     keeps its catalog description + examples only."""
-    from jarvis.clis.catalog import load_catalog
+    from nexus.clis.catalog import load_catalog
 
-    spec = load_catalog()["jarvisctl"]
+    spec = load_catalog()["nexusctl"]
     tool = CliTool(spec, auth=CliAuthManager(), usage_log=UsageLog(db_path=tmp_path / "u.db"))
     assert "Command index" in tool.description
     assert "skills: list, show <name>" in tool.description

@@ -1,7 +1,7 @@
-"""Per-user Jarvis Control API key lifecycle (step 4).
+"""Per-user Nexus Control API key lifecycle (step 4).
 
 The key authenticates the local Control API so other local agents (Codex CLI,
-Claude Code) can drive Jarvis. It must: be unique per install, persist across
+Claude Code) can drive Nexus. It must: be unique per install, persist across
 restarts even when the OS keyring is unavailable (headless Linux VPS), be
 idempotent on boot, and be rotatable. These tests inject a fake keyring so the
 real Credential Manager is never touched.
@@ -16,8 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import config as cfg
-from jarvis.core import control_key as ck
+from nexus.core import config as cfg
+from nexus.core import control_key as ck
 
 _REAL_MACOS_APP_IDENTITY_TOKEN = ck._macos_app_identity_token
 
@@ -52,8 +52,8 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(cfg, "set_secret", fake_set)
     monkeypatch.setattr(cfg, "get_secret", fake_get)
     monkeypatch.setattr(cfg, "delete_secret", fake_del)
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    monkeypatch.delenv("JARVIS_CONTROL_API_KEY", raising=False)
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("NEXUS_CONTROL_API_KEY", raising=False)
     return store
 
 
@@ -158,8 +158,8 @@ def test_headless_fallback_writes_file(monkeypatch, tmp_path) -> None:
     # Simulate a headless VPS: keyring write fails, keyring read empty.
     monkeypatch.setattr(cfg, "set_secret", lambda *a, **k: False)
     monkeypatch.setattr(cfg, "get_secret", lambda *a, **k: None)
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    monkeypatch.delenv("JARVIS_CONTROL_API_KEY", raising=False)
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("NEXUS_CONTROL_API_KEY", raising=False)
 
     key = ck.ensure_control_key()
     key_file = ck.control_key_file()
@@ -189,7 +189,7 @@ def test_verify_constant_time(isolated) -> None:
 
 
 def test_env_seed_used_when_no_keyring_no_file(isolated, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_CONTROL_API_KEY", "jctl_envseed0000")
+    monkeypatch.setenv("NEXUS_CONTROL_API_KEY", "jctl_envseed0000")
     # keyring + file empty -> env seed is the active key
     assert ck.get_control_key() == "jctl_envseed0000"
     # ensure must NOT overwrite an operator-provided env seed
@@ -203,12 +203,12 @@ def test_env_seed_used_when_no_keyring_no_file(isolated, monkeypatch) -> None:
 def test_macos_identity_uses_verified_canonical_designated_requirement(
     monkeypatch, tmp_path
 ) -> None:
-    bundle_path = tmp_path / "Applications" / "Personal Jarvis.app"
-    executable = bundle_path / "Contents" / "MacOS" / "PersonalJarvis"
+    bundle_path = tmp_path / "Applications" / "Personal Nexus.app"
+    executable = bundle_path / "Contents" / "MacOS" / "PersonalNexus"
     executable.parent.mkdir(parents=True)
     executable.write_bytes(b"Mach-O test fixture")
     bundle = SimpleNamespace(
-        bundleIdentifier=lambda: "com.personal-jarvis.desktop",
+        bundleIdentifier=lambda: "com.personal-nexus.desktop",
         bundlePath=lambda: str(bundle_path),
         executablePath=lambda: str(executable),
     )
@@ -221,7 +221,7 @@ def test_macos_identity_uses_verified_canonical_designated_requirement(
             return SimpleNamespace(returncode=0)
         return SimpleNamespace(
             returncode=0,
-            stderr='# designated => identifier "com.personal-jarvis.desktop"\n',
+            stderr='# designated => identifier "com.personal-nexus.desktop"\n',
             stdout="",
         )
 
@@ -247,12 +247,12 @@ def test_macos_identity_rejects_a_bundle_outside_both_install_folders(
 ) -> None:
     """/Applications joined ~/Applications as canonical (BUG-216); any other
     copy of the app still never owns the Keychain item."""
-    bundle_path = tmp_path / "Downloads" / "Personal Jarvis.app"
-    executable = bundle_path / "Contents" / "MacOS" / "PersonalJarvis"
+    bundle_path = tmp_path / "Downloads" / "Personal Nexus.app"
+    executable = bundle_path / "Contents" / "MacOS" / "PersonalNexus"
     executable.parent.mkdir(parents=True)
     executable.write_bytes(b"Mach-O test fixture")
     bundle = SimpleNamespace(
-        bundleIdentifier=lambda: "com.personal-jarvis.desktop",
+        bundleIdentifier=lambda: "com.personal-nexus.desktop",
         bundlePath=lambda: str(bundle_path),
         executablePath=lambda: str(executable),
     )
@@ -440,7 +440,7 @@ def test_shipped_placeholder_constant_matches_docker_compose() -> None:
 
 
 def test_get_treats_placeholder_env_seed_as_unset(isolated, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
+    monkeypatch.setenv("NEXUS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
     assert ck.get_control_key() is None
 
 
@@ -452,8 +452,8 @@ def test_get_treats_placeholder_keyring_value_as_unset(isolated) -> None:
 def test_get_treats_placeholder_file_value_as_unset(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(cfg, "set_secret", lambda *a, **k: False)
     monkeypatch.setattr(cfg, "get_secret", lambda *a, **k: None)
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    monkeypatch.delenv("JARVIS_CONTROL_API_KEY", raising=False)
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("NEXUS_CONTROL_API_KEY", raising=False)
     ck.control_key_file().parent.mkdir(parents=True, exist_ok=True)
     ck.control_key_file().write_text(ck.SHIPPED_PLACEHOLDER_KEY, encoding="utf-8")
 
@@ -461,13 +461,13 @@ def test_get_treats_placeholder_file_value_as_unset(monkeypatch, tmp_path) -> No
 
 
 def test_verify_rejects_the_placeholder_itself(isolated, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
+    monkeypatch.setenv("NEXUS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
     # Presenting the exact placeholder must be denied — same as "no key configured".
     assert ck.verify_control_key(ck.SHIPPED_PLACEHOLDER_KEY) is False
 
 
 def test_ensure_regenerates_a_real_key_when_placeholder_configured(isolated, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
+    monkeypatch.setenv("NEXUS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
     fresh = ck.ensure_control_key()
     assert fresh != ck.SHIPPED_PLACEHOLDER_KEY
     assert fresh.startswith("jctl_")
@@ -481,11 +481,11 @@ def test_get_logs_a_warning_naming_the_remedy(isolated, monkeypatch, caplog) -> 
     # is on the hot request path); reset that latch so this test is independent
     # of whatever ran earlier in the same session.
     monkeypatch.setattr(ck, "_warned_shipped_placeholder", False)
-    monkeypatch.setenv("JARVIS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
-    with caplog.at_level("WARNING", logger="jarvis.core.control_key"):
+    monkeypatch.setenv("NEXUS_CONTROL_API_KEY", ck.SHIPPED_PLACEHOLDER_KEY)
+    with caplog.at_level("WARNING", logger="nexus.core.control_key"):
         assert ck.get_control_key() is None
     assert any(
-        "JARVIS_CONTROL_API_KEY" in record.getMessage()
+        "NEXUS_CONTROL_API_KEY" in record.getMessage()
         and "fresh random value" in record.getMessage()
         for record in caplog.records
     )

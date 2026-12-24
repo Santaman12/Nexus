@@ -24,14 +24,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.browser_voice.route as route_mod
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.browser_voice.route import (
+import nexus.browser_voice.route as route_mod
+import nexus.speech.pipeline as pipeline_mod
+from nexus.browser_voice.route import (
     _USAGE_FALLBACK_DISABLED_DETAIL,
     browser_voice_ws,
 )
-from jarvis.sessions.constants import HANGUP_ERROR
-from jarvis.ui.web.missions_auth import register_token, revoke_token
+from nexus.sessions.constants import HANGUP_ERROR
+from nexus.ui.web.missions_auth import register_token, revoke_token
 from tests.unit.browser_voice.test_route import (
     _VALID_TOKEN,
     _FakeWS,
@@ -92,11 +92,11 @@ async def test_desktop_unbuildable_realtime_stops_instead_of_billing_api(
     """
     pipe = _pipe()
     monkeypatch.setattr(
-        "jarvis.realtime.factory.realtime_implicit_usage_fallback_allowed",
+        "nexus.realtime.factory.realtime_implicit_usage_fallback_allowed",
         lambda _cfg: fallback_allowed,
     )
     monkeypatch.setattr(
-        "jarvis.realtime.factory.build_realtime_session",
+        "nexus.realtime.factory.build_realtime_session",
         lambda **_kwargs: None,
     )
     monkeypatch.setattr(
@@ -134,10 +134,10 @@ async def test_desktop_failed_handshake_stops_instead_of_billing_api(
     # Deliberately the OPPOSITE of the session's own answer: whichever value the
     # surface honours, it must be the one the built session carries.
     monkeypatch.setattr(
-        "jarvis.realtime.factory.realtime_implicit_usage_fallback_allowed",
+        "nexus.realtime.factory.realtime_implicit_usage_fallback_allowed",
         lambda _cfg: not fallback_allowed,
     )
-    monkeypatch.setattr("jarvis.realtime.factory.build_realtime_session", _build)
+    monkeypatch.setattr("nexus.realtime.factory.build_realtime_session", _build)
     monkeypatch.setattr(
         pipeline_mod, "MicrophoneCapture", lambda **_kwargs: _SilentMic()
     )

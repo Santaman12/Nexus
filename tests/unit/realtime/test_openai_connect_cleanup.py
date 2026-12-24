@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
-from jarvis.realtime.protocol import RealtimeSessionConfig
+from nexus.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
+from nexus.realtime.protocol import RealtimeSessionConfig
 
 
 class _BlockingConnectContext:

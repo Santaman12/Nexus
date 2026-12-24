@@ -1,7 +1,7 @@
 """C1 (open-source AP-22 / headless VPS): on python:3.11-slim there is no OS
 Secret Service, so the platform keyring resolves to fail.Keyring and every in-app
 key save / channel-connect / plugin-connect would raise → the whole API-Keys
-section is unusable. Jarvis must fall back to a local 0600 file store so a fresh
+section is unusable. Nexus must fall back to a local 0600 file store so a fresh
 VPS downloader can paste a key in the UI and have it persist.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.core.config as cfg
+import nexus.core.config as cfg
 
 
 @pytest.mark.parametrize("retain_platform_backend", [False, True])
@@ -44,11 +44,11 @@ def test_file_backend_logs_expected_headless_fallback_without_warning(
 
 def test_file_cred_store_roundtrip(tmp_path):
     store = cfg._FileCredStore(path=tmp_path / "creds.json")
-    assert store.get("personal-jarvis", "groq_api_key") is None
-    store.set("personal-jarvis", "groq_api_key", "gsk-secret")
-    assert store.get("personal-jarvis", "groq_api_key") == "gsk-secret"
-    store.delete("personal-jarvis", "groq_api_key")
-    assert store.get("personal-jarvis", "groq_api_key") is None
+    assert store.get("personal-nexus", "groq_api_key") is None
+    store.set("personal-nexus", "groq_api_key", "gsk-secret")
+    assert store.get("personal-nexus", "groq_api_key") == "gsk-secret"
+    store.delete("personal-nexus", "groq_api_key")
+    assert store.get("personal-nexus", "groq_api_key") is None
 
 
 def test_file_cred_store_is_0600_on_posix(tmp_path):
@@ -105,7 +105,7 @@ def test_file_cred_store_is_born_owner_only(tmp_path):
 
 def test_resolve_writable_data_dir_honors_env_override(monkeypatch, tmp_path):
     override_dir = tmp_path / "custom_data"
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(override_dir))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(override_dir))
     monkeypatch.setattr(cfg, "_data_dir_cache", None, raising=False)
 
     assert cfg._resolve_writable_data_dir() == override_dir
@@ -125,7 +125,7 @@ def test_resolve_writable_data_dir_falls_back_when_project_dir_unwritable(monkey
     fallback_dir = tmp_path / "user_data_dir"
     monkeypatch.setattr(cfg, "DATA_DIR", unwritable_dir)
     monkeypatch.setattr(cfg, "_data_dir_cache", None, raising=False)
-    monkeypatch.setattr("jarvis.core.paths.user_data_dir", lambda: fallback_dir)
+    monkeypatch.setattr("nexus.core.paths.user_data_dir", lambda: fallback_dir)
 
     original_write_text = Path.write_text
 
@@ -154,8 +154,8 @@ def test_ensure_keyring_backend_registers_file_store_when_os_keyring_dead(monkey
     kr = captured.get("kr")
     assert kr is not None, "a file backend must be registered when the OS keyring is dead"
     # The registered backend must actually store + retrieve.
-    kr.set_password("personal-jarvis", "telegram_bot_token", "123:abc")
-    assert kr.get_password("personal-jarvis", "telegram_bot_token") == "123:abc"
+    kr.set_password("personal-nexus", "telegram_bot_token", "123:abc")
+    assert kr.get_password("personal-nexus", "telegram_bot_token") == "123:abc"
 
 
 def test_ensure_keyring_backend_leaves_working_os_keyring_untouched(monkeypatch):
@@ -179,8 +179,8 @@ def test_ensure_keyring_backend_leaves_working_os_keyring_untouched(monkeypatch)
         # fallback), so the process-global keyring IS re-set here.
         kr = called.get("kr")
         assert kr is not None, "a viable macOS keyring must be wrapped in the bundle backend"
-        assert not getattr(kr, "_jarvis_file_backend", False)
-        assert getattr(kr, "_jarvis_platform_wrapper", False)
+        assert not getattr(kr, "_nexus_file_backend", False)
+        assert getattr(kr, "_nexus_platform_wrapper", False)
     else:
         assert "kr" not in called, "a working OS keyring must NOT be replaced by the file fallback"
 

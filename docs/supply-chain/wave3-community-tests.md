@@ -10,7 +10,7 @@ gaps.
 **Run date:** 2026-05-27
 **Tag exercised:** `v0.4.0-supplychain-wave3`
 **Commit:** `73bb7b50fb56ec5354fdb48a53cccb5a9018791e`
-**Repo:** `github.com/PersonalJarvis/PersonalJarvis`
+**Repo:** `github.com/PersonalJarvis/PersonalNexus`
 **Operator:** SA-5 integrator, Wave 3 integration
 
 ---
@@ -38,12 +38,12 @@ docker run --rm ubuntu:24.04 bash -c '
   REL=https://github.com/PersonalJarvis/PersonalJarvis/releases/download/$TAG
   mkdir /tmp/v && cd /tmp/v
   for a in install.sh install.ps1 installer.py install-verify.sh install-verify.ps1 \
-           personal-jarvis.intoto.jsonl ; do
+           personal-nexus.intoto.jsonl ; do
     curl -fsSLo "$a" "$REL/$a"
   done
   slsa-verifier verify-artifact \
-    --provenance-path ./personal-jarvis.intoto.jsonl \
-    --source-uri github.com/PersonalJarvis/PersonalJarvis \
+    --provenance-path ./personal-nexus.intoto.jsonl \
+    --source-uri github.com/PersonalJarvis/PersonalNexus \
     --source-tag v0.4.0-supplychain-wave3 \
     install.sh install.ps1 installer.py install-verify.sh install-verify.ps1
 '
@@ -81,13 +81,13 @@ cross-runner gate before the SLSA generator subjects are submitted).
 the SLSA in-toto bundle via cosign (rather than slsa-verifier) would
 be a meaningful cross-tool interoperability signal — different binary,
 different parser, same trust chain. We try `cosign verify-blob` with
-`--bundle pointing at personal-jarvis.intoto.jsonl`.
+`--bundle pointing at personal-nexus.intoto.jsonl`.
 
 ### Command
 
 ```bash
 cosign verify-blob \
-  --bundle /work/personal-jarvis.intoto.jsonl \
+  --bundle /work/personal-nexus.intoto.jsonl \
   --certificate-identity-regexp '^https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2\.1\.0$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   /work/install.sh
@@ -134,7 +134,7 @@ provenance. Wave 2 had signatures only; Wave 3 adds provenance.
 
 ```bash
 docker run --rm -e GITHUB_AUTH_TOKEN="$GITHUB_TOKEN" gcr.io/openssf/scorecard:stable \
-  --repo=github.com/PersonalJarvis/PersonalJarvis \
+  --repo=github.com/PersonalJarvis/PersonalNexus \
   --checks=Signed-Releases \
   --show-details
 ```
@@ -155,7 +155,7 @@ Info: signed release artifact: install-verify.ps1.cosign.sig:
    https://github.com/PersonalJarvis/PersonalJarvis/releases/tag/v0.3.0-supplychain-wave2
 Info: signed release artifact: install-verify.ps1.sig:
    https://github.com/PersonalJarvis/PersonalJarvis/releases/tag/v0.2.0-supplychain-wave1
-Info: provenance for release artifact: personal-jarvis.intoto.jsonl:
+Info: provenance for release artifact: personal-nexus.intoto.jsonl:
    https://github.com/PersonalJarvis/PersonalJarvis/releases/tag/v0.4.0-supplychain-wave3
 Warn: release artifact v0.3.0-supplychain-wave2 does not have provenance:
    https://api.github.com/repos/PersonalJarvis/PersonalJarvis/releases/329969659
@@ -189,7 +189,7 @@ are mechanical (release-history rollover), not a structural gap.
 ### What it tests
 
 Running the on-release verifier wrapper end-to-end from a fresh
-`ubuntu:24.04` container with no Personal Jarvis state. This is the
+`ubuntu:24.04` container with no Personal Nexus state. This is the
 real consumer path: a user pastes the one-liner, the wrapper
 self-bootstraps cosign + slsa-verifier, runs all 12 stages, and only
 hands off to install.sh if all 3 axes pass.
@@ -232,11 +232,11 @@ Verified OK
 [8/11] Bootstrapping slsa-verifier v2.7.0 (SHA-256 pinned)...
       slsa-verifier SHA-256 OK (499befb675efcca9001afe6e5156891b91e71f9c07ab120a8943979f85cc82e6)
 [9/11] Verifying SLSA L3 build provenance (axis C - independent attestation of build environment)...
-      SLSA provenance downloaded (personal-jarvis.intoto.jsonl)
+      SLSA provenance downloaded (personal-nexus.intoto.jsonl)
 Verified build using builder "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0" at commit 73bb7b50fb56ec5354fdb48a53cccb5a9018791e
-Verifying artifact /tmp/jarvis-install-verify.U5WMKt71/install.sh: PASSED
+Verifying artifact /tmp/nexus-install-verify.U5WMKt71/install.sh: PASSED
 PASSED: SLSA verification passed
-      axis C OK (SLSA L3: source=github.com/PersonalJarvis/PersonalJarvis, tag=v0.4.0-supplychain-wave3)
+      axis C OK (SLSA L3: source=github.com/PersonalJarvis/PersonalNexus, tag=v0.4.0-supplychain-wave3)
 [10/11] Verifying in-toto layout functionary pin (axis C - supply-chain layout match)...
       axis C OK (in-toto layout: OK keyid=github-actions-sign-installer-yml-tag-push)
       identity_regexp pin: ^https://github\.com/PersonalJarvis/PersonalJarvis/\.github/workflows/sign-installer\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$

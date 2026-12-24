@@ -16,9 +16,9 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from jarvis.core import runtime_refs
-from jarvis.mcp.agents import tools as agent_tools
-from jarvis.mcp.agents.portable import (
+from nexus.core import runtime_refs
+from nexus.mcp.agents import tools as agent_tools
+from nexus.mcp.agents.portable import (
     BUNDLE_VERSION,
     NEVER_EXPORTED,
     PORTABLE_FIELDS,
@@ -26,7 +26,7 @@ from jarvis.mcp.agents.portable import (
     export_bundle,
     import_bundle,
 )
-from jarvis.society.runtime import SocietyRuntime
+from nexus.society.runtime import SocietyRuntime
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ async def test_a_bundle_carries_the_design(source) -> None:
 
     bundle = await export_bundle(source)
 
-    assert bundle["kind"] == "jarvis.agent-ecosystem"
+    assert bundle["kind"] == "nexus.agent-ecosystem"
     assert bundle["version"] == BUNDLE_VERSION
     assert bundle["agent_count"] == 2
     scout = next(a for a in bundle["agents"] if a["name"] == "Scout")
@@ -98,12 +98,12 @@ async def test_a_bundle_carries_the_design(source) -> None:
 
 
 async def test_the_lead_seat_never_travels(source) -> None:
-    """Jarvis exists on every install; carrying it would overwrite the target's."""
+    """Nexus exists on every install; carrying it would overwrite the target's."""
     await _seed(source)
 
     bundle = await export_bundle(source)
 
-    assert "Jarvis" not in {a["name"] for a in bundle["agents"]}
+    assert "Nexus" not in {a["name"] for a in bundle["agents"]}
 
 
 # --------------------------------------------------------- what must not
@@ -187,7 +187,7 @@ async def test_dry_run_reports_the_plan_and_touches_nothing(source, target) -> N
 
     assert plan["dry_run"] is True
     assert sorted(plan["created"]) == ["Archivist", "Scout"]
-    assert [a.name for a in await target.roster.list()] == ["Jarvis"]
+    assert [a.name for a in await target.roster.list()] == ["Nexus"]
 
 
 async def test_overwrite_off_leaves_an_existing_agent_alone(source, target) -> None:
@@ -208,11 +208,11 @@ async def test_overwrite_off_leaves_an_existing_agent_alone(source, target) -> N
 async def test_a_wrong_bundle_is_refused_with_a_sentence(target) -> None:
     for bad, expected in (
         ("not a dict", "a bundle is a JSON object"),
-        ({"kind": "something-else", "version": 1, "agents": []}, "not a Jarvis ecosystem bundle"),
-        ({"kind": "jarvis.agent-ecosystem", "version": 99, "agents": []}, "cannot be read"),
-        ({"kind": "jarvis.agent-ecosystem", "version": BUNDLE_VERSION, "agents": []}, "no agents"),
+        ({"kind": "something-else", "version": 1, "agents": []}, "not a Nexus ecosystem bundle"),
+        ({"kind": "nexus.agent-ecosystem", "version": 99, "agents": []}, "cannot be read"),
+        ({"kind": "nexus.agent-ecosystem", "version": BUNDLE_VERSION, "agents": []}, "no agents"),
         (
-            {"kind": "jarvis.agent-ecosystem", "version": BUNDLE_VERSION, "agents": [{"x": 1}]},
+            {"kind": "nexus.agent-ecosystem", "version": BUNDLE_VERSION, "agents": [{"x": 1}]},
             "has no name",
         ),
     ):

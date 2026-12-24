@@ -13,13 +13,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested, MissionCompleted
-from jarvis.core.protocols import HarnessResult
-from jarvis.tasks.runner import TaskRunner
-from jarvis.tasks.scheduler import TaskScheduler
-from jarvis.tasks.schema import HarnessDispatchAction, TaskSpec, TriggerOnEvent
-from jarvis.tasks.store import TaskStore
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested, MissionCompleted
+from nexus.core.protocols import HarnessResult
+from nexus.tasks.runner import TaskRunner
+from nexus.tasks.scheduler import TaskScheduler
+from nexus.tasks.schema import HarnessDispatchAction, TaskSpec, TriggerOnEvent
+from nexus.tasks.store import TaskStore
 
 
 class FakeHarnessManager:
@@ -97,7 +97,7 @@ async def test_mission_finished_opens_browser_and_speaks(store: TaskStore) -> No
     assert task.prompt == "Open /outputs/report.md in the browser."
     assert task.allow_computer_use is True
 
-    # And Jarvis confirmed it (the post-hangup-capable readback kind).
+    # And Nexus confirmed it (the post-hangup-capable readback kind).
     assert len(announcements) == 1
     assert announcements[0].text == "Your mission is ready — I opened /outputs/report.md."
     assert announcements[0].kind == "subagent"

@@ -18,8 +18,8 @@ import struct
 import zipfile
 from pathlib import Path
 
-from jarvis.documents.extract import extract_text
-from jarvis.documents.media import (
+from nexus.documents.extract import extract_text
+from nexus.documents.media import (
     MediaRef,
     media_metadata,
     open_media,

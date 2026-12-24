@@ -11,18 +11,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import jarvis.speech.wake_constants as wake_constants
+import nexus.speech.wake_constants as wake_constants
 
 _REPO = Path(__file__).resolve().parents[3]
-_ASSETS = _REPO / "jarvis" / "assets" / "wakeword"
+_ASSETS = _REPO / "nexus" / "assets" / "wakeword"
 _WAKE_SOURCES = [
-    *(_REPO / "jarvis" / "speech").glob("wake*.py"),
-    *(_REPO / "jarvis" / "speech" / "rolling_whisper_wake.py",),
-    *(_REPO / "jarvis" / "plugins" / "wake").glob("*.py"),
-    _REPO / "jarvis" / "assets" / "__init__.py",
+    *(_REPO / "nexus" / "speech").glob("wake*.py"),
+    *(_REPO / "nexus" / "speech" / "rolling_whisper_wake.py",),
+    *(_REPO / "nexus" / "plugins" / "wake").glob("*.py"),
+    _REPO / "nexus" / "assets" / "__init__.py",
 ]
 # Underscore model tokens + third-party brand names. Deliberately NOT plain
-# "jarvis" (the product's own name appears in prose) and NOT "rhasspy"-free
+# "nexus" (the product's own name appears in prose) and NOT "rhasspy"-free
 # prose exemptions — any of these tokens in a wake source is a regression.
 _BRANDS = re.compile(r"hey_jarvis|hey_rhasspy|alexa|mycroft|rhasspy", re.IGNORECASE)
 
@@ -36,7 +36,7 @@ def test_brand_map_probe_and_special_case_are_gone() -> None:
     assert not hasattr(wake_constants, "KNOWN_OWW_MODELS")
     assert not hasattr(wake_constants, "match_known_oww_model")
     assert not hasattr(wake_constants, "resolve_oww_model_path")
-    assert not hasattr(wake_constants, "JARVIS_WAKE_PATTERN")
+    assert not hasattr(wake_constants, "NEXUS_WAKE_PATTERN")
     assert wake_constants.INSTANT_WAKE_PHRASES == ()
     assert wake_constants.DEFAULT_WAKE_PHRASE == ""
 

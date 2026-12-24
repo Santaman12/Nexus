@@ -9,7 +9,7 @@ never diagnose a cross-device defect without stating which layer it is.
 
 ---
 
-## Why a second device is never "the same Jarvis"
+## Why a second device is never "the same Nexus"
 
 The dev box runs the live working tree: every fix takes effect immediately,
 including uncommitted ones, on top of a configuration that has grown for
@@ -31,8 +31,8 @@ The device may simply run older code.
   `git log --oneline public/main..main` (unpublished commits) and
   `git status --short` (uncommitted work — exists on the dev box ONLY).
 - **Delivery pipeline facts:** a fresh install clones public `main`
-  (`install/install.sh` / `install.ps1`, `JARVIS_INSTALL_REF` defaults to
-  `main`); the in-app updater (`jarvis/ui/web/update_routes.py`) moves a
+  (`install/install.sh` / `install.ps1`, `NEXUS_INSTALL_REF` defaults to
+  `main`); the in-app updater (`nexus/ui/web/update_routes.py`) moves a
   managed install only between **published GitHub Releases** — pushing a tag
   without publishing a Release updates nobody.
 
@@ -43,7 +43,7 @@ not exist anywhere else in the world. Ship it before expecting it on a device.
 
 Configuration, credentials, and data **never travel with the code** — that is
 deliberate credential protection, not a sync failure: `data/`, `.env`,
-`jarvis.toml`, the OS keyring, and the Vault are untracked (§2 of
+`nexus.toml`, the OS keyring, and the Vault are untracked (§2 of
 `AGENTS.md`).
 
 A fresh install therefore starts with: no keys, default providers, default
@@ -56,13 +56,13 @@ user this reads as "the feature is broken on this device".
 
 - **The one-call answer: `GET /api/setup-report`** on each running instance
   (`?format=text` for a human-readable version; also reachable as
-  `jarvis api setup-report get-setup-report`). It is share-safe by
+  `nexus api setup-report get-setup-report`). It is share-safe by
   construction — key **presence** booleans only, never values — and its
   `summary` lines are ordered for line-by-line diffing between two devices;
   `degradations` names every tier that quietly fell back or lacks a key.
 - Manual cross-check: Settings → Providers on both devices; mode (realtime
   vs. classic pipeline), wake word set, skills activated;
-  `python -m jarvis --check` on both, and diff the output.
+  `python -m nexus --check` on both, and diff the output.
 
 If the setups differ, align them (in-app — §3 requires every credential path
 to be recoverable in-app) and re-test **before** filing a bug.
@@ -98,4 +98,4 @@ What it enforces (and why each item exists):
    `releases/latest`, so a tag alone updates nobody.
 4. **Dist freshness** — the frontend `dist/` bundle must be at least as new
    as the frontend sources (a stale bundle ships invisible-old UI).
-5. **Version parity** — `jarvis/__init__.py` and `pyproject.toml` agree.
+5. **Version parity** — `nexus/__init__.py` and `pyproject.toml` agree.

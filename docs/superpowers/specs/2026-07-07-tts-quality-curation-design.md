@@ -37,7 +37,7 @@ first-class in every ranking and test.
 ## 2. Current state (relevant facts)
 
 - **Five TTS families** wired through `build_tts_from_config`
-  (`jarvis/plugins/tts/__init__.py`): Gemini Flash TTS (default), ElevenLabs,
+  (`nexus/plugins/tts/__init__.py`): Gemini Flash TTS (default), ElevenLabs,
   Cartesia (Sonic), Grok Voice, OpenRouter TTS.
 - **Key-aware cross-family fallback** already exists (AP-22):
   `_resolve_keyed_tts_provider`, `_TTS_SECRET_CANDIDATES`,
@@ -49,10 +49,10 @@ first-class in every ranking and test.
   are hard-gated to OpenRouter only (`_VOICE_PICKER_PROVIDER`,
   `provider_routes.py`).
 - **No objective eval.** Two subjective, Gemini-only seeds exist:
-  `jarvis/speech/voice_compare.py` (plays Gemini voices, dumps WAVs to
+  `nexus/speech/voice_compare.py` (plays Gemini voices, dumps WAVs to
   `data/voice_compare/`) and `scripts/voice_compare.py` (10 de/en persona
   scenarios, text only). `data/voice_compare/` and `assets/audio/` are empty.
-- **Config:** one shared `[tts]` block (`TTSConfig`, `jarvis/core/config.py`),
+- **Config:** one shared `[tts]` block (`TTSConfig`, `nexus/core/config.py`),
   `extra="allow"` for per-provider sub-tables; `streaming=True` default.
 
 ### Competitive landscape (mid-2026, researched 2026-07-07)
@@ -63,7 +63,7 @@ Cartesia, and Gemini 3.1.
 
 **Shortlist for a natural, low-latency de/en/es assistant voice:**
 
-| Rank | Model | Rationale | In Jarvis? |
+| Rank | Model | Rationale | In Nexus? |
 |---|---|---|---|
 | 1 | Inworld TTS 1.5 Max | Arena-#1 realtime, P90 TTFA <250 ms, true streaming, cheapest top tier, native de/en/es | **missing** |
 | 2 | Cartesia Sonic 3.5 | 188 ms TTFA, 42 langs, faithful readback, arena top-3 | yes |
@@ -98,10 +98,10 @@ Arena v2, Vapi Humanness Index (2026-07-07).
 
 ### 3.1 Curated catalog module (single source of truth)
 
-New module, provider-agnostic, dependency-light (no `httpx`, no `jarvis.*`
+New module, provider-agnostic, dependency-light (no `httpx`, no `nexus.*`
 runtime imports — same discipline as `openrouter_speech_models.py`):
 
-`jarvis/plugins/tts/curated_catalog.py`
+`nexus/plugins/tts/curated_catalog.py`
 
 It holds one entry per vetted **model** and per vetted **voice**, each carrying:
 
@@ -145,8 +145,8 @@ the catalog narrows it to allowed entries.
 
 ### 3.4 Inworld plugin
 
-New `jarvis/plugins/tts/inworld_tts.py`, structurally typed against
-`TTSProvider` (`jarvis/core/protocols.py`): `name="inworld"`,
+New `nexus/plugins/tts/inworld_tts.py`, structurally typed against
+`TTSProvider` (`nexus/core/protocols.py`): `name="inworld"`,
 `supports_streaming=True`, emits s16le mono PCM @ 24 kHz to match the playback
 layer. True WebSocket/chunked streaming (Inworld's strength), per-turn
 `language_code` honored (BCP-47 from the turn-language resolver). Register in
@@ -178,8 +178,8 @@ Three real robustness leaks the research surfaced, fixed here:
 
 ### 3.6 Evaluation suite (objective, offline)
 
-New package `jarvis/speech/tts_eval/` (offline, off the hot path), CLI entry
-(e.g. `python -m jarvis.speech.tts_eval`). Cross-platform; the torch-free path
+New package `nexus/speech/tts_eval/` (offline, off the hot path), CLI entry
+(e.g. `python -m nexus.speech.tts_eval`). Cross-platform; the torch-free path
 (DNSMOS via onnxruntime + `faster-whisper` CPU) runs on a headless VPS, the
 richer path (UTMOSv2) when torch is present.
 
@@ -265,15 +265,15 @@ the shortlist (best human correlation, too heavy per-utterance).
 
 ## 8. Key files
 
-- Factory / fallback: `jarvis/plugins/tts/__init__.py`
-- OpenRouter data: `jarvis/plugins/tts/openrouter_speech_models.py`
-- New curated catalog: `jarvis/plugins/tts/curated_catalog.py` *(new)*
-- New Inworld plugin: `jarvis/plugins/tts/inworld_tts.py` *(new)*
-- New eval suite: `jarvis/speech/tts_eval/` *(new)*
-- Protocol: `jarvis/core/protocols.py` (`TTSProvider`)
-- Config: `jarvis/core/config.py` (`TTSConfig`), `jarvis/core/config_writer.py`
+- Factory / fallback: `nexus/plugins/tts/__init__.py`
+- OpenRouter data: `nexus/plugins/tts/openrouter_speech_models.py`
+- New curated catalog: `nexus/plugins/tts/curated_catalog.py` *(new)*
+- New Inworld plugin: `nexus/plugins/tts/inworld_tts.py` *(new)*
+- New eval suite: `nexus/speech/tts_eval/` *(new)*
+- Protocol: `nexus/core/protocols.py` (`TTSProvider`)
+- Config: `nexus/core/config.py` (`TTSConfig`), `nexus/core/config_writer.py`
   (`_TTS_DEFAULTS`, `set_tts_provider`)
-- Voice REST + picker gate: `jarvis/ui/web/provider_routes.py`
-- UI pick lists: `jarvis/brain/model_catalog.py` (`TTS_CATALOG`)
-- Pipeline TTS path / latency: `jarvis/speech/pipeline.py`
-- Existing eval seeds: `jarvis/speech/voice_compare.py`, `scripts/voice_compare.py`
+- Voice REST + picker gate: `nexus/ui/web/provider_routes.py`
+- UI pick lists: `nexus/brain/model_catalog.py` (`TTS_CATALOG`)
+- Pipeline TTS path / latency: `nexus/speech/pipeline.py`
+- Existing eval seeds: `nexus/speech/voice_compare.py`, `scripts/voice_compare.py`

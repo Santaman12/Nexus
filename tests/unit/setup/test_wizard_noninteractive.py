@@ -1,7 +1,7 @@
 """Tests for the wizard's non-interactive / headless boot path.
 
 Covers:
-  (a) _is_noninteractive() returns True when JARVIS_NONINTERACTIVE=1 is set.
+  (a) _is_noninteractive() returns True when NEXUS_NONINTERACTIVE=1 is set.
   (b) _is_noninteractive() returns True when sys.stdin.isatty() is False.
   (c) _is_noninteractive() returns False when stdin is a real TTY.
   (d) run() in non-interactive mode skips all prompts, calls
@@ -16,7 +16,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from jarvis.setup.wizard import _is_noninteractive, run
+from nexus.setup.wizard import _is_noninteractive, run
 
 
 # ---------------------------------------------------------------------------
@@ -25,8 +25,8 @@ from jarvis.setup.wizard import _is_noninteractive, run
 
 class TestIsNoninteractive:
     def test_env_var_set_returns_true(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """JARVIS_NONINTERACTIVE=1 forces non-interactive mode regardless of TTY."""
-        monkeypatch.setenv("JARVIS_NONINTERACTIVE", "1")
+        """NEXUS_NONINTERACTIVE=1 forces non-interactive mode regardless of TTY."""
+        monkeypatch.setenv("NEXUS_NONINTERACTIVE", "1")
         # Ensure isatty() would otherwise say True (interactive) so we prove
         # the env var takes priority.
         with patch("sys.stdin") as mock_stdin:
@@ -35,21 +35,21 @@ class TestIsNoninteractive:
 
     def test_no_tty_returns_true(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """No TTY on stdin triggers non-interactive mode (VPS / Docker / CI)."""
-        monkeypatch.delenv("JARVIS_NONINTERACTIVE", raising=False)
+        monkeypatch.delenv("NEXUS_NONINTERACTIVE", raising=False)
         with patch("sys.stdin") as mock_stdin:
             mock_stdin.isatty.return_value = False
             assert _is_noninteractive() is True
 
     def test_interactive_tty_returns_false(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A real TTY with no env override means interactive mode."""
-        monkeypatch.delenv("JARVIS_NONINTERACTIVE", raising=False)
+        monkeypatch.delenv("NEXUS_NONINTERACTIVE", raising=False)
         with patch("sys.stdin") as mock_stdin:
             mock_stdin.isatty.return_value = True
             assert _is_noninteractive() is False
 
     def test_env_var_zero_not_noninteractive(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """JARVIS_NONINTERACTIVE=0 does NOT force non-interactive mode."""
-        monkeypatch.setenv("JARVIS_NONINTERACTIVE", "0")
+        """NEXUS_NONINTERACTIVE=0 does NOT force non-interactive mode."""
+        monkeypatch.setenv("NEXUS_NONINTERACTIVE", "0")
         with patch("sys.stdin") as mock_stdin:
             mock_stdin.isatty.return_value = True
             assert _is_noninteractive() is False
@@ -58,7 +58,7 @@ class TestIsNoninteractive:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A stdin object without isatty() is treated as non-interactive (safe fallback)."""
-        monkeypatch.delenv("JARVIS_NONINTERACTIVE", raising=False)
+        monkeypatch.delenv("NEXUS_NONINTERACTIVE", raising=False)
         with patch("sys.stdin", new=object()):
             # object() has no isatty attribute → AttributeError → returns True
             assert _is_noninteractive() is True
@@ -78,7 +78,7 @@ class TestRunNoninteractive:
         - return 0
         """
         # Force non-interactive mode via env var.
-        monkeypatch.setenv("JARVIS_NONINTERACTIVE", "1")
+        monkeypatch.setenv("NEXUS_NONINTERACTIVE", "1")
 
         # Any accidental call to input() fails the test immediately.
         def _input_must_not_be_called(*args: object, **kwargs: object) -> str:
@@ -91,7 +91,7 @@ class TestRunNoninteractive:
 
         with (
             patch.object(builtins, "input", side_effect=_input_must_not_be_called),
-            patch("jarvis.setup.wizard.cfg.mark_setup_complete", mark_complete),
+            patch("nexus.setup.wizard.cfg.mark_setup_complete", mark_complete),
         ):
             rc = run()
 

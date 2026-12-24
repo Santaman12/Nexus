@@ -17,13 +17,13 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.events import (
-    JarvisAgentAnnouncement,
-    JarvisAgentBackgroundCompleted,
+from nexus.core.events import (
+    NexusAgentAnnouncement,
+    NexusAgentBackgroundCompleted,
     NavigateSidebar,
 )
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool.create_artifact import CreateArtifactTool
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool.create_artifact import CreateArtifactTool
 
 
 class _FakeBus:
@@ -99,7 +99,7 @@ async def test_dispatches_the_brief_and_runs_the_mission() -> None:
     assert kontrollierer.ran == ["mission-1"]
 
     kinds = [type(e) for e in bus.published]
-    assert JarvisAgentAnnouncement in kinds
+    assert NexusAgentAnnouncement in kinds
     nav = next(e for e in bus.published if isinstance(e, NavigateSidebar))
     assert nav.section == "visualization"
 
@@ -117,7 +117,7 @@ class _FakeExecutor:
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
     async def execute(self, tool: Any, args: dict[str, Any], **_: Any) -> Any:
-        from jarvis.core.protocols import ToolResult
+        from nexus.core.protocols import ToolResult
 
         self.calls.append((tool.name, dict(args)))
         if tool.name == "google_calendar":
@@ -280,7 +280,7 @@ async def test_no_kontrollierer_becomes_a_spoken_failure() -> None:
     result = await tool.execute({"title": "T", "request": "R"}, _ctx())
     await _settle()
     assert result.success is True  # the promise was made...
-    done = [e for e in bus.published if isinstance(e, JarvisAgentBackgroundCompleted)]
+    done = [e for e in bus.published if isinstance(e, NexusAgentBackgroundCompleted)]
     assert len(done) == 1 and done[0].success is False  # ...and honestly withdrawn
 
 
@@ -292,7 +292,7 @@ async def test_a_crashing_worker_becomes_a_spoken_failure() -> None:
     )
     await tool.execute({"title": "T", "request": "R"}, _ctx())
     await _settle()
-    done = [e for e in bus.published if isinstance(e, JarvisAgentBackgroundCompleted)]
+    done = [e for e in bus.published if isinstance(e, NexusAgentBackgroundCompleted)]
     assert len(done) == 1 and done[0].success is False
     assert "worker exploded" in (done[0].error or "")
 
@@ -301,7 +301,7 @@ async def test_a_crashing_worker_becomes_a_spoken_failure() -> None:
 async def test_revise_starts_from_the_existing_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("JARVIS_ISOLATION_ROOT", str(tmp_path))
+    monkeypatch.setenv("NEXUS_ISOLATION_ROOT", str(tmp_path))
     files = tmp_path / "mission_a" / "tasks" / "019e0001" / "artifacts" / "files"
     files.mkdir(parents=True)
     (files / "plan-comparison.html").write_text(
@@ -330,7 +330,7 @@ async def test_revise_starts_from_the_existing_page(
 async def test_revise_of_an_unknown_artifact_is_a_retryable_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("JARVIS_ISOLATION_ROOT", str(tmp_path))
+    monkeypatch.setenv("NEXUS_ISOLATION_ROOT", str(tmp_path))
     manager = _FakeManager()
     tool = CreateArtifactTool(_FakeBus(), manager=manager)
     result = await tool.execute(
@@ -362,7 +362,7 @@ def _background_ctx(config: dict[str, Any]) -> ExecutionContext:
 )
 async def test_an_agent_or_routine_builds_quietly(config: dict[str, Any]) -> None:
     """An agent's chat or a routine at 08:00 builds the page without moving the
-    screen and without a spoken readback (mandate 2026-09-28: Jarvis never
+    screen and without a spoken readback (mandate 2026-09-28: Nexus never
     speaks uncalled) — the mission is a ``system`` one the voice listener skips."""
     bus, manager, kontrollierer = _FakeBus(), _FakeManager(), _FakeKontrollierer()
     tool = CreateArtifactTool(bus, manager=manager, kontrollierer=kontrollierer)
@@ -385,15 +385,15 @@ async def test_a_background_failure_is_logged_not_spoken() -> None:
     )
     await tool.execute({"title": "T", "request": "R"}, _background_ctx({"unattended": True}))
     await _settle()
-    assert not any(isinstance(e, JarvisAgentBackgroundCompleted) for e in bus.published)
+    assert not any(isinstance(e, NexusAgentBackgroundCompleted) for e in bus.published)
 
 
 @pytest.mark.asyncio
-async def test_the_jarvis_chat_still_asks_in_the_foreground() -> None:
+async def test_the_nexus_chat_still_asks_in_the_foreground() -> None:
     bus, manager = _FakeBus(), _FakeManager()
     tool = CreateArtifactTool(bus, manager=manager, kontrollierer=_FakeKontrollierer())
-    ctx = _background_ctx({"approval_ref": "agent-chat:jarvis:main"})
+    ctx = _background_ctx({"approval_ref": "agent-chat:nexus:main"})
     await tool.execute({"title": "T", "request": "R"}, ctx)
     await _settle()
-    assert manager.dispatched[0]["source_actor"] == "hauptjarvis"
+    assert manager.dispatched[0]["source_actor"] == "hauptnexus"
     assert any(isinstance(e, NavigateSidebar) for e in bus.published)

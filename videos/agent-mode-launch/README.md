@@ -4,7 +4,7 @@ An 85-second, 1920×1080 HyperFrames film. Revision 2 replaces the rejected slow
 
 ## Deliverables
 
-- `renders/Personal-Jarvis-Agent-Mode-60fps.mp4`: revised delivery master.
+- `renders/Personal-Nexus-Agent-Mode-60fps.mp4`: revised delivery master.
 - `MOTION-REBUILD.md`: dense reference-motion analysis, root cause of the old stutter and revision acceptance criteria.
 - `REFERENCE-ANALYSIS.md`: wider analysis of the two references; its first-cut implementation notes are explicitly superseded.
 - `STORYBOARD-V2.md`: eight visual phases and their motion treatments.
@@ -15,7 +15,7 @@ An 85-second, 1920×1080 HyperFrames film. Revision 2 replaces the rejected slow
 
 `motion-v2.html.in`, `motion.css` and `motion.js` are the authored scene, styling and choreography. `node build.mjs` inserts the motion script into `index.html`. A single root timeline preserves the same product instance and measured camera/cursor coordinates across editorial sections. Older frame files remain historical source and are not mounted by the new film.
 
-The native app bundle is staged into `app/` from `personaljarvisweb/video/agents-hyperframes/app/`. It uses the actual WorldStage, RosterRail, AgentCardOverlay and conversation stores with synthetic data and stubbed networking. It never executes a real agent or sends real messages. The copied bundle is frozen for reproducibility and included in the local source archive; large generated bundles are omitted from Git.
+The native app bundle is staged into `app/` from `personalnexusweb/video/agents-hyperframes/app/`. It uses the actual WorldStage, RosterRail, AgentCardOverlay and conversation stores with synthetic data and stubbed networking. It never executes a real agent or sends real messages. The copied bundle is frozen for reproducibility and included in the local source archive; large generated bundles are omitted from Git.
 
 The native fixture records actual control bounds and verifies its own Send handlers before declaring readiness. The film uses those coordinates for its own 0.62-second cubic cursor moves, independently of the narrative clock. Important text bounds determine camera framing. There are no `<video>` elements in the revised composition and no frame-rate conversion of old footage.
 
@@ -27,7 +27,7 @@ With Node.js 22+ and FFmpeg, run from this directory:
 node build.mjs
 npm run check
 npx --yes hyperframes@0.8.33 preview --background
-npx --yes hyperframes@0.8.33 render --quality high --fps 60 --workers 2 --output renders/Personal-Jarvis-Agent-Mode-60fps.mp4
+npx --yes hyperframes@0.8.33 render --quality high --fps 60 --workers 2 --output renders/Personal-Nexus-Agent-Mode-60fps.mp4
 ```
 
 The local source archive includes `app/`, the font, GSAP, music and SFX. No credentials are needed to render the prepared project. The legacy `build-v1` reference and original recording are not required by revision 2.

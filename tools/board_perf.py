@@ -29,7 +29,7 @@ import httpx
 from board_backend.config import Settings
 from board_backend.crypto import canonical_json, generate_keypair, sign
 from board_backend.main import create_app
-from jarvis.board.aggregator import BoardAggregator
+from nexus.board.aggregator import BoardAggregator
 
 
 # ----------------------------------------------------------------------
@@ -50,7 +50,7 @@ def _emit_year_of_events(jsonl_dir: Path, *, days: int = 365, events_per_day: in
         with path.open("w", encoding="utf-8") as fh:
             for k in range(events_per_day):
                 kind = rng.choices(
-                    ("ActionExecuted", "TaskCompleted", "SubJarvisCompleted",
+                    ("ActionExecuted", "TaskCompleted", "SubNexusCompleted",
                      "TranscriptFinal"),
                     weights=(0.55, 0.15, 0.10, 0.20),
                 )[0]
@@ -66,7 +66,7 @@ def _emit_year_of_events(jsonl_dir: Path, *, days: int = 365, events_per_day: in
                     }
                 elif kind == "TaskCompleted":
                     payload = {"task_id": f"t{day_off}-{k}", "duration_ms": rng.randint(100, 9000)}
-                elif kind == "SubJarvisCompleted":
+                elif kind == "SubNexusCompleted":
                     payload = {"success": rng.random() > 0.20,
                                "duration_s": rng.uniform(60, 3600), "summary": "redacted"}
                 else:
@@ -178,7 +178,7 @@ async def benchmark_federation_pull() -> dict:
                 r = await c.request(
                     "GET", "/api/v1/federation/feed", content=body,
                     params={"sort": "interesting"},
-                    headers={"X-Pubkey": f0_pub, "X-Jarvis-Sig": sig,
+                    headers={"X-Pubkey": f0_pub, "X-Nexus-Sig": sig,
                              "Content-Type": "application/json"},
                 )
                 dt = time.perf_counter() - t0

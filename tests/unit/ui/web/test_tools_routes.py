@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.tools_routes import router
+from nexus.ui.web.tools_routes import router
 
 
 def _tool(name: str) -> SimpleNamespace:

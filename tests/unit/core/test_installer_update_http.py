@@ -24,7 +24,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from jarvis.core.installer_update import (
+from nexus.core.installer_update import (
     CHECKSUMS_ASSET_NAME,
     MAX_CHECKSUMS_BYTES,
     HttpxAssetFetcher,
@@ -33,7 +33,7 @@ from jarvis.core.installer_update import (
     download_and_verify,
 )
 
-ASSET_NAME = "PersonalJarvis-Setup-x64.exe"
+ASSET_NAME = "PersonalNexus-Setup-x64.exe"
 PAYLOAD = b"a real installer would be a few hundred MB " * 2048
 DIGEST = hashlib.sha256(PAYLOAD).hexdigest()
 RELEASE = "https://github.com/PersonalJarvis/PersonalJarvis/releases/download/v9.9.9"

@@ -1,6 +1,6 @@
 """Bilingual STT contract: ``language="auto"`` must NOT force a language.
 
-Live forensic 2026-06-14 14:24 (data/jarvis_desktop.log): with
+Live forensic 2026-06-14 14:24 (data/nexus_desktop.log): with
 ``[stt].language = "de"`` the cloud Groq Whisper was forced to transcribe
 EVERY utterance as German. Clear English usually survived, but marginal/short
 English audio was mangled into German tokens — e.g. the English "Hello, what's
@@ -16,7 +16,7 @@ must resolve to "no forced language" (``None``) so English audio yields English
 text and German audio yields German text. A real ISO pin (de/en/es) must still
 force that language for users who deliberately want it. The always-on wake path
 is openWakeWord (a neural model, language-independent), so auto-detect on the
-post-wake utterance never reintroduces the "Hey Jarvis" -> "Thank you"
+post-wake utterance never reintroduces the "Hey Nexus" -> "Thank you"
 short-chunk hallucination that the pin was guarding against.
 """
 from __future__ import annotations
@@ -25,9 +25,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.config import STTConfig
-from jarvis.plugins.stt import build_stt_from_config
-from jarvis.plugins.stt.groq_api import GroqWhisperAPI
+from nexus.core.config import STTConfig
+from nexus.plugins.stt import build_stt_from_config
+from nexus.plugins.stt.groq_api import GroqWhisperAPI
 
 # ---------------------------------------------------------------------------
 # Provider-level contract: "auto"/"" -> auto-detect; ISO pin -> forced.

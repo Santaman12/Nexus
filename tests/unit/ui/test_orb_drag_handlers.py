@@ -32,11 +32,11 @@ def _make_overlay_with_fakes(tmp_path: Path, monkeypatch):
     ov._comment_bubble = MagicMock()
     ov._mascot_x = 1796
     ov._mascot_y = 940
-    # Patch the TOML path to a tmp file so we don't write into real jarvis.toml.
-    fake_toml = tmp_path / "jarvis.toml"
+    # Patch the TOML path to a tmp file so we don't write into real nexus.toml.
+    fake_toml = tmp_path / "nexus.toml"
     fake_toml.write_text("[overlay]\nenabled = true\n", encoding="utf-8")
     import ui.orb.overlay as overlay_mod
-    monkeypatch.setattr(overlay_mod, "JARVIS_TOML_PATH", fake_toml)
+    monkeypatch.setattr(overlay_mod, "NEXUS_TOML_PATH", fake_toml)
     # screens_from_tk → single 1920x1080 primary monitor named "FAKE1".
     monkeypatch.setattr(
         overlay_mod,
@@ -152,7 +152,7 @@ def test_single_double_click_does_not_mute(tmp_path, monkeypatch):
     """One double-click alone must NOT fire the mute callback.
 
     Regression guard for the 2026-05-18 wake-loop-mute incident: the
-    user clicked the just-popped-up orb once-twice and Jarvis went
+    user clicked the just-popped-up orb once-twice and Nexus went
     deaf without warning. Now the first double-click only arms the
     counter; nothing fires until a second double-click follows.
     """
@@ -206,7 +206,7 @@ def test_mute_click_counter_resets_after_timeout(tmp_path, monkeypatch):
 
 
 def test_context_menu_fire_mute_toggle_is_direct(tmp_path, monkeypatch):
-    """Right-click → "Mute / Unmute Jarvis" must be a single-shot path so
+    """Right-click → "Mute / Unmute Nexus" must be a single-shot path so
     an accidentally muted user can recover without a four-click ritual.
     """
     ov, _ = _make_overlay_with_fakes(tmp_path, monkeypatch)

@@ -15,8 +15,8 @@ import builtins
 
 import pytest
 
-from jarvis.hardware import detection
-from jarvis.realtime.local_server import supervisor
+from nexus.hardware import detection
+from nexus.realtime.local_server import supervisor
 
 _ALLOWED_SOURCES = {"nvml", "nvidia-smi", "none"}
 

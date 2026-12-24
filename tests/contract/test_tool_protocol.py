@@ -11,7 +11,7 @@ PHASE2_TOOLS = ["open-app", "type-text", "run-shell", "search-web", "remember"]
 
 def _load_tools():
     tools = {}
-    for ep in entry_points(group="jarvis.tool"):
+    for ep in entry_points(group="nexus.tool"):
         if ep.name in PHASE2_TOOLS:
             tools[ep.name] = ep.load()
     return tools

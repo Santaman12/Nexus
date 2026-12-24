@@ -13,12 +13,12 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from jarvis.brain import provider_health_ledger as ledger
-from jarvis.brain import provider_test as pt
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.tts.fallback_tts import FallbackTTS
-from jarvis.speech.stt_fallback import FallbackSTT
-from jarvis.speech.usage_meter import SpeechUsage, meter_stt, meter_tts
+from nexus.brain import provider_health_ledger as ledger
+from nexus.brain import provider_test as pt
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.tts.fallback_tts import FallbackTTS
+from nexus.speech.stt_fallback import FallbackSTT
+from nexus.speech.usage_meter import SpeechUsage, meter_stt, meter_tts
 
 _PCM = b"\x00" * 3200  # 100 ms of 16 kHz mono int16
 

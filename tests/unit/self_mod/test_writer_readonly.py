@@ -1,12 +1,12 @@
 """Writer robustness against a read-only target (config-drift defense, BUG-010).
 
-The drift defense sets jarvis.toml read-only to stop parallel sessions from
+The drift defense sets nexus.toml read-only to stop parallel sessions from
 silently overwriting it. The AUTHORIZED atomic writer is itself part of that
 defense, so it must still get through: on Windows os.replace fails with WinError
 5 (Access Denied) when the target is read-only. The writer must clear the
 attribute for the atomic swap and restore it afterwards — keeping the defense in
 place. Live forensic 2026-06-25: every CLI/voice config write returned
-"write_failed: [WinError 5] Zugriff verweigert ... jarvis.toml".
+"write_failed: [WinError 5] Zugriff verweigert ... nexus.toml".
 """
 from __future__ import annotations
 
@@ -17,18 +17,18 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import JarvisConfig
-from jarvis.core.self_mod import AtomicConfigWriter, SelfModAudit
-from jarvis.core.self_mod.schema import MutationRequest
+from nexus.core.config import NexusConfig
+from nexus.core.self_mod import AtomicConfigWriter, SelfModAudit
+from nexus.core.self_mod.schema import MutationRequest
 
-FIXTURE = Path(__file__).parent / "fixtures" / "minimal_jarvis.toml"
+FIXTURE = Path(__file__).parent / "fixtures" / "minimal_nexus.toml"
 
 
-def _loader(path: Path) -> JarvisConfig:
+def _loader(path: Path) -> NexusConfig:
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 def _read_speed(target: Path) -> float:
@@ -40,7 +40,7 @@ def _read_speed(target: Path) -> float:
 
 @pytest.fixture
 def writer_and_target(tmp_path: Path):
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     writer = AtomicConfigWriter(
         config_path=target,

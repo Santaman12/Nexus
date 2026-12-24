@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.speech.pipeline import (
+from nexus.speech.pipeline import (
     SpeechPipeline,
     _is_non_substantive_response,
     _smalltalk_fallback_for_non_substantive,
@@ -113,14 +113,14 @@ def test_pipeline_vision_hook_noop_when_no_provider():
 
 def test_voice_phrase_privacy_returns_pause():
     pipe = _make_pipeline(provider=_FakeProvider(), vision_cfg=_default_vision_cfg())
-    assert pipe._match_privacy_phrase("Jarvis, privacy") == "pause"
+    assert pipe._match_privacy_phrase("Nexus, privacy") == "pause"
     assert pipe._match_privacy_phrase("privacy mode please") == "pause"
 
 
 def test_voice_phrase_vision_back_on_returns_resume():
     pipe = _make_pipeline(provider=_FakeProvider(), vision_cfg=_default_vision_cfg())
     assert pipe._match_privacy_phrase("du darfst wieder sehen") == "resume"
-    assert pipe._match_privacy_phrase("Jarvis, vision back on") == "resume"
+    assert pipe._match_privacy_phrase("Nexus, vision back on") == "resume"
 
 
 def test_voice_phrase_non_match_returns_none():

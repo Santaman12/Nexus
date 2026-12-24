@@ -21,18 +21,18 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from jarvis.brain import router as router_mod
-from jarvis.brain.router import SYSTEM_PROMPT, RouterBrain
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.brain import router as router_mod
+from nexus.brain.router import SYSTEM_PROMPT, RouterBrain
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainProviderConfig,
     BrainRouterPolicyConfig,
     BrainTierConfig,
-    JarvisConfig,
+    NexusConfig,
 )
-from jarvis.core.events import VisionInjected
-from jarvis.core.protocols import (
+from nexus.core.events import VisionInjected
+from nexus.core.protocols import (
     BrainDelta,
     BrainRequest,
     ExecutionContext,
@@ -79,9 +79,9 @@ class _FakeBrain:
 def _no_screen_context(monkeypatch: pytest.MonkeyPatch):
     """Keep Screen Context out of this file, deterministically.
 
-    ``RouterBrain.handle`` consults ``jarvis.screen_context`` before the
+    ``RouterBrain.handle`` consults ``nexus.screen_context`` before the
     permanent-vision path and takes precedence when the user explicitly asked
-    Jarvis to LOOK — which several of the utterances in this file do. Without
+    Nexus to LOOK — which several of the utterances in this file do. Without
     this fixture the outcome would depend on whether the machine running the
     tests has a screen: captured on a dev box, unavailable in headless CI.
     A test that passes or fails based on the host's hardware is worse than no
@@ -91,13 +91,13 @@ def _no_screen_context(monkeypatch: pytest.MonkeyPatch):
     Context is neutralised here. Its own precedence is covered by
     ``test_router_screen_context.py``.
     """
-    from jarvis.screen_context.turn import TurnScreenContext
+    from nexus.screen_context.turn import TurnScreenContext
 
     async def _none(*_args: Any, **_kwargs: Any) -> TurnScreenContext:
         return TurnScreenContext(status="none")
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _none
+        "nexus.screen_context.turn.screen_context_for_turn", _none
     )
     return None
 
@@ -172,8 +172,8 @@ class _FakeVisionProvider:
 # ----------------------------------------------------------------------
 
 
-def _build_router_config() -> JarvisConfig:
-    cfg = JarvisConfig()
+def _build_router_config() -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["fake"] = BrainProviderConfig(
         model="fake-model", deep_model="fake-model"
     )
@@ -295,7 +295,7 @@ async def test_generate_flags_executed_desktop_action_tool() -> None:
     delegates to) sets ``_last_turn_executed_action_tool=True`` so the voice
     pipeline speaks a confirmation ("Erledigt.") instead of the clarifying
     question that made a successful Chrome-open look like incomprehension
-    (data/jarvis_desktop.log 16:27)."""
+    (data/nexus_desktop.log 16:27)."""
     router, _recorder = _build_router()
     router.manager._build_dispatcher = (  # type: ignore[method-assign]
         lambda _brain, *, tools_override=None: _AggDispatcher(requested="computer_use")
@@ -394,7 +394,7 @@ async def test_router_continues_on_vision_failure(caplog: pytest.LogCaptureFixtu
     # The utterance must carry a visual marker so the attach-on-reference gate
     # enters the vision path at all — otherwise the screenshot is skipped (by
     # design) and the failure under test never fires.
-    with caplog.at_level(logging.WARNING, logger="jarvis.brain.router"):
+    with caplog.at_level(logging.WARNING, logger="nexus.brain.router"):
         deltas = [d async for d in router.handle("was siehst du hier")]
 
     assert len(recorder.calls) == 1

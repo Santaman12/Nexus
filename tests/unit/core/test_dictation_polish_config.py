@@ -11,7 +11,7 @@ promise is pinned below: no key is read here, the switch is on, and the pin
 says ``auto``.
 
 The second is AP-16. Every one of these keys is reachable by hand in
-``jarvis.toml`` and by the self-mod pre-validate pipeline, where a raised
+``nexus.toml`` and by the self-mod pre-validate pipeline, where a raised
 ``ValidationError`` costs a boot. So a nonsense latency budget is clamped or
 falls back to the shipped default — it never raises — and the same must hold
 for the whole block at once, which is what the sweep at the end checks.
@@ -24,13 +24,13 @@ from typing import get_args
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     POLISH_STYLES,
     DictationConfig,
-    JarvisConfig,
+    NexusConfig,
     STTConfig,
 )
-from jarvis.core.config_writer import DICTATION_SETTING_KEYS
+from nexus.core.config_writer import DICTATION_SETTING_KEYS
 
 #: Every polish key with the value it must have on a fresh install. Spelled out
 #: rather than read off the model: a test that derives the expectation from the
@@ -93,16 +93,16 @@ def test_the_pass_is_on_and_pinned_to_no_provider() -> None:
 
 
 def test_a_config_written_before_the_feature_still_loads() -> None:
-    """An existing jarvis.toml has none of these keys and must not notice."""
-    cfg = JarvisConfig(dictation={"mode": "toggle", "language": "de"})
+    """An existing nexus.toml has none of these keys and must not notice."""
+    cfg = NexusConfig(dictation={"mode": "toggle", "language": "de"})
     assert cfg.dictation.mode == "toggle"
     assert cfg.dictation.polish is True
     assert cfg.dictation.polish_style == "neutral"
 
 
 def test_the_keys_survive_a_full_config_round_trip() -> None:
-    """They are read through ``JarvisConfig``, not by constructing the submodel."""
-    cfg = JarvisConfig(
+    """They are read through ``NexusConfig``, not by constructing the submodel."""
+    cfg = NexusConfig(
         dictation={
             "polish": False,
             "polish_provider": "openrouter",
@@ -313,9 +313,9 @@ def test_the_stt_fallback_key_is_read_instead_of_silently_dropped() -> None:
     """
     assert STTConfig().fallback == "auto"
     assert STTConfig(fallback="faster-whisper").fallback == "faster-whisper"
-    assert JarvisConfig(stt={"fallback": "openai-api"}).stt.fallback == "openai-api"
+    assert NexusConfig(stt={"fallback": "openai-api"}).stt.fallback == "openai-api"
 
 
 def test_the_stt_fallback_can_be_switched_off() -> None:
     """Empty means "do not cross" — today's honest single-provider failure."""
-    assert JarvisConfig(stt={"fallback": ""}).stt.fallback == ""
+    assert NexusConfig(stt={"fallback": ""}).stt.fallback == ""

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make all three voice keybinds (Call, Hangup, Talk/PTT) user-editable from one Settings section, persisted to `jarvis.toml`, applied on the next restart.
+**Goal:** Make all three voice keybinds (Call, Hangup, Talk/PTT) user-editable from one Settings section, persisted to `nexus.toml`, applied on the next restart.
 
 **Architecture:** Thin symmetric extension of the existing single-key (`ptt-hotkey`) pattern across config → persistence → API → frontend. Call (`f3+f4`) and Hangup (`f1+f2`) move from hardcoded values to `[trigger]` config fields. No change to the `HotkeyTrigger` / `GlobalHotkeysBackend` checker lifecycle, and no live re-arm (restart-required, exactly like today's PTT key).
 
@@ -20,7 +20,7 @@
 ### Task 1: Config fields + `resolve_hotkeys()`
 
 **Files:**
-- Modify: `jarvis/core/config.py` (`TriggerConfig`, ~lines 138–172)
+- Modify: `nexus/core/config.py` (`TriggerConfig`, ~lines 138–172)
 - Test: `tests/unit/core/test_trigger_keybinds.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -31,7 +31,7 @@ Create `tests/unit/core/test_trigger_keybinds.py`:
 """TriggerConfig keybind fields + resolve_hotkeys (configurable Call/Hangup/PTT)."""
 from __future__ import annotations
 
-from jarvis.core.config import TriggerConfig
+from nexus.core.config import TriggerConfig
 
 
 def test_defaults_match_legacy_hardcoded_values() -> None:
@@ -71,7 +71,7 @@ Expected: FAIL — `TypeError`/`AttributeError` on `hotkey_call` (field does not
 
 - [ ] **Step 3: Add the two fields**
 
-In `jarvis/core/config.py`, in `class TriggerConfig`, immediately after the `hotkey: str = "ctrl+right_alt+j"` line, add:
+In `nexus/core/config.py`, in `class TriggerConfig`, immediately after the `hotkey: str = "ctrl+right_alt+j"` line, add:
 
 ```python
     # Call/answer toggle key. Was hardcoded "f3+f4" in resolve_hotkeys() and at
@@ -110,7 +110,7 @@ Expected: PASS (4 passed).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_trigger_keybinds.py
+git add nexus/core/config.py tests/unit/core/test_trigger_keybinds.py
 git commit -m "feat(config): configurable hotkey_call + hotkey_hangup in TriggerConfig"
 ```
 
@@ -119,7 +119,7 @@ git commit -m "feat(config): configurable hotkey_call + hotkey_hangup in Trigger
 ### Task 2: Persistence — `set_keybind` + shared action vocabulary
 
 **Files:**
-- Modify: `jarvis/core/config_writer.py` (near `set_ptt_hotkey`, ~line 172)
+- Modify: `nexus/core/config_writer.py` (near `set_ptt_hotkey`, ~line 172)
 - Test: `tests/unit/core/test_config_writer_keybinds.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -134,7 +134,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 def _read(p: Path) -> str:
@@ -142,35 +142,35 @@ def _read(p: Path) -> str:
 
 
 def test_set_keybind_call_writes_hotkey_call(tmp_path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text('[trigger]\nhotkey = "ctrl+right_alt+j"\n', encoding="utf-8")
     config_writer.set_keybind("call", "f7+f8", path=toml)
     assert 'hotkey_call = "f7+f8"' in _read(toml)
 
 
 def test_set_keybind_hangup_writes_hotkey_hangup(tmp_path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[trigger]\n", encoding="utf-8")
     config_writer.set_keybind("hangup", "ctrl+shift+h", path=toml)
     assert 'hotkey_hangup = "ctrl+shift+h"' in _read(toml)
 
 
 def test_set_keybind_ptt_writes_hotkey(tmp_path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[trigger]\n", encoding="utf-8")
     config_writer.set_keybind("ptt", "ctrl+alt+m", path=toml)
     assert 'hotkey = "ctrl+alt+m"' in _read(toml)
 
 
 def test_set_ptt_hotkey_alias_still_writes_hotkey(tmp_path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[trigger]\n", encoding="utf-8")
     config_writer.set_ptt_hotkey("ctrl+alt+n", path=toml)
     assert 'hotkey = "ctrl+alt+n"' in _read(toml)
 
 
 def test_set_keybind_unknown_action_raises(tmp_path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[trigger]\n", encoding="utf-8")
     with pytest.raises(ValueError):
         config_writer.set_keybind("bogus", "f1+f2", path=toml)
@@ -179,17 +179,17 @@ def test_set_keybind_unknown_action_raises(tmp_path) -> None:
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/core/test_config_writer_keybinds.py -v`
-Expected: FAIL — `AttributeError: module 'jarvis.core.config_writer' has no attribute 'set_keybind'`.
+Expected: FAIL — `AttributeError: module 'nexus.core.config_writer' has no attribute 'set_keybind'`.
 
 - [ ] **Step 3: Add the action vocabulary + `set_keybind`, make `set_ptt_hotkey` an alias**
 
-In `jarvis/core/config_writer.py`, replace the existing `set_ptt_hotkey` function (currently `_patch_table(path, "trigger", "hotkey", hotkey)`) with:
+In `nexus/core/config_writer.py`, replace the existing `set_ptt_hotkey` function (currently `_patch_table(path, "trigger", "hotkey", hotkey)`) with:
 
 ```python
 # Voice-keybind action vocabulary. Shared with the keybinds API
-# (jarvis/ui/web/settings_routes.py) and the TS type KeybindAction in the
-# frontend (jarvis/ui/web/frontend/src/hooks/useHotkey.ts). Keep the three in
-# sync. The mapped value is BOTH the jarvis.toml key under [trigger] AND the
+# (nexus/ui/web/settings_routes.py) and the TS type KeybindAction in the
+# frontend (nexus/ui/web/frontend/src/hooks/useHotkey.ts). Keep the three in
+# sync. The mapped value is BOTH the nexus.toml key under [trigger] AND the
 # TriggerConfig field name (they are intentionally identical).
 KEYBIND_ACTIONS = ("call", "hangup", "ptt")
 KEYBIND_TOML_KEY = {
@@ -200,12 +200,12 @@ KEYBIND_TOML_KEY = {
 
 
 def set_keybind(action: str, hotkey: str, *, path: Path = DEFAULT_CONFIG_FILE) -> None:
-    """Persist a voice keybind (call / hangup / ptt) to ``[trigger]`` in jarvis.toml.
+    """Persist a voice keybind (call / hangup / ptt) to ``[trigger]`` in nexus.toml.
 
     Toml-only by design (same rationale as the other [trigger] writers — these
     keys are NOT tracked in config-soll.json, so the drift-guard never reverts
     them; a plain atomic write suffices). Takes effect on the next SpeechPipeline
-    bootstrap (a Jarvis restart): bindings are armed once at pipeline start via
+    bootstrap (a Nexus restart): bindings are armed once at pipeline start via
     ``TriggerConfig.resolve_hotkeys`` + the ``hotkey_hangup`` read at the call
     sites.
     """
@@ -234,7 +234,7 @@ Expected: PASS — `test_put_persist_calls_config_writer` monkeypatches `set_ptt
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/core/config_writer.py tests/unit/core/test_config_writer_keybinds.py
+git add nexus/core/config_writer.py tests/unit/core/test_config_writer_keybinds.py
 git commit -m "feat(config_writer): set_keybind + shared keybind action vocabulary"
 ```
 
@@ -243,7 +243,7 @@ git commit -m "feat(config_writer): set_keybind + shared keybind action vocabula
 ### Task 3: API — add `GET/PUT /api/settings/keybinds`
 
 **Files:**
-- Modify: `jarvis/ui/web/settings_routes.py` (add after the existing ptt-hotkey block, ~line 324)
+- Modify: `nexus/ui/web/settings_routes.py` (add after the existing ptt-hotkey block, ~line 324)
 - Test: `tests/unit/ui/test_keybinds_route.py` (create)
 
 The existing `/api/settings/ptt-hotkey` route is **left untouched** for backward compatibility; we only ADD the new route.
@@ -261,7 +261,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.settings_routes import router
+from nexus.ui.web.settings_routes import router
 
 
 def _client(**trig) -> TestClient:
@@ -338,7 +338,7 @@ def test_put_in_memory_update_reflects_in_get() -> None:
 
 
 def test_put_persist_calls_config_writer(monkeypatch) -> None:
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     captured: dict = {}
 
@@ -364,22 +364,22 @@ Expected: FAIL — 404 (route not registered yet).
 
 - [ ] **Step 3: Add the keybinds route**
 
-In `jarvis/ui/web/settings_routes.py`, add the following AFTER the existing `put_ptt_hotkey` handler (after line ~323, before the assistant-name section). It reuses the existing `_HOTKEY_SUGGESTIONS`, `_config`, `router`, `log`, `HTTPException`, `BaseModel`, `Field`, `Request`:
+In `nexus/ui/web/settings_routes.py`, add the following AFTER the existing `put_ptt_hotkey` handler (after line ~323, before the assistant-name section). It reuses the existing `_HOTKEY_SUGGESTIONS`, `_config`, `router`, `log`, `HTTPException`, `BaseModel`, `Field`, `Request`:
 
 ```python
 # ---------------------------------------------------------------------------
 # Voice keybinds (editable): Call / Hangup / Talk-PTT. GET all three + defaults;
-# PUT one action at a time. Persisted to jarvis.toml [trigger]; applies on the
-# next voice bootstrap (a Jarvis restart) — bindings are armed once at pipeline
+# PUT one action at a time. Persisted to nexus.toml [trigger]; applies on the
+# next voice bootstrap (a Nexus restart) — bindings are armed once at pipeline
 # start. The legacy /ptt-hotkey route above stays for backward compatibility.
 # ---------------------------------------------------------------------------
 
-from jarvis.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
+from nexus.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
 
 
 def _keybind_values(trig: object) -> dict[str, str]:
     """Current combo per action, falling back to TriggerConfig defaults."""
-    from jarvis.core.config import TriggerConfig
+    from nexus.core.config import TriggerConfig
 
     d = TriggerConfig()
     out: dict[str, str] = {}
@@ -392,12 +392,12 @@ def _keybind_values(trig: object) -> dict[str, str]:
 class KeybindBody(BaseModel):
     action: str = Field(..., description="call | hangup | ptt")
     hotkey: str = Field(..., min_length=1, max_length=64)
-    persist: bool = Field(default=True, description="Persist to jarvis.toml")
+    persist: bool = Field(default=True, description="Persist to nexus.toml")
 
 
 @router.get("/keybinds")
 async def get_keybinds(request: Request) -> dict[str, object]:
-    from jarvis.core.config import TriggerConfig
+    from nexus.core.config import TriggerConfig
 
     cfg = _config(request)
     trig = getattr(cfg, "trigger", None) if cfg is not None else None
@@ -413,7 +413,7 @@ async def get_keybinds(request: Request) -> dict[str, object]:
 
 @router.put("/keybinds")
 async def put_keybind(body: KeybindBody, request: Request) -> dict[str, object]:
-    from jarvis.trigger.hotkey import validate_hotkey
+    from nexus.trigger.hotkey import validate_hotkey
 
     action = body.action.strip().lower()
     if action not in KEYBIND_ACTIONS:
@@ -450,7 +450,7 @@ async def put_keybind(body: KeybindBody, request: Request) -> dict[str, object]:
     persisted = False
     if body.persist:
         try:
-            from jarvis.core import config_writer
+            from nexus.core import config_writer
 
             config_writer.set_keybind(action, hotkey)
             persisted = True
@@ -481,7 +481,7 @@ Expected: PASS (unchanged route).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/web/settings_routes.py tests/unit/ui/test_keybinds_route.py
+git add nexus/ui/web/settings_routes.py tests/unit/ui/test_keybinds_route.py
 git commit -m "feat(api): /api/settings/keybinds for Call/Hangup/PTT with collision check"
 ```
 
@@ -490,14 +490,14 @@ git commit -m "feat(api): /api/settings/keybinds for Call/Hangup/PTT with collis
 ### Task 4: Wiring — read Hangup from config at the two pipeline call sites
 
 **Files:**
-- Modify: `jarvis/ui/desktop_app.py` (the `SpeechPipeline(...)` call, the `hangup_hotkeys=("f1+f2",)` line ~1439)
-- Modify: `jarvis/speech/watchdog.py` (the `SpeechPipeline(...)` call, the `hangup_hotkeys=("f1+f2",)` line ~128)
+- Modify: `nexus/ui/desktop_app.py` (the `SpeechPipeline(...)` call, the `hangup_hotkeys=("f1+f2",)` line ~1439)
+- Modify: `nexus/speech/watchdog.py` (the `SpeechPipeline(...)` call, the `hangup_hotkeys=("f1+f2",)` line ~128)
 
 This change is byte-equivalent in default behaviour (`hotkey_hangup` defaults to `"f1+f2"`); it just makes the value configurable. Verified by inspection + the Task-1 config test (which covers the field) + ruff + the existing suite.
 
 - [ ] **Step 1: Edit `desktop_app.py`**
 
-In `jarvis/ui/desktop_app.py`, in the `SpeechPipeline(` construction, change:
+In `nexus/ui/desktop_app.py`, in the `SpeechPipeline(` construction, change:
 
 ```python
                 hangup_hotkeys=("f1+f2",),
@@ -511,7 +511,7 @@ to:
 
 - [ ] **Step 2: Edit `watchdog.py`**
 
-In `jarvis/speech/watchdog.py`, in the `SpeechPipeline(` construction, change:
+In `nexus/speech/watchdog.py`, in the `SpeechPipeline(` construction, change:
 
 ```python
         hangup_hotkeys=("f1+f2",),
@@ -525,19 +525,19 @@ to:
 
 - [ ] **Step 3: Verify both call sites changed + nothing else hardcodes hangup**
 
-Run: `grep -rn "hangup_hotkeys=" jarvis/`
-Expected: both lines now read from `*.trigger.hotkey_hangup`; the only remaining `("f1+f2",)` literal is the field default in `jarvis/core/config.py` and the `SpeechPipeline.__init__` default.
+Run: `grep -rn "hangup_hotkeys=" nexus/`
+Expected: both lines now read from `*.trigger.hotkey_hangup`; the only remaining `("f1+f2",)` literal is the field default in `nexus/core/config.py` and the `SpeechPipeline.__init__` default.
 
 - [ ] **Step 4: Lint + import smoke**
 
-Run: `ruff check jarvis/ui/desktop_app.py jarvis/speech/watchdog.py`
-Run: `python -c "import jarvis.speech.watchdog, jarvis.ui.desktop_app; print('import ok')"`
+Run: `ruff check nexus/ui/desktop_app.py nexus/speech/watchdog.py`
+Run: `python -c "import nexus.speech.watchdog, nexus.ui.desktop_app; print('import ok')"`
 Expected: ruff clean; `import ok`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/desktop_app.py jarvis/speech/watchdog.py
+git add nexus/ui/desktop_app.py nexus/speech/watchdog.py
 git commit -m "feat(voice): wire hangup hotkey from trigger.hotkey_hangup config"
 ```
 
@@ -546,14 +546,14 @@ git commit -m "feat(voice): wire hangup hotkey from trigger.hotkey_hangup config
 ### Task 5: Frontend hook — `useKeybinds`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/hooks/useHotkey.ts` (add `useKeybinds` + types; keep `useHotkey` + `eventToCombo` for now)
-- Test: `jarvis/ui/web/frontend/src/hooks/useKeybinds.test.ts` (create)
+- Modify: `nexus/ui/web/frontend/src/hooks/useHotkey.ts` (add `useKeybinds` + types; keep `useHotkey` + `eventToCombo` for now)
+- Test: `nexus/ui/web/frontend/src/hooks/useKeybinds.test.ts` (create)
 
-All commands in this task run from `jarvis/ui/web/frontend/`.
+All commands in this task run from `nexus/ui/web/frontend/`.
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/hooks/useKeybinds.test.ts`:
+Create `nexus/ui/web/frontend/src/hooks/useKeybinds.test.ts`:
 
 ```typescript
 import { renderHook, waitFor, act } from "@testing-library/react";
@@ -621,7 +621,7 @@ Expected: FAIL — `useKeybinds` is not exported from `./useHotkey`.
 
 - [ ] **Step 3: Add `useKeybinds` + types to `useHotkey.ts`**
 
-Append to `jarvis/ui/web/frontend/src/hooks/useHotkey.ts` (after the existing `useHotkey` function, keeping `eventToCombo` at the bottom):
+Append to `nexus/ui/web/frontend/src/hooks/useHotkey.ts` (after the existing `useHotkey` function, keeping `eventToCombo` at the bottom):
 
 ```typescript
 export type KeybindAction = "call" | "hangup" | "ptt";
@@ -649,7 +649,7 @@ export interface KeybindSaveResult {
  * useHotkey's fetch/error/loading shape but covers all three voice keybinds
  * (Call / Hangup / Talk-PTT). A rejected save (unsafe combo or a collision with
  * another action) throws with the backend's reason. After a successful save it
- * dispatches 'jarvis:keybinds-changed'.
+ * dispatches 'nexus:keybinds-changed'.
  */
 export function useKeybinds() {
   const [config, setConfig] = useState<KeybindsConfig | null>(null);
@@ -673,9 +673,9 @@ export function useKeybinds() {
   useEffect(() => {
     void refetch();
     const onChanged = () => void refetch();
-    window.addEventListener("jarvis:keybinds-changed", onChanged);
+    window.addEventListener("nexus:keybinds-changed", onChanged);
     return () => {
-      window.removeEventListener("jarvis:keybinds-changed", onChanged);
+      window.removeEventListener("nexus:keybinds-changed", onChanged);
     };
   }, [refetch]);
 
@@ -690,7 +690,7 @@ export function useKeybinds() {
       if (!res.ok) {
         throw new Error(body.detail ?? `HTTP ${res.status}`);
       }
-      window.dispatchEvent(new CustomEvent("jarvis:keybinds-changed"));
+      window.dispatchEvent(new CustomEvent("nexus:keybinds-changed"));
       return body as KeybindSaveResult;
     },
     [],
@@ -708,7 +708,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useHotkey.ts jarvis/ui/web/frontend/src/hooks/useKeybinds.test.ts
+git add nexus/ui/web/frontend/src/hooks/useHotkey.ts nexus/ui/web/frontend/src/hooks/useKeybinds.test.ts
 git commit -m "feat(ui): useKeybinds hook for Call/Hangup/PTT keybind editing"
 ```
 
@@ -717,15 +717,15 @@ git commit -m "feat(ui): useKeybinds hook for Call/Hangup/PTT keybind editing"
 ### Task 6: Frontend UI — Keybinds section in Settings
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/SettingsView.tsx` (replace `HotkeyPanel` with `KeybindsPanel` + `KeybindRow`; swap the `<HotkeyPanel />` usage at ~line 93; update the import; remove the now-dead `useHotkey` import)
-- Modify: `jarvis/ui/web/frontend/src/hooks/useHotkey.ts` (remove the now-unused `useHotkey` function; keep `eventToCombo`, `useKeybinds`, and the types)
-- Test: `jarvis/ui/web/frontend/src/views/KeybindsPanel.test.tsx` (create)
+- Modify: `nexus/ui/web/frontend/src/views/SettingsView.tsx` (replace `HotkeyPanel` with `KeybindsPanel` + `KeybindRow`; swap the `<HotkeyPanel />` usage at ~line 93; update the import; remove the now-dead `useHotkey` import)
+- Modify: `nexus/ui/web/frontend/src/hooks/useHotkey.ts` (remove the now-unused `useHotkey` function; keep `eventToCombo`, `useKeybinds`, and the types)
+- Test: `nexus/ui/web/frontend/src/views/KeybindsPanel.test.tsx` (create)
 
-All commands in this task run from `jarvis/ui/web/frontend/`.
+All commands in this task run from `nexus/ui/web/frontend/`.
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/views/KeybindsPanel.test.tsx`:
+Create `nexus/ui/web/frontend/src/views/KeybindsPanel.test.tsx`:
 
 ```tsx
 import { render, screen, waitFor } from "@testing-library/react";
@@ -763,7 +763,7 @@ Expected: FAIL — `KeybindsPanel` is not exported from `./SettingsView`.
 
 - [ ] **Step 3: Replace `HotkeyPanel` with `KeybindsPanel` + `KeybindRow`**
 
-In `jarvis/ui/web/frontend/src/views/SettingsView.tsx`:
+In `nexus/ui/web/frontend/src/views/SettingsView.tsx`:
 
 (a) Change the import on line ~19 from:
 
@@ -957,7 +957,7 @@ function KeybindRow({
 }
 ```
 
-(d) In `jarvis/ui/web/frontend/src/hooks/useHotkey.ts`, delete the now-unused `useHotkey` function (the `HotkeyConfig` / `HotkeySaveResult` interfaces it used can go too). Keep `eventToCombo`, `useKeybinds`, and the keybind types.
+(d) In `nexus/ui/web/frontend/src/hooks/useHotkey.ts`, delete the now-unused `useHotkey` function (the `HotkeyConfig` / `HotkeySaveResult` interfaces it used can go too). Keep `eventToCombo`, `useKeybinds`, and the keybind types.
 
 - [ ] **Step 4: Run the new component test + typecheck**
 
@@ -970,12 +970,12 @@ Expected: no errors (the removed `useHotkey` import has no remaining references)
 
 Run: `npm run test`
 Run: `npm run build`
-Expected: all vitest green; build succeeds into `jarvis/ui/web/dist`.
+Expected: all vitest green; build succeeds into `nexus/ui/web/dist`.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/SettingsView.tsx jarvis/ui/web/frontend/src/views/KeybindsPanel.test.tsx jarvis/ui/web/frontend/src/hooks/useHotkey.ts
+git add nexus/ui/web/frontend/src/views/SettingsView.tsx nexus/ui/web/frontend/src/views/KeybindsPanel.test.tsx nexus/ui/web/frontend/src/hooks/useHotkey.ts
 git commit -m "feat(ui): Keybinds settings section (Call/Hangup/Talk) replacing HotkeyPanel"
 ```
 
@@ -984,9 +984,9 @@ git commit -m "feat(ui): Keybinds settings section (Call/Hangup/Talk) replacing 
 ### Task 7: i18n strings
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/de.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/es.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/de.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/es.json`
 
 In each file, inside the `"settings_view"` object, find the existing `"hotkey": { ... }` block and add a sibling `"keybinds"` block right after it (same nesting level). English is the source; `de`/`es` are translations.
 
@@ -1046,15 +1046,15 @@ In each file, inside the `"settings_view"` object, find the existing `"hotkey": 
 
 - [ ] **Step 4: Validate JSON + rebuild**
 
-Run (from repo root): `python -c "import json,io;[json.load(io.open(f'jarvis/ui/web/frontend/src/i18n/locales/{l}.json',encoding='utf-8')) for l in ('en','de','es')];print('json ok')"`
+Run (from repo root): `python -c "import json,io;[json.load(io.open(f'nexus/ui/web/frontend/src/i18n/locales/{l}.json',encoding='utf-8')) for l in ('en','de','es')];print('json ok')"`
 Expected: `json ok` (no trailing-comma / syntax errors).
-Run (from `jarvis/ui/web/frontend/`): `npm run build`
+Run (from `nexus/ui/web/frontend/`): `npm run build`
 Expected: build succeeds; the Keybinds section now renders localized labels.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "i18n(keybinds): Voice Keybinds section strings (en/de/es)"
 ```
 
@@ -1074,17 +1074,17 @@ Expected: all PASS.
 
 - [ ] **Step 2: Ruff on touched Python**
 
-Run: `ruff check jarvis/core/config.py jarvis/core/config_writer.py jarvis/ui/web/settings_routes.py jarvis/ui/desktop_app.py jarvis/speech/watchdog.py`
+Run: `ruff check nexus/core/config.py nexus/core/config_writer.py nexus/ui/web/settings_routes.py nexus/ui/desktop_app.py nexus/speech/watchdog.py`
 Expected: no new findings.
 
 - [ ] **Step 3: Frontend test + typecheck + build**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test && npx tsc --noEmit && npm run build`
-Expected: all green; build into `jarvis/ui/web/dist`.
+Run (from `nexus/ui/web/frontend/`): `npm run test && npx tsc --noEmit && npm run build`
+Expected: all green; build into `nexus/ui/web/dist`.
 
 - [ ] **Step 4: Manual smoke (operator)**
 
-1. Restart Jarvis (the new `dist` + config wiring need a fresh boot).
+1. Restart Nexus (the new `dist` + config wiring need a fresh boot).
 2. Open Settings → Keybinds. Confirm three rows (Call / Hangup / Talk) show `F3 + F4`, `F1 + F2`, `Ctrl + Right Alt + J`.
 3. Record a new Call combo (e.g. `F7 + F8`), Save → toast + "restart required".
 4. Try to set Hangup to the same combo → rejected with a collision message.

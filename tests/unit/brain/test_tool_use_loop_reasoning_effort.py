@@ -25,9 +25,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.dispatcher import BrainDispatcher
-from jarvis.brain.tool_use_loop import ToolUseLoop
-from jarvis.core.protocols import BrainDelta, BrainRequest, ToolResult
+from nexus.brain.dispatcher import BrainDispatcher
+from nexus.brain.tool_use_loop import ToolUseLoop
+from nexus.core.protocols import BrainDelta, BrainRequest, ToolResult
 
 
 class _ListTool:

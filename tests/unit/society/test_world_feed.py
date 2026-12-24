@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.events import SocietyMessageSent, SocietyRoomChanged
-from jarvis.society.events import MsgType
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.world_feed import ROOM_TYPES, VISIBLE_TYPES, WorldFeed, preview
-from jarvis.ui.web.schema import event_to_ws_envelope
+from nexus.core.events import SocietyMessageSent, SocietyRoomChanged
+from nexus.society.events import MsgType
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.world_feed import ROOM_TYPES, VISIBLE_TYPES, WorldFeed, preview
+from nexus.ui.web.schema import event_to_ws_envelope
 
 _REPO = Path(__file__).resolve().parents[3]
-_CONVERSATION_TS = _REPO / "jarvis/ui/web/frontend/src/components/society/world/conversation.ts"
+_CONVERSATION_TS = _REPO / "nexus/ui/web/frontend/src/components/society/world/conversation.ts"
 
 
 @pytest.fixture
@@ -118,7 +118,7 @@ async def test_the_plumbing_types_stay_off_the_island(rt):
 async def test_a_room_opens_speaks_and_settles(rt):
     runtime, pushed = rt
     room = await runtime.rooms.open(
-        opened_by="jarvis", members=["scout", "archivist"], topic="Plan the week"
+        opened_by="nexus", members=["scout", "archivist"], topic="Plan the week"
     )
     await runtime.rooms.say(room.room_id, "scout", "I will take the mail.")
     await runtime.rooms.settle(room.room_id, reason="user", by="user")
@@ -183,7 +183,7 @@ async def test_detach_stops_the_feed(rt):
 
 async def test_the_event_survives_the_websocket_sanitizer(rt):
     runtime, pushed = rt
-    room = await runtime.rooms.open(opened_by="jarvis", members=["scout", "archivist"])
+    room = await runtime.rooms.open(opened_by="nexus", members=["scout", "archivist"])
     env = await runtime.say(from_agent="scout", to_agent="archivist", text="hello")
 
     message = event_to_ws_envelope(_messages(pushed)[0])

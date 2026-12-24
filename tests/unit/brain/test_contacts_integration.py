@@ -17,10 +17,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
 
 
 class _RecordingExecutor:
@@ -55,7 +55,7 @@ class _FakeSpawnTool:
 
 def _manager(*, contacts: Any = None, tools: dict[str, Any] | None = None) -> BrainManager:
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools=tools if tools is not None else {"spawn_worker": _FakeSpawnTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]

@@ -1,6 +1,6 @@
 """Clarifying-question ("Zwischenfrage") for an abandoned incomplete utterance.  # i18n-allow: German gloss of the feature name
 
-Root cause (user report 2026-06-08, "Jarvis hört für immer zu"): when the user  # i18n-allow: quotes the actual German forensic user-report phrase
+Root cause (user report 2026-06-08, "Nexus hört für immer zu"): when the user  # i18n-allow: quotes the actual German forensic user-report phrase
 trails off on an open-ended fragment ("…erinnere mich daran, dass" + silence),
 the ``ContinuationBuffer`` holds it with NO active timeout — it only drops the
 stale fragment lazily on the *next* ``process()`` call. So a user who stops
@@ -27,9 +27,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from jarvis.core.config import VoiceConfig
-from jarvis.speech.continuation_buffer import ContinuationBuffer
-from jarvis.speech.pipeline import (
+from nexus.core.config import VoiceConfig
+from nexus.speech.continuation_buffer import ContinuationBuffer
+from nexus.speech.pipeline import (
     _CLARIFY_QUESTION_PHRASE,
     SpeechPipeline,
     TurnTakingState,
@@ -83,7 +83,7 @@ def test_voice_config_has_clarify_defaults() -> None:
     # was constantly interrogated with "Wie meinst du das genau?" because every
     # empty brain turn (Gemini function_call without narration / Codex CLI
     # timing out on the voice path) fell through to the clarifying question. The
-    # original "Jarvis hört für immer zu" cause was the watchdog stale-counter  # i18n-allow: quotes the actual German forensic user-report phrase
+    # original "Nexus hört für immer zu" cause was the watchdog stale-counter  # i18n-allow: quotes the actual German forensic user-report phrase
     # (BUG-032), fixed separately — so the clarify question lost its only real
     # purpose and now just blames the user for a brain glitch. Shipped default
     # is OFF; the feature stays available as an explicit opt-in.
@@ -114,8 +114,8 @@ async def test_abandoned_incomplete_fragment_triggers_clarifying_question() -> N
     assert spoken_lang == "de"
     # The stale fragment was cleared so it can't pollute the next turn.
     assert pipe._continuation_buffer.has_pending() is False
-    # It actually spoke (entered JARVIS_SPEAKING) then returned to LISTENING.
-    assert TurnTakingState.JARVIS_SPEAKING in pipe._state_history
+    # It actually spoke (entered NEXUS_SPEAKING) then returned to LISTENING.
+    assert TurnTakingState.NEXUS_SPEAKING in pipe._state_history
     assert pipe._state_history[-1] == TurnTakingState.LISTENING
 
 
@@ -124,7 +124,7 @@ async def test_ellipsis_trailoff_clarifies_even_when_globally_disabled() -> None
     # User choice 2026-06-14: a TRAILED-OFF sentence ("...") asks "what exactly?"
     # even with the global clarify default OFF — scoped to trail-offs only, so
     # the 2026-05-26 silent mandate stays intact for every OTHER incomplete case.
-    from jarvis.speech.completion import REASON_TRAILING_ELLIPSIS
+    from nexus.speech.completion import REASON_TRAILING_ELLIPSIS
 
     pipe = _make_pipe(enabled=False, clarify_after_ms=80)
     held = pipe._continuation_buffer.process(
@@ -221,7 +221,7 @@ async def test_continuation_cancels_pending_clarifying_question() -> None:
 
 @pytest.mark.asyncio
 async def test_clarify_defers_while_user_holds_floor() -> None:
-    from jarvis.speech.completion import REASON_TRAILING_ELLIPSIS
+    from nexus.speech.completion import REASON_TRAILING_ELLIPSIS
 
     pipe = _make_pipe(clarify_after_ms=60)
     held = pipe._continuation_buffer.process(
@@ -239,7 +239,7 @@ async def test_clarify_defers_while_user_holds_floor() -> None:
     # Must NOT have spoken over the user and must NOT have discarded the held
     # fragment (it has to survive so the continuation can coalesce on finalise).
     assert pipe._spoken == [], pipe._spoken
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
     assert pipe._continuation_buffer.has_pending() is True
     # The timer was re-armed (deferred), not dropped.
     assert pipe._clarify_timer_task is not None
@@ -265,7 +265,7 @@ async def test_clarify_fires_after_floor_clears() -> None:
     # Defense-in-depth: deferring while the floor is held must NOT drop the
     # question forever. Once the user truly stops (floor clears) the re-armed
     # timer asks the clarifying question — the AD-OE6 zero-silent-drop contract
-    # for a genuine trail-off-into-silence is preserved ("Jarvis listens
+    # for a genuine trail-off-into-silence is preserved ("Nexus listens
     # forever" must not return).
     pipe = _make_pipe(clarify_after_ms=60)
     pipe._continuation_buffer.process("was genau liegt sie im...", language="de")
@@ -308,7 +308,7 @@ async def test_beheaded_turn_speaks_timeout_notice_despite_clarify_off() -> None
     spoken_text, spoken_lang = pipe._spoken[0]
     # A no-first-frame beheading means the assistant was blocked waiting on a
     # tool that never returned — name that honest cause, not the old vague phrase.
-    from jarvis.speech.pipeline import _TIMEOUT_TOOL_STALL_PHRASE
+    from nexus.speech.pipeline import _TIMEOUT_TOOL_STALL_PHRASE
 
     assert spoken_text == _TIMEOUT_TOOL_STALL_PHRASE["de"]
     assert spoken_lang == "de"
@@ -344,11 +344,11 @@ async def test_disabled_flag_keeps_the_old_silent_behaviour() -> None:
     assert pipe._spoken == []
     assert pipe._continuation_buffer.has_pending() is True
     # The most dangerous regression: the state machine must NOT be touched.
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 # =========================================================================== #
-# Silent-brain-turn guarantee (the dominant "Jarvis antwortet nie" cause).     #
+# Silent-brain-turn guarantee (the dominant "Nexus antwortet nie" cause).     #
 #                                                                              #
 # Live logs 2026-06-08: conversational turns made the router brain return a    #
 # `function_call` (Computer-Use) or empty content. The turn produced NO TTS    #
@@ -421,12 +421,12 @@ async def test_empty_non_spawn_turn_speaks_a_clarifying_question() -> None:
     text, lang = pipe._spoken[0]
     assert text.strip().endswith("?")
     assert lang == "de"
-    assert TurnTakingState.JARVIS_SPEAKING in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING in pipe._state_history
 
 
 @pytest.mark.asyncio
 async def test_successful_action_turn_speaks_confirmation_not_clarify() -> None:
-    # Live bug 2026-06-09 (data/jarvis_desktop.log 16:27): the router brain
+    # Live bug 2026-06-09 (data/nexus_desktop.log 16:27): the router brain
     # (Gemini) emitted a function_call to `computer_use`, the CU loop opened
     # Chrome ([cu] step 1.1 open_app chrome → step 2 done), but Gemini produced
     # NO narration text. `_handle_silent_brain_turn` then spoke the clarifying
@@ -443,7 +443,7 @@ async def test_successful_action_turn_speaks_confirmation_not_clarify() -> None:
     assert not text.strip().endswith("?"), text
     assert text != _CLARIFY_QUESTION_PHRASE["de"], text
     # It actually spoke (so the user hears the action landed).
-    assert TurnTakingState.JARVIS_SPEAKING in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING in pipe._state_history
 
 
 @pytest.mark.asyncio
@@ -490,7 +490,7 @@ async def test_suppress_response_spawn_stays_silent() -> None:
     pipe = _make_silent_pipe(failed=False, suppressed=True)
     await pipe._handle_silent_brain_turn("de")
     assert pipe._spoken == []
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 @pytest.mark.asyncio
@@ -519,7 +519,7 @@ async def test_explicit_cancel_does_not_trigger_clarifying_question() -> None:
     pipe = _make_silent_pipe(failed=False, suppressed=False)
     await pipe._handle_silent_brain_turn("de", "vergiss das")
     assert pipe._spoken == []
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 class _BareVoiceCfg:
@@ -546,7 +546,7 @@ async def test_silent_turn_stays_silent_when_field_absent_from_config() -> None:
     pipe._config.voice = _BareVoiceCfg()  # field absent → getattr default decides
     await pipe._handle_silent_brain_turn("de", "was geht ab")
     assert pipe._spoken == [], pipe._spoken
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 @pytest.mark.asyncio
@@ -560,14 +560,14 @@ async def test_armed_clarify_stays_silent_when_field_absent_from_config() -> Non
     await asyncio.sleep(0.3)
     assert pipe._clarify_timer_task is None
     assert pipe._spoken == []
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 @pytest.mark.asyncio
 async def test_default_config_empty_turn_does_not_interrogate_user() -> None:
     # User mandate 2026-06-09 ("er fragt mich ständig 'Wie meinst du das?' —  # i18n-allow: quotes the maintainer's actual mandate wording
     # ich will, dass er einfach normal antwortet wie damals"): with the SHIPPED  # i18n-allow: quotes the maintainer's actual mandate wording
-    # default config (no [voice] override in jarvis.toml → the dataclass
+    # default config (no [voice] override in nexus.toml → the dataclass
     # default governs), an empty brain turn must NOT speak the clarifying
     # question. This ties the behaviour to the real ``VoiceConfig`` default
     # instead of a forced MagicMock, so a future flip back to True is caught.
@@ -577,4 +577,4 @@ async def test_default_config_empty_turn_does_not_interrogate_user() -> None:
     )
     await pipe._handle_silent_brain_turn("de", "kannst du mein spotify öffnen")  # i18n-allow: simulated German user utterance under test
     assert pipe._spoken == [], pipe._spoken
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history

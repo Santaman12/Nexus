@@ -1,5 +1,5 @@
 # === F-FRIENDS [F3] · feature/friends-section · ruben-2026-05-01 ===
-"""Unit tests for :class:`jarvis.friends.messages.DirectMessageStore`."""
+"""Unit tests for :class:`nexus.friends.messages.DirectMessageStore`."""
 from __future__ import annotations
 
 from uuid import uuid4
@@ -7,9 +7,9 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from jarvis.friends.messages import DirectMessage, DirectMessageStore
-from jarvis.friends.models import Friend
-from jarvis.friends.registry import FriendRegistry
+from nexus.friends.messages import DirectMessage, DirectMessageStore
+from nexus.friends.models import Friend
+from nexus.friends.registry import FriendRegistry
 
 
 @pytest_asyncio.fixture
@@ -109,7 +109,7 @@ async def test_list_respects_limit(
                 friend_id=friend.id,
                 direction="outbound",
                 text=f"msg-{i}",
-                channel="jarvis_pubkey",
+                channel="nexus_pubkey",
                 created_at_ns=1_000 + i,
             )
         )
@@ -140,7 +140,7 @@ async def test_multi_friend_isolation(registry: FriendRegistry) -> None:
             friend_id=f2.id,
             direction="outbound",
             text="for Bob",
-            channel="jarvis_pubkey",
+            channel="nexus_pubkey",
         )
     )
 

@@ -15,10 +15,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.workflows.runner import WorkflowRunner
-from jarvis.workflows.schema import BrainPromptStep, ManualTrigger, WorkflowDef
-from jarvis.workflows.store import WorkflowStore
+from nexus.core.bus import EventBus
+from nexus.workflows.runner import WorkflowRunner
+from nexus.workflows.schema import BrainPromptStep, ManualTrigger, WorkflowDef
+from nexus.workflows.store import WorkflowStore
 
 
 @pytest.fixture

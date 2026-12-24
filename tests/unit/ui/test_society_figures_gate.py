@@ -19,7 +19,7 @@ import pytest
 _REPO = Path(__file__).resolve().parents[3]
 _GATE = _REPO / "scripts" / "ci" / "check_society_figures.py"
 _TOOLS = _REPO / "scripts" / "figures" / "glb_tools.py"
-_FIGURES = _REPO / "jarvis" / "ui" / "web" / "frontend" / "src" / "assets" / "society" / "figures"
+_FIGURES = _REPO / "nexus" / "ui" / "web" / "frontend" / "src" / "assets" / "society" / "figures"
 
 
 def _load(path: Path, name: str):
@@ -111,7 +111,7 @@ def test_the_gate_catches_a_broken_figure(tmp_path: Path, mutate: str, expected:
     elif mutate == "lose_the_clip_library":
         # A body that borrows its clips is dead without the file it names; the
         # gate must say so at build time, not the runtime at render time.
-        extras = doc["asset"]["extras"]["jarvis_figure"]
+        extras = doc["asset"]["extras"]["nexus_figure"]
         extras["clips_from"] = "no-such-clips.glb"
         doc["animations"] = []
     broken = tmp_path / source.name

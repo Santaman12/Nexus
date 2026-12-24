@@ -2,7 +2,7 @@
 
 Dispatches a REAL informational mission ("which city for a first trip to
 Australia?") through the real worker -> critic pipeline against an ISOLATED DB,
-using the LIVE ``[brain.sub_jarvis]`` provider. Before the fix, an informational
+using the LIVE ``[brain.sub_nexus]`` provider. Before the fix, an informational
 codex/gemini answer was invisible to the empty-diff gate -> 3x deterministic
 revise -> ``critic_loop_exhausted`` (live mission 019ec761). This asserts the
 mission reaches APPROVED and reports which backend actually ran (parsed from the
@@ -25,8 +25,8 @@ if sys.stdout.encoding != "utf-8":
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jarvis.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
-from jarvis.missions.state_machine import MissionState  # noqa: E402
+from nexus.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
+from nexus.missions.state_machine import MissionState  # noqa: E402
 
 PROMPT = (
     "Which Australian city would you recommend for a first visit, and why? "
@@ -68,11 +68,11 @@ async def main() -> int:
     kontrollierer = res["kontrollierer"]
     exit_code = 1
     try:
-        from jarvis.core.config import load_config
+        from nexus.core.config import load_config
 
         cfg = load_config()
-        prov = getattr(getattr(cfg.brain, "sub_jarvis", None), "provider", None)
-        print(f"[..] sub_jarvis.provider={prov!r}; dispatching informational mission…")
+        prov = getattr(getattr(cfg.brain, "sub_nexus", None), "provider", None)
+        print(f"[..] sub_nexus.provider={prov!r}; dispatching informational mission…")
         mission_id = await manager.dispatch(prompt=PROMPT, language="en")
         final: MissionState = await kontrollierer.run_mission(mission_id)
         backend = _detect_backend(outputs_root)

@@ -8,12 +8,12 @@ the voice budget until the voice call failed with "no credits".
 
 from __future__ import annotations
 
-from jarvis.brain.factory import _router_provider_override
-from jarvis.core.config import BrainConfig, BrainTierConfig, JarvisConfig
+from nexus.brain.factory import _router_provider_override
+from nexus.core.config import BrainConfig, BrainTierConfig, NexusConfig
 
 
-def _config(*, primary: str, router: str | None, mode: str = "realtime") -> JarvisConfig:
-    config = JarvisConfig(brain=BrainConfig(primary=primary))
+def _config(*, primary: str, router: str | None, mode: str = "realtime") -> NexusConfig:
+    config = NexusConfig(brain=BrainConfig(primary=primary))
     config.brain.router = BrainTierConfig(provider=router) if router else None
     config.brain.realtime = BrainTierConfig(provider="openai-live", model="gpt-live-1")
     config.voice.mode = mode

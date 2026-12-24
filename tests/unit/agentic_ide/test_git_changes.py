@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import git_changes
+from nexus.agentic_ide import git_changes
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 

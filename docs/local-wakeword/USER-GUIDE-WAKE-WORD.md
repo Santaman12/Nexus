@@ -1,6 +1,6 @@
 # How to Set Your Wake Word
 
-Personal Jarvis ships **no built-in wake word**. You pick any phrase you like
+Personal Nexus ships **no built-in wake word**. You pick any phrase you like
 during onboarding (or later in Settings); the recognizer is fully generic and
 runs entirely on your machine — wake-word listening never sends audio to the
 cloud. For the engineering rationale behind the detection paths, see
@@ -13,14 +13,14 @@ cloud. For the engineering rationale behind the detection paths, see
 1. **Desktop app** — the first-run onboarding has a wake-word step, and
    **Settings → Wake word** changes it any time. The desktop flow fixes the
    "Hey" prefix and you type the rest ("Hey" + your word); a prefixed phrase
-   is what keeps the bare word in normal conversation from waking Jarvis.
+   is what keeps the bare word in normal conversation from waking Nexus.
    Prefer no wake word at all? The onboarding also offers activation through
    the configurable Call shortcut instead.
-2. **Terminal wizard** — `python -m jarvis --wizard` for SSH / headless
+2. **Terminal wizard** — `python -m nexus --wizard` for SSH / headless
    setups. Headless installs can also complete the same onboarding in the
    browser UI.
 
-Both paths write to the same place — `[trigger.wake_word]` in `jarvis.toml` —
+Both paths write to the same place — `[trigger.wake_word]` in `nexus.toml` —
 so they are interchangeable.
 
 ---
@@ -38,7 +38,7 @@ Every phrase goes through the same generic chain — no word is special:
    that transcribes short audio windows and fuzzy-matches your phrase
    (tolerates small mishearings). Part of the full install.
 4. **Honest degrade** — if none of these can serve your phrase on this
-   machine, the wake word stays **off** and Jarvis says so clearly. There is
+   machine, the wake word stays **off** and Nexus says so clearly. There is
    no hidden fallback word; use the Call shortcut until a local engine is
    available.
 
@@ -70,4 +70,4 @@ voice start instead.
 | Change the wake word | Settings → Wake word (or first-run onboarding) |
 | Best accuracy for your word | Train/supply a custom `.onnx` (`custom_onnx`) |
 | No wake word, manual activation | Choose the Call-shortcut path |
-| Wake word "stopped working" | Run `python -m jarvis.speech.diagnose` |
+| Wake word "stopped working" | Run `python -m nexus.speech.diagnose` |

@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide.remote import _APPLY
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.agentic_ide.remote import _APPLY
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
 
 def _bash() -> str | None:
@@ -58,7 +58,7 @@ def _run_apply(home: Path, dest: str) -> subprocess.CompletedProcess[str]:
     script = _APPLY.format(
         dest=shlex.quote(dest),
         bundle=shlex.quote((home / "missing.bundle").as_posix()),
-        ref=shlex.quote("refs/jarvis/offload/test"),
+        ref=shlex.quote("refs/nexus/offload/test"),
         base=shlex.quote(""),
         branch=shlex.quote(""),
         snap=shlex.quote("0" * 40),
@@ -97,7 +97,7 @@ def test_the_home_folder_itself_is_refused(home: Path) -> None:
 
 
 def test_a_normal_folder_still_gets_its_repository(home: Path) -> None:
-    dest = home / "jarvis-workspaces" / "app-abc123"
+    dest = home / "nexus-workspaces" / "app-abc123"
 
     # Fails later on the missing bundle; what matters is where it got to.
     _run_apply(home, dest.as_posix())

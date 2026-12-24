@@ -8,8 +8,8 @@ window or spinning up a real pystray thread:
 * :class:`FakeOrb` — duck-typed ``ui.orb.overlay.OrbOverlay``: it records
   ``start_in_thread`` / ``show`` / ``hide`` / ``set_mode`` calls so a test can
   assert ``TkColorKeyOverlay`` delegates and maps states correctly.
-* :class:`FakeTray` — duck-typed ``jarvis.ui.tray.JarvisTray``: records the
-  ``JarvisState`` values passed to ``set_state`` so a test can assert
+* :class:`FakeTray` — duck-typed ``nexus.ui.tray.NexusTray``: records the
+  ``NexusState`` values passed to ``set_state`` so a test can assert
   ``TrayOnlySurface`` maps orb states onto the tray enum.
 * :class:`FakeOverlaySurface` — a generic ``OverlaySurface`` implementation
   recording its own lifecycle, for tests that need an injected inner surface.
@@ -21,7 +21,7 @@ from __future__ import annotations
 class FakeOrb:
     """Structurally compatible with ``ui.orb.overlay.OrbOverlay`` (the live Tk orb).
 
-    Only the methods :class:`~jarvis.overlay.surface.TkColorKeyOverlay` drives are
+    Only the methods :class:`~nexus.overlay.surface.TkColorKeyOverlay` drives are
     implemented: ``start_in_thread``, ``show``, ``hide``, ``set_mode``. Every call
     is recorded for assertions; nothing touches Tk.
     """
@@ -52,16 +52,16 @@ class FakeOrb:
 
 
 class FakeTray:
-    """Structurally compatible with ``jarvis.ui.tray.JarvisTray``.
+    """Structurally compatible with ``nexus.ui.tray.NexusTray``.
 
-    Records the ``JarvisState`` values passed to ``set_state`` (so a test can
+    Records the ``NexusState`` values passed to ``set_state`` (so a test can
     assert the orb-state → tray-state mapping) and the start/stop lifecycle.
     """
 
     def __init__(self) -> None:
         self.started = False
         self.stopped = False
-        self.states: list[object] = []  # JarvisState values, in order.
+        self.states: list[object] = []  # NexusState values, in order.
 
     def start(self) -> None:
         self.started = True

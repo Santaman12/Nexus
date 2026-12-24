@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web import provider_routes
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web import provider_routes
+from nexus.ui.web.server import WebServer
 
 
 class _LivePipeline:
-    def __init__(self, cfg: JarvisConfig) -> None:
+    def __init__(self, cfg: NexusConfig) -> None:
         self.cfg = cfg
         self.tts: object | None = None
         self.mode_calls: list[str] = []
@@ -31,7 +31,7 @@ class _LivePipeline:
 def test_local_tts_selection_preserves_realtime_mode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.voice.mode = "realtime"
     server = WebServer(cfg, bus=EventBus())
     pipeline = _LivePipeline(cfg)
@@ -41,10 +41,10 @@ def test_local_tts_selection_preserves_realtime_mode(
     built = SimpleNamespace(name="piper-local")
 
     monkeypatch.setattr(provider_routes, "_is_credential_present", lambda _spec: True)
-    monkeypatch.setattr("jarvis.brain.app_control.local_readiness_error", lambda _spec: None)
-    monkeypatch.setattr("jarvis.core.config_writer.set_tts_provider", provider_writes.append)
-    monkeypatch.setattr("jarvis.core.config_writer.set_voice_mode", mode_writes.append)
-    monkeypatch.setattr("jarvis.plugins.tts.build_tts_from_config", lambda _cfg: built)
+    monkeypatch.setattr("nexus.brain.app_control.local_readiness_error", lambda _spec: None)
+    monkeypatch.setattr("nexus.core.config_writer.set_tts_provider", provider_writes.append)
+    monkeypatch.setattr("nexus.core.config_writer.set_voice_mode", mode_writes.append)
+    monkeypatch.setattr("nexus.plugins.tts.build_tts_from_config", lambda _cfg: built)
 
     with TestClient(server.app) as client:
         response = client.post(

@@ -2,8 +2,8 @@
 import os
 import sqlite3
 
-from jarvis.memory.wiki.fts_index import ensure_schema, upsert_page
-from jarvis.memory.wiki.health import WikiHealth, inspect_index_health
+from nexus.memory.wiki.fts_index import ensure_schema, upsert_page
+from nexus.memory.wiki.health import WikiHealth, inspect_index_health
 
 
 def test_snapshot_starts_unknown_but_valid():
@@ -71,7 +71,7 @@ def test_index_health_reports_path_and_freshness_drift(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"# {path.stem}\n", encoding="utf-8")
 
-    db_path = tmp_path / "data" / "jarvis.db"
+    db_path = tmp_path / "data" / "nexus.db"
     db_path.parent.mkdir(parents=True)
     conn = sqlite3.connect(str(db_path))
     try:

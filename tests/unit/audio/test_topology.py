@@ -13,8 +13,8 @@ import time
 
 import pytest
 
-import jarvis.audio.topology as topology
-from jarvis.audio.capture import MicrophoneCapture
+import nexus.audio.topology as topology
+from nexus.audio.capture import MicrophoneCapture
 
 
 def _tables(names, default_in=0, default_out=0):
@@ -166,7 +166,7 @@ def test_refresh_quiesces_streams_before_reinit(monkeypatch) -> None:
     calls: list[str] = []
     fake_sd = _FakeSd()
     monkeypatch.setitem(sys.modules, "sounddevice", fake_sd)
-    import jarvis.audio.capture as capture_module
+    import nexus.audio.capture as capture_module
 
     monkeypatch.setattr(
         capture_module,

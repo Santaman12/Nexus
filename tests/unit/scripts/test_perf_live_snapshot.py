@@ -28,7 +28,7 @@ def test_summary_aggregates_multiple_processes_in_one_role() -> None:
     def row(pid: int, cpu: float, rss: float) -> dict:
         return {
             "pid": pid,
-            "scope": "jarvis-family",
+            "scope": "nexus-family",
             "role": "webview:renderer",
             "cpu_one_core_pct": cpu,
             "rss_mb": rss,

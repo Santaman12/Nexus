@@ -8,8 +8,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from jarvis.marketplace.refresh_scheduler import refresh_due_tokens
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.refresh_scheduler import refresh_due_tokens
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 class _InvalidGrantHandler:

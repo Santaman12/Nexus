@@ -1,7 +1,7 @@
 """Integration tests for the Capability-Coupling pattern (ADR-0017).
 
 Verifies the goal stated in `docs/plans/capability-coupling/SPEC.md`:
-    "Jarvis must only confirm what it can actually do. Unknown tasks → a
+    "Nexus must only confirm what it can actually do. Unknown tasks → a
     deterministic 'I cannot (yet) do that.'"
 
 Hard-negatives (must produce UNSUPPORTED + zero phantom TTS):
@@ -26,9 +26,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.local_action_gate import LocalActionMode, match_local_action
-from jarvis.core.capabilities import CapabilityRegistry, get_registry
-from jarvis.core.capabilities_seed import seed_registry
+from nexus.brain.local_action_gate import LocalActionMode, match_local_action
+from nexus.core.capabilities import CapabilityRegistry, get_registry
+from nexus.core.capabilities_seed import seed_registry
 
 
 # ---------------------------------------------------------------------------

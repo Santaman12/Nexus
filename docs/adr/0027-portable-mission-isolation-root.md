@@ -12,22 +12,22 @@ audience: developer
 # ADR-0027 — Portable Mission Isolation Root
 
 **Status:** Accepted (2026-07-13)
-**Phase:** 6 — Self-Healing Jarvis-Agents Orchestrator
+**Phase:** 6 — Self-Healing Nexus-Agents Orchestrator
 **Reference:** ADR-0009, ADR-0025, ADR-0026, AP-10, AP-23
 
 ## Context
 
 Desktop checkouts place mission worktrees beside the repository under
-`<repo-parent>/jarvis-agent-outputs`. The same derivation is invalid for the
+`<repo-parent>/nexus-agent-outputs`. The same derivation is invalid for the
 official non-root container: the application root is `/app`, its parent is
 `/`, and only `/app/data` is writable. Mission bootstrap therefore raised
-`PermissionError` while creating `/jarvis-agent-outputs`. The fast health
+`PermissionError` while creating `/nexus-agent-outputs`. The fast health
 endpoint was already serving, which concealed the failed mission stack from a
 superficial boot probe.
 
 The distribution image also omitted the `git` executable. It could import the
 mission modules but could not create the standalone repositories used by lean
-Jarvis-Agent tasks. Its declared user home was `/home/<service-user>`, but that
+Nexus-Agent tasks. Its declared user home was `/home/<service-user>`, but that
 directory did not exist. Skill, document, CLI-tool, and board registries then
 failed independently while trying to create their per-user state, shrinking
 the tool surface even though the web server continued to answer health checks.
@@ -36,8 +36,8 @@ the tool surface even though the web server continued to answer health checks.
 
 Mission output-root precedence is:
 
-1. `JARVIS_ISOLATION_ROOT`, when explicitly set;
-2. `<JARVIS_DATA_DIR>/jarvis-agent-outputs` on portable/headless installs;
+1. `NEXUS_ISOLATION_ROOT`, when explicitly set;
+2. `<NEXUS_DATA_DIR>/nexus-agent-outputs` on portable/headless installs;
 3. the existing checkout rule under `<repo-parent>`, including the legacy
    `sub-agents-outputs` read fallback.
 
@@ -47,7 +47,7 @@ existing bootstrap remains responsible for creation and error reporting.
 
 The official runtime image installs `git`. A distribution image without host
 checkout history can therefore run lean artifact tasks in an isolated
-standalone repository. Tasks that require the Personal Jarvis source checkout
+standalone repository. Tasks that require the Personal Nexus source checkout
 still require a real repository. Workspace classification is preserved across
 the deterministic, no-brain, provider-error, and invalid-plan decomposition
 paths; an unavailable decomposition model therefore cannot accidentally turn a
@@ -96,11 +96,11 @@ trying to create an undeclared `/home/<service-user>` tree.
 
 ## Alternatives considered
 
-- **Make `/jarvis-agent-outputs` writable:** rejected because it adds a second
+- **Make `/nexus-agent-outputs` writable:** rejected because it adds a second
   mutable container path and bypasses the declared data volume.
 - **Run the image as root:** rejected because it weakens the container security
   boundary to hide a path bug.
-- **Disable missions in headless mode:** rejected because Jarvis-Agents are a
+- **Disable missions in headless mode:** rejected because Nexus-Agents are a
   core provider-agnostic capability, not a desktop-only feature.
 - **Keep `git` optional in the official image:** rejected because lean
   workspaces cannot satisfy the isolation and diff-capture contract without it.

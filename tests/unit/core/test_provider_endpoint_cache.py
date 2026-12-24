@@ -1,7 +1,7 @@
 """Routing cache in front of ``resolve_provider_endpoint``.
 
 This is the second half of the 2026-07-28 freeze. The first half was the TOML
-parse (``test_config_toml_cache.py``); this is the ``JarvisConfig(**data)``
+parse (``test_config_toml_cache.py``); this is the ``NexusConfig(**data)``
 rebuild behind it — 281 fresh objects on every provider client build, on the
 event loop, several times per turn. Two independent sessions caught the backend
 thread ``active+gil`` inside exactly that call, and while it was held the
@@ -20,14 +20,14 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config as config_module
-from jarvis.core.config import clear_config_cache, resolve_provider_endpoint
+from nexus.core import config as config_module
+from nexus.core.config import clear_config_cache, resolve_provider_endpoint
 
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch, tmp_path):
     """Point the resolver at a config of our own, and start from cold."""
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
     monkeypatch.setattr(config_module, "resolve_config_path", lambda: target)
     clear_config_cache()
@@ -42,7 +42,7 @@ def _write(path: Path, body: str, *, mtime_ns: int | None = None) -> None:
 
 
 def test_the_config_model_is_not_built_to_resolve_a_route(monkeypatch):
-    """Even the first lookup must not construct ``JarvisConfig``.
+    """Even the first lookup must not construct ``NexusConfig``.
 
     Live 2026-08-28: the first ``claude_api._ensure_client`` rebuilt (then
     deep-copied) the model under the GIL, the overlay stopped pumping, and
@@ -169,11 +169,11 @@ def test_team_proxy_still_flips_every_provider(_clean, monkeypatch):
 
 def test_an_explicit_config_bypasses_the_cache(_clean):
     """The test seam still answers from what it was handed, not from the file."""
-    from jarvis.core.config import JarvisConfig
+    from nexus.core.config import NexusConfig
 
     resolve_provider_endpoint("openrouter")  # populate the cache from the file
 
-    supplied = JarvisConfig(
+    supplied = NexusConfig(
         **{"brain": {"providers": {"openrouter": {"base_url": "https://given.invalid"}}}}
     )
     assert (

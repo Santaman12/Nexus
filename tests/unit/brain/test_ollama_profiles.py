@@ -13,8 +13,8 @@ from typing import Any
 import httpx
 import pytest
 
-from jarvis.brain import ollama_profiles as profiles
-from jarvis.brain.ollama_profiles import (
+from nexus.brain import ollama_profiles as profiles
+from nexus.brain.ollama_profiles import (
     BAKEABLE_KEYS,
     ensure_profile,
     is_profile_alias,
@@ -23,7 +23,7 @@ from jarvis.brain.ollama_profiles import (
     to_v1_kwargs,
     warm,
 )
-from jarvis.core.config import OllamaModelOptions
+from nexus.core.config import OllamaModelOptions
 
 ROOT = "http://fake:11434"
 
@@ -73,10 +73,10 @@ def test_profile_name_is_stable_and_folds_the_tag() -> None:
     a = profile_name("qwen3.5:9b", OllamaModelOptions(num_ctx=16384, num_gpu=-1))
     b = profile_name("qwen3.5:9b", OllamaModelOptions(num_gpu=-1, num_ctx=16384, keep_alive="2h"))
     assert a == b  # key order and non-bakeable knobs do not matter
-    assert a.startswith("qwen3.5-9b-jarvis-")
+    assert a.startswith("qwen3.5-9b-nexus-")
     assert len(a.rsplit("-", 1)[1]) == 8
     assert profile_name("hf.co/u/r:Q4", OllamaModelOptions(num_ctx=4096)).startswith(
-        "hf.co-u-r-Q4-jarvis-"
+        "hf.co-u-r-Q4-nexus-"
     )
 
 
@@ -92,8 +92,8 @@ def test_profile_name_changes_with_any_bakeable_knob() -> None:
 
 
 def test_is_profile_alias() -> None:
-    assert is_profile_alias("qwen3.5-9b-jarvis-0123abcd")
-    assert is_profile_alias("qwen3.5-9b-jarvis-0123abcd:latest")
+    assert is_profile_alias("qwen3.5-9b-nexus-0123abcd")
+    assert is_profile_alias("qwen3.5-9b-nexus-0123abcd:latest")
     assert not is_profile_alias("qwen3.5:9b")
     assert not is_profile_alias("qwen3.5:4b-voice-8k")
 

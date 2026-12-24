@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-16
 **Status:** Approved (design phase) — ready for implementation plan
-**Topic:** Let the user get a Jarvis/Jarvis-Agent output file *out* of the app — download it to the
+**Topic:** Let the user get a Nexus/Nexus-Agent output file *out* of the app — download it to the
 Downloads folder and open/view it in the browser — cross-platform (Windows, macOS, Linux, and the
 headless VPS-browser runtime).
 
@@ -10,13 +10,13 @@ headless VPS-browser runtime).
 
 ## 1. Problem
 
-The Outputs view (`jarvis/ui/web/frontend/src/views/OutputsView.tsx`, component `ArtifactRow`,
+The Outputs view (`nexus/ui/web/frontend/src/views/OutputsView.tsx`, component `ArtifactRow`,
 ~lines 505–577) renders deliverable artifact files such as
 `tasks/<task_id>/artifacts/files/market-research-summary.md` **only as an in-app text preview**.
 There is no way to get the file out except manually selecting and copying the text and pasting it
 into another app (Google Docs/Sheets, etc.).
 
-The backend (`jarvis/ui/web/outputs_routes.py`) only ever returns artifact bytes wrapped in **JSON**
+The backend (`nexus/ui/web/outputs_routes.py`) only ever returns artifact bytes wrapped in **JSON**
 (`GET /{slug}/files/{path}/raw` → `{"text": ...}`, 1 MiB inline ceiling). There is **no** real file
 endpoint with a `Content-Disposition` header anywhere in the web layer. The only existing "get it
 out" affordance is `POST /{slug}/open`, which opens the *session folder* in the file manager and is
@@ -26,7 +26,7 @@ The user wants, for any artifact regardless of type (`.md`, PDF, HTML, image, �
 
 1. **Download** — one click puts the file in the Downloads folder.
 2. **Open / view** — one click opens it in the browser; Markdown rendered nicely, not raw.
-3. Works the same on **Windows, macOS, and Linux**, and also for a user driving Jarvis purely
+3. Works the same on **Windows, macOS, and Linux**, and also for a user driving Nexus purely
    through a remote browser against a VPS.
 
 ---
@@ -35,7 +35,7 @@ The user wants, for any artifact regardless of type (`.md`, PDF, HTML, image, �
 
 - **D1 — Hybrid download model ("both combined").** A universal browser-native path that works
   everywhere (real browser *and* VPS), **plus** native OS conveniences ("reveal in folder", "open
-  with default app") that appear **only when Jarvis runs locally as a desktop app**.
+  with default app") that appear **only when Nexus runs locally as a desktop app**.
 - **D2 — Markdown is server-rendered.** The "view" action opens a real new browser tab with a
   standalone, styled HTML page; Markdown is rendered to HTML server-side with the small pure-Python
   `markdown` library. PDF/HTML/images open inline natively; plain text/code as a plaintext tab.
@@ -59,11 +59,11 @@ ArtifactRow (OutputsView.tsx)
 outputs_routes.py  (reuses existing _is_deliverable_relpath allowlist + _outputs_root resolver)
    ├─ GET  /{slug}/files/{path}/download   FileResponse, Content-Disposition attachment|inline
    ├─ GET  /{slug}/files/{path}/view       standalone styled HTML (server-rendered markdown)
-   ├─ POST /{slug}/files/{path}/reveal     jarvis.platform.open_path.reveal_in_folder  (local-only)
-   ├─ POST /{slug}/files/{path}/open-native jarvis.platform.open_path.open_file        (local-only)
+   ├─ POST /{slug}/files/{path}/reveal     nexus.platform.open_path.reveal_in_folder  (local-only)
+   ├─ POST /{slug}/files/{path}/open-native nexus.platform.open_path.open_file        (local-only)
    └─ GET  /capabilities                   {native_file_actions, platform}
 
-jarvis/platform/open_path.py   (new, cross-platform, isolated, unit-tested)
+nexus/platform/open_path.py   (new, cross-platform, isolated, unit-tested)
    ├─ open_file(path)         os.startfile / open / xdg-open
    └─ reveal_in_folder(path)  explorer /select, / open -R / xdg-open <dir>
 
@@ -76,7 +76,7 @@ launcher.py
 
 ## 4. Components
 
-### 4.1 Backend — `jarvis/ui/web/outputs_routes.py`
+### 4.1 Backend — `nexus/ui/web/outputs_routes.py`
 
 All new routes **reuse the existing, already-hardened helpers**:
 - `_outputs_root(request)` — resolves the artifacts base dir from `app.state.outputs_root`.
@@ -115,7 +115,7 @@ all validate identically. **No file is ever served whose resolved path escapes t
 **`POST /{slug}/files/{path}/reveal`** and **`POST /{slug}/files/{path}/open-native`**
 - Guard: if `app.state.native_file_actions` is falsy → `HTTP 404` (feature absent on this runtime).
   Defense-in-depth on top of the frontend hiding the buttons.
-- Resolve + allowlist-validate the path, then call `jarvis.platform.open_path.reveal_in_folder` /
+- Resolve + allowlist-validate the path, then call `nexus.platform.open_path.reveal_in_folder` /
   `open_file`. Return `{"opened": true, "path": "..."}` or a structured failure.
 - These never block the event loop meaningfully (fire-and-forget subprocess); wrap in a thread/executor
   if needed to keep the handler non-blocking.
@@ -123,10 +123,10 @@ all validate identically. **No file is ever served whose resolved path escapes t
 **`GET /capabilities`**
 - Returns `{"native_file_actions": bool(app.state.native_file_actions), "platform": detect_platform()}`.
 
-### 4.2 Cross-platform core — `jarvis/platform/open_path.py` (new)
+### 4.2 Cross-platform core — `nexus/platform/open_path.py` (new)
 
 Two functions, each a thin, isolated, per-OS dispatch with a graceful no-op fallback. Mirrors the
-shape of `jarvis/plugins/tool/app_resolver.py`.
+shape of `nexus/plugins/tool/app_resolver.py`.
 
 ```
 def open_file(path: Path) -> bool:
@@ -144,14 +144,14 @@ def reveal_in_folder(path: Path) -> bool:
 
 Rules:
 - Every `subprocess.Popen` passes `creationflags=NO_WINDOW_CREATIONFLAGS`
-  (`jarvis.core.process_utils`) — AP-1.
+  (`nexus.core.process_utils`) — AP-1.
 - `shell=False` always; the path is passed as an argv element, never interpolated into a string.
 - If `detect_capabilities().display_present` is false (headless) → log an English line and return
   `False` (no-op). The HTTP layer already 404s these on a headless runtime, so this is belt-and-suspenders.
 - Windows `explorer /select,` returns exit code 1 even on success — do **not** treat non-zero exit
   as failure for the reveal path; just confirm the process spawned.
 
-### 4.3 Launcher flag — `jarvis/ui/web/launcher.py`
+### 4.3 Launcher flag — `nexus/ui/web/launcher.py`
 
 - `_run_desktop(...)` sets `app.state.native_file_actions = True` after the app is built.
 - `_run_headless(...)` sets `app.state.native_file_actions = False`.
@@ -186,7 +186,7 @@ Rules:
    `Content-Disposition: attachment` → browser writes to Downloads. No app state changes.
 4. **Open (markdown):** new tab GETs `/view` → server renders MD→HTML (CSP-locked) → browser shows it.
 5. **Open (pdf/html/image):** new tab GETs `/download?disposition=inline` → browser renders natively.
-6. **Reveal / open-native (local only):** POST → `jarvis.platform.open_path` spawns the OS tool.
+6. **Reveal / open-native (local only):** POST → `nexus.platform.open_path` spawns the OS tool.
 
 ---
 
@@ -260,10 +260,10 @@ Rules:
 
 ## 10. File touch list (for the implementation plan)
 
-- `jarvis/platform/open_path.py` — **new** (open_file, reveal_in_folder).
-- `jarvis/ui/web/outputs_routes.py` — new routes + shared `_resolve_artifact_target`.
-- `jarvis/ui/web/launcher.py` — set `app.state.native_file_actions` in both run paths.
-- `jarvis/ui/web/frontend/src/hooks/useOutputs.ts` — `useOutputsCapabilities` + URL helpers.
-- `jarvis/ui/web/frontend/src/views/OutputsView.tsx` — action cluster in `ArtifactRow`.
+- `nexus/platform/open_path.py` — **new** (open_file, reveal_in_folder).
+- `nexus/ui/web/outputs_routes.py` — new routes + shared `_resolve_artifact_target`.
+- `nexus/ui/web/launcher.py` — set `app.state.native_file_actions` in both run paths.
+- `nexus/ui/web/frontend/src/hooks/useOutputs.ts` — `useOutputsCapabilities` + URL helpers.
+- `nexus/ui/web/frontend/src/views/OutputsView.tsx` — action cluster in `ArtifactRow`.
 - `pyproject.toml` / requirements — add `markdown` to base.
 - Tests as per §8.

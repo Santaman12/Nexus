@@ -139,7 +139,7 @@ def test_a_recording_with_no_audio_at_all_still_writes_a_file(
 
 
 def test_the_slug_is_filesystem_safe(monkeypatch):
-    recorder = _load_recorder(monkeypatch, phrase="Hey, Jarvis!")
+    recorder = _load_recorder(monkeypatch, phrase="Hey, Nexus!")
     assert recorder.SLUG == "hey_jarvis"
 
 

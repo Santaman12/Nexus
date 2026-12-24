@@ -1,4 +1,4 @@
-"""Route + guard tests for the in-app updater (jarvis/ui/web/update_routes.py).
+"""Route + guard tests for the in-app updater (nexus/ui/web/update_routes.py).
 
 Covers the safety-critical contract: an unmanaged checkout (dev tree / manual
 clone) never sees an update and can never be self-reset, version comparison is
@@ -13,8 +13,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.ui.web.update_routes as u
-from jarvis.ui.web.update_routes import router as update_router
+import nexus.ui.web.update_routes as u
+from nexus.ui.web.update_routes import router as update_router
 
 
 @pytest.fixture(autouse=True)
@@ -75,12 +75,12 @@ def test_remote_is_official_accepts_only_exact_repo() -> None:
     # https, ssh, and a local path on either slash style all resolve.
     assert u._remote_is_official("https://github.com/PersonalJarvis/PersonalJarvis.git")
     assert u._remote_is_official("git@github.com:PersonalJarvis/PersonalJarvis.git")
-    assert u._remote_is_official("C:\\x\\PersonalJarvis\\PersonalJarvis")
+    assert u._remote_is_official("C:\\x\\PersonalNexus\\PersonalNexus")
     # A different repo is rejected...
     assert not u._remote_is_official("https://github.com/someone/fork.git")
     # ...and so is a look-alike fork whose name merely starts with the slug...
     assert not u._remote_is_official(
-        "https://github.com/PersonalJarvis/PersonalJarvisEvil.git"
+        "https://github.com/PersonalJarvis/PersonalNexusEvil.git"
     )
     # ...or one under a different owner with the right repo name.
     assert not u._remote_is_official("https://github.com/evil/PersonalJarvis.git")
@@ -176,7 +176,7 @@ def test_apply_happy_path_pulls_and_signals_restart(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _patch_managed(monkeypatch, tmp_path)
-    (tmp_path / ".jarvis-managed-install").write_text(
+    (tmp_path / ".nexus-managed-install").write_text(
         '{"profile": "full"}\n', encoding="utf-8"
     )
     sentinel = tmp_path / "running-checkout.txt"
@@ -204,7 +204,7 @@ def test_apply_happy_path_pulls_and_signals_restart(
             return "a" * 40
         if args == ["rev-parse", "FETCH_HEAD^{commit}"]:
             return "b" * 40
-        if args == ["show", f"{'b' * 40}:jarvis/__init__.py"]:
+        if args == ["show", f"{'b' * 40}:nexus/__init__.py"]:
             return '__version__ = "1.0.2"'
         return None
 
@@ -264,7 +264,7 @@ def test_apply_preserves_headless_profile_for_deferred_installer(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _patch_managed(monkeypatch, tmp_path)
-    (tmp_path / ".jarvis-managed-install").write_text(
+    (tmp_path / ".nexus-managed-install").write_text(
         '{"profile": "headless"}\n', encoding="utf-8"
     )
     monkeypatch.setattr(u, "_running_version", lambda: "1.0.1")
@@ -278,7 +278,7 @@ def test_apply_preserves_headless_profile_for_deferred_installer(
             return "1" * 40
         if args == ["rev-parse", "FETCH_HEAD^{commit}"]:
             return "2" * 40
-        if args == ["show", f"{'2' * 40}:jarvis/__init__.py"]:
+        if args == ["show", f"{'2' * 40}:nexus/__init__.py"]:
             return '__version__ = "1.0.2"'
         return None
 
@@ -326,7 +326,7 @@ def _patch_git_show_version(
     monkeypatch: pytest.MonkeyPatch, revision: str, version: str
 ) -> None:
     async def _fake_git_output(args, *, cwd, timeout_s=15.0):
-        if args == ["show", f"{revision}:jarvis/__init__.py"]:
+        if args == ["show", f"{revision}:nexus/__init__.py"]:
             return f'__version__ = "{version}"'
         return None
 
@@ -351,7 +351,7 @@ def test_apply_falls_back_to_cached_release_when_refetch_fails(
             return "a" * 40
         if args == ["rev-parse", "FETCH_HEAD^{commit}"]:
             return "b" * 40
-        if args == ["show", f"{'b' * 40}:jarvis/__init__.py"]:
+        if args == ["show", f"{'b' * 40}:nexus/__init__.py"]:
             return '__version__ = "1.0.2"'
         return None
 
@@ -498,7 +498,7 @@ def test_apply_invalidates_status_cache(
             return "a" * 40
         if args == ["rev-parse", "FETCH_HEAD^{commit}"]:
             return "b" * 40
-        if args == ["show", f"{'b' * 40}:jarvis/__init__.py"]:
+        if args == ["show", f"{'b' * 40}:nexus/__init__.py"]:
             return '__version__ = "1.0.2"'
         return None
 
@@ -530,7 +530,7 @@ def test_pending_update_write_replaces_old_result(tmp_path: Path) -> None:
 def test_legacy_marker_falls_back_to_desktop_profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    (tmp_path / ".jarvis-managed-install").write_text("{}\n", encoding="utf-8")
+    (tmp_path / ".nexus-managed-install").write_text("{}\n", encoding="utf-8")
     monkeypatch.setattr(u.sys, "platform", "win32")
     assert u._managed_install_profile(tmp_path) == "full"
 
@@ -538,7 +538,7 @@ def test_legacy_marker_falls_back_to_desktop_profile(
 def test_legacy_linux_marker_distinguishes_desktop_from_headless(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    (tmp_path / ".jarvis-managed-install").write_text("{}\n", encoding="utf-8")
+    (tmp_path / ".nexus-managed-install").write_text("{}\n", encoding="utf-8")
     monkeypatch.setattr(u.sys, "platform", "linux")
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)

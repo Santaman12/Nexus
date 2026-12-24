@@ -1,4 +1,4 @@
-; Inno Setup script for the Personal Jarvis Windows installer.
+; Inno Setup script for the Personal Nexus Windows installer.
 ;
 ; Shape of the install, and why:
 ;   * PER-USER (PrivilegesRequired=lowest, {localappdata}\Programs). Exactly how
@@ -13,41 +13,41 @@
 ;     /WAITPID=<pid> /LOG=<file>, so Setup first waits for the old app to exit
 ;     (InitializeSetup), Restart Manager closes anything still holding a file,
 ;     the files are replaced, and the second [Run] entry starts Personal
-;     Jarvis again.
+;     Nexus again.
 ;     (/RESTARTAPPLICATIONS would only restart apps registered with
 ;     RegisterApplicationRestart, which this one is not.)
 ;   * The uninstaller removes the program directory ONLY. Settings, memory,
-;     skills and logs live in %LOCALAPPDATA%\Jarvis and are deliberately kept, so
+;     skills and logs live in %LOCALAPPDATA%\Nexus and are deliberately kept, so
 ;     an uninstall/reinstall cycle does not destroy the user's data.
 ;
 ; Compile through packaging/windows/build.ps1, which passes the version:
-;   ISCC.exe /DAppVersion=1.5.3 /DSourceDir=<dist\Jarvis> /DOutputDir=<out> ...
+;   ISCC.exe /DAppVersion=1.5.3 /DSourceDir=<dist\Nexus> /DOutputDir=<out> ...
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 #ifndef SourceDir
-  #define SourceDir "..\..\dist\Jarvis"
+  #define SourceDir "..\..\dist\Nexus"
 #endif
 #ifndef OutputDir
   #define OutputDir "..\..\dist\installers"
 #endif
 #ifndef IconFile
-  #define IconFile "..\..\assets\icons\jarvis.ico"
+  #define IconFile "..\..\assets\icons\nexus.ico"
 #endif
 ; NEVER change this default. It is the identity Windows upgrades against. Only
 ; the installer end-to-end test overrides it (/DAppGuid=...), so its throwaway
-; install can never touch, upgrade or uninstall a real Personal Jarvis.
+; install can never touch, upgrade or uninstall a real Personal Nexus.
 #ifndef AppGuid
   #define AppGuid "7F1C4E42-2E5B-4F0A-9E1B-1A7B6C0D5E88"
 #endif
 
-#define AppName "Personal Jarvis"
-#define AppPublisher "Personal Jarvis"
-#define AppUrl "https://github.com/PersonalJarvis/PersonalJarvis"
+#define AppName "Personal Nexus"
+#define AppPublisher "Personal Nexus"
+#define AppUrl "https://github.com/PersonalJarvis/PersonalNexus"
 #define GuiExeName "PersonalJarvis.exe"
-#define CliExeName "jarvis.exe"
-#define UserDataDirDisplay "%LOCALAPPDATA%\Jarvis"
+#define CliExeName "nexus.exe"
+#define UserDataDirDisplay "%LOCALAPPDATA%\Nexus"
 
 [Setup]
 ; NEVER change AppGuid's default (see its #define above).
@@ -76,7 +76,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 
 OutputDir={#OutputDir}
-OutputBaseFilename=PersonalJarvis-Setup-x64
+OutputBaseFilename=PersonalNexus-Setup-x64
 SetupIconFile={#IconFile}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#GuiExeName}
@@ -98,7 +98,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "addtopath"; Description: "Add the ""jarvis"" command to PATH (lets you run ""jarvis serve"" in any terminal)"; GroupDescription: "Command line"
+Name: "addtopath"; Description: "Add the ""nexus"" command to PATH (lets you run ""nexus serve"" in any terminal)"; GroupDescription: "Command line"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -123,27 +123,27 @@ const
   { Prefixed on purpose: Inno Setup's Pascal Script already declares some of
     these Win32 names, and redeclaring one aborts the compile. }
   EnvironmentKey = 'Environment';
-  JarvisHwndBroadcast = $FFFF;
-  JarvisWmSettingChange = $001A;
-  JarvisSmtoAbortIfHung = $0002;
+  NexusHwndBroadcast = $FFFF;
+  NexusWmSettingChange = $001A;
+  NexusSmtoAbortIfHung = $0002;
 
-  JarvisSynchronize = $00100000;
+  NexusSynchronize = $00100000;
   { How long Setup waits for the app it replaces to exit (milliseconds). }
-  JarvisWaitForAppMs = 120000;
+  NexusWaitForAppMs = 120000;
 
 function SendMessageTimeout(hWnd: Longint; Msg: Cardinal; wParam: Longint;
   lParam: string; fuFlags: Cardinal; uTimeout: Cardinal;
   var lpdwResult: Cardinal): Longint;
   external 'SendMessageTimeoutW@user32.dll stdcall';
 
-function JarvisOpenProcess(dwDesiredAccess: Cardinal; bInheritHandle: BOOL;
+function NexusOpenProcess(dwDesiredAccess: Cardinal; bInheritHandle: BOOL;
   dwProcessId: Cardinal): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
 
-function JarvisWaitForSingleObject(hHandle: THandle; dwMilliseconds: Cardinal): Cardinal;
+function NexusWaitForSingleObject(hHandle: THandle; dwMilliseconds: Cardinal): Cardinal;
   external 'WaitForSingleObject@kernel32.dll stdcall';
 
-function JarvisCloseHandle(hObject: THandle): BOOL;
+function NexusCloseHandle(hObject: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 
 { The in-app updater passes /WAITPID=<pid of the running app> and quits right
@@ -161,12 +161,12 @@ begin
   Pid := StrToIntDef(ExpandConstant('{param:WAITPID|0}'), 0);
   if Pid <= 0 then
     Exit;
-  Handle := JarvisOpenProcess(JarvisSynchronize, False, Pid);
+  Handle := NexusOpenProcess(NexusSynchronize, False, Pid);
   if Handle = 0 then
     Exit;
-  Log(Format('Waiting up to %d s for process %d to exit.', [JarvisWaitForAppMs div 1000, Pid]));
-  JarvisWaitForSingleObject(Handle, JarvisWaitForAppMs);
-  JarvisCloseHandle(Handle);
+  Log(Format('Waiting up to %d s for process %d to exit.', [NexusWaitForAppMs div 1000, Pid]));
+  NexusWaitForSingleObject(Handle, NexusWaitForAppMs);
+  NexusCloseHandle(Handle);
 end;
 
 function InitializeSetup: Boolean;
@@ -181,8 +181,8 @@ procedure BroadcastEnvironmentChange;
 var
   Unused: Cardinal;
 begin
-  SendMessageTimeout(JarvisHwndBroadcast, JarvisWmSettingChange, 0, 'Environment',
-    JarvisSmtoAbortIfHung, 5000, Unused);
+  SendMessageTimeout(NexusHwndBroadcast, NexusWmSettingChange, 0, 'Environment',
+    NexusSmtoAbortIfHung, 5000, Unused);
 end;
 
 function NormalizePathEntry(const Value: string): string;
@@ -191,8 +191,8 @@ begin
 end;
 
 { True when Dir is already one of the semicolon-separated entries of Path.
-  Compared entry by entry (not as a substring) so ...\Personal Jarvis Beta
-  never counts as ...\Personal Jarvis. }
+  Compared entry by entry (not as a substring) so ...\Personal Nexus Beta
+  never counts as ...\Personal Nexus. }
 function PathContainsDir(const Path, Dir: string): Boolean;
 var
   Remaining, Entry, Wanted: string;

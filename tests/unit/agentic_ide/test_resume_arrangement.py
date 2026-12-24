@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import resume_store
-from jarvis.agentic_ide import session as ide
+from nexus.agentic_ide import resume_store
+from nexus.agentic_ide import session as ide
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Voice turns appear in the Jarvis agent chat without being re-answered."""
+"""Voice turns appear in the Nexus agent chat without being re-answered."""
 
 from __future__ import annotations
 
@@ -6,20 +6,20 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agent_chat.voice_mirror import VoiceChatMirror
-from jarvis.core.bus import EventBus
-from jarvis.core.events import VoiceTurnCompleted
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agent_chat.voice_mirror import VoiceChatMirror
+from nexus.core.bus import EventBus
+from nexus.core.events import VoiceTurnCompleted
 
 
 def _service(cwd: Path) -> AgentChatService:
     store = AgentChatStore(":memory:")
-    return AgentChatService(store, assistant_name=lambda: "Jarvis", default_cwd=lambda: str(cwd))
+    return AgentChatService(store, assistant_name=lambda: "Nexus", default_cwd=lambda: str(cwd))
 
 
 def _open_session(svc: AgentChatService):
-    return svc.create_session(provider="openai", model="m", effort="low", surface="jarvis")
+    return svc.create_session(provider="openai", model="m", effort="low", surface="nexus")
 
 
 def test_import_voice_turn_writes_user_and_finished_turn(tmp_path: Path) -> None:
@@ -79,7 +79,7 @@ def test_import_voice_turn_keeps_user_line_without_reply(tmp_path: Path) -> None
     asyncio.run(scenario())
 
 
-def test_mirror_files_completed_turn_into_newest_jarvis_session(tmp_path: Path) -> None:
+def test_mirror_files_completed_turn_into_newest_nexus_session(tmp_path: Path) -> None:
     async def scenario() -> None:
         svc = _service(tmp_path)
         session = _open_session(svc)
@@ -90,7 +90,7 @@ def test_mirror_files_completed_turn_into_newest_jarvis_session(tmp_path: Path) 
                 session_id="voice-1",
                 turn_id="vt-1",
                 user_text="spoken question",
-                jarvis_text="spoken answer",
+                nexus_text="spoken answer",
                 provider="openai",
                 model="m",
             )
@@ -108,7 +108,7 @@ def test_mirror_files_completed_turn_into_newest_jarvis_session(tmp_path: Path) 
                 session_id="voice-1",
                 turn_id="vt-1",
                 user_text="spoken question",
-                jarvis_text="spoken answer",
+                nexus_text="spoken answer",
             )
         )
         assert len(svc.store.list_events(session.session_id)) == 4
@@ -126,11 +126,11 @@ def test_mirror_creates_first_session_when_none_open(tmp_path: Path) -> None:
                 session_id="voice-1",
                 turn_id="vt-9",
                 user_text="first words ever",
-                jarvis_text="first answer ever",
+                nexus_text="first answer ever",
                 provider="openai",
             )
         )
-        sessions: list[Any] = svc.store.list_sessions(limit=10, surface="jarvis")
+        sessions: list[Any] = svc.store.list_sessions(limit=10, surface="nexus")
         assert len(sessions) == 1
         stored = svc.store.list_events(sessions[0].session_id)
         assert stored[0]["payload"]["text"] == "first words ever"
@@ -140,7 +140,7 @@ def test_mirror_creates_first_session_when_none_open(tmp_path: Path) -> None:
 
 def _turn(call: str, turn: str, user: str, reply: str) -> VoiceTurnCompleted:
     return VoiceTurnCompleted(
-        session_id=call, turn_id=turn, user_text=user, jarvis_text=reply, provider="openai"
+        session_id=call, turn_id=turn, user_text=user, nexus_text=reply, provider="openai"
     )
 
 
@@ -149,7 +149,7 @@ def test_mirror_files_into_the_bound_chat_not_the_newest(tmp_path: Path) -> None
         svc = _service(tmp_path)
         a = _open_session(svc)
         b = _open_session(svc)
-        newest = svc.store.list_sessions(limit=1, surface="jarvis")[0]
+        newest = svc.store.list_sessions(limit=1, surface="nexus")[0]
         older = a if newest.session_id == b.session_id else b
         svc.bind_voice_chat(older.session_id)
         bus = EventBus()
@@ -196,7 +196,7 @@ def test_blank_page_call_opens_a_new_chat_and_keeps_it(tmp_path: Path) -> None:
         # A second call from the same page continues the chat the first opened.
         await bus.publish(_turn("call-2", "t2", "again", "again answer"))
         assert len(svc.store.list_events(created)) == 8
-        assert len(svc.store.list_sessions(limit=10, surface="jarvis")) == 2
+        assert len(svc.store.list_sessions(limit=10, surface="nexus")) == 2
 
     asyncio.run(scenario())
 
@@ -220,7 +220,7 @@ def test_voice_chat_history_is_the_bound_chats_prose(tmp_path: Path) -> None:
 def test_binding_rejects_unknown_and_foreign_surface_chats(tmp_path: Path) -> None:
     import pytest
 
-    from jarvis.agent_chat.service import NoSuchSession
+    from nexus.agent_chat.service import NoSuchSession
 
     svc = _service(tmp_path)
     coding = svc.create_session(provider="openai", model="m", effort="low", surface="agent")

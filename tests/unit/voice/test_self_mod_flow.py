@@ -1,4 +1,4 @@
-"""Tests for `jarvis.voice.self_mod_flow.SelfModFlowController` (Phase 7.4).
+"""Tests for `nexus.voice.self_mod_flow.SelfModFlowController` (Phase 7.4).
 
 Plan acceptance criteria §7.4:
 - Misshear test: user reject leads to no write
@@ -11,8 +11,8 @@ Plus prompt AC:
   voice_confirmation
 - Veto → VETOED, set_config_value NOT called, audit "voice_vetoed"
 - Ambiguous response does NOT extend the timeout (no soft lock)
-- Integration test: Hauptjarvis tool call → voice-layer confirm →
-  jarvis.toml mutated
+- Integration test: Hauptnexus tool call → voice-layer confirm →
+  nexus.toml mutated
 """
 from __future__ import annotations
 
@@ -24,16 +24,16 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.tools import build_self_mod_tools
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ExecutionContext
-from jarvis.core.self_mod import (
+from nexus.brain.tools import build_self_mod_tools
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ExecutionContext
+from nexus.core.self_mod import (
     AtomicConfigWriter,
     PendingMutation,
     PendingMutationStore,
     SelfModAudit,
 )
-from jarvis.voice import (
+from nexus.voice import (
     FlowState,
     SelfModFlowController,
 )
@@ -42,7 +42,7 @@ FIXTURE = (
     Path(__file__).parent.parent
     / "self_mod"
     / "fixtures"
-    / "minimal_jarvis.toml"
+    / "minimal_nexus.toml"
 )
 
 
@@ -51,16 +51,16 @@ FIXTURE = (
 # ----------------------------------------------------------------------
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
+def _isolated_loader(path: Path) -> NexusConfig:
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 @pytest.fixture
 def fixture_path(tmp_path: Path) -> Path:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return target
 
@@ -107,12 +107,12 @@ def _make_pending_via_tool(
     new_value: Any,
 ) -> PendingMutation:
     """Hilfsfunktion: legt eine Pending-Mutation via Public-API an."""
-    from jarvis.core.self_mod import AuditActor, AuditSource, MutationRequest
+    from nexus.core.self_mod import AuditActor, AuditSource, MutationRequest
 
     request = MutationRequest(
         path=path,
         new_value=new_value,
-        actor=AuditActor.HAUPTJARVIS,
+        actor=AuditActor.HAUPTNEXUS,
         source=AuditSource.VOICE,
     )
     return pending_store.create(request)
@@ -240,7 +240,7 @@ class TestConfirmFlow:
     ) -> None:
         # brain.primary is locked for non-USER actors (ProviderSwitchLockedError).
         # Use stt.provider instead — also has needs_restart=True per overrides.py
-        # but is NOT in the provider lock list, so HAUPTJARVIS may change it.
+        # but is NOT in the provider lock list, so HAUPTNEXUS may change it.
         pending = _make_pending_via_tool(
             pending_store, path="stt.provider", new_value="openai-whisper"
         )
@@ -430,7 +430,7 @@ class TestIntegrationToolCallToMutation:
         tmp_path: Path,
         audit_log: SelfModAudit,
     ) -> None:
-        """Hauptjarvis-Tool-Call → Voice-Layer-Confirm → File mutiert."""
+        """Hauptnexus-Tool-Call → Voice-Layer-Confirm → File mutiert."""
         # Setup wie ein realistischer Run
         writer = AtomicConfigWriter(
             config_path=fixture_path,
@@ -450,7 +450,7 @@ class TestIntegrationToolCallToMutation:
             timeout_seconds=30.0,
         )
 
-        # 1. Hauptjarvis ruft set_config_value-Tool
+        # 1. Hauptnexus ruft set_config_value-Tool
         from uuid import uuid4
 
         ctx = ExecutionContext(
@@ -484,7 +484,7 @@ class TestIntegrationToolCallToMutation:
         final = controller.receive_answer(session, "ja", confidence=0.95)
         assert final.state == FlowState.APPLIED
 
-        # 4. jarvis.toml ist mutiert
+        # 4. nexus.toml ist mutiert
         assert _isolated_loader(fixture_path).tts.provider == "elevenlabs"
 
         # 5. Audit trail contains voice_confirmed (pre) + ok=true (mutate)

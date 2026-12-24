@@ -2,13 +2,13 @@
 
 A drop must NOT trigger a brain turn. ``ingest_drop`` classifies the content and
 hands it to ``brain.add_dropped_context``; it does not publish any turn-triggering
-event. Jarvis reacts only on the user's next real turn.
+event. Nexus reacts only on the user's next real turn.
 """
 from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.drop_context import DroppedItem, ingest_drop
+from nexus.brain.drop_context import DroppedItem, ingest_drop
 
 
 class _FakeBrain:

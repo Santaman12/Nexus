@@ -1,5 +1,5 @@
 """Live verification: publish a synthetic VoiceMuteToggleRequested
-against the running Jarvis backend and check the log for the
+against the running Nexus backend and check the log for the
 authoritative state-change log line.
 
 Runs out-of-process via the admin REST API (no in-process bus access
@@ -7,7 +7,7 @@ needed). We POST to a simple endpoint that re-publishes on the local
 bus. If no such endpoint exists yet, we drop to a direct WS bridge.
 
 For now: just verify the log line emerges when the user performs the
-gesture themselves — print the live tail of jarvis_desktop.log and
+gesture themselves — print the live tail of nexus_desktop.log and
 exit. The user double-clicks the orb twice and we see the line.
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-LOG = Path("data/jarvis_desktop.log")
+LOG = Path("data/nexus_desktop.log")
 
 
 def tail_for(needle: str, timeout_s: float = 30.0, since_ts: float | None = None) -> str | None:

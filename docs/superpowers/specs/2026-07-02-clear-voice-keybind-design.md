@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-02
 **Status:** Approved (direction, confirmed in chat)
-**Author:** Jarvis dev session
+**Author:** Nexus dev session
 
 ## Problem
 
@@ -69,7 +69,7 @@ Frontend: Clear button → saveKeybind(action, "")
               ↓
 API PUT /api/settings/keybinds  — hotkey == "" is a distinct, valid branch:
   skip validate_hotkey, skip collision-check-against-others (nothing to
-  collide with), persist "" to jarvis.toml, live-apply set_keybinds(**{action: []})
+  collide with), persist "" to nexus.toml, live-apply set_keybinds(**{action: []})
               ↓
 Config (TriggerConfig.resolve_hotkeys) — filters "" out of the returned
   tuples so an unbound action never reaches HotkeyTrigger as a bogus
@@ -81,7 +81,7 @@ HotkeyTrigger — an action with zero combos contributes zero OS registrations
 
 ## Components
 
-### 1. Backend — `jarvis/ui/web/settings_routes.py`
+### 1. Backend — `nexus/ui/web/settings_routes.py`
 
 - `KeybindBody.hotkey`: drop `min_length=1` (keep `max_length=64`) so an
   empty string reaches the handler instead of a blanket 422.
@@ -98,7 +98,7 @@ HotkeyTrigger — an action with zero combos contributes zero OS registrations
   is never rejected against an already-unbound other action. This is the bug
   fix from above — needed regardless of which action is being saved.
 
-### 2. Config — `jarvis/core/config.py` (`TriggerConfig.resolve_hotkeys`)
+### 2. Config — `nexus/core/config.py` (`TriggerConfig.resolve_hotkeys`)
 
 Filter blank entries out of both returned tuples so an empty `hotkey_call`
 (or `hotkey` when `push_to_talk` is off) never produces a `("",)` tuple:
@@ -117,8 +117,8 @@ def resolve_hotkeys(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 ### 3. Wiring — the three `SpeechPipeline(hangup_hotkeys=...)` call sites
 
-`jarvis/ui/desktop_app.py:2278`, `jarvis/speech/watchdog.py:128`, and the
-`jarvis/speech/pipeline.py` CLI smoke-test entry point (`:7879`) all build
+`nexus/ui/desktop_app.py:2278`, `nexus/speech/watchdog.py:128`, and the
+`nexus/speech/pipeline.py` CLI smoke-test entry point (`:7879`) all build
 `hangup_hotkeys=(config.trigger.hotkey_hangup,)` — a 1-tuple regardless of
 content. Change each to omit the entry when blank:
 
@@ -128,7 +128,7 @@ hangup_hotkeys=(
 ),
 ```
 
-### 4. Frontend — `jarvis/ui/web/frontend/src/views/SettingsView.tsx`
+### 4. Frontend — `nexus/ui/web/frontend/src/views/SettingsView.tsx`
 
 - `KeybindRow`: add an `onClearClick` handler that calls
   `onSave(action, "")` directly (bypassing the local recorder `combo`
@@ -157,7 +157,7 @@ Language Policy):
 
 1. User clicks **Clear** on a row → `saveKeybind(action, "")`.
 2. `PUT /api/settings/keybinds` takes the empty branch: no validation, no
-   collision check, persists `""` to `jarvis.toml [trigger]`, live-applies
+   collision check, persists `""` to `nexus.toml [trigger]`, live-applies
    `set_keybinds(**{action: []})` if a pipeline is running.
 3. `HotkeyTrigger.rearm` (or the next boot's `resolve_hotkeys()`) registers
    zero OS bindings for that action — the other two actions are untouched.
@@ -203,12 +203,12 @@ Language Policy):
 
 ## Files touched
 
-- `jarvis/ui/web/settings_routes.py` — `KeybindBody`, `put_keybind` empty
+- `nexus/ui/web/settings_routes.py` — `KeybindBody`, `put_keybind` empty
   branch + collision-check guard.
-- `jarvis/core/config.py` — `resolve_hotkeys()` blank-filtering.
-- `jarvis/ui/desktop_app.py`, `jarvis/speech/watchdog.py`,
-  `jarvis/speech/pipeline.py` — blank-safe `hangup_hotkeys` wiring.
-- `jarvis/ui/web/frontend/src/views/SettingsView.tsx` — Clear button +
+- `nexus/core/config.py` — `resolve_hotkeys()` blank-filtering.
+- `nexus/ui/desktop_app.py`, `nexus/speech/watchdog.py`,
+  `nexus/speech/pipeline.py` — blank-safe `hangup_hotkeys` wiring.
+- `nexus/ui/web/frontend/src/views/SettingsView.tsx` — Clear button +
   unbound placeholder text.
-- `jarvis/ui/web/frontend/src/i18n/locales/{de,en,es}.json` — new strings.
+- `nexus/ui/web/frontend/src/i18n/locales/{de,en,es}.json` — new strings.
 - Tests under `tests/unit/...` + frontend vitest.

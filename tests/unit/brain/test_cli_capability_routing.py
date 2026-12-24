@@ -14,10 +14,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.capabilities import Capability, get_registry
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.capabilities import Capability, get_registry
+from nexus.core.config import NexusConfig
 
 
 class _FakeSpawnTool:
@@ -31,7 +31,7 @@ class _InertExecutor:
 
 
 def _manager() -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     return BrainManager(
         config=config,

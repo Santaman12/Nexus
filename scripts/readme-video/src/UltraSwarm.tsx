@@ -6,7 +6,7 @@ import { AppShell, useDemoFrame } from "./shared";
  * Source-faithful, deterministic presentation of an illustrative session.
  * UI provenance: codex/ultra-agent-swarm @
  * 9a7ee4cc8b1fca6f2457c2f3036501a6e3d7b48e (development preview; PR #186).
- * Source paths under jarvis/ui/web/frontend/src/:
+ * Source paths under nexus/ui/web/frontend/src/:
  * views/swarm/UltraSwarmView.tsx; components/swarm/{CreateTeamForm,
  * SwarmPreparation,SwarmSimulation,SwarmInspector}.tsx; components/swarm/swarm.css;
  * i18n/locales/swarm/en.json; index.css (dark theme tokens).
@@ -139,9 +139,9 @@ const GoalForm: React.FC<{ frame: number }> = ({ frame }) => {
   const text = GOAL.slice(0, Math.floor(interpolate(frame, [8, 49], [0, GOAL.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
   return <form className="swarm-create" aria-label="New team">
     <div className="swarm-row"><h2>New team</h2></div>
-    <label>What should this team accomplish?<textarea name="goal" rows={6} value={text} readOnly placeholder="Describe the result you want. Jarvis will work out the steps." /></label>
+    <label>What should this team accomplish?<textarea name="goal" rows={6} value={text} readOnly placeholder="Describe the result you want. Nexus will work out the steps." /></label>
     <label className="swarm-prompt-file">Choose or drop a prompt file (.txt or .md)<input type="file" accept=".txt,.md" /></label>
-    <p className="swarm-muted">Jarvis asks a few focused questions and prepares a plan. You review it before the team starts working.</p>
+    <p className="swarm-muted">Nexus asks a few focused questions and prepares a plan. You review it before the team starts working.</p>
     <details><summary>Options · budget and access</summary></details>
     <p className="swarm-muted">The swarm stops at its limits. Adjust them under Options.</p>
     <button className="swarm-primary" type="button" style={{ transform: press(frame, 72) }}>Clarify the goal</button>
@@ -163,7 +163,7 @@ const Preparation: React.FC<{ frame: number; plan: boolean }> = ({ frame, plan }
         <label htmlFor="demo-swarm-answer">What kind of knowledge should the system organize?</label>
         <p className="swarm-muted">This helps make the comparison specific to your use case.</p>
         <textarea id="demo-swarm-answer" rows={2} readOnly value={answer.slice(0, Math.floor(interpolate(frame, [98, 128], [0, answer.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })))} />
-        <button type="button">Let Jarvis propose this</button>
+        <button type="button">Let Nexus propose this</button>
       </div>
       <div className="swarm-actions"><button className="swarm-primary" type="button" style={{ transform: press(frame, 143) }}>Create plan</button></div>
     </form> : <div className="swarm-plan-review">
@@ -234,7 +234,7 @@ const Scene: React.FC<{ frame: number; phase: Phase }> = ({ frame, phase }) => {
 
   return <div className="swarm-root">
       <div style={{ transform: `translateY(${-scroll}px)`, position: "relative" }}>
-        <header className="swarm-row"><div><h1>Ultra Agent Swarm</h1><p className="swarm-muted">Give Jarvis a goal. It plans the work and builds the team.</p></div><button className="swarm-primary">New team</button></header>
+        <header className="swarm-row"><div><h1>Ultra Agent Swarm</h1><p className="swarm-muted">Give Nexus a goal. It plans the work and builds the team.</p></div><button className="swarm-primary">New team</button></header>
         <div className="swarm-layout">
           <aside className="swarm-sidebar" aria-label="Teams" style={{ transform: `translateY(${scroll}px)` }}>
             <div className="swarm-row"><h2>Teams</h2><button>Refresh</button></div><button style={{ textAlign: "left" }}>All <span style={{ float: "right" }}>⌄</span></button>

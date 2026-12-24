@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core.bus import EventBus
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 @dataclass

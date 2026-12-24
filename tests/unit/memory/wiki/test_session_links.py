@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.memory.wiki.session_links import (
+from nexus.memory.wiki.session_links import (
     SlugIndex,
     build_related_footer,
     promote_plaintext_links,
@@ -40,7 +40,7 @@ from jarvis.memory.wiki.session_links import (
     ("Visual Studio Code", "visual-studio-code"),
     ("ruben", "ruben"),
     ("  Mixed   Spaces  ", "mixed-spaces"),
-    ("Personal_Jarvis", "personal-jarvis"),
+    ("Personal_Nexus", "personal-nexus"),
     ("Über Café", "uber-cafe"),  # i18n-allow: German/accented word testing slugify's unicode handling, content under test
 ])
 def test_slugify(raw: str, expected: str) -> None:
@@ -80,7 +80,7 @@ def _index() -> SlugIndex:
     return SlugIndex.from_pages([
         ("entities", "ruben", ["Ruben", "the user"]),
         ("entities", "obsidian", ["Obsidian"]),
-        ("projects", "personal-jarvis", ["Personal Jarvis"]),
+        ("projects", "personal-nexus", ["Personal Nexus"]),
         ("concepts", "wiki-curator", []),
     ])
 
@@ -91,11 +91,11 @@ def test_resolve_bare_slug() -> None:
 
 def test_resolve_dir_prefixed() -> None:
     assert _index().resolve("entities/ruben") == "entities/ruben"
-    assert _index().resolve("projects/personal-jarvis") == "projects/personal-jarvis"
+    assert _index().resolve("projects/personal-nexus") == "projects/personal-nexus"
 
 
 def test_resolve_title_case_via_slugify() -> None:
-    assert _index().resolve("Personal Jarvis") == "projects/personal-jarvis"
+    assert _index().resolve("Personal Nexus") == "projects/personal-nexus"
     assert _index().resolve("Wiki Curator") == "concepts/wiki-curator"
 
 
@@ -114,10 +114,10 @@ def test_resolve_unknown_returns_none() -> None:
 # ---------------------------------------------------------------------------
 
 def test_rewrite_canonicalises_resolvable_link() -> None:
-    text = "Worked on [[Personal Jarvis]] today."
+    text = "Worked on [[Personal Nexus]] today."
     out, resolved = rewrite_body_links(text, _index())
-    assert "[[projects/personal-jarvis|Personal Jarvis]]" in out
-    assert "projects/personal-jarvis" in resolved
+    assert "[[projects/personal-nexus|Personal Nexus]]" in out
+    assert "projects/personal-nexus" in resolved
 
 
 def test_rewrite_demotes_unresolvable_link_to_plain_text() -> None:
@@ -143,12 +143,12 @@ def test_rewrite_short_form_when_display_equals_slug() -> None:
 
 
 def test_rewrite_mixed_keeps_resolvable_drops_ghosts() -> None:
-    text = "In [[Personal Jarvis]] I used [[Cursor]] and pinged [[Ruben]]."
+    text = "In [[Personal Nexus]] I used [[Cursor]] and pinged [[Ruben]]."
     out, resolved = rewrite_body_links(text, _index())
-    assert "[[projects/personal-jarvis|Personal Jarvis]]" in out
+    assert "[[projects/personal-nexus|Personal Nexus]]" in out
     assert "[[entities/ruben|Ruben]]" in out
     assert "Cursor" in out and "[[Cursor]]" not in out
-    assert set(resolved) == {"projects/personal-jarvis", "entities/ruben"}
+    assert set(resolved) == {"projects/personal-nexus", "entities/ruben"}
 
 
 # ---------------------------------------------------------------------------
@@ -157,12 +157,12 @@ def test_rewrite_mixed_keeps_resolvable_drops_ghosts() -> None:
 
 def test_footer_lists_hubs_and_resolved_targets() -> None:
     footer = build_related_footer(
-        hub_links=["entities/ruben", "projects/personal-jarvis"],
+        hub_links=["entities/ruben", "projects/personal-nexus"],
         resolved_targets=["concepts/wiki-curator", "entities/ruben"],
     )
     assert footer.startswith("## Related")
     assert "[[entities/ruben]]" in footer
-    assert "[[projects/personal-jarvis]]" in footer
+    assert "[[projects/personal-nexus]]" in footer
     assert "[[concepts/wiki-curator]]" in footer
     # ruben appears once (dedup across hubs + resolved)
     assert footer.count("[[entities/ruben]]") == 1
@@ -184,27 +184,27 @@ def test_footer_short_form_typed() -> None:
 
 def test_relink_demotes_ghosts_strips_dangling_and_adds_footer() -> None:
     body = (
-        "# Session\n\nThe user worked in [[Personal Jarvis]] using [[PowerShell]] "
+        "# Session\n\nThe user worked in [[Personal Nexus]] using [[PowerShell]] "
         "and opened [[Snipping Tool"
     )
     new_body, stats = relink_session_body(body, _index(), user_slug="ruben")
     # Ghost demoted, dangling stripped, resolvable canonicalised, footer added.
     assert "[[PowerShell]]" not in new_body
     assert "[[Snipping Tool" not in new_body and "Snipping Tool" in new_body
-    assert "[[projects/personal-jarvis|Personal Jarvis]]" in new_body
+    assert "[[projects/personal-nexus|Personal Nexus]]" in new_body
     assert "## Related" in new_body
     assert "[[entities/ruben]]" in new_body
     assert stats["changed"] is True
 
 
 def test_relink_idempotent_does_not_double_footer() -> None:
-    body = "# Session\n\nWorked on [[Personal Jarvis]].\n\n## Related\n\n- [[entities/ruben]]\n"
+    body = "# Session\n\nWorked on [[Personal Nexus]].\n\n## Related\n\n- [[entities/ruben]]\n"
     new_body, stats = relink_session_body(body, _index(), user_slug="ruben")
     assert new_body.count("## Related") == 1
 
 
 def test_relink_clean_body_is_unchanged() -> None:
-    body = "# Session\n\nWorked on [[projects/personal-jarvis]].\n\n## Related\n\n- [[entities/ruben]]\n"
+    body = "# Session\n\nWorked on [[projects/personal-nexus]].\n\n## Related\n\n- [[entities/ruben]]\n"
     new_body, stats = relink_session_body(body, _index(), user_slug="ruben")
     assert stats["changed"] is False
     assert new_body == body
@@ -294,16 +294,16 @@ def test_promote_skips_backticked_and_url_spans() -> None:
 
 def test_footer_order_is_deterministic() -> None:
     a = build_related_footer(
-        hub_links=["entities/ruben", "projects/personal-jarvis"],
+        hub_links=["entities/ruben", "projects/personal-nexus"],
         resolved_targets=["concepts/wiki-curator"],
     )
     b = build_related_footer(
-        hub_links=["projects/personal-jarvis", "entities/ruben"],
+        hub_links=["projects/personal-nexus", "entities/ruben"],
         resolved_targets=["concepts/wiki-curator"],
     )
     # Hubs keep caller order; the rendered block is stable for a given input.
     assert a == build_related_footer(
-        hub_links=["entities/ruben", "projects/personal-jarvis"],
+        hub_links=["entities/ruben", "projects/personal-nexus"],
         resolved_targets=["concepts/wiki-curator"],
     )
-    assert "[[projects/personal-jarvis]]" in b
+    assert "[[projects/personal-nexus]]" in b

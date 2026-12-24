@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.brain.factory import ROUTER_TOOLS
-from jarvis.plugins.tool.wiki_ingest import WikiIngestTool
-from jarvis.plugins.tool.wiki_page_read import WikiPageReadTool
+from nexus.brain.factory import ROUTER_TOOLS
+from nexus.plugins.tool.wiki_ingest import WikiIngestTool
+from nexus.plugins.tool.wiki_page_read import WikiPageReadTool
 
 # ---------------------------------------------------------------------------
 # Shared fixtures
@@ -31,11 +31,11 @@ def vault(tmp_path: Path) -> Path:
     """Build a minimal vault with a couple of pages for path-read tests."""
     (tmp_path / "people").mkdir()
     (tmp_path / "people" / "harald.md").write_text(
-        "# Harald\n\nA person Jarvis knows.\n",
+        "# Harald\n\nA person Nexus knows.\n",
         encoding="utf-8",
     )
     (tmp_path / "people" / "joy.md").write_text(
-        "# Joy\n\nAnother person Jarvis knows.\n",
+        "# Joy\n\nAnother person Nexus knows.\n",
         encoding="utf-8",
     )
     (tmp_path / "schema.md").write_text("# schema\n", encoding="utf-8")
@@ -66,7 +66,7 @@ async def test_wiki_page_read_returns_full_content(vault: Path) -> None:
     result = await tool.execute({"path": "people/harald.md"}, ctx=None)
     assert result.success is True
     assert "Harald" in result.output
-    assert "A person Jarvis knows." in result.output
+    assert "A person Nexus knows." in result.output
     # Header prefix tags the source with its vault-relative path.
     assert result.output.startswith("# people/harald.md")
 
@@ -325,14 +325,14 @@ async def test_wiki_ingest_surfaces_curator_exception_cleanly() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Hard-negative: tools must NOT appear in any sub-jarvis tier surface.
-# Welle 4 deleted the sub-jarvis tier so the constraint is structural,
+# Hard-negative: tools must NOT appear in any sub-nexus tier surface.
+# Welle 4 deleted the sub-nexus tier so the constraint is structural,
 # but we re-state it here so a future re-introduction trips this test.
 # ---------------------------------------------------------------------------
 
 
 def test_both_tools_router_tier_only() -> None:
-    """Both wiki tools live in ROUTER_TOOLS; sub-jarvis tier was deleted in Welle 4."""
+    """Both wiki tools live in ROUTER_TOOLS; sub-nexus tier was deleted in Welle 4."""
     assert "wiki-page-read" in ROUTER_TOOLS
     assert "wiki-ingest" in ROUTER_TOOLS
     # If a second tier is ever re-introduced, this assertion will not exist

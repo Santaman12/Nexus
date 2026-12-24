@@ -8,10 +8,10 @@ Top directives under test:
 
 * **Precision over recall** — a complete prompt must return unchanged (zero
   added latency, zero held-back prompts). Holding a completed prompt with the
-  mic open is the "Jarvis keeps listening and never answers" regression.
+  mic open is the "Nexus keeps listening and never answers" regression.
 * **Silent-discard on the INCOMPLETE per-gap timeout** — user-mandated
   2026-05-26: a never-continued dangling fragment is dropped silently (a spoken
-  cue mid-pause was experienced as Jarvis interrupting). The open mic + orb
+  cue mid-pause was experienced as Nexus interrupting). The open mic + orb
   bubble already carry the "still listening" signal. This is NOT an AD-OE6
   violation — an abandoned half-sentence is not a command awaiting an answer.
 * **Hangup takes precedence** (delegated to the existing ``HANGUP_RE`` path,
@@ -31,8 +31,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from jarvis.speech.pending_buffer import PendingPromptBuffer
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.speech.pending_buffer import PendingPromptBuffer
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 def _make_pipe(
@@ -248,13 +248,13 @@ async def test_cancel_phrase_during_pending_clears_buffer_silently() -> None:
 async def test_incomplete_timeout_discards_silently_without_interrupting() -> None:
     # A dangling fragment that is never continued must be dropped SILENTLY when
     # the per-gap timer fires (user mandate 2026-05-26 — a spoken cue mid-pause
-    # felt like Jarvis interrupting). No TTS, no JARVIS_SPEAKING, no state ping.
+    # felt like Nexus interrupting). No TTS, no NEXUS_SPEAKING, no state ping.
     pipe = _make_pipe(wait_ms=80)  # very short for test speed
     await pipe._complete_or_buffer_context("Erinnere mich daran, dass", lang="de")
     await asyncio.sleep(0.3)  # let the timer fire
     assert pipe._spoken == []  # nothing spoken — no interruption
     assert pipe._completion_buffer.is_pending is False  # fragment dropped
-    assert TurnTakingState.JARVIS_SPEAKING not in pipe._state_history
+    assert TurnTakingState.NEXUS_SPEAKING not in pipe._state_history
 
 
 @pytest.mark.asyncio

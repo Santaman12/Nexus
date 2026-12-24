@@ -1,12 +1,12 @@
-"""UIConfig selects the jarvis bar by default and carries its flags."""
+"""UIConfig selects the nexus bar by default and carries its flags."""
 from __future__ import annotations
 
-from jarvis.core.config import UIConfig
+from nexus.core.config import UIConfig
 
 
-def test_defaults_select_jarvis_bar():
+def test_defaults_select_nexus_bar():
     c = UIConfig()
-    assert c.orb_style == "jarvis_bar"
+    assert c.orb_style == "nexus_bar"
     assert c.bar_persistent is True
     assert c.bar_accent == "#e7c46e"
 

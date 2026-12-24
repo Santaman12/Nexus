@@ -10,7 +10,7 @@ import logging
 import pytest
 import websockets
 
-from jarvis.ui.web.fast_bootstrap import FastBootstrap
+from nexus.ui.web.fast_bootstrap import FastBootstrap
 
 _TOKEN = "fast-bootstrap-websocket-session"  # noqa: S105
 
@@ -27,7 +27,7 @@ async def test_warming_ws_is_fast_closed_with_1013() -> None:
             "ws://127.0.0.1:47995/ws",
             open_timeout=3,
             origin="http://127.0.0.1:47995",
-            additional_headers={"Cookie": f"jarvis_session={_TOKEN}"},
+            additional_headers={"Cookie": f"nexus_session={_TOKEN}"},
         ) as ws:
             with pytest.raises(websockets.ConnectionClosed) as exc:
                 await asyncio.wait_for(ws.recv(), timeout=3)

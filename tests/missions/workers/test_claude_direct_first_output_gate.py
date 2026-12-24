@@ -18,9 +18,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.missions.workers import claude_direct_worker as cdw
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.provider_chain import _FallbackStep
+from nexus.missions.workers import claude_direct_worker as cdw
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.provider_chain import _FallbackStep
 
 
 class _FakeStream:
@@ -218,7 +218,7 @@ async def test_mcp_config_with_secret_is_deleted_after_run(
     ):
         pass
 
-    cfg = log_dir / ".jarvis-mcp.json"
+    cfg = log_dir / ".nexus-mcp.json"
     assert not cfg.exists(), "MCP config with inlined secret must be deleted after the run"
     # Belt-and-suspenders: the secret must not survive anywhere in the log dir.
     leaked = [

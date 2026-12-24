@@ -8,10 +8,10 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.society.agent_tools import MessageAgentTool, WikiNoteTool
-from jarvis.society.capabilities import NEVER_GRANTED, build_catalog
-from jarvis.society.events import MsgType
-from jarvis.society.runtime import SocietyRuntime
+from nexus.society.agent_tools import MessageAgentTool, WikiNoteTool
+from nexus.society.capabilities import NEVER_GRANTED, build_catalog
+from nexus.society.events import MsgType
+from nexus.society.runtime import SocietyRuntime
 
 
 @pytest.fixture

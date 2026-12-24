@@ -1,6 +1,6 @@
 """Tests for RouterVisionConfig (Wave-1 B4).
 
-Checks the Pydantic sub-config's defaults and the wiring into `jarvis.toml`
+Checks the Pydantic sub-config's defaults and the wiring into `nexus.toml`
 under `[brain.router.vision]`. All fields MUST have defaults — existing
 configs without the section must still load cleanly.
 """
@@ -9,8 +9,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from jarvis.core.config import (
-    JarvisConfig,
+from nexus.core.config import (
+    NexusConfig,
     RouterVisionConfig,
 )
 
@@ -37,19 +37,19 @@ def test_router_vision_config_defaults():
 
 
 def test_public_example_loads_without_router_vision_override():
-    """The public example loads without requiring a private jarvis.toml."""
-    toml_path = REPO_ROOT / "jarvis.toml.example"
+    """The public example loads without requiring a private nexus.toml."""
+    toml_path = REPO_ROOT / "nexus.toml.example"
     assert toml_path.exists(), f"public config example not found at {toml_path}"
 
     with toml_path.open("rb") as f:
         data = tomllib.load(f)
-    cfg = JarvisConfig.model_validate(data)
+    cfg = NexusConfig.model_validate(data)
     assert cfg.brain.router is None
 
 
 def test_router_vision_section_is_unmarshalled_into_typed_config():
     """An explicit nested section lands in RouterVisionConfig."""
-    cfg = JarvisConfig.model_validate(
+    cfg = NexusConfig.model_validate(
         {
             "brain": {
                 "router": {

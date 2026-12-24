@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config as config_module
-from jarvis.core.config import _load_toml, clear_config_cache
+from nexus.core import config as config_module
+from nexus.core.config import _load_toml, clear_config_cache
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +36,7 @@ def _write(path: Path, body: str) -> None:
 
 def test_second_read_does_not_touch_the_parser(tmp_path, monkeypatch):
     """A repeat read is served from the cache, not by parsing again."""
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n')
 
     assert _load_toml(target)["brain"]["primary"] == "gemini"
@@ -61,7 +61,7 @@ def test_caller_mutations_never_reach_the_cache(tmp_path):
     loudly: every env override ever applied would accumulate in the cached dict
     and be served to callers as if it had been read from the file.
     """
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n\n[ui]\nadmin_api_port = 47821\n')
 
     first = _load_toml(target)
@@ -77,7 +77,7 @@ def test_caller_mutations_never_reach_the_cache(tmp_path):
 
 def test_nested_containers_are_copied_not_shared(tmp_path):
     """Copying has to reach all the way down, not just the top level."""
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(
         target,
         "[brain.providers.gemini]\nbase_url = \"https://example.invalid\"\n"
@@ -100,7 +100,7 @@ def test_nested_containers_are_copied_not_shared(tmp_path):
 
 def test_a_changed_file_is_read_again(tmp_path):
     """Editing the config must take effect — the whole point of invalidation."""
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n')
     assert _load_toml(target)["brain"]["primary"] == "gemini"
 
@@ -119,7 +119,7 @@ def test_a_same_size_rewrite_within_one_tick_is_caught_by_clear(tmp_path):
     timestamp — which is precisely what ``config_writer._atomic_write``
     announces instead of leaving to chance.
     """
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, "[ui]\nstart_hidden = true\n")
     assert _load_toml(target)["ui"]["start_hidden"] is True
 
@@ -150,9 +150,9 @@ def test_two_files_do_not_share_an_entry(tmp_path):
 
 def test_writer_invalidates_the_cache(tmp_path):
     """A write through ``config_writer`` is visible to the next read."""
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n')
     assert _load_toml(target)["brain"]["primary"] == "gemini"
 
@@ -165,16 +165,16 @@ def test_load_config_reflects_an_edit(tmp_path, monkeypatch):
     """End to end: the public entry point is not left holding a stale config.
 
     The env override is cleared deliberately. A developer machine really does
-    export ``JARVIS__BRAIN__PRIMARY``, and env outranks the file by design — so
+    export ``NEXUS__BRAIN__PRIMARY``, and env outranks the file by design — so
     leaving it in place would make this assert the precedence rule while
     claiming to assert the cache, and it would pass whether or not the cache
     ever invalidated.
     """
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
-    monkeypatch.delenv("JARVIS__BRAIN__PRIMARY", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__PRIMARY", raising=False)
 
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n')
     assert load_config(target).brain.primary == "gemini"
 
@@ -186,13 +186,13 @@ def test_load_config_reflects_an_edit(tmp_path, monkeypatch):
 
 def test_legacy_structured_stt_env_cannot_brick_config_load(tmp_path, monkeypatch):
     """A stale PowerShell object string must not replace the models table."""
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
     monkeypatch.setenv(
-        "JARVIS__STT__MODELS",
+        "NEXUS__STT__MODELS",
         "@{openrouter-stt=openai/gpt-4o-transcribe}",
     )
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     _write(
         target,
         '[stt.models]\nopenrouter-stt = "openai/gpt-4o-transcribe"\n',
@@ -201,39 +201,39 @@ def test_legacy_structured_stt_env_cannot_brick_config_load(tmp_path, monkeypatc
     cfg = load_config(target)
 
     assert cfg.stt.models == {"openrouter-stt": "openai/gpt-4o-transcribe"}
-    assert "JARVIS__STT__MODELS" not in os.environ
+    assert "NEXUS__STT__MODELS" not in os.environ
 
 
 def test_schema_blocks_legacy_mapping_env_when_toml_table_is_absent(
     tmp_path, monkeypatch
 ):
     """Minimal configs still get their structured shape from Pydantic."""
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
-    monkeypatch.setenv("JARVIS__STT__MODELS", "@{provider=model}")
-    target = tmp_path / "jarvis.toml"
+    monkeypatch.setenv("NEXUS__STT__MODELS", "@{provider=model}")
+    target = tmp_path / "nexus.toml"
     _write(target, '[brain]\nprimary = "gemini"\n')
 
     cfg = load_config(target)
 
     assert cfg.stt.models == {}
-    assert "JARVIS__STT__MODELS" not in os.environ
+    assert "NEXUS__STT__MODELS" not in os.environ
 
 
 def test_scalar_env_cannot_replace_an_arbitrary_mapping(monkeypatch):
     """The safeguard follows the data shape instead of naming one STT key."""
-    monkeypatch.setenv("JARVIS__EXAMPLE__MAPPING", "@{nested=value}")
+    monkeypatch.setenv("NEXUS__EXAMPLE__MAPPING", "@{nested=value}")
     data = {"example": {"mapping": {"nested": "value"}}}
 
     result = config_module._apply_env_overrides(data)
 
     assert result["example"]["mapping"] == {"nested": "value"}
-    assert "JARVIS__EXAMPLE__MAPPING" not in os.environ
+    assert "NEXUS__EXAMPLE__MAPPING" not in os.environ
 
 
 def test_json_env_can_replace_an_arbitrary_mapping(monkeypatch):
     """Valid JSON remains a supported structured environment override."""
-    monkeypatch.setenv("JARVIS__EXAMPLE__MAPPING", '{"nested":"updated"}')
+    monkeypatch.setenv("NEXUS__EXAMPLE__MAPPING", '{"nested":"updated"}')
     data = {"example": {"mapping": {"nested": "value"}}}
 
     result = config_module._apply_env_overrides(data)

@@ -7,7 +7,7 @@ into:
 
 * **Phase A (critical):** audio-device stabilization + wake-loop start. It does
   the absolute minimum so the wake LOOP is listening fast; the heavy VAD/STT/TTS
-  loads are deferred so they never gate wake-loop start (BUG class: "Hey Jarvis"
+  loads are deferred so they never gate wake-loop start (BUG class: "Hey Nexus"
   dead while heavy loads serialize on the import lock).
 * **Deferred loaders (background):** wake model + VAD + TTS-client load off the
   wake-critical path. HONEST readiness lives here: ``VoiceBootStatus(ready=True)``
@@ -29,10 +29,10 @@ import asyncio
 
 import pytest
 
-import jarvis.speech.pipeline as pl
-from jarvis.audio.chime import CHIME_SAMPLE_RATE, READY_PCM
-from jarvis.core.events import VoiceBootStatus
-from jarvis.speech.pipeline import SpeechPipeline
+import nexus.speech.pipeline as pl
+from nexus.audio.chime import CHIME_SAMPLE_RATE, READY_PCM
+from nexus.core.events import VoiceBootStatus
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class FakePlayer:
@@ -193,7 +193,7 @@ async def test_phase_a_does_not_block_on_heavy_loads(monkeypatch) -> None:
     concurrently inside the boot storm they serialize on the Python import lock
     and get starved to 7-24 s (measured: ``wake-start=14187, vad-load=12672``).
     Because the wake loop was started only AFTER the whole warm-up finished,
-    "Hey Jarvis" was dead for that entire window. VAD/STT/TTS are only needed
+    "Hey Nexus" was dead for that entire window. VAD/STT/TTS are only needed
     AFTER a wake (and load lazily on first use), so they must move off the
     ready path into a background task and never gate wake readiness.
     """

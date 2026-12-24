@@ -15,9 +15,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import recap_engine
-from jarvis.agentic_ide import session as ide
-from jarvis.ui.web import agentic_ide_routes
+from nexus.agentic_ide import recap_engine
+from nexus.agentic_ide import session as ide
+from nexus.ui.web import agentic_ide_routes
 
 
 @pytest.fixture

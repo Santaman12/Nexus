@@ -33,19 +33,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ListeningStarted,
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.sessions.formatter import format_session_markdown
-from jarvis.sessions.models import SessionDetail
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import AudioChunk
+from nexus.sessions.formatter import format_session_markdown
+from nexus.sessions.models import SessionDetail
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
+from nexus.speech.pipeline import SpeechPipeline
 
 # UTF-8 stdout (Windows cp1252 default) so the "·" separator prints cleanly.
 try:

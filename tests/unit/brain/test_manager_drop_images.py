@@ -12,11 +12,11 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainDelta, BrainRequest, ImageBlock
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainDelta, BrainRequest, ImageBlock
 
 
 class _FakeBrain:
@@ -43,7 +43,7 @@ class _RecordingDispatcher:
 
 
 def _manager_with_recorder() -> tuple[BrainManager, _RecordingDispatcher]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools={})
     recorder = _RecordingDispatcher()

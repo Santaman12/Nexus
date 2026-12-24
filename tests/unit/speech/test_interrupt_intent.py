@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.interrupt_intent import (
+from nexus.speech.interrupt_intent import (
     INTERRUPT_NONE,
     INTERRUPT_REDIRECT,
     INTERRUPT_STOP,
@@ -130,9 +130,9 @@ def test_ordinary_speech_is_not_an_interrupt(utterance: str) -> None:
     "utterance",
     [
         "auflegen",  # i18n-allow
-        "stopp jarvis",  # i18n-allow
-        "stop jarvis",
-        "jarvis stop",
+        "stopp nexus",  # i18n-allow
+        "stop nexus",
+        "nexus stop",
         "hang up",
         "goodbye",
         "tschüss",  # i18n-allow

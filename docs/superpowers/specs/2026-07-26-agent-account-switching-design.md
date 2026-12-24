@@ -32,24 +32,24 @@ nothing is logged out.
 
 Copying tokens between directories is explicitly **not** the design. Claude Code
 refreshes its OAuth access token in place, so a copy goes stale on its own — the
-2026-07-06 and 2026-07-10 incidents (`jarvis/claude_credentials.py`) are exactly
+2026-07-06 and 2026-07-10 incidents (`nexus/claude_credentials.py`) are exactly
 that failure. Separate directories each refresh themselves.
 
 ## 3. What already exists
 
-- `jarvis/terminal/backend.py` — all three PTY backends already accept `env=`.
-- `jarvis/missions/isolation/env.py` — already pins `CODEX_HOME` +
+- `nexus/terminal/backend.py` — all three PTY backends already accept `env=`.
+- `nexus/missions/isolation/env.py` — already pins `CODEX_HOME` +
   `CLAUDE_CONFIG_DIR` per mission worker.
-- `jarvis/claude_credentials.py` — already scans several config dirs and lets
+- `nexus/claude_credentials.py` — already scans several config dirs and lets
   the freshest live login win.
-- `jarvis/workspace/trust.py` — already honours `CODEX_HOME`.
+- `nexus/workspace/trust.py` — already honours `CODEX_HOME`.
 
 ## 4. What is missing
 
 1. `PtyManager.spawn()` takes no `env` — the chain from the backend seam up to
    the Agentic IDE is broken at exactly one link.
 2. Nothing owns the list of accounts, or which one is active.
-3. Resume discovery (`jarvis/agentic_ide/agent_sessions.py`) reads the config
+3. Resume discovery (`nexus/agentic_ide/agent_sessions.py`) reads the config
    dir from `os.environ`, so a pane running account B would look for its
    transcript in account A's directory and silently start fresh.
 4. `launch_interactive_terminal()` cannot carry an environment overlay, so a
@@ -57,7 +57,7 @@ that failure. Separate directories each refresh themselves.
 
 ## 5. Design
 
-### 5.1 `jarvis/agent_accounts.py` — the one owner
+### 5.1 `nexus/agent_accounts.py` — the one owner
 
 A small, stdlib-only module (the `recents.py` / `resume_store.py` pattern:
 one JSON file under the per-user data dir, atomic writes, defensive reads).
@@ -97,8 +97,8 @@ inherited `CLAUDE_CONFIG_DIR` / `CODEX_HOME` instead of setting one, so the CLI
 uses its true platform default — which on macOS is the Keychain, not a file.
 
 **`describe` reuses the existing parsers** rather than growing a third copy:
-`jarvis.claude_credentials` for the Claude bearer + `.claude.json` identity,
-`jarvis.codex_auth` helpers for `auth.json`. It never returns a token.
+`nexus.claude_credentials` for the Claude bearer + `.claude.json` identity,
+`nexus.codex_auth` helpers for `auth.json`. It never returns a token.
 
 ### 5.2 Wiring the spawn
 
@@ -118,10 +118,10 @@ uses its true platform default — which on macOS is the Keychain, not a file.
 pane's account directory. Without this the "continue where you left off" path is
 wrong for every non-default account.
 
-### 5.4 REST — `jarvis/ui/web/agent_accounts_routes.py`
+### 5.4 REST — `nexus/ui/web/agent_accounts_routes.py`
 
 Per the CLI-first contract (CLAUDE.md §5), which makes each of these a
-`jarvis api agent-accounts <op>` command automatically:
+`nexus api agent-accounts <op>` command automatically:
 
 | Route | Purpose |
 |---|---|
@@ -130,7 +130,7 @@ Per the CLI-first contract (CLAUDE.md §5), which makes each of these a
 | `PUT /api/agent-accounts/active` | switch the default for a platform |
 | `POST /api/agent-accounts/{id}/login` | sign in *inside that account's dir* |
 | `PATCH /api/agent-accounts/{id}` | rename |
-| `DELETE /api/agent-accounts/{id}` | forget (`x-jarvis-dangerous`) |
+| `DELETE /api/agent-accounts/{id}` | forget (`x-nexus-dangerous`) |
 
 `launch_interactive_terminal()` grows an `env` overlay parameter so the sign-in
 lands in the right directory on all three OSes (Windows/Linux via `Popen(env=)`,
@@ -139,7 +139,7 @@ runs a shell string).
 
 ### 5.5 UI
 
-- **Settings → API Keys**, inside `JarvisAgentSection`: an accounts block per
+- **Settings → API Keys**, inside `NexusAgentSection`: an accounts block per
   platform under the existing connection card — the accounts, which is active,
   a radio-style switch, "Add account", rename, remove.
 - **Agentic IDE**: the pane / batch creation form gets an account picker per
@@ -201,9 +201,9 @@ operating mode) without recognising the class.
 
 The Agentic IDE is the ONLY spawn path that passes `env=` to the PTY manager,
 which is exactly why the same CLI behaves correctly in every other terminal
-Jarvis opens.
+Nexus opens.
 
-**Resolution — `jarvis/agent_config_parity.py`.** Before every pane spawn, a
+**Resolution — `nexus/agent_config_parity.py`.** Before every pane spawn, a
 redirected config dir is given the user's own setup:
 
 - **Directories are linked** — symlink, or a Windows **junction** where symlink
@@ -218,7 +218,7 @@ redirected config dir is given the user's own setup:
   plugin trees arrived while `enabledPlugins` stayed absent, so nothing loaded.
 - **`plugins/` is shared whole or not at all.** Which plugins are active lives
   in state files beside the marketplaces they name; the account's half-written
-  copy is moved to `plugins.jarvis-superseded` and replaced by the user's.
+  copy is moved to `plugins.nexus-superseded` and replaced by the user's.
 - **Identity is untouched by construction** — an explicit allowlist, so
   `.credentials.json`, `auth.json`, `.claude.json`, `projects/`, `sessions/` and
   `history.jsonl` are never shared. Claude Code's user-scope MCP servers are
@@ -227,7 +227,7 @@ redirected config dir is given the user's own setup:
 - **Never raises.** Every failure degrades to one unshared entry plus a log
   line, and the report names it — a pane must open either way.
 
-**Second defect found on the way.** `jarvis/workspace/trust.py` seeded folder
+**Second defect found on the way.** `nexus/workspace/trust.py` seeded folder
 trust only into the machine's default config, so a pane on an added account met
 the "do you trust this directory?" dialog — which voice and the prompt bar
 cannot answer. `ensure_trusted` now takes `config_dirs`, and the registry

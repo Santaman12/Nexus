@@ -6,9 +6,9 @@ switch that wrote only the TOML would be rolled back by the drift-guard within
 5 minutes — exactly the BUG that hit ``brain.primary`` before it became
 3-layer. The STT switch must therefore write ALL THREE layers:
 
-  1. ``jarvis.toml`` ``[stt] provider``               (universal, always runs)
+  1. ``nexus.toml`` ``[stt] provider``               (universal, always runs)
   2. ``scripts/config-soll.json`` ``stt.provider``     (drift-guard soll value)  # i18n-allow
-  3. ``JARVIS__STT__PROVIDER`` User-scope ENV var      (boot override, winreg)
+  3. ``NEXUS__STT__PROVIDER`` User-scope ENV var      (boot override, winreg)
 
 Layers 2 + 3 are best-effort (cloud-first): graceful no-op on a headless VPS,
 never raise out of ``set_stt_provider``, never break the TOML write.
@@ -23,15 +23,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [stt]
 provider = "groq-api"
 model = "large-v3-turbo"
@@ -83,7 +83,7 @@ def test_set_stt_provider_writes_all_three_layers(
     assert soll["stt"]["provider"] == "faster-whisper"  # i18n-allow
 
     # Layer 3: ENV setter called with the canonical var name + value.
-    assert env_calls == [("JARVIS__STT__PROVIDER", "faster-whisper")]
+    assert env_calls == [("NEXUS__STT__PROVIDER", "faster-whisper")]
 
 
 def test_config_soll_sync_preserves_other_keys(  # i18n-allow
@@ -108,13 +108,13 @@ def test_updates_live_os_environ(
 ) -> None:
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda name, value: None)
-    monkeypatch.delenv("JARVIS__STT__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__STT__PROVIDER", raising=False)
 
     config_writer.set_stt_provider("faster-whisper", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__STT__PROVIDER") == "faster-whisper"
+    assert os.environ.get("NEXUS__STT__PROVIDER") == "faster-whisper"
 
 
 def test_missing_config_soll_does_not_break_toml(  # i18n-allow
@@ -153,13 +153,13 @@ def test_winreg_skipped_on_non_win32(
         raise AssertionError("registry write attempted on non-win32 platform")
 
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", _boom)
-    monkeypatch.delenv("JARVIS__STT__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__STT__PROVIDER", raising=False)
 
     config_writer.set_stt_provider("faster-whisper", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__STT__PROVIDER") == "faster-whisper"
+    assert os.environ.get("NEXUS__STT__PROVIDER") == "faster-whisper"
 
 
 def test_raises_on_missing_toml(
@@ -186,7 +186,7 @@ def test_set_stt_language_writes_all_three_layers(
     sample_toml: Path, sample_soll: Path, monkeypatch: pytest.MonkeyPatch  # i18n-allow
 ) -> None:
     """The recognition-language switch persists to TOML + config-soll + the  # i18n-allow
-    JARVIS__STT__LANGUAGE ENV var, so neither the drift-guard nor a stale ENV
+    NEXUS__STT__LANGUAGE ENV var, so neither the drift-guard nor a stale ENV
     override reverts it (same 3-layer trap as stt.model)."""
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     env_calls: list[tuple[str, str]] = []
@@ -202,8 +202,8 @@ def test_set_stt_language_writes_all_three_layers(
     # Sibling keys untouched.
     assert soll["stt"]["provider"] == "groq-api"  # i18n-allow
     assert soll["stt"]["model"] == "large-v3-turbo"  # i18n-allow
-    # ENV layer written so a stale JARVIS__STT__LANGUAGE cannot mask the choice.
-    assert env_calls == [("JARVIS__STT__LANGUAGE", "de")]
+    # ENV layer written so a stale NEXUS__STT__LANGUAGE cannot mask the choice.
+    assert env_calls == [("NEXUS__STT__LANGUAGE", "de")]
 
 
 def test_set_stt_language_auto_roundtrip(

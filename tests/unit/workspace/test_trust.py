@@ -6,7 +6,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from jarvis.workspace.trust import ensure_trusted
+from nexus.workspace.trust import ensure_trusted
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -54,7 +54,7 @@ def test_claude_preserves_existing_keys_and_backs_up(tmp_path: Path) -> None:
     # our project is now trusted
     assert data["projects"][str(repo)]["hasTrustDialogAccepted"] is True
     # original was backed up exactly once
-    assert (home / ".claude.json.jarvis-bak").exists()
+    assert (home / ".claude.json.nexus-bak").exists()
 
 
 def test_claude_is_idempotent_noop_second_run(tmp_path: Path) -> None:

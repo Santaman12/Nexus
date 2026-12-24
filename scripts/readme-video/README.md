@@ -12,11 +12,11 @@ history and image pixels are not included in the exports or repository.
 
 | Composition | Interface sources | Still |
 |---|---|---|
-| JarvisOrchestrator | `components/home/VoiceStage.tsx`, `JarvisBar.tsx`, `Greeting.tsx`, `StageWaveform.tsx`, `components/layout/Sidebar.tsx` | [Voice preview](../../assets/demo/readme-2026-09/jarvis-orchestrator-v4.png) |
-| JarvisAgents | `components/society/card/AgentCardOverlay.tsx`, `roster/RosterRail.tsx`, `chat/AgentChatPanel.tsx`, `components/agentchat/WorkTrace.tsx` | [Agents preview](../../assets/demo/readme-2026-09/jarvis-agents-v4.png) |
+| NexusOrchestrator | `components/home/VoiceStage.tsx`, `NexusBar.tsx`, `Greeting.tsx`, `StageWaveform.tsx`, `components/layout/Sidebar.tsx` | [Voice preview](../../assets/demo/readme-2026-09/nexus-orchestrator-v4.png) |
+| NexusAgents | `components/society/card/AgentCardOverlay.tsx`, `roster/RosterRail.tsx`, `chat/AgentChatPanel.tsx`, `components/agentchat/WorkTrace.tsx` | [Agents preview](../../assets/demo/readme-2026-09/nexus-agents-v4.png) |
 | UltraSwarm | `views/swarm/UltraSwarmView.tsx`, `components/swarm/`, `i18n/locales/swarm/en.json` | [Swarm preview](../../assets/demo/readme-2026-09/ultra-swarm-v3.png) |
 
-Paths in the middle column are relative to `jarvis/ui/web/frontend/src`.
+Paths in the middle column are relative to `nexus/ui/web/frontend/src`.
 Voice shows a windowed desktop with its native caption and open sidebar, following
 the supplied September 23 reference. It begins with a subtitle, “Hey George”,
 then animates a listening transition and a project-planning exchange. George is
@@ -65,7 +65,7 @@ Fonts and product UI assets resolve locally.
 To render one composition:
 
 ```bash
-npm run render -- --id=JarvisAgents
+npm run render -- --id=NexusAgents
 ```
 
 The README exports are 1600-pixel GIFs at 25 fps with a full 256-color palette,
@@ -80,7 +80,7 @@ With FFmpeg installed, export them from the masters:
 node scripts/export.mjs
 ```
 
-Pass `--id=JarvisAgents` or `--id=JarvisOrchestrator` to export just one composition.
+Pass `--id=NexusAgents` or `--id=NexusOrchestrator` to export just one composition.
 
 Export also writes explicitly BT.709-tagged `*-4k.mp4` masters into `out/`.
 

@@ -1,6 +1,6 @@
 """A tie between two installed skills is still a skill turn.
 
-Live forensic 2026-08-20. The user asked Jarvis to build a morning routine by
+Live forensic 2026-08-20. The user asked Nexus to build a morning routine by
 voice; the creator wrote one that overlapped the shipped ``morning-routine``.
 From that moment both scored FIRE band on "Morgenroutine", the index reported
 no clear winner, and the planner — which required one — stopped adding
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from jarvis.brain.turn_planner import TurnReason, plan_turn
+from nexus.brain.turn_planner import TurnReason, plan_turn
 
 
 @dataclass(frozen=True)

@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.society.events import MsgType, SocietyEnvelope, Tier
-from jarvis.society.failure_reasons import FailureReason
-from jarvis.society.roster import AgentRecord, Roster
-from jarvis.society.scheduler import SocietyScheduler, validate_result
-from jarvis.society.store import SocietyStore
+from nexus.society.events import MsgType, SocietyEnvelope, Tier
+from nexus.society.failure_reasons import FailureReason
+from nexus.society.roster import AgentRecord, Roster
+from nexus.society.scheduler import SocietyScheduler, validate_result
+from nexus.society.store import SocietyStore
 
 
 class FakeDispatcher:
@@ -49,7 +49,7 @@ async def world(tmp_path: Path):
     store = SocietyStore(tmp_path / "society.db")
     await store.open()
     roster = Roster(store)
-    await roster.create(name="Jarvis", tier=Tier.LEAD)
+    await roster.create(name="Nexus", tier=Tier.LEAD)
     await roster.create(name="Planner", tier=Tier.ORCHESTRATOR)
     await roster.create(name="Scout")
     await roster.create(name="Archivist")
@@ -86,7 +86,7 @@ async def _vetoes(store: SocietyStore, trace: str) -> list[str]:
 
 async def test_lead_assign_dispatches_and_claims(world):
     store, _, scheduler, dispatcher, _ = world
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     assert dispatcher.calls == [("scout", "t1")]
     types = [e.msg_type for e in await store.events_for_trace("t1")]
     assert types == [MsgType.ASSIGN, MsgType.CLAIM]
@@ -116,7 +116,7 @@ async def test_user_may_assign(world):
 async def test_depth_wall(world):
     store, roster, _, dispatcher, _ = world
     await roster.create(name="Deputy", tier=Tier.ORCHESTRATOR)
-    first = await store.append_and_publish(_assign("jarvis", "planner"))
+    first = await store.append_and_publish(_assign("nexus", "planner"))
     second = await store.append_and_publish(_assign("planner", "deputy", parent=first.event_id))
     await store.append_and_publish(_assign("deputy", "scout", parent=second.event_id))
     assert [c[0] for c in dispatcher.calls] == ["planner", "deputy"]
@@ -125,10 +125,10 @@ async def test_depth_wall(world):
 
 async def test_target_rules(world):
     store, roster, _, dispatcher, _ = world
-    await store.append_and_publish(_assign("jarvis", "nobody", trace="a"))
+    await store.append_and_publish(_assign("nexus", "nobody", trace="a"))
     await roster.update("scout", {"state": "paused"})
-    await store.append_and_publish(_assign("jarvis", "scout", trace="b"))
-    await store.append_and_publish(_assign("jarvis", "jarvis", trace="c"))
+    await store.append_and_publish(_assign("nexus", "scout", trace="b"))
+    await store.append_and_publish(_assign("nexus", "nexus", trace="c"))
     assert dispatcher.calls == []
     assert await _vetoes(store, "a") == [str(FailureReason.TARGET_UNKNOWN)]
     assert await _vetoes(store, "b") == [str(FailureReason.TARGET_PAUSED)]
@@ -138,9 +138,9 @@ async def test_target_rules(world):
 async def test_kill_switch_halts_everything(world):
     store, _, scheduler, dispatcher, deliverer = world
     await store.set_kill_switch(True)
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     await store.append_and_publish(
-        SocietyEnvelope(msg_type=MsgType.SAY, from_agent="jarvis", to_agent="scout", trace_id="t2")
+        SocietyEnvelope(msg_type=MsgType.SAY, from_agent="nexus", to_agent="scout", trace_id="t2")
     )
     assert dispatcher.calls == [] and deliverer.delivered == []
     assert await _vetoes(store, "t1") == [str(FailureReason.KILL_SWITCH)]
@@ -151,13 +151,13 @@ async def test_global_budget_vetoes(tmp_path: Path):
     store = SocietyStore(tmp_path / "b.db")
     await store.open()
     roster = Roster(store)
-    await roster.create(name="Jarvis", tier=Tier.LEAD)
+    await roster.create(name="Nexus", tier=Tier.LEAD)
     await roster.create(name="Scout")
     dispatcher = FakeDispatcher()
     SocietyScheduler(
         store, roster, dispatch=dispatcher, budget_tracker=FakeBudget(exceeded=True)
     ).attach()
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     assert dispatcher.calls == []
     assert await _vetoes(store, "t1") == [str(FailureReason.BUDGET_EXHAUSTED)]
     await store.close()
@@ -169,7 +169,7 @@ async def test_agent_daily_budget_vetoes(world):
     await store.append_and_publish(
         SocietyEnvelope(msg_type=MsgType.DIGEST, from_agent="scout", trace_id="old", cost_usd=1.5)
     )
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     assert dispatcher.calls == []
     assert await _vetoes(store, "t1") == [str(FailureReason.BUDGET_EXHAUSTED)]
 
@@ -181,27 +181,27 @@ async def test_zero_daily_budget_skips_the_gate(world):
     await store.append_and_publish(
         SocietyEnvelope(msg_type=MsgType.DIGEST, from_agent="scout", trace_id="old", cost_usd=99.0)
     )
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     assert dispatcher.calls == [("scout", "t1")]
 
 
 async def test_concurrency_cap_and_result_release(world):
     store, _, scheduler, dispatcher, _ = world
-    await store.append_and_publish(_assign("jarvis", "scout", trace="a"))
-    await store.append_and_publish(_assign("jarvis", "scout", trace="b"))
+    await store.append_and_publish(_assign("nexus", "scout", trace="a"))
+    await store.append_and_publish(_assign("nexus", "scout", trace="b"))
     assert [c[1] for c in dispatcher.calls] == ["a"]
     assert await _vetoes(store, "b") == [str(FailureReason.CONCURRENCY_CAP)]
     await store.append_and_publish(
         SocietyEnvelope(
             msg_type=MsgType.RESULT,
             from_agent="scout",
-            to_agent="jarvis",
+            to_agent="nexus",
             trace_id="a",
             payload={"run_id": "run-1", "done": "did it", "output": ["file:x"]},
         )
     )
     assert scheduler.running == {}
-    await store.append_and_publish(_assign("jarvis", "scout", trace="c"))
+    await store.append_and_publish(_assign("nexus", "scout", trace="c"))
     assert [c[1] for c in dispatcher.calls] == ["a", "c"]
 
 
@@ -272,18 +272,18 @@ async def test_dispatch_failure_becomes_typed_veto(tmp_path: Path):
     store = SocietyStore(tmp_path / "d.db")
     await store.open()
     roster = Roster(store)
-    await roster.create(name="Jarvis", tier=Tier.LEAD)
+    await roster.create(name="Nexus", tier=Tier.LEAD)
     await roster.create(name="Scout")
     SocietyScheduler(
         store, roster, dispatch=FakeDispatcher(fail=RuntimeError("401 unauthorized"))
     ).attach()
-    await store.append_and_publish(_assign("jarvis", "scout"))
+    await store.append_and_publish(_assign("nexus", "scout"))
     assert await _vetoes(store, "t1") == [str(FailureReason.AUTH_FAILED)]
     await store.close()
 
 
 async def test_no_spawn_tool_in_never_granted_is_a_dispatch_path(world):
     """AP-5/14: the only way work starts is the scheduler's dispatch hook."""
-    from jarvis.society.capabilities import NEVER_GRANTED
+    from nexus.society.capabilities import NEVER_GRANTED
 
     assert {"spawn-worker", "spawn-subagents", "multi-spawn"} <= NEVER_GRANTED

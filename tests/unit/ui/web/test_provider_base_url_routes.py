@@ -1,7 +1,7 @@
 """PUT /api/providers/{id}/base-url + the base-url card payload fields.
 
 The server-URL field is what makes a local provider reconfigurable IN-APP
-(§3: never by hand-editing jarvis.toml). Pins: normalization to a bare server
+(§3: never by hand-editing nexus.toml). Pins: normalization to a bare server
 root, honest 400/404/422 refusals, the payload triple
 (supports_base_url / default_base_url / base_url), and the atomic TOML write.
 """
@@ -12,14 +12,14 @@ import pytest
 import tomlkit
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture
 def server() -> WebServer:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     srv = WebServer(cfg, bus=EventBus())
     srv.app.state.config = cfg
@@ -33,7 +33,7 @@ def recorded_writes(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | No
     def _record(provider: str, base_url: str | None, **kwargs) -> None:
         calls.append((provider, base_url))
 
-    monkeypatch.setattr("jarvis.core.config_writer.set_provider_base_url", _record)
+    monkeypatch.setattr("nexus.core.config_writer.set_provider_base_url", _record)
     return calls
 
 
@@ -109,11 +109,11 @@ def test_provider_payload_carries_base_url_fields(server: WebServer) -> None:
 
 # ── The TOML writer itself (AP-7 discipline) ─────────────────────────────
 def test_set_provider_base_url_writes_quoted_table(tmp_path, monkeypatch) -> None:
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     # Keep the best-effort drift-guard baseline sync away from the real file.
     monkeypatch.setattr(config_writer, "_update_config_soll_section", lambda *a, **k: None)  # i18n-allow: identifier, named after config-soll.json
-    toml_path = tmp_path / "jarvis.toml"
+    toml_path = tmp_path / "nexus.toml"
     toml_path.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
 
     config_writer.set_provider_base_url("local-openai", "http://localhost:8000", path=toml_path)
@@ -131,10 +131,10 @@ def test_set_provider_base_url_writes_quoted_table(tmp_path, monkeypatch) -> Non
 
 def test_set_provider_base_url_preserves_bom(tmp_path, monkeypatch) -> None:
     """BOM-safe like every writer here (AP-7 / BUG-018)."""
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(config_writer, "_update_config_soll_section", lambda *a, **k: None)  # i18n-allow: identifier, named after config-soll.json
-    toml_path = tmp_path / "jarvis.toml"
+    toml_path = tmp_path / "nexus.toml"
     toml_path.write_text('﻿[brain]\nprimary = "gemini"\n', encoding="utf-8")
 
     config_writer.set_provider_base_url("ollama", "http://gpu.lan:11434", path=toml_path)

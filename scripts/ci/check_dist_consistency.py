@@ -8,7 +8,7 @@ machine everything works (the files ARE on disk), so nothing looks wrong
 locally -- but every clone / fresh install 404s the entry bundle and
 boots to a permanently-blank UI behind the splash spinner. Classic AP-23
 ("works on my machine" is the defect): the repo ships ``dist/`` on
-purpose (see the ``!jarvis/ui/web/dist/**`` carve-out in .gitignore), so
+purpose (see the ``!nexus/ui/web/dist/**`` carve-out in .gitignore), so
 a half-committed bundle IS a broken product for everyone else.
 
 The check therefore reads every blob from GIT (HEAD, or the staged index
@@ -31,7 +31,7 @@ import subprocess
 import sys
 from collections import deque
 
-DIST = "jarvis/ui/web/dist"
+DIST = "nexus/ui/web/dist"
 ENTRY_HTML = f"{DIST}/index.html"
 ASSETS_PREFIX = f"{DIST}/assets/"
 
@@ -146,7 +146,7 @@ def main(argv: list[str]) -> int:
         f"{DIST}/index.html {ASSETS_PREFIX}` -- or rebuild it"
     )
     print(
-        "  (`npm run build` in jarvis/ui/web/frontend/) and stage everything"
+        "  (`npm run build` in nexus/ui/web/frontend/) and stage everything"
     )
     print("  vite emitted, then retry.")
     return 1

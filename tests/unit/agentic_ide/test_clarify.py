@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import intent
-from jarvis.agentic_ide.clarify import (
+from nexus.agentic_ide import intent
+from nexus.agentic_ide.clarify import (
     ClarificationWindow,
     addresses_workspace,
     detect_clarification,

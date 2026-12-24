@@ -20,9 +20,9 @@ from collections.abc import AsyncIterator
 import numpy as np
 import pytest
 
-from jarvis.audio.vad import VAD_FRAME_SAMPLES, SileroEndpointer
-from jarvis.audio.vad_reasons import VAD_REASON_FALSE_START
-from jarvis.core.protocols import AudioChunk
+from nexus.audio.vad import VAD_FRAME_SAMPLES, SileroEndpointer
+from nexus.audio.vad_reasons import VAD_REASON_FALSE_START
+from nexus.core.protocols import AudioChunk
 
 _FRAME_BYTES = VAD_FRAME_SAMPLES * 2  # int16 mono
 

@@ -12,8 +12,8 @@ import sys
 
 import pytest
 
-from jarvis.admin.executor import AdminExecutor
-from jarvis.admin.schema import (
+from nexus.admin.executor import AdminExecutor
+from nexus.admin.schema import (
     InstallWingetOp,
     ReadRegistryOp,
     StartServiceOp,
@@ -165,7 +165,7 @@ async def test_read_registry_hkcu_environment_smoke(monkeypatch):
 async def test_write_registry_degrades_honestly_off_windows():
     resp = await AdminExecutor().execute(
         WriteRegistryHkcuOp(
-            key_path=r"Software\PersonalJarvisTest",
+            key_path=r"Software\PersonalNexusTest",
             value_name="Sample",
             value_data="value",
         )

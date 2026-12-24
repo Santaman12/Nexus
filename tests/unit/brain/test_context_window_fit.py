@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     _DEAD_LIST_KINDS,
     _PROVIDER_DOWN_CAUSE_PHRASES,
     BrainManager,
@@ -92,7 +92,7 @@ class TestFitToolsToContextWindow:
     def test_connected_server_tools_leave_before_built_in_ones(self) -> None:
         # Two small built-ins and two LARGE MCP tools; the budget holds only
         # the built-ins. Size alone would keep nothing built-in either way —
-        # the group order is what protects Jarvis's own hands.
+        # the group order is what protects Nexus's own hands.
         tools = {
             "run_shell": _tool("run_shell", size=2),
             "search_web": _tool("search_web", size=2),
@@ -277,6 +277,6 @@ class TestToolCountCap:
         assert fitted is tools and dropped == []
 
     def test_grok_declares_its_cap(self) -> None:
-        from jarvis.plugins.brain.grok import GrokBrain
+        from nexus.plugins.brain.grok import GrokBrain
 
         assert GrokBrain.max_tools == 350

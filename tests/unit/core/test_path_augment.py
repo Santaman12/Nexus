@@ -1,4 +1,4 @@
-"""Tests for jarvis.core.path_augment — the GUI-PATH augmentation.
+"""Tests for nexus.core.path_augment — the GUI-PATH augmentation.
 
 The bug class under guard: a GUI-launched process (macOS launchd, Windows tray
 relaunch) starts with a minimal PATH, so every ``shutil.which``-based CLI probe
@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from jarvis.core import path_augment
+from nexus.core import path_augment
 
 
 @pytest.fixture()

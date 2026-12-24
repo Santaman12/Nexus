@@ -4,10 +4,10 @@
 
 .DESCRIPTION
     Verifies that the active git worktree is the one the live Python
-    interpreter imports jarvis from. BUG-006, BUG-014, and BUG-015 each
+    interpreter imports nexus from. BUG-006, BUG-014, and BUG-015 each
     cost the user hours because the pip editable-install pin had silently
-    re-attached to a stale clone (Personal Jarvis-main/ etc.). The exact
-    pathology: tests pass on the active tree, but the running Jarvis
+    re-attached to a stale clone (Personal Nexus-main/ etc.). The exact
+    pathology: tests pass on the active tree, but the running Nexus
     still executes the old code. This script closes that gap.
 
     Five sequential checks, each printing a [GREEN] or [RED] label:
@@ -15,7 +15,7 @@
       1. Git worktree assertion
       2. Editable install repins to the current checkout -- primary
          checkout ONLY; a linked worktree leaves the shared pin alone
-      3. import jarvis resolves from under the current worktree
+      3. import nexus resolves from under the current worktree
       4. Stale __editable__*.pth scan (user site-packages)
       5. Summary line + exit code
 
@@ -125,7 +125,7 @@ try {
 # interpreter is wrong -- both are wave-blockers.
 #
 # NEVER from a linked worktree (BUG-219). That pin is shared by the whole
-# machine: the installed desktop app imports jarvis through it. An agent
+# machine: the installed desktop app imports nexus through it. An agent
 # worktree that repinned it silently turned the user's next app restart
 # into a boot of the agent's stale branch, with that worktree's empty
 # data/ folder -- onboarding again, settings "gone", panes gone. Tests
@@ -156,7 +156,7 @@ try {
 # ---------------------------------------------------------------------------
 # Check 3: Import path assertion.
 #
-# python -c "import jarvis; print(jarvis.__file__)" must report a path
+# python -c "import nexus; print(nexus.__file__)" must report a path
 # that lives under $WorktreeRoot. If the editable-install pin has
 # drifted to a stale clone, this is where the drift surfaces -- the
 # loud one that BUG-014 needed.
@@ -172,14 +172,14 @@ $savedPythonPath = $env:PYTHONPATH
 Push-Location $WorktreeRoot
 try {
     if ($IsLinkedWorktree) { $env:PYTHONPATH = $WorktreeRoot }
-    $pyOut  = python -c "import jarvis; print(jarvis.__file__)" 2>$null
+    $pyOut  = python -c "import nexus; print(nexus.__file__)" 2>$null
     $pyExit = $LASTEXITCODE
 } finally {
     $env:PYTHONPATH = $savedPythonPath
     Pop-Location
 }
 if ($pyExit -ne 0 -or [string]::IsNullOrWhiteSpace($pyOut)) {
-    Write-Check "RED" "Cannot import jarvis package (python exit $pyExit)"
+    Write-Check "RED" "Cannot import nexus package (python exit $pyExit)"
 } else {
     $importedPath = (($pyOut -join "") -as [string]).Trim()
     try {
@@ -189,9 +189,9 @@ if ($pyExit -ne 0 -or [string]::IsNullOrWhiteSpace($pyOut)) {
     }
     $rootAbs = [System.IO.Path]::GetFullPath($WorktreeRoot)
     if ($importedAbs.ToLowerInvariant().StartsWith($rootAbs.ToLowerInvariant())) {
-        Write-Check "GREEN" "jarvis imports from worktree ($importedPath)"
+        Write-Check "GREEN" "nexus imports from worktree ($importedPath)"
     } else {
-        Write-Check "RED" "jarvis imports from wrong path: $importedPath"
+        Write-Check "RED" "nexus imports from wrong path: $importedPath"
     }
 }
 
@@ -250,7 +250,7 @@ if ($siteExit -ne 0 -or [string]::IsNullOrWhiteSpace($siteOut)) {
             }
 
             # (b) Quoted absolute paths embedded in Python source
-            #     (finder MAPPING dict, e.g. {'jarvis': 'C:\path'}).
+            #     (finder MAPPING dict, e.g. {'nexus': 'C:\path'}).
             $quoteRegex = [regex]'["''](?<p>[A-Za-z]:[\\/][^"''\r\n]+)["'']'
             foreach ($m in $quoteRegex.Matches($normalised)) {
                 $null = $candidates.Add($m.Groups['p'].Value.TrimEnd())

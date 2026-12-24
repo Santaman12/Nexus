@@ -11,12 +11,12 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from jarvis.agent_chat.remote_mcp import RemoteMcpBridge, RemoteToolsUnavailable, ScopedMcpApp
-from jarvis.agent_chat.remote_mcp_config import SUPPORTED_RUNNERS, TOKEN_ENV, configure
-from jarvis.agent_chat.tool_context import register_turn, unregister_turn
-from jarvis.computers.remote_os import RemoteHost
-from jarvis.computers.ssh import SshTarget, open_session
-from jarvis.core.protocols import ChatTurn, current_chat_turn
+from nexus.agent_chat.remote_mcp import RemoteMcpBridge, RemoteToolsUnavailable, ScopedMcpApp
+from nexus.agent_chat.remote_mcp_config import SUPPORTED_RUNNERS, TOKEN_ENV, configure
+from nexus.agent_chat.tool_context import register_turn, unregister_turn
+from nexus.computers.remote_os import RemoteHost
+from nexus.computers.ssh import SshTarget, open_session
+from nexus.core.protocols import ChatTurn, current_chat_turn
 from tests.fakes.fake_ssh_server import TEST_PASSWORD, FakeSshServer, FakeSshState
 from tests.unit.society.test_cli_routines import world  # noqa: F401 — reusable world fixture
 
@@ -64,7 +64,7 @@ async def echo(scope, receive, send):
             "type": "http.response.body",
             "body": json.dumps(
                 {
-                    "session": headers[b"x-jarvis-chat-session"].decode(),
+                    "session": headers[b"x-nexus-chat-session"].decode(),
                     "path": scope["path"],
                 }
             ).encode(),
@@ -74,7 +74,7 @@ async def echo(scope, receive, send):
 
 @pytest.fixture
 def scoped_app(active_turn, monkeypatch):
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: "fixture-owner-key")
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: "fixture-owner-key")
     return ScopedMcpApp(active_turn.session_id, active_turn.turn_id, echo)
 
 
@@ -95,7 +95,7 @@ async def test_remote_headers_cannot_change_session(scoped_app):
             "/mcp",
             headers={
                 "Authorization": "Bearer " + scoped_app.token,
-                "X-Jarvis-Chat-Session": "society:other",
+                "X-Nexus-Chat-Session": "society:other",
             },
         )
     assert response.json() == {"session": "society:scout", "path": "/api/control/mcp/"}
@@ -108,7 +108,7 @@ async def test_stale_or_invalid_capability_is_rejected(scoped_app, active_turn, 
     if state == "expired":
         scoped_app.expires = 0
     if state in {"new-turn", "no-turn"}:
-        from jarvis.agent_chat import tool_context
+        from nexus.agent_chat import tool_context
 
         tool_context._active.pop(active_turn.session_id)
     context = None
@@ -128,8 +128,8 @@ async def test_stale_or_invalid_capability_is_rejected(scoped_app, active_turn, 
 
 
 async def test_real_reverse_ssh_forward_and_cleanup(connection, active_turn, monkeypatch):
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: "fixture-owner-key")
-    monkeypatch.setattr("jarvis.ui.web.mcp_server_routes.build_mcp_asgi_app", lambda: echo)
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: "fixture-owner-key")
+    monkeypatch.setattr("nexus.ui.web.mcp_server_routes.build_mcp_asgi_app", lambda: echo)
     bridge = await RemoteMcpBridge.open(connection.conn, active_turn.session_id)
     try:
         async with httpx.AsyncClient() as c:
@@ -149,10 +149,10 @@ async def test_real_reverse_ssh_forward_and_cleanup(connection, active_turn, mon
 
 async def test_forward_refusal_closes_listener(connection, active_turn):
     connection.server.state.port_forwarding = False
-    before = {t for t in asyncio.all_tasks() if t.get_name() == "remote-jarvis-tools"}
+    before = {t for t in asyncio.all_tasks() if t.get_name() == "remote-nexus-tools"}
     with pytest.raises(RemoteToolsUnavailable, match="TCP forwarding"):
         await RemoteMcpBridge.open(connection.conn, active_turn.session_id)
-    assert {t for t in asyncio.all_tasks() if t.get_name() == "remote-jarvis-tools"} == before
+    assert {t for t in asyncio.all_tasks() if t.get_name() == "remote-nexus-tools"} == before
 
 
 async def test_bridge_requires_registered_turn(connection):
@@ -165,7 +165,7 @@ async def test_remote_cli_spawn_mounts_tools_and_reaps_without_caller_wait(
     active_turn,
     monkeypatch,
 ):
-    from jarvis.agent_chat import remote_cli
+    from nexus.agent_chat import remote_cli
 
     @contextlib.asynccontextmanager
     async def session(_computer):
@@ -175,15 +175,15 @@ async def test_remote_cli_spawn_mounts_tools_and_reaps_without_caller_wait(
         return RemoteHost()
 
     monkeypatch.setattr(
-        "jarvis.computers.service.get_service",
+        "nexus.computers.service.get_service",
         lambda: SimpleNamespace(
             session=session,
             get=lambda _: SimpleNamespace(name="Test computer", facts=None),
         ),
     )
-    monkeypatch.setattr("jarvis.computers.remote_os.remote_host", host)
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: "fixture-owner-key")
-    monkeypatch.setattr("jarvis.ui.web.mcp_server_routes.build_mcp_asgi_app", lambda: echo)
+    monkeypatch.setattr("nexus.computers.remote_os.remote_host", host)
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: "fixture-owner-key")
+    monkeypatch.setattr("nexus.ui.web.mcp_server_routes.build_mcp_asgi_app", lambda: echo)
 
     async def handler(command, process):
         script = await process.stdin.read() if command.endswith(" -s") else command
@@ -197,7 +197,7 @@ async def test_remote_cli_spawn_mounts_tools_and_reaps_without_caller_wait(
                                          if line.startswith("exec ")))
             config_path = parts[parts.index("--mcp-config") + 1]
             config = json.loads((connection.root / config_path.lstrip("/")).read_text())
-            server = config["mcpServers"]["jarvis"]
+            server = config["mcpServers"]["nexus"]
             async with httpx.AsyncClient() as client:
                 response = await client.post(server["url"], headers=server["headers"])
             process.stdout.write(response.text + "\n")
@@ -220,7 +220,7 @@ async def test_remote_cli_spawn_mounts_tools_and_reaps_without_caller_wait(
     # Resource cleanup must not depend on the runner reaching proc.wait().
     await asyncio.wait_for(proc._reaper, timeout=10)
     assert proc._closed
-    assert not list((connection.root / "workspace").glob(".jarvis-mcp-*.json"))
+    assert not list((connection.root / "workspace").glob(".nexus-mcp-*.json"))
     assert not any("must-stay-local" in command for command in connection.server.state.commands)
     assert await proc.wait() == 0
 
@@ -278,10 +278,10 @@ async def test_runner_wiring_and_file_cleanup(connection, runner):
         assert "fixture-owner-key" not in encoded
         if runner == "claude-cli":
             loaded = json.loads((connection.root / config.args[1].lstrip("/")).read_text())
-            assert loaded["mcpServers"]["jarvis"]["type"] == "http"
+            assert loaded["mcpServers"]["nexus"]["type"] == "http"
         if runner == "codex-cli":
-            assert "mcp_servers.jarvis.required=true" in config.args
-            assert 'mcp_servers.jarvis.default_tools_approval_mode="approve"' in config.args
+            assert "mcp_servers.nexus.required=true" in config.args
+            assert 'mcp_servers.nexus.default_tools_approval_mode="approve"' in config.args
         if runner == "cursor-cli":
             assert '"other"' in content
         if runner == "grok-cli":
@@ -317,19 +317,19 @@ async def test_routine_roundtrip_over_ssh_persists_after_reopen(
     monkeypatch,
     tmp_path,
 ):
-    from jarvis.core.bus import EventBus
-    from jarvis.tasks.scheduler import TaskScheduler
-    from jarvis.tasks.store import TaskStore
-    from jarvis.ui.web import mcp_server_routes as routes
+    from nexus.core.bus import EventBus
+    from nexus.tasks.scheduler import TaskScheduler
+    from nexus.tasks.store import TaskStore
+    from nexus.ui.web import mcp_server_routes as routes
 
     # Real persistence and scheduler; no runner or scheduling loop is started.
     store = TaskStore(tmp_path / "persistent-tasks.db")
     await store.init()
     scheduler = TaskScheduler(store, EventBus())
     world.rt.task_services = lambda: (store, scheduler)
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: "fixture-owner-key")
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: "fixture-owner-key")
     monkeypatch.setattr(
-        "jarvis.core.control_key.verify_control_key", lambda key: key == "fixture-owner-key"
+        "nexus.core.control_key.verify_control_key", lambda key: key == "fixture-owner-key"
     )
     surface = routes._Surface("tools", routes._build_tools_server)
     monkeypatch.setattr(routes, "_TOOLS_SURFACE", surface)
@@ -401,8 +401,8 @@ async def test_routine_roundtrip_over_ssh_persists_after_reopen(
 async def test_expired_request_cannot_borrow_next_turn(world, active_turn):  # noqa: F811
     import mcp.types as types
 
-    from jarvis.agent_chat.tool_context import required_turn_id
-    from jarvis.mcp.jarvis_tools_server import CHAT_SESSION_REF
+    from nexus.agent_chat.tool_context import required_turn_id
+    from nexus.mcp.nexus_tools_server import CHAT_SESSION_REF
 
     entered, release = asyncio.Event(), asyncio.Event()
     original = world.gateway.session_catalog

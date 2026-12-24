@@ -20,7 +20,7 @@ from ui.orb.overlay import OrbOverlay
 
 
 def main() -> int:
-    persisted = load_position_from_toml(Path("jarvis.toml"))
+    persisted = load_position_from_toml(Path("nexus.toml"))
     print(f"persisted position: {persisted}")
 
     orb = OrbOverlay(sticky=False, mic_reactive=False, style="mascot")

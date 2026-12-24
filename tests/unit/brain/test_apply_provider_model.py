@@ -1,6 +1,6 @@
 """BrainManager.apply_provider_model — live in-memory model override.
 
-The API-Keys model picker writes the chosen model to jarvis.toml (durable) AND
+The API-Keys model picker writes the chosen model to nexus.toml (durable) AND
 calls this method so the running brain uses it on the very next turn without a
 restart. The method mutates the manager's OWN config (the brain builds its config
 separately from app.state.config) and drops cached brain instances for that
@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
 
 
 class _FakeTool:
@@ -27,7 +27,7 @@ class _InertExecutor:
 
 
 def _manager(primary: str = "gemini") -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = primary
     return BrainManager(
         config=config,

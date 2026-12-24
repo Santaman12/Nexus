@@ -1,4 +1,4 @@
-"""The Agent MCP contract: what any client connecting to Jarvis may rely on.
+"""The Agent MCP contract: what any client connecting to Nexus may rely on.
 
 This is the promise the surface makes to the outside world, so it is pinned
 here rather than left to drift: the tool set and its shape, the safety
@@ -18,10 +18,10 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from jarvis.core import runtime_refs
-from jarvis.mcp.agents import SERVER_NAME, tool_specs
-from jarvis.mcp.agents import tools as agent_tools
-from jarvis.society.runtime import SocietyRuntime
+from nexus.core import runtime_refs
+from nexus.mcp.agents import SERVER_NAME, tool_specs
+from nexus.mcp.agents import tools as agent_tools
+from nexus.society.runtime import SocietyRuntime
 
 #: The vocabulary a client is entitled to find. Adding a tool is a feature;
 #: removing or renaming one breaks every connected client, so it fails here.
@@ -153,9 +153,9 @@ def test_no_spawn_vehicle_is_offered() -> None:
 
 def test_server_name_is_distinct_from_the_tools_surface() -> None:
     """Both surfaces may be connected at once, so their names must not collide."""
-    from jarvis.mcp.jarvis_tools_server import build_server as tools_server
+    from nexus.mcp.nexus_tools_server import build_server as tools_server
 
-    assert SERVER_NAME == "jarvis-agents"
+    assert SERVER_NAME == "nexus-agents"
     assert tools_server().name != SERVER_NAME
 
 
@@ -177,7 +177,7 @@ async def test_a_client_runs_the_whole_loop_headless(ecosystem: Any) -> None:
     # 1. The house, before anything exists.
     status = await _call("ecosystem_status")
     assert status["kill_switch"] is False
-    assert status["agents_total"] == 1  # the lead seat is Jarvis'
+    assert status["agents_total"] == 1  # the lead seat is Nexus'
 
     # 2. Hire a teammate.
     created = await _call(
@@ -223,7 +223,7 @@ async def test_unknown_agent_names_the_known_ones(ecosystem: Any) -> None:
     answer = await agent_tools.call("agent_message", {"agent": "Nobody", "text": "hi"})
     assert "Nobody" in answer
     assert "no agent by that id or name" in answer
-    assert "Jarvis" in answer, "the refusal must list who DOES exist"
+    assert "Nexus" in answer, "the refusal must list who DOES exist"
 
 
 @pytest.mark.asyncio
@@ -265,8 +265,8 @@ async def test_a_broken_call_never_raises_out_of_the_surface(ecosystem: Any) -> 
     """Every failure leaves as readable text — an MCP error ends the model's turn."""
     for name, args in (
         ("agent_get", {}),  # missing required argument
-        ("agent_assign", {"agent": "Jarvis", "task": "  "}),  # empty task
-        ("agent_message", {"agent": "Jarvis", "text": "x", "msg_type": "ASSIGN"}),
+        ("agent_assign", {"agent": "Nexus", "task": "  "}),  # empty task
+        ("agent_message", {"agent": "Nexus", "text": "x", "msg_type": "ASSIGN"}),
         ("approval_resolve", {"approval_id": "nope", "approve": True}),
     ):
         answer = await agent_tools.call(name, args)

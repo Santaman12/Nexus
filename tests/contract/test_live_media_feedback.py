@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.audio import level_tap, mic_level
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AudioOutFirst, SystemStateChanged
-from jarvis.live.media import MediaLevels
-from jarvis.live.native import NativeLiveVoiceSession
-from jarvis.live.session import LiveVoiceSession
+from nexus.audio import level_tap, mic_level
+from nexus.core.bus import EventBus
+from nexus.core.events import AudioOutFirst, SystemStateChanged
+from nexus.live.media import MediaLevels
+from nexus.live.native import NativeLiveVoiceSession
+from nexus.live.session import LiveVoiceSession
 from tests.fakes.voice_surface import VoiceSurface
 from ui.orb.bus_bridge import OrbBusBridge
 
@@ -155,7 +155,7 @@ async def test_invalid_measurements_cannot_repaint_the_bar(presentation, bad):
 
 def test_python_typescript_media_fields_stay_in_parity():
     root = Path(__file__).resolve().parents[2]
-    source = (root / "jarvis/ui/web/frontend/src/lib/mediaLevels.ts").read_text(encoding="utf-8")
+    source = (root / "nexus/ui/web/frontend/src/lib/mediaLevels.ts").read_text(encoding="utf-8")
     fields = re.search(r"interface MediaLevels\s*\{([^}]+)\}", source).group(1)
     assert set(re.findall(r"^\s*(\w+):", fields, re.M)) == set(MediaLevels.model_fields)
     assert 'type: "media_levels"' in fields

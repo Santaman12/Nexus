@@ -1,10 +1,10 @@
 """Silence-hallucination gate: a bias-primed wake must NOT fire on silence.
 
-Root-cause forensic (data/jarvis_desktop.log, 2026-07-02): the ``stt_match``
+Root-cause forensic (data/nexus_desktop.log, 2026-07-02): the ``stt_match``
 wake path primes its local Whisper with ``initial_prompt=<phrase>`` to lift
 recall of a proper-noun wake word. The side effect is that on a near-silent /
 steady-noise window the primed decoder HALLUCINATES the phrase verbatim and
-Jarvis activates although nobody spoke ("fires out of complete silence"):
+Nexus activates although nobody spoke ("fires out of complete silence"):
 
     rolling-whisper: rms=0.0036 text='Hey Fable, diese Eigen entde...'
     rolling-whisper: rms=0.0067 text='Hey Fable'
@@ -32,9 +32,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
-from jarvis.speech.wake_phrase import compile_wake_matcher
+from nexus.core.protocols import AudioChunk
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.speech.wake_phrase import compile_wake_matcher
 
 
 def _chunk(value: int, n: int = 1600) -> AudioChunk:

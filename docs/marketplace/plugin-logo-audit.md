@@ -8,7 +8,7 @@ The live compiled SVG map omitted all 22 added connectors as well as Stripe and 
 
 ## All 46 plugins
 
-The table records the state observed before correction and the local artwork now selected. Full source/license provenance is maintained in [the brand ledger](../../jarvis/ui/web/frontend/src/assets/brands/LOGOS.md).
+The table records the state observed before correction and the local artwork now selected. Full source/license provenance is maintained in [the brand ledger](../../nexus/ui/web/frontend/src/assets/brands/LOGOS.md).
 
 | Plugin | Before correction in desktop | Original asset supplied locally |
 |---|---|---|
@@ -73,7 +73,7 @@ logo match the original source assets, including assets embedded as data URLs.
 The seven separately emitted brand images were fetched from the live server
 and matched byte-for-byte; the served entry assets also match the local build.
 
-The actual Personal Jarvis desktop window's accessibility tree now reports a
+The actual Personal Nexus desktop window's accessibility tree now reports a
 Plugins dialog, its search field and recommendation filters, rather than the
 old four-column table. This was checked without mouse or keyboard input.
 Occluded-window screenshots that showed a different foreground application

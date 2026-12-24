@@ -2217,7 +2217,7 @@ def test_the_script_never_imports_a_network_module() -> None:
             imported.add(node.module.split(".")[0])
     network = {"socket", "ssl", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib"}
     assert not imported & network
-    assert "jarvis" not in imported  # stdlib + ctypes only
+    assert "nexus" not in imported  # stdlib + ctypes only
 
 
 # --- the workflow ------------------------------------------------------------------

@@ -38,15 +38,15 @@ is impossible there; the integrity check catches the same failure class
 - Shared working tree: stage only your own files by explicit path (never
   `git add -A`). Conventional commits.
 - Tests: pytest `asyncio_mode=auto`, fakes over `unittest.mock` where feasible;
-  frontend: vitest via `npm run test` in `jarvis/ui/web/frontend/`.
+  frontend: vitest via `npm run test` in `nexus/ui/web/frontend/`.
 
 ---
 
 ### Task 1: Single-source setup-complete marker + English marker content
 
 **Files:**
-- Modify: `jarvis/setup/state.py` (add marker helpers)
-- Modify: `jarvis/core/config.py:2634-2645` (delegate + English text)
+- Modify: `nexus/setup/state.py` (add marker helpers)
+- Modify: `nexus/core/config.py:2634-2645` (delegate + English text)
 - Test: `tests/unit/setup/test_setup_marker.py` (new)
 
 **Interfaces:**
@@ -61,7 +61,7 @@ is impossible there; the integrity check catches the same failure class
 """Tests for the single-source .setup-complete marker helpers."""
 from pathlib import Path
 
-from jarvis.setup import state as st
+from nexus.setup import state as st
 
 
 def test_marker_path_is_sibling_of_state_file(tmp_path: Path) -> None:
@@ -77,7 +77,7 @@ def test_marker_exists_roundtrip(tmp_path: Path) -> None:
 
 
 def test_default_marker_matches_config_data_dir() -> None:
-    from jarvis.core.config import DATA_DIR
+    from nexus.core.config import DATA_DIR
 
     assert st.setup_complete_marker_path() == DATA_DIR / ".setup-complete"
 ```
@@ -87,14 +87,14 @@ def test_default_marker_matches_config_data_dir() -> None:
 Run: `python -m pytest tests/unit/setup/test_setup_marker.py -v`
 Expected: FAIL — `AttributeError: module ... has no attribute 'setup_complete_marker_path'`
 
-- [ ] **Step 3: Implement in `jarvis/setup/state.py`** (after `state_path`, before `load_setup_state`; extend `__all__`)
+- [ ] **Step 3: Implement in `nexus/setup/state.py`** (after `state_path`, before `load_setup_state`; extend `__all__`)
 
 ```python
 def setup_complete_marker_path(path: Path | None = None) -> Path:
     """Location of the legacy ``.setup-complete`` marker.
 
     Lives next to the setup-state file (the ``data/`` dir) so the fast-boot
-    onboarding path and ``jarvis.core.config.is_first_run`` agree on ONE file
+    onboarding path and ``nexus.core.config.is_first_run`` agree on ONE file
     without importing the heavy config module. ``path`` is the state-file
     override used by tests.
     """
@@ -106,14 +106,14 @@ def setup_complete_marker_exists(path: Path | None = None) -> bool:
     return setup_complete_marker_path(path).exists()
 ```
 
-- [ ] **Step 4: Delegate in `jarvis/core/config.py` and fix the German string**
+- [ ] **Step 4: Delegate in `nexus/core/config.py` and fix the German string**
 
 Replace `is_first_run` / `mark_setup_complete` bodies:
 
 ```python
 def is_first_run() -> bool:
     """Return True when the user has not yet completed the setup wizard."""
-    from jarvis.setup.state import setup_complete_marker_exists
+    from nexus.setup.state import setup_complete_marker_exists
 
     return not setup_complete_marker_exists()
 
@@ -126,7 +126,7 @@ def mark_setup_complete() -> None:
     )
 ```
 
-(`jarvis.setup.state` imports only stdlib, so the local import adds no weight;
+(`nexus.setup.state` imports only stdlib, so the local import adds no weight;
 it stays function-local to keep config's import graph unchanged.)
 
 - [ ] **Step 5: Run tests**
@@ -137,7 +137,7 @@ Expected: PASS (including existing `test_onboarding_meta.py`)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/setup/state.py jarvis/core/config.py tests/unit/setup/test_setup_marker.py
+git add nexus/setup/state.py nexus/core/config.py tests/unit/setup/test_setup_marker.py
 git commit -m "refactor(setup): single-source .setup-complete marker helpers"
 ```
 
@@ -146,8 +146,8 @@ git commit -m "refactor(setup): single-source .setup-complete marker helpers"
 ### Task 2: Stdlib-only onboarding fast-path ASGI handler
 
 **Files:**
-- Create: `jarvis/setup/onboarding_fastpath.py`
-- Modify: `jarvis/ui/web/onboarding_routes.py` (reuse the shared payload builder)
+- Create: `nexus/setup/onboarding_fastpath.py`
+- Modify: `nexus/ui/web/onboarding_routes.py` (reuse the shared payload builder)
 - Test: `tests/unit/setup/test_onboarding_fastpath.py` (new)
 
 **Interfaces:**
@@ -155,7 +155,7 @@ git commit -m "refactor(setup): single-source .setup-complete marker helpers"
   today's `GET /api/onboarding/state`), and
   `async handle(scope: dict, receive, send) -> bool` — returns True iff the
   request was an onboarding route and a response was sent. Consumed by Task 3.
-- Consumes: Task 1 helpers; `jarvis.setup.onboarding_meta` constants
+- Consumes: Task 1 helpers; `nexus.setup.onboarding_meta` constants
   (verify that module imports only stdlib — it must stay that way).
 
 - [ ] **Step 1: Write the failing tests** (drive `handle` directly as ASGI — collect sent messages)
@@ -165,8 +165,8 @@ git commit -m "refactor(setup): single-source .setup-complete marker helpers"
 import json
 from pathlib import Path
 
-from jarvis.setup import onboarding_fastpath as fp
-from jarvis.setup import state as st
+from nexus.setup import onboarding_fastpath as fp
+from nexus.setup import state as st
 
 
 def _collector():
@@ -257,8 +257,8 @@ def test_fastpath_module_is_import_light() -> None:
     import sys
 
     code = (
-        "import sys; import jarvis.setup.onboarding_fastpath; "
-        "banned = [m for m in ('fastapi', 'pydantic', 'jarvis.core.config') "
+        "import sys; import nexus.setup.onboarding_fastpath; "
+        "banned = [m for m in ('fastapi', 'pydantic', 'nexus.core.config') "
         "if m in sys.modules]; "
         "sys.exit(1 if banned else 0)"
     )
@@ -269,23 +269,23 @@ def test_fastpath_module_is_import_light() -> None:
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `python -m pytest tests/unit/setup/test_onboarding_fastpath.py -v`
-Expected: FAIL — `ModuleNotFoundError: jarvis.setup.onboarding_fastpath`
+Expected: FAIL — `ModuleNotFoundError: nexus.setup.onboarding_fastpath`
 
-- [ ] **Step 3: Implement `jarvis/setup/onboarding_fastpath.py`**
+- [ ] **Step 3: Implement `nexus/setup/onboarding_fastpath.py`**
 
 ```python
 """Stdlib-only onboarding API for the serve-first fast-boot window.
 
 The desktop onboarding gate must render from the FIRST second of a fresh
-install, but the real FastAPI app (which mounts jarvis/ui/web/
+install, but the real FastAPI app (which mounts nexus/ui/web/
 onboarding_routes.py) only registers after the heavy warmup. This module
 answers the same /api/onboarding/* surface as a raw ASGI handler with ZERO
-heavy imports (no fastapi/pydantic/config), so jarvis.ui.web.fast_bootstrap
+heavy imports (no fastapi/pydantic/config), so nexus.ui.web.fast_bootstrap
 can delegate to it while warming (AP-26: nothing heavy on the boot path).
 
 The real routes stay authoritative once the app is up — the bootstrap only
 consults this handler before ``set_app``. Both layers share the payload
-builder below and the jarvis.setup.state store, so they can never disagree.
+builder below and the nexus.setup.state store, so they can never disagree.
 """
 from __future__ import annotations
 
@@ -295,8 +295,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from jarvis.setup import state as st
-from jarvis.setup.onboarding_meta import (
+from nexus.setup import state as st
+from nexus.setup.onboarding_meta import (
     CURRENT_TERMS_VERSION,
     ONBOARDING_STEPS,
     WAKE_WORD_LEGAL_REFERENCES,
@@ -318,8 +318,8 @@ def _path() -> Path | None:
 def state_payload(path: Path | None = None) -> dict:
     """Build the GET /state payload. Never raises — fails open to 'incomplete'.
 
-    Single source of truth shared with jarvis.ui.web.onboarding_routes: the
-    legacy ``.setup-complete`` marker is resolved via jarvis.setup.state so
+    Single source of truth shared with nexus.ui.web.onboarding_routes: the
+    legacy ``.setup-complete`` marker is resolved via nexus.setup.state so
     this stays importable without the heavy config module.
     """
     try:
@@ -339,7 +339,7 @@ def state_payload(path: Path | None = None) -> dict:
         log.debug("onboarding: marker probe failed: %s", exc)
 
     completed = (s["completed_at"] is not None) or legacy_done
-    if os.environ.get("JARVIS_FORCE_ONBOARDING"):
+    if os.environ.get("NEXUS_FORCE_ONBOARDING"):
         completed = False
 
     return {
@@ -442,7 +442,7 @@ behavior: pass `_path()` through), and route the legacy probe through the same
 helper by deleting the local `is_first_run` import:
 
 ```python
-from jarvis.setup.onboarding_fastpath import state_payload as _shared_state_payload
+from nexus.setup.onboarding_fastpath import state_payload as _shared_state_payload
 
 
 def _safe_state_payload() -> dict:
@@ -461,7 +461,7 @@ Expected: PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/setup/onboarding_fastpath.py jarvis/ui/web/onboarding_routes.py tests/unit/setup/test_onboarding_fastpath.py
+git add nexus/setup/onboarding_fastpath.py nexus/ui/web/onboarding_routes.py tests/unit/setup/test_onboarding_fastpath.py
 git commit -m "feat(onboarding): stdlib-only fast-path handler shared with the API routes"
 ```
 
@@ -470,13 +470,13 @@ git commit -m "feat(onboarding): stdlib-only fast-path handler shared with the A
 ### Task 3: Serve onboarding from the fast-boot bootstrap
 
 **Files:**
-- Modify: `jarvis/ui/web/fast_bootstrap.py:91-128` (warming branch)
+- Modify: `nexus/ui/web/fast_bootstrap.py:91-128` (warming branch)
 - Test: `tests/unit/` — locate the existing fast-bootstrap test module via
   `rg "FastBootstrap" tests/` and add cases there (create
   `tests/unit/ui/test_fast_bootstrap_onboarding.py` if none fits).
 
 **Interfaces:**
-- Consumes: `jarvis.setup.onboarding_fastpath.handle` (Task 2).
+- Consumes: `nexus.setup.onboarding_fastpath.handle` (Task 2).
 
 - [ ] **Step 1: Write the failing test** (drive the bootstrap ASGI app directly, before `set_app`)
 
@@ -484,7 +484,7 @@ git commit -m "feat(onboarding): stdlib-only fast-path handler shared with the A
 """While warming, the bootstrap must answer /api/onboarding/* itself."""
 import json
 
-from jarvis.ui.web.fast_bootstrap import FastBootstrap
+from nexus.ui.web.fast_bootstrap import FastBootstrap
 
 
 def _collector():
@@ -501,7 +501,7 @@ async def _receive_empty():
 
 
 async def test_onboarding_state_answers_while_warming(tmp_path, monkeypatch) -> None:
-    from jarvis.setup import onboarding_fastpath as fp
+    from nexus.setup import onboarding_fastpath as fp
 
     monkeypatch.setattr(fp, "_STATE_PATH_OVERRIDE", tmp_path / "setup_state.json")
     boot = FastBootstrap(dist_dir=tmp_path / "no-dist")
@@ -540,7 +540,7 @@ after the `/api/health` fast answer (before the websocket branch):
         # handler, shared with the real routes) instead of being held. Once
         # set_app runs, the delegation branch above owns these paths again.
         if kind == "http" and scope.get("path", "").startswith("/api/onboarding"):
-            from jarvis.setup.onboarding_fastpath import handle as _onboarding_handle
+            from nexus.setup.onboarding_fastpath import handle as _onboarding_handle
 
             if await _onboarding_handle(scope, receive, send):
                 return
@@ -558,7 +558,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/fast_bootstrap.py tests/unit/ui/test_fast_bootstrap_onboarding.py
+git add nexus/ui/web/fast_bootstrap.py tests/unit/ui/test_fast_bootstrap_onboarding.py
 git commit -m "feat(boot): answer onboarding API during warmup so the gate shows on first launch"
 ```
 
@@ -567,8 +567,8 @@ git commit -m "feat(boot): answer onboarding API during warmup so the gate shows
 ### Task 4: Frontend — onboarding fetch retries while the backend warms
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/hooks/useOnboarding.ts`
-- Test: `jarvis/ui/web/frontend/src/hooks/useOnboarding.test.ts` (new; follow
+- Modify: `nexus/ui/web/frontend/src/hooks/useOnboarding.ts`
+- Test: `nexus/ui/web/frontend/src/hooks/useOnboarding.test.ts` (new; follow
   the existing vitest setup used by `OnboardingGate.test.tsx`)
 
 **Interfaces:**
@@ -629,7 +629,7 @@ describe("useOnboarding warmup retry", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run (in `jarvis/ui/web/frontend/`): `npm run test -- useOnboarding`
+Run (in `nexus/ui/web/frontend/`): `npm run test -- useOnboarding`
 Expected: FAIL (first test: `error` set after single 503, state never resolves)
 
 - [ ] **Step 3: Implement retry in `refetch`** (replace the existing callback;
@@ -673,13 +673,13 @@ Expected: PASS (gate tests unaffected)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useOnboarding.ts jarvis/ui/web/frontend/src/hooks/useOnboarding.test.ts
+git add nexus/ui/web/frontend/src/hooks/useOnboarding.ts nexus/ui/web/frontend/src/hooks/useOnboarding.test.ts
 git commit -m "fix(onboarding): retry state fetch during backend warmup instead of failing open"
 ```
 
 ---
 
-### Task 4b: Global "Jarvis is starting…" banner while the backend warms (spec B3)
+### Task 4b: Global "Nexus is starting…" banner while the backend warms (spec B3)
 
 > **RESOLVED WITHOUT CODE (2026-07-06):** spec B3 is already implemented by
 > `VoiceWarmingBanner` + `useVoiceReadiness` (`bootWarming = !connected &&
@@ -689,10 +689,10 @@ git commit -m "fix(onboarding): retry state fetch during backend warmup instead 
 > single source of truth, so this task is intentionally skipped.
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/hooks/useBackendWarming.ts`
-- Modify: `jarvis/ui/web/frontend/src/App.tsx` (mount the banner)
+- Create: `nexus/ui/web/frontend/src/hooks/useBackendWarming.ts`
+- Modify: `nexus/ui/web/frontend/src/App.tsx` (mount the banner)
 - Modify: i18n locales (3 files)
-- Test: `jarvis/ui/web/frontend/src/hooks/useBackendWarming.test.ts` (new)
+- Test: `nexus/ui/web/frontend/src/hooks/useBackendWarming.test.ts` (new)
 
 **Interfaces:**
 - Consumes: `GET /api/health` — the fast-boot bootstrap answers
@@ -736,7 +736,7 @@ import { useEffect, useState } from "react";
 /**
  * True while the serve-first bootstrap is still warming the real backend
  * (GET /api/health answers {warming: true} in that window — see
- * jarvis/ui/web/fast_bootstrap.py). Lets the shell show one honest global
+ * nexus/ui/web/fast_bootstrap.py). Lets the shell show one honest global
  * "starting" banner instead of empty feature lists. Polls every 2 s and
  * stops for good once warming ends (the flag can never flip back on).
  */
@@ -789,14 +789,14 @@ const warming = useBackendWarming();
 )}
 ```
 
-i18n key (3 locales): `"app.backend_warming": "Jarvis is starting — features appear as they come online…"`
+i18n key (3 locales): `"app.backend_warming": "Nexus is starting — features appear as they come online…"`
 
 - [ ] **Step 5: Run tests** — `npm run test -- useBackendWarming` + `npm run test -- App` → PASS
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useBackendWarming.ts jarvis/ui/web/frontend/src/hooks/useBackendWarming.test.ts jarvis/ui/web/frontend/src/App.tsx jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/hooks/useBackendWarming.ts nexus/ui/web/frontend/src/hooks/useBackendWarming.test.ts nexus/ui/web/frontend/src/App.tsx nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(ui): honest global starting banner while the backend warms"
 ```
 
@@ -805,9 +805,9 @@ git commit -m "feat(ui): honest global starting banner while the backend warms"
 ### Task 5: RiskGate persists Terms acceptance + terms text reachable
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/RiskGate.tsx`
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx:59-60`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/{en,de,es}.json`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/RiskGate.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx:59-60`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/{en,de,es}.json`
 - Test: extend `OnboardingGate.test.tsx`
 
 **Interfaces:**
@@ -901,7 +901,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/RiskGate.tsx jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/components/onboarding/RiskGate.tsx nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(onboarding): persist Terms acceptance from the risk gate + view full terms"
 ```
 
@@ -910,13 +910,13 @@ git commit -m "feat(onboarding): persist Terms acceptance from the risk gate + v
 ### Task 6: Autostart toggle in FinishStep
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx`
 - Modify: i18n locales (3 files)
-- Test: `jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx` (new)
+- Test: `nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx` (new)
 
 **Interfaces:**
-- Consumes: existing REST surface in `jarvis/ui/web/settings_routes.py:850+` —
-  verify exact paths with `rg "autostart" jarvis/ui/web/settings_routes.py`
+- Consumes: existing REST surface in `nexus/ui/web/settings_routes.py:850+` —
+  verify exact paths with `rg "autostart" nexus/ui/web/settings_routes.py`
   (GET returns `{enabled, supported}`-shaped state; PUT toggles). Use the real
   route paths found there.
 
@@ -1003,40 +1003,40 @@ const toggleAutostart = async (enabled: boolean) => {
 )}
 ```
 
-i18n key (3 locales): `"onboarding.finish.autostart_label": "Start Jarvis automatically at login"`
+i18n key (3 locales): `"onboarding.finish.autostart_label": "Start Nexus automatically at login"`
 
 - [ ] **Step 4: Run tests** — `npm run test -- FinishStep` + i18n parity → PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(onboarding): autostart toggle on the finish step (capability-gated)"
 ```
 
 ---
 
-### Task 7: `jarvis --prefetch` — shared voice-model prefetch
+### Task 7: `nexus --prefetch` — shared voice-model prefetch
 
 **Files:**
-- Create: `jarvis/setup/prefetch.py`
-- Modify: `jarvis/__main__.py` (new `--prefetch` flag + dispatch)
+- Create: `nexus/setup/prefetch.py`
+- Modify: `nexus/__main__.py` (new `--prefetch` flag + dispatch)
 - Test: `tests/unit/setup/test_prefetch.py` (new)
 
 **Interfaces:**
 - Produces: `prefetch_all(echo: Callable[[str], None] = print) -> int`
   (0 = everything present/downloaded, 1 = something failed — callers keep
   going; the runtime lazy-download remains the safety net). Consumed by
-  Task 8 (`installer.py`) and `python -m jarvis --prefetch`.
-- Consumes: `jarvis.assets.bundled_wakeword_models()`,
-  `jarvis.core.config.load_config()` (heavy import is fine here — this is a
+  Task 8 (`installer.py`) and `python -m nexus --prefetch`.
+- Consumes: `nexus.assets.bundled_wakeword_models()`,
+  `nexus.core.config.load_config()` (heavy import is fine here — this is a
   dedicated CLI, not the boot path).
 
 - [ ] **Step 1: Write the failing tests** (inject fakes; no network in unit tests)
 
 ```python
 """prefetch_all: resolves the same models the runtime uses; degrades cleanly."""
-from jarvis.setup import prefetch
+from nexus.setup import prefetch
 
 
 def test_reports_bundled_wakeword(monkeypatch) -> None:
@@ -1078,12 +1078,12 @@ def test_download_failure_is_nonfatal(monkeypatch) -> None:
 
 - [ ] **Step 2: Run to verify failure** — `python -m pytest tests/unit/setup/test_prefetch.py -v` → `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `jarvis/setup/prefetch.py`**
+- [ ] **Step 3: Implement `nexus/setup/prefetch.py`**
 
 ```python
 """Download-everything prefetch shared by the installer and the app.
 
-Called by ``python -m jarvis --prefetch`` (which install/installer.py invokes)
+Called by ``python -m nexus --prefetch`` (which install/installer.py invokes)
 so that when the install command finishes, the first launch has nothing left
 to download. Resolution reuses the SAME config defaults the runtime reads, so
 the installer and the app can never disagree about which models are needed.
@@ -1099,11 +1099,11 @@ from collections.abc import Callable
 
 
 def _wakeword_bundle_present() -> bool:
-    """The always-on neural wake models ship in-repo (jarvis/assets/wakeword)."""
+    """The always-on neural wake models ship in-repo (nexus/assets/wakeword)."""
     try:
-        import jarvis.assets
+        import nexus.assets
 
-        return jarvis.assets.bundled_wakeword_models() is not None
+        return nexus.assets.bundled_wakeword_models() is not None
     except Exception:  # noqa: BLE001 — a probe must never crash the prefetch
         return False
 
@@ -1116,11 +1116,11 @@ def _faster_whisper_available() -> bool:
 def _whisper_models_needed() -> list[str]:
     """The faster-whisper model names the CURRENT config would load at runtime.
 
-    Mirrors jarvis/plugins/stt: the wake-match model always (stt.wake_model,
+    Mirrors nexus/plugins/stt: the wake-match model always (stt.wake_model,
     default "base"); the utterance model only when the local provider is
     selected. Order = download order (small first).
     """
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
     cfg = load_config()
     models = [cfg.stt.wake_model]
@@ -1167,7 +1167,7 @@ def prefetch_all(echo: Callable[[str], None] = print) -> int:
 __all__ = ["prefetch_all"]
 ```
 
-- [ ] **Step 4: Wire `--prefetch` in `jarvis/__main__.py`** — add next to the
+- [ ] **Step 4: Wire `--prefetch` in `nexus/__main__.py`** — add next to the
 other flags (`--check` etc.):
 
 ```python
@@ -1183,7 +1183,7 @@ and in the dispatch section (before the wizard/app branch):
 
 ```python
     if args.prefetch:
-        from jarvis.setup.prefetch import prefetch_all
+        from nexus.setup.prefetch import prefetch_all
 
         return prefetch_all()
 ```
@@ -1191,14 +1191,14 @@ and in the dispatch section (before the wizard/app branch):
 - [ ] **Step 5: Run tests + a real smoke**
 
 Run: `python -m pytest tests/unit/setup/test_prefetch.py -v` → PASS
-Run: `python -m jarvis --prefetch` → prints the wake-bundle line; downloads
+Run: `python -m nexus --prefetch` → prints the wake-bundle line; downloads
 `base` if faster-whisper is installed locally; exit code 0.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/setup/prefetch.py jarvis/__main__.py tests/unit/setup/test_prefetch.py
-git commit -m "feat(setup): jarvis --prefetch downloads all voice models the config needs"
+git add nexus/setup/prefetch.py nexus/__main__.py tests/unit/setup/test_prefetch.py
+git commit -m "feat(setup): nexus --prefetch downloads all voice models the config needs"
 ```
 
 ---
@@ -1211,9 +1211,9 @@ git commit -m "feat(setup): jarvis --prefetch downloads all voice models the con
   `tests/` for an existing installer test module first and extend it instead)
 
 **Interfaces:**
-- Consumes: `python -m jarvis --prefetch` (Task 7),
-  `jarvis.setup.dependencies.check_npm/check_claude_cli/install_claude_cli`,
-  `jarvis.ui.icon_utils.ensure_start_menu_shortcut`.
+- Consumes: `python -m nexus --prefetch` (Task 7),
+  `nexus.setup.dependencies.check_npm/check_claude_cli/install_claude_cli`,
+  `nexus.ui.icon_utils.ensure_start_menu_shortcut`.
 
 - [ ] **Step 1: Write the failing tests** (pure-logic tests on the step plan;
 subprocess calls are monkeypatched)
@@ -1247,7 +1247,7 @@ def test_dry_run_order_launch_last(monkeypatch, capsys) -> None:
 
 def test_update_run_is_detected(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(installer, "repo_root", lambda: tmp_path)
-    (tmp_path / ".jarvis-managed-install").write_text("{}", encoding="utf-8")
+    (tmp_path / ".nexus-managed-install").write_text("{}", encoding="utf-8")
     assert installer.is_update_run() is True
 ```
 
@@ -1273,7 +1273,7 @@ Expected: FAIL (`is_update_run` missing; wizard string present).
 ```python
 def is_update_run() -> bool:
     """True when this checkout was already installer-managed (re-run = update)."""
-    return (repo_root() / ".jarvis-managed-install").exists()
+    return (repo_root() / ".nexus-managed-install").exists()
 ```
 
 3. **Add `step_models`:**
@@ -1283,7 +1283,7 @@ def step_models(*, dry_run: bool) -> None:
     step("Voice models")
     note("downloading everything the voice pipeline needs, so the first")
     note("launch is ready immediately - nothing is fetched at startup")
-    cmd = [str(venv_python()), "-m", "jarvis", "--prefetch"]
+    cmd = [str(venv_python()), "-m", "nexus", "--prefetch"]
     if dry_run:
         console.print(f"[muted]      (dry-run) {' '.join(cmd)}[/]")
         return
@@ -1299,13 +1299,13 @@ def step_models(*, dry_run: bool) -> None:
 
 ```python
 def step_worker_cli(*, dry_run: bool) -> None:
-    step("Jarvis-Agent worker CLI")
-    note("the coding-agent worker Jarvis delegates missions to (needs Node.js)")
+    step("Nexus-Agent worker CLI")
+    note("the coding-agent worker Nexus delegates missions to (needs Node.js)")
     if dry_run:
         console.print("[muted]      (dry-run) npm i -g @anthropic-ai/claude-code[/]")
         return
     probe = (
-        "from jarvis.setup.dependencies import check_claude_cli, check_npm, install_claude_cli\n"
+        "from nexus.setup.dependencies import check_claude_cli, check_npm, install_claude_cli\n"
         "import json, sys\n"
         "if check_claude_cli().present:\n"
         "    print('present'); sys.exit(0)\n"
@@ -1324,7 +1324,7 @@ def step_worker_cli(*, dry_run: bool) -> None:
     elif verdict == "installed":
         ok("worker CLI installed (npm)")
     elif verdict == "no-npm":
-        note("Node.js/npm not found - the Jarvis-Agent worker can be added later in-app")
+        note("Node.js/npm not found - the Nexus-Agent worker can be added later in-app")
     else:
         note("worker CLI install failed - it can be added later in-app")
 ```
@@ -1336,12 +1336,12 @@ def step_shortcut(*, dry_run: bool) -> None:
     if sys.platform != "win32":
         return
     step("Start Menu & taskbar identity")
-    note("so the very first launch shows the Jarvis name + icon, not a generic Python entry")
+    note("so the very first launch shows the Nexus name + icon, not a generic Python entry")
     if dry_run:
         console.print("[muted]      (dry-run) ensure_start_menu_shortcut()[/]")
         return
     probe = (
-        "from jarvis.ui.icon_utils import ensure_start_menu_shortcut\n"
+        "from nexus.ui.icon_utils import ensure_start_menu_shortcut\n"
         "print('ok' if ensure_start_menu_shortcut() else 'skipped')\n"
     )
     result = subprocess.run(
@@ -1360,12 +1360,12 @@ def step_shortcut(*, dry_run: bool) -> None:
 def step_ui_bundle_check() -> None:
     """Honest packaging check: the shipped UI build must be present + intact.
 
-    The public snapshot ships a prebuilt jarvis/ui/web/dist; a dev clone may
+    The public snapshot ships a prebuilt nexus/ui/web/dist; a dev clone may
     not have one. Missing or torn builds are the 'old/broken app' symptom, so
     say it out loud instead of letting the first launch look broken.
     """
     step("UI bundle")
-    dist = repo_root() / "jarvis" / "ui" / "web" / "dist"
+    dist = repo_root() / "nexus" / "ui" / "web" / "dist"
     index = dist / "index.html"
     if not index.is_file():
         note("no prebuilt UI found (dev clone?) - the app will serve a minimal page")
@@ -1398,14 +1398,14 @@ def step_summary(*, no_launch: bool, update: bool) -> None:
              "  (language, wake word, API keys). It never shows again after that."
     )
     console.print(Panel.fit(
-        "[ok]Personal Jarvis is " + ("updated" if update else "installed") + ".[/]\n\n"
+        "[ok]Personal Nexus is " + ("updated" if update else "installed") + ".[/]\n\n"
         f"[muted]Repo[/]   {repo_root()}\n"
         f"[muted]Venv[/]   {venv_python().parent.parent}\n\n"
         f"[brand.bold]{'Update' if update else 'What happens next'}[/]\n"
         f"  {setup_line}\n\n"
         "[brand.bold]Re-run anytime[/]\n"
         "  • Windows:  [brand]run.bat[/]\n"
-        "  • macOS/Linux:  [brand]python -m jarvis.ui.web.launcher[/]\n\n"
+        "  • macOS/Linux:  [brand]python -m nexus.ui.web.launcher[/]\n\n"
         "[brand.bold]Update later[/]\n"
         "  Re-run the same install one-liner - it updates in place and keeps\n"
         "  your setup.",
@@ -1424,7 +1424,7 @@ def step_summary(*, no_launch: bool, update: bool) -> None:
     step_preflight()
     if not args.dry_run:
         write_managed_marker()
-    if not os.environ.get("JARVIS_INSTALL_NO_PIP"):
+    if not os.environ.get("NEXUS_INSTALL_NO_PIP"):
         step_pip_install(...)          # unchanged args
     step_models(dry_run=args.dry_run)
     step_worker_cli(dry_run=args.dry_run)
@@ -1443,7 +1443,7 @@ CLI/shortcut/UI check, launch last) and the exit-code table (drop 3=wizard).
 
 Run: `python -m pytest tests/unit/install/ -v` → PASS
 Run: `python install/installer.py --dry-run --headless` → step list shows
-Environment → Installing → Voice models → Jarvis-Agent worker CLI →
+Environment → Installing → Voice models → Nexus-Agent worker CLI →
 UI bundle → Done-panel; no wizard; no prompts.
 
 - [ ] **Step 5: Commit**
@@ -1455,10 +1455,10 @@ git commit -m "feat(install): non-interactive installer - prefetch everything, e
 
 ---
 
-### Task 9: `python -m jarvis` no longer auto-runs the wizard
+### Task 9: `python -m nexus` no longer auto-runs the wizard
 
 **Files:**
-- Modify: `jarvis/__main__.py:493-496` + module docstring line 4
+- Modify: `nexus/__main__.py:493-496` + module docstring line 4
 - Test: extend the existing `__main__` dispatch tests (locate via
   `rg "cmd_wizard|args.wizard" tests/`; create
   `tests/unit/test_main_dispatch_wizard.py` if none)
@@ -1467,8 +1467,8 @@ git commit -m "feat(install): non-interactive installer - prefetch everything, e
 pure helper `_should_run_wizard(wizard_flag: bool) -> bool` and pin it:
 
 ```python
-"""Bare `python -m jarvis` must start the app, never the terminal wizard."""
-import jarvis.__main__ as main_mod
+"""Bare `python -m nexus` must start the app, never the terminal wizard."""
+import nexus.__main__ as main_mod
 
 
 def test_wizard_only_on_explicit_flag() -> None:
@@ -1503,7 +1503,7 @@ and in the dispatch:
         return _cmd_wizard()
 ```
 
-Update the usage docstring (line 4): `python -m jarvis  # Starts the tray app
+Update the usage docstring (line 4): `python -m nexus  # Starts the tray app
 (first-run setup happens in the app)`.
 
 - [ ] **Step 4: Run tests** — new test + `python -m pytest tests/unit -k "main or wizard" -v` → PASS
@@ -1511,8 +1511,8 @@ Update the usage docstring (line 4): `python -m jarvis  # Starts the tray app
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/__main__.py tests/unit/test_main_dispatch_wizard.py
-git commit -m "feat(cli): bare python -m jarvis starts the app; wizard is explicit opt-in only"
+git add nexus/__main__.py tests/unit/test_main_dispatch_wizard.py
+git commit -m "feat(cli): bare python -m nexus starts the app; wizard is explicit opt-in only"
 ```
 
 ---
@@ -1521,7 +1521,7 @@ git commit -m "feat(cli): bare python -m jarvis starts the app; wizard is explic
 
 **Files:**
 - Test: `tests/unit/setup/test_onboarding_fastpath.py` (extend)
-- Test: `jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx` (extend)
+- Test: `nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx` (extend)
 
 - [ ] **Step 1: Backend guard** — add to `test_onboarding_fastpath.py`:
 
@@ -1566,7 +1566,7 @@ to fix before proceeding).
 - [ ] **Step 4: Commit**
 
 ```bash
-git add tests/unit/setup/test_onboarding_fastpath.py jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx
+git add tests/unit/setup/test_onboarding_fastpath.py nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx
 git commit -m "test(onboarding): pin the no-re-onboarding-after-update contract"
 ```
 
@@ -1630,7 +1630,7 @@ assert `completed` stays true — the no-re-onboarding contract end-to-end):
 ```bash
           kill "$BOOTPID" 2>/dev/null || true
           sleep 2
-          python -m jarvis.ui.web.launcher --headless > boot2.log 2>&1 &
+          python -m nexus.ui.web.launcher --headless > boot2.log 2>&1 &
           BOOTPID2=$!
           python - "$PORT" <<'PYEOF'
           import sys, time, json, http.client
@@ -1697,8 +1697,8 @@ git commit -m "docs(install): install downloads everything; setup happens in-app
 ### Task 13: Full verification sweep
 
 - [ ] **Step 1: Backend** — `python -m pytest tests/unit -q` (full unit suite)
-and `ruff check jarvis/ install/ && mypy jarvis/` → all green.
-- [ ] **Step 2: Frontend** — in `jarvis/ui/web/frontend/`: `npm run test` and
+and `ruff check nexus/ install/ && mypy nexus/` → all green.
+- [ ] **Step 2: Frontend** — in `nexus/ui/web/frontend/`: `npm run test` and
 `npm run build` → green build.
 - [ ] **Step 3: Cross-platform / non-maintainer paths (§3 definition of done):**
   - Headless Linux: if Docker is available, run the smoke inside
@@ -1707,9 +1707,9 @@ and `ruff check jarvis/ install/ && mypy jarvis/` → all green.
     onboarding-state probe, mirroring Task 11). Otherwise state honestly that
     the Linux leg ran only in CI.
   - Windows (this machine): `python install/installer.py --dry-run` +
-    `python -m jarvis --prefetch` + boot via `run.bat`-equivalent and probe
+    `python -m nexus --prefetch` + boot via `run.bat`-equivalent and probe
     `/api/onboarding/state` while warming (must be 200 within seconds).
-  - Fresh-first-launch simulation: `python -m jarvis --reset-onboarding`,
+  - Fresh-first-launch simulation: `python -m nexus --reset-onboarding`,
     boot headless, `GET /api/onboarding/state` → `completed:false`;
     `POST /complete`; restart; → `completed:true`.
 - [ ] **Step 4: Fix anything red; re-run until green. Commit fixes as `fix:`.**

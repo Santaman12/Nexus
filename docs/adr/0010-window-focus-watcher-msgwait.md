@@ -7,7 +7,7 @@
 
 ## Context
 
-Plan `JARVIS_AWARENESS_PLAN.md` §5 describes the `WindowFocusWatcher` and states verbatim:
+Plan `NEXUS_AWARENESS_PLAN.md` §5 describes the `WindowFocusWatcher` and states verbatim:
 
 > The hook runs in a dedicated Win32 message-loop thread (`pythoncom.PumpMessages`).
 
@@ -69,7 +69,7 @@ It is recommended that §5 be updated accordingly at the next plan review (or th
 
 ## References
 
-- `JARVIS_AWARENESS_PLAN.md` §5 (plan wording of the deviation)
-- `jarvis/awareness/watchers/window.py:_pump_loop` (implementation)
+- `NEXUS_AWARENESS_PLAN.md` §5 (plan wording of the deviation)
+- `nexus/awareness/watchers/window.py:_pump_loop` (implementation)
 - ADR-0009 (Awareness-layer architecture — parent)
 - Win32 docs: [`MsgWaitForMultipleObjects`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-msgwaitformultipleobjects)

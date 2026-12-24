@@ -18,11 +18,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.plugins.brain.antigravity import AntigravityBrain
-from jarvis.plugins.brain.codex import CodexBrain
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.plugins.brain.antigravity import AntigravityBrain
+from nexus.plugins.brain.codex import CodexBrain
 
 
 # --------------------------------------------------------------------------
@@ -57,7 +57,7 @@ class _Inert:
 
 
 def _manager() -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     return BrainManager(
         config=config,
         bus=EventBus(),

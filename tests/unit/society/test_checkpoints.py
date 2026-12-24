@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.society.checkpoints import (
+from nexus.society.checkpoints import (
     FAMILY_COMMS,
     FAMILY_DESKTOP,
     FAMILY_WEB,
@@ -16,8 +16,8 @@ from jarvis.society.checkpoints import (
     derive,
     family_of_tool,
 )
-from jarvis.society.events import Checkpoint, MsgType, SocietyEnvelope
-from jarvis.society.runtime import SocietyRuntime
+from nexus.society.events import Checkpoint, MsgType, SocietyEnvelope
+from nexus.society.runtime import SocietyRuntime
 
 
 def test_rule_order():
@@ -134,11 +134,11 @@ def test_family_of_tool():
     assert family_of_tool("society_run_skill") == "skill"
     assert family_of_tool("society_shell") == "core"
     assert family_of_tool("spawn-worker") == "core"
-    # A coding CLI: native tools are CLI work, Jarvis' MCP server hands out the plugins.
+    # A coding CLI: native tools are CLI work, Nexus' MCP server hands out the plugins.
     assert family_of_tool("Bash", cli_seat=True) == "cli"
     assert family_of_tool("Read", cli_seat=True) == "cli"
-    assert family_of_tool("mcp__jarvis__google_drive", cli_seat=True) == "plugin"
-    assert family_of_tool("mcp__jarvis__society_run_skill", cli_seat=True) == "skill"
+    assert family_of_tool("mcp__nexus__google_drive", cli_seat=True) == "plugin"
+    assert family_of_tool("mcp__nexus__society_run_skill", cli_seat=True) == "skill"
     assert family_of_tool("mcp__github__search_issues", cli_seat=True) == "mcp"
     assert family_of_tool("mcp__github__search_issues") == "mcp"
 
@@ -146,12 +146,12 @@ def test_family_of_tool():
 def test_work_family_beats_the_capability_kind():
     """What the agent DOES decides the hall, not where the hand came from: a
     mail is a trip to the Signal Office whether it leaves through a plugin, a
-    CLI seat or Jarvis' own MCP server."""
+    CLI seat or Nexus' own MCP server."""
     assert family_of_tool("gmail") == "comms"
     assert family_of_tool("call-contact") == "comms"
     assert family_of_tool("society_message_agent") == "comms"
     assert family_of_tool("gmail", cli_seat=True) == "comms"
-    assert family_of_tool("mcp__jarvis__gmail", cli_seat=True) == "comms"
+    assert family_of_tool("mcp__nexus__gmail", cli_seat=True) == "comms"
     # The desktop hands, including the two that used to read as plain core work.
     assert family_of_tool("click") == "desktop"
     assert family_of_tool("computer-use") == "desktop"
@@ -159,7 +159,7 @@ def test_work_family_beats_the_capability_kind():
     # The world outside.
     assert family_of_tool("search-web") == "web"
     assert family_of_tool("society_browser") == "web"
-    # A server that is not Jarvis' stays an MCP capability, name or no name.
+    # A server that is not Nexus' stays an MCP capability, name or no name.
     assert family_of_tool("mcp__acme__gmail") == "mcp"
 
 

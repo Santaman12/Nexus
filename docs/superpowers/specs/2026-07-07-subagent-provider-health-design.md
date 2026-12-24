@@ -41,7 +41,7 @@ introduces no new UI concept.
 ## 1. Data model — error classification (five-layer discipline, AP-4)
 
 New closed token set `MISSION_ERROR_CLASSES` (single source of truth in
-`jarvis/missions/events.py`):
+`nexus/missions/events.py`):
 
 | token | meaning | classified from |
 |---|---|---|
@@ -50,7 +50,7 @@ New closed token set `MISSION_ERROR_CLASSES` (single source of truth in
 | `provider_unreachable` | transient availability (5xx, overloaded, unreachable) | remaining `_worker_error_is_transient` matches |
 | `worker_timeout` | wall-clock / first-output timeout | structured `timed_out` flag |
 
-`MissionFailed` (`jarvis/missions/events.py:122`) gains two OPTIONAL fields
+`MissionFailed` (`nexus/missions/events.py:122`) gains two OPTIONAL fields
 (backward compatible — old stored events validate with defaults):
 
 - `error_detail: str | None` — the upstream error text, truncated (300 chars,
@@ -72,7 +72,7 @@ defense.
 
 ## 2. Orchestrator — populate the classification
 
-In `jarvis/missions/kontrollierer/orchestrator.py`, the existing
+In `nexus/missions/kontrollierer/orchestrator.py`, the existing
 `spawn_result.worker_error` handling already computes `is_timeout`,
 `is_transient`, `is_auth`, and the billing branch. A small pure helper
 `_classify_worker_error(err, timed_out) -> str | None` maps those to the
@@ -83,7 +83,7 @@ falls back to `reason`). `_fail_mission` and `_publish_worker_killed` pass
 
 ## 3. Section health — live-honest subagent status
 
-`_jarvis_agent_section_health` (`jarvis/ui/web/provider_routes.py:676`) today
+`_nexus_agent_section_health` (`nexus/ui/web/provider_routes.py:676`) today
 only checks credential presence and can never report `error`. It becomes:
 
 - **`ok`** — the selected worker provider is usable right now: auth-service
@@ -108,7 +108,7 @@ budgets hold.
 
 ## 4. Sub-Agents view (frontend)
 
-`jarvis/ui/web/frontend/src/views/JarvisAgentsView.tsx` /
+`nexus/ui/web/frontend/src/views/NexusAgentsView.tsx` /
 `views/sub-agents/DepartureBoard.tsx`:
 
 1. **Health banner** at the top of the view, driven by the EXISTING
@@ -125,14 +125,14 @@ budgets hold.
 
 ## 5. Sub-Agents registry (backend node mapping)
 
-`jarvis/agents/registry.py`: on `WorkerKilled` / `MissionFailed`, set
+`nexus/agents/registry.py`: on `WorkerKilled` / `MissionFailed`, set
 `node.error = payload.error_detail or <existing reason text>` and
 `node.error_class = payload.error_class`. `/api/sub-agents/tree` serializes
 both; the TS store mirrors them.
 
 ## 6. Voice announcement
 
-`jarvis/missions/voice/announcer.py` (+ `readback.py`'s shared table): when
+`nexus/missions/voice/announcer.py` (+ `readback.py`'s shared table): when
 `payload.error_class` matches a key in `FAILURE_REASON_PHRASES`, use that
 phrase; otherwise keep the existing `FAILURE_REASON_PHRASES[reason]` path.
 The entries live in the EXISTING `FAILURE_REASON_PHRASES` table — keyed by

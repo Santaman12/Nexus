@@ -13,8 +13,8 @@ import threading
 import types
 from pathlib import Path
 
-from jarvis.ui import tray as tray_mod
-from jarvis.ui.tray import JarvisTray
+from nexus.ui import tray as tray_mod
+from nexus.ui.tray import NexusTray
 
 
 def test_tray_start_is_noop_without_display(monkeypatch, caplog) -> None:
@@ -24,8 +24,8 @@ def test_tray_start_is_noop_without_display(monkeypatch, caplog) -> None:
     monkeypatch.setattr(tray_mod, "display_present", lambda: False, raising=False)
     # If the gate works, _run is never reached; the no-op keeps RED from launching
     # a real pystray icon.
-    monkeypatch.setattr(JarvisTray, "_run", lambda self: None)
-    t = JarvisTray()
+    monkeypatch.setattr(NexusTray, "_run", lambda self: None)
+    t = NexusTray()
     with caplog.at_level(logging.INFO):
         t.start()
     assert t._thread is None  # gated: no tray thread spawned
@@ -92,13 +92,13 @@ def test_tray_start_is_noop_on_macos_off_main_thread(monkeypatch, caplog) -> Non
     monkeypatch.setattr("sys.platform", "darwin")
     monkeypatch.setattr(tray_mod, "display_present", lambda: True, raising=False)
     monkeypatch.setattr(
-        JarvisTray, "_run", lambda self: (_ for _ in ()).throw(AssertionError)
+        NexusTray, "_run", lambda self: (_ for _ in ()).throw(AssertionError)
     )
     # Pretend the caller is NOT the main thread (deterministic, no worker
     # thread needed for the assertion).
     fake_main = threading.Thread(name="fake-main")
     monkeypatch.setattr(threading, "main_thread", lambda: fake_main)
-    t = JarvisTray()
+    t = NexusTray()
     with caplog.at_level(logging.INFO):
         t.start()
     assert t._thread is None  # gated: no tray thread spawned
@@ -110,15 +110,15 @@ def test_tray_start_is_noop_on_macos_off_main_thread(monkeypatch, caplog) -> Non
 def test_tray_start_on_macos_main_thread_runs_detached(monkeypatch) -> None:
     # BUG-056 follow-up: a MAIN-thread start() on macOS hosts a real menu-bar
     # icon — pystray.Icon built with the shared NSApplication
-    # (darwin_nsapplication=...) + run_detached(); no jarvis-tray worker
+    # (darwin_nsapplication=...) + run_detached(); no nexus-tray worker
     # thread is ever spawned.
     monkeypatch.setattr("sys.platform", "darwin")
     monkeypatch.setattr(tray_mod, "display_present", lambda: True, raising=False)
     monkeypatch.setattr(tray_mod, "_make_icon", lambda state, size=64: object())
     nsapp = _install_fake_darwin_modules(monkeypatch, _FakeDetachedIcon)
-    t = JarvisTray(native_presence=lambda icon: True)
+    t = NexusTray(native_presence=lambda icon: True)
     t.start()
-    assert t._thread is None  # no jarvis-tray worker thread on darwin
+    assert t._thread is None  # no nexus-tray worker thread on darwin
     icon = t._icon
     assert isinstance(icon, _FakeDetachedIcon)
     assert icon.kwargs["darwin_nsapplication"] is nsapp
@@ -147,7 +147,7 @@ def test_tray_start_on_macos_main_thread_degrades_when_icon_ctor_raises(
             raise RuntimeError("no status bar host")
 
     _install_fake_darwin_modules(monkeypatch, _BoomIcon)
-    t = JarvisTray()
+    t = NexusTray()
     with caplog.at_level(logging.INFO):
         t.start()  # must not raise
     assert t._thread is None
@@ -163,8 +163,8 @@ def test_tray_start_spawns_thread_with_display(monkeypatch) -> None:
     monkeypatch.setattr("sys.platform", "win32")
     monkeypatch.setattr(tray_mod, "display_present", lambda: True, raising=False)
     ran: list[bool] = []
-    monkeypatch.setattr(JarvisTray, "_run", lambda self: ran.append(True))
-    t = JarvisTray()
+    monkeypatch.setattr(NexusTray, "_run", lambda self: ran.append(True))
+    t = NexusTray()
     t.start()
     if t._thread is not None:
         t._thread.join(timeout=2)
@@ -174,7 +174,7 @@ def test_tray_start_spawns_thread_with_display(monkeypatch) -> None:
 def test_tray_run_degrades_when_pystray_is_missing(monkeypatch, caplog) -> None:
     """A damaged legacy install must not leak an exception from its tray thread."""
     monkeypatch.setitem(sys.modules, "pystray", None)
-    tray = JarvisTray()
+    tray = NexusTray()
 
     with caplog.at_level(logging.WARNING):
         tray._run()

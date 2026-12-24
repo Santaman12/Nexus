@@ -1,6 +1,6 @@
 """GET/PUT /api/settings/music — preferred music service + where YouTube Music
-plays (2026-08-18). JARVIS_CONFIG points the writer at a temp file so the real
-jarvis.toml is never touched; the connection probe and the player probe are
+plays (2026-08-18). NEXUS_CONFIG points the writer at a temp file so the real
+nexus.toml is never touched; the connection probe and the player probe are
 faked so no keyring or window is involved.
 """
 from __future__ import annotations
@@ -11,16 +11,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import config_writer
-from jarvis.ui.web import settings_routes
+from nexus.core import config as cfg_mod
+from nexus.core import config_writer
+from nexus.ui.web import settings_routes
 
 
 @pytest.fixture
 def ctx(monkeypatch, tmp_path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text('[ui]\nlanguage = "en"\n', encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(config_file))
+    monkeypatch.setenv("NEXUS_CONFIG", str(config_file))
     monkeypatch.setattr(
         settings_routes, "_connected_music_services", lambda: ["spotify", "youtube_music"]
     )
@@ -70,10 +70,10 @@ def test_put_rejects_unknown_values_with_the_allowed_list(ctx) -> None:
 
 
 def test_writer_round_trip_preserves_siblings(tmp_path) -> None:
-    cfg = tmp_path / "jarvis.toml"
-    cfg.write_text('[ui]\norb_style = "jarvis_bar"\n', encoding="utf-8")
+    cfg = tmp_path / "nexus.toml"
+    cfg.write_text('[ui]\norb_style = "nexus_bar"\n', encoding="utf-8")
     config_writer.set_preferred_music_service("spotify", path=cfg)
     config_writer.set_music_playback("browser", path=cfg)
     data = tomllib.loads(cfg.read_text(encoding="utf-8"))
     assert data["music"] == {"preferred_service": "spotify", "playback": "browser"}
-    assert data["ui"]["orb_style"] == "jarvis_bar"
+    assert data["ui"]["orb_style"] == "nexus_bar"

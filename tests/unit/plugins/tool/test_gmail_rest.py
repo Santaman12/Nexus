@@ -6,7 +6,7 @@ import base64
 import httpx
 import pytest
 
-from jarvis.plugins.tool.gmail_rest import _GMAIL_BODY_CHAR_CAP, GmailRestTool
+from nexus.plugins.tool.gmail_rest import _GMAIL_BODY_CHAR_CAP, GmailRestTool
 
 
 @pytest.mark.asyncio
@@ -99,7 +99,7 @@ async def test_default_refresh_receives_failed_access_token(monkeypatch) -> None
         return True
 
     monkeypatch.setattr(
-        "jarvis.plugins.tool.gmail_rest._default_refresher", refresher
+        "nexus.plugins.tool.gmail_rest._default_refresher", refresher
     )
     tool = GmailRestTool(
         access_token_provider=lambda: "failed-access",
@@ -186,7 +186,7 @@ def test_tool_contract_shape():
 # ----------------------------------------------------------------------
 # Per-action risk (forensic 2026-06-19, session dc533e39): "Was habe ich
 # heute auf dem Plan?" → morning-routine → gmail action=list_messages  # i18n-allow: simulated German user utterance, forensic quote
-# (read) was forced through the ask-tier confirm and Jarvis spoke "Soll  # i18n-allow: verbatim quote of real German runtime voice output
+# (read) was forced through the ask-tier confirm and Nexus spoke "Soll  # i18n-allow: verbatim quote of real German runtime voice output
 # ich die E-Mail wirklich senden?". Only send_message is consequential;  # i18n-allow: verbatim quote of real German runtime voice output
 # reads must stay safe so the morning briefing can check unread mail
 # without a spurious send confirmation.

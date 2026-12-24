@@ -1,7 +1,7 @@
 # Local Lightweight Wake-Word — Research & Design Report
 
 **Date:** 2026-05-24
-**Author:** Autonomous research + implementation session (4 research Jarvis-Agents + main agent synthesis)
+**Author:** Autonomous research + implementation session (4 research Nexus-Agents + main agent synthesis)
 **Status:** Design accepted → implementation in progress on branch `feat/lightweight-local-wakeword`
 
 ---
@@ -46,12 +46,12 @@ with the app (no multi-GB download as a precondition).
 
 ### 3.1 Landscape of on-device wake-word approaches
 
-| Option | Stack size | CPU-only | Cloud? | Browser (WASM) | Python | Code lic. | Model lic. | "hey jarvis"? | Verdict |
+| Option | Stack size | CPU-only | Cloud? | Browser (WASM) | Python | Code lic. | Model lic. | "hey nexus"? | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | **openWakeWord** | ~3.5 MB | ✅ | none | community only | ✅ | Apache-2.0 | **CC-BY-NC-SA** | ✅ pretrained | **Pick (Python)** |
 | livekit-wakeword | ~8 MB | ✅ | none | ❌ | ✅ | Apache-2.0 | **Apache-2.0** | train (minutes) | Clean-license upgrade path |
 | sherpa-onnx KWS | ~18–38 MB | ✅ | none | KWS-WASM unconfirmed | ✅ | Apache-2.0 | Apache-2.0 | via keyword list | Strong, heavier |
-| Picovoice Porcupine | ~1 MB | ✅ | **monthly phone-home + AccessKey** | ✅ (mature) | ✅ | Apache-2.0 | proprietary | "Jarvis" builtin | ❌ phone-home/account |
+| Picovoice Porcupine | ~1 MB | ✅ | **monthly phone-home + AccessKey** | ✅ (mature) | ✅ | Apache-2.0 | proprietary | "Nexus" builtin | ❌ phone-home/account |
 | @ricky0123/vad-web | 2.3 MB (VAD) | ✅ | none | ✅ mature | — | ISC | MIT | (VAD, not wake) | **Pick (browser VAD)** |
 | TF.js speech-commands | ~4 MB | ✅ | CDN fetch | ✅ | ❌ | Apache-2.0 | Apache-2.0 | ❌ 18 fixed words | Wrong vocabulary |
 | Web Speech API (default) | — | — | **streams to Google** | ✅ | ❌ | — | — | n/a | ❌ violates constraint 1 |
@@ -72,7 +72,7 @@ with the app (no multi-GB download as a precondition).
 | `@tensorflow-models/speech-commands` | — | **Mar 2021** | Apache-2.0 | ❌ **AVOID** — abandoned 4+ yrs, TFJS-3 lock, wrong vocab |
 
 **License note:** openWakeWord's *pretrained* models are CC-BY-NC-SA 4.0 (non-commercial).
-For a non-commercial OSS project this is acceptable but must be disclosed. If Jarvis ever
+For a non-commercial OSS project this is acceptable but must be disclosed. If Nexus ever
 goes commercial, migrate the model to `livekit-wakeword` (Apache-2.0 on code *and* models;
 train a `hey_jarvis.onnx` in minutes via its automated synthetic-TTS pipeline — drop-in
 compatible with the openWakeWord ONNX format).
@@ -82,12 +82,12 @@ compatible with the openWakeWord ONNX format).
 Home Assistant (Wyoming protocol), Willow (ESP-SR on-chip), Rhasspy, OpenVoiceOS all use
 the same pattern: **wake fires on-device, and not a single audio byte leaves the device
 until after the wake event.** The wake service emits a fire-and-forget `detection` event;
-only the *following* utterance is forwarded to STT. This is exactly Jarvis's current
+only the *following* utterance is forwarded to STT. This is exactly Nexus's current
 local model — wake + VAD local, only the post-wake utterance crosses to cloud STT (Groq).
 
-### 3.4 Jarvis codebase reality (integration recon)
+### 3.4 Nexus codebase reality (integration recon)
 
-- **All microphone capture is Python-backend** (`sounddevice`/WASAPI, `jarvis/audio/capture.py`).
+- **All microphone capture is Python-backend** (`sounddevice`/WASAPI, `nexus/audio/capture.py`).
   The React frontend has **zero** `getUserMedia`/`AudioContext`/`AudioWorklet` — it is a
   pure event/text terminal. The `/ws` WebSocket carries **JSON only**, no audio frames.
 - Two wake detectors run in parallel (`pipeline.py:_run_parallel_wake`):
@@ -110,7 +110,7 @@ local model — wake + VAD local, only the post-wake utterance crosses to cloud 
 **Build a faster-whisper-free "lightweight local wake" default path.**
 
 - `openWakeWord` becomes the **sole** local wake detector by default.
-- Its three ONNX models are **bundled in-repo** (`jarvis/assets/wakeword/`, ~3.5 MB) and
+- Its three ONNX models are **bundled in-repo** (`nexus/assets/wakeword/`, ~3.5 MB) and
   loaded from disk — no runtime auto-download, works offline on first boot.
 - A new config switch gates the heavy faster-whisper path. When off (the new default):
   - `RollingWhisperWake` is **not** constructed,
@@ -153,11 +153,11 @@ sweet spot. The maintainer can re-enable the heavy backstop via the opt-in switc
 
 ## 6. Files Touched
 
-- `jarvis/assets/wakeword/*.onnx` (new, bundled models)
-- `jarvis/plugins/wake/openwakeword_provider.py` (local model paths)
-- `jarvis/core/config.py` (`TriggerConfig.heavy_local_whisper`)
-- `jarvis/speech/pipeline.py` (faster-whisper optional)
-- `jarvis/ui/desktop_app.py` (conditional construction)
+- `nexus/assets/wakeword/*.onnx` (new, bundled models)
+- `nexus/plugins/wake/openwakeword_provider.py` (local model paths)
+- `nexus/core/config.py` (`TriggerConfig.heavy_local_whisper`)
+- `nexus/speech/pipeline.py` (faster-whisper optional)
+- `nexus/ui/desktop_app.py` (conditional construction)
 - `tests/unit/speech/`, `tests/unit/plugins/wake/` (new tests)
 
 ---

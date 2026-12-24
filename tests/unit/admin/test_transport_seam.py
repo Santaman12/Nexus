@@ -15,10 +15,10 @@ import uuid
 
 import pytest
 
-from jarvis.admin.executor import AdminExecutor
-from jarvis.admin.ipc import AdminPipeClient, AdminPipeServer
-from jarvis.admin.schema import ReadRegistryOp
-from jarvis.admin.transport import (
+from nexus.admin.executor import AdminExecutor
+from nexus.admin.ipc import AdminPipeClient, AdminPipeServer
+from nexus.admin.schema import ReadRegistryOp
+from nexus.admin.transport import (
     AdminTransport,
     NamedPipeTransport,
     make_admin_transport,
@@ -35,7 +35,7 @@ def test_make_admin_transport_returns_admin_transport():
 
 
 def test_factory_never_raises_for_explicit_address():
-    transport = make_admin_transport(r"\\.\pipe\jarvis-admin-test")
+    transport = make_admin_transport(r"\\.\pipe\nexus-admin-test")
     assert isinstance(transport, AdminTransport)
 
 
@@ -49,15 +49,15 @@ def test_named_pipe_transport_satisfies_protocol():
 
 
 def test_named_pipe_transport_exposes_sddl_address():
-    t = NamedPipeTransport(r"\\.\pipe\jarvis-admin-S-1-5-18", sid="S-1-5-18")
-    assert t.address == r"\\.\pipe\jarvis-admin-S-1-5-18"
+    t = NamedPipeTransport(r"\\.\pipe\nexus-admin-S-1-5-18", sid="S-1-5-18")
+    assert t.address == r"\\.\pipe\nexus-admin-S-1-5-18"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires Windows named pipes")
 @pytest.mark.asyncio
 async def test_named_pipe_stop_wakes_pending_overlapped_accept():
     """Stopping an idle server must leave no executor thread in accept."""
-    pipe_name = rf"\\.\pipe\jarvis-admin-stop-{uuid.uuid4().hex}"
+    pipe_name = rf"\\.\pipe\nexus-admin-stop-{uuid.uuid4().hex}"
     transport = NamedPipeTransport(pipe_name)
 
     async def handler(raw: bytes) -> bytes:

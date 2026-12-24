@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Personal Jarvis — verifying one-liner (Wave 3 supply-chain).
+# Personal Nexus — verifying one-liner (Wave 3 supply-chain).
 #
 # The user runs:
 #   curl -fsSL https://github.com/PersonalJarvis/PersonalJarvis/releases/download/<TAG>/install-verify.sh | bash
@@ -19,7 +19,7 @@
 #                               install.sh.cosign.sig (Wave 2 addition).
 #
 #   Axis C (build-env, SLSA L3 + in-toto layout): slsa-verifier checks the
-#                               SLSA L3 provenance (personal-jarvis.intoto.jsonl)
+#                               SLSA L3 provenance (personal-nexus.intoto.jsonl)
 #                               for the installer artifact AND the verifier
 #                               cross-checks the in-toto layout's pinned
 #                               functionary identity-regexp against the Fulcio
@@ -68,9 +68,9 @@ set -euo pipefail
 # Owning repo (for the OIDC identity regex). The override supports an official
 # repository move while keeping the current identity as the fail-closed default.
 readonly DEFAULT_OFFICIAL_REPO_SLUG="PersonalJarvis/PersonalJarvis"
-EXPECTED_REPO="${JARVIS_OFFICIAL_REPO_SLUG:-$DEFAULT_OFFICIAL_REPO_SLUG}"
+EXPECTED_REPO="${NEXUS_OFFICIAL_REPO_SLUG:-$DEFAULT_OFFICIAL_REPO_SLUG}"
 if [[ ! "$EXPECTED_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-    printf 'JARVIS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug\n' >&2
+    printf 'NEXUS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug\n' >&2
     exit 2
 fi
 readonly EXPECTED_REPO
@@ -249,7 +249,7 @@ unset _expected_repo_regex
 # Filename of the SLSA L3 provenance attestation emitted by the workflow.
 # Decoupled from the artifact name so the verifier survives a workflow
 # rename; the release uploads the file under exactly this name.
-readonly SLSA_PROVENANCE_FILENAME="personal-jarvis.intoto.jsonl"
+readonly SLSA_PROVENANCE_FILENAME="personal-nexus.intoto.jsonl"
 
 # Filename of the content-anchor layout assertion uploaded to the
 # release. Wave-5 audit Finding 3 renamed this from `layout.template.json`
@@ -297,12 +297,12 @@ EOF
 
 # ----------------------------------------------------------------------- tag resolution
 # The verifier wrapper lives inside a specific tagged release. We can recover
-# the tag from $JARVIS_INSTALL_TAG, or fall back to "latest" — but "latest"
+# the tag from $NEXUS_INSTALL_TAG, or fall back to "latest" — but "latest"
 # is a moving target, so we prefer an explicit pin.
 note "[0/13] Resolving release tag..."
-TAG="${JARVIS_INSTALL_TAG:-}"
+TAG="${NEXUS_INSTALL_TAG:-}"
 if [ -z "$TAG" ]; then
-    log "      JARVIS_INSTALL_TAG not set — resolving latest release..."
+    log "      NEXUS_INSTALL_TAG not set — resolving latest release..."
     # GitHub's "latest release" endpoint replies with a 302 redirect to
     # /releases/tag/<vX.Y.Z>. We HEAD it without following so we can
     # capture the Location header. (Using `-L`+`-w '%{redirect_url}'`
@@ -314,14 +314,14 @@ if [ -z "$TAG" ]; then
     fi
     if [ -z "${TAG:-}" ]; then
         err "  GitHub returned no tag — has the project ever published a release?"
-        err "  set JARVIS_INSTALL_TAG explicitly, e.g. JARVIS_INSTALL_TAG=v0.2.0-supplychain-wave1"
+        err "  set NEXUS_INSTALL_TAG explicitly, e.g. NEXUS_INSTALL_TAG=v0.2.0-supplychain-wave1"
         exit 1
     fi
 fi
 ok "      Tag pinned: ${BOLD}$TAG${RESET}"
 
 # ----------------------------------------------------------------------- staging area
-STAGING="$(mktemp -d -t jarvis-install-verify.XXXXXXXX)"
+STAGING="$(mktemp -d -t nexus-install-verify.XXXXXXXX)"
 trap 'rm -rf "$STAGING"' EXIT
 umask 077
 log "      Staging: $STAGING"
@@ -567,11 +567,11 @@ if [ "$AGE" -gt "$REKOR_MAX_AGE_SECONDS" ]; then
     err "  Rekor inclusion proof is too old: ${AGE}s > ${REKOR_MAX_AGE_SECONDS}s"
     err "  this signature might be a replay of an old, revoked release."
     err "  if this is a legitimately-old release you want to install anyway,"
-    err "  set JARVIS_INSTALL_ALLOW_STALE=1 and re-run — but read TRUST_ROOT.md first."
-    if [ "${JARVIS_INSTALL_ALLOW_STALE:-0}" != "1" ]; then
+    err "  set NEXUS_INSTALL_ALLOW_STALE=1 and re-run — but read TRUST_ROOT.md first."
+    if [ "${NEXUS_INSTALL_ALLOW_STALE:-0}" != "1" ]; then
         exit 1
     fi
-    err "  proceeding under JARVIS_INSTALL_ALLOW_STALE=1 (override acknowledged)."
+    err "  proceeding under NEXUS_INSTALL_ALLOW_STALE=1 (override acknowledged)."
 fi
 ok "      Rekor inclusion proof age: ${AGE}s (limit ${REKOR_MAX_AGE_SECONDS}s)"
 
@@ -884,20 +884,20 @@ printf '%s\n' "$PQ_MLDSA65_PUBKEY_PEM" > "$PQ_INLINED_PUBKEY"
 
 # Fetch the signature. Failure here means the release was published WITHOUT
 # the Wave 4 PQ asset; we treat that as a hard failure (the release notes
-# claim Wave 4 coverage) but expose JARVIS_INSTALL_ALLOW_NO_PQ=1 as an
+# claim Wave 4 coverage) but expose NEXUS_INSTALL_ALLOW_NO_PQ=1 as an
 # operator override for tags cut before Wave 4 wiring landed — the override
 # is loud-logged so an auditor sees it in the transcript.
 PQ_SIG_AVAILABLE=1
 if ! curl -fsSL --retry 3 --retry-delay 2 -o "$MLDSA_SIG" "$REL_BASE/install.sh${PQ_MLDSA65_SIG_EXT}"; then
     err "  failed to fetch $REL_BASE/install.sh${PQ_MLDSA65_SIG_EXT}"
     err "  this release does NOT publish a Wave 4 ML-DSA-65 signature for install.sh."
-    if [ "${JARVIS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
+    if [ "${NEXUS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
         err "  refusing — Wave 4 axis D requires <artifact>.mldsa.sig per release."
-        err "  if this is a legacy (pre-Wave-4) tag, set JARVIS_INSTALL_ALLOW_NO_PQ=1 to bypass"
+        err "  if this is a legacy (pre-Wave-4) tag, set NEXUS_INSTALL_ALLOW_NO_PQ=1 to bypass"
         err "  axis D (classical axes A+B+C still enforced); read TRUST_ROOT.md §5 first."
         exit 1
     fi
-    err "  proceeding under JARVIS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged; axis D bypassed)."
+    err "  proceeding under NEXUS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged; axis D bypassed)."
     PQ_SIG_AVAILABLE=0
 fi
 
@@ -906,10 +906,10 @@ PQ_PUBKEY_RELEASED_AVAILABLE=1
 if ! curl -fsSL --retry 3 --retry-delay 2 -o "$PQ_RELEASED_PUBKEY" "$REL_BASE/${PQ_MLDSA65_PUBKEY_ASSET_NAME}"; then
     err "  failed to fetch $REL_BASE/${PQ_MLDSA65_PUBKEY_ASSET_NAME}"
     err "  the release MUST publish the ML-DSA-65 public key as a cross-check asset."
-    if [ "${JARVIS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
+    if [ "${NEXUS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
         exit 1
     fi
-    err "  proceeding under JARVIS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged)."
+    err "  proceeding under NEXUS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged)."
     PQ_PUBKEY_RELEASED_AVAILABLE=0
 fi
 
@@ -956,8 +956,8 @@ if [ "$PQ_PUBKEY_RELEASED_AVAILABLE" -eq 1 ] && [ -n "${PQ_INLINED_FP:-}" ]; the
     fi
     if [ -z "${PQ_RELEASED_FP:-}" ]; then
         err "  could not compute fingerprint of released ML-DSA-65 pubkey (openssl too old?)."
-        err "  axis D cross-check incomplete — refusing unless JARVIS_INSTALL_ALLOW_NO_PQ=1."
-        if [ "${JARVIS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
+        err "  axis D cross-check incomplete — refusing unless NEXUS_INSTALL_ALLOW_NO_PQ=1."
+        if [ "${NEXUS_INSTALL_ALLOW_NO_PQ:-0}" != "1" ]; then
             exit 1
         fi
     elif [ "$PQ_RELEASED_FP" != "$PQ_MLDSA65_PUBKEY_FINGERPRINT" ]; then
@@ -968,7 +968,7 @@ if [ "$PQ_PUBKEY_RELEASED_AVAILABLE" -eq 1 ] && [ -n "${PQ_INLINED_FP:-}" ]; the
         exit 1
     fi
 fi
-ok "      PQ signature fetched ($([ "$PQ_SIG_AVAILABLE" -eq 1 ] && echo "$MLDSA_SIG" || echo "BYPASSED via JARVIS_INSTALL_ALLOW_NO_PQ=1"))"
+ok "      PQ signature fetched ($([ "$PQ_SIG_AVAILABLE" -eq 1 ] && echo "$MLDSA_SIG" || echo "BYPASSED via NEXUS_INSTALL_ALLOW_NO_PQ=1"))"
 if [ -n "${PQ_INLINED_FP:-}" ]; then
     ok "      ML-DSA-65 pubkey fingerprint OK ($PQ_MLDSA65_PUBKEY_FINGERPRINT)"
 fi
@@ -1019,7 +1019,7 @@ if [ "$PQ_SIG_AVAILABLE" -eq 1 ]; then
         err "  to enforce axis D, install OpenSSL >= 3.5 and re-run."
     fi
 else
-    err "  WARNING: PQ verification SKIPPED (no .mldsa.sig fetched; JARVIS_INSTALL_ALLOW_NO_PQ=1 set)."
+    err "  WARNING: PQ verification SKIPPED (no .mldsa.sig fetched; NEXUS_INSTALL_ALLOW_NO_PQ=1 set)."
 fi
 if [ "$PQ_VERIFY_RAN" -eq 0 ]; then
     note "      Wave 4 axis D status: SKIPPED (transition mode). axes A+B+C validated."
@@ -1042,7 +1042,7 @@ note "[axis E] Verifying payload-commit pin (Wave-5 — binds cloned tree to sig
 # Defense: the workflow emits `payload-commit.txt` containing the exact
 # commit SHA of the tagged release, and signs it with the same Wave 1+2+4
 # axes as install.sh. The verifier authenticates it, extracts the SHA, and
-# exports it to install.sh via JARVIS_PAYLOAD_COMMIT env var. install.sh
+# exports it to install.sh via NEXUS_PAYLOAD_COMMIT env var. install.sh
 # then `git checkout`s that SHA so the cloned tree is bound to the commit
 # that existed at sign-time. An attacker who flips main post-release can no
 # longer influence what gets installed.
@@ -1059,21 +1059,21 @@ PAYLOAD_COMMIT_MLDSA_SIG="$STAGING/payload-commit.txt.mldsa.sig"
 # Tag-gated graceful fallback: pre-Wave-5 releases (v0.5.0 and earlier)
 # did not emit payload-commit.txt. We treat its absence as "this is a
 # legacy release" and SKIP axis E with a loud warning instead of fail-
-# closing — matching the JARVIS_INSTALL_ALLOW_NO_PQ pattern for the
-# Wave-4 transition. The override is `JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1`
+# closing — matching the NEXUS_INSTALL_ALLOW_NO_PQ pattern for the
+# Wave-4 transition. The override is `NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1`
 # (default 0, must be set explicitly to bypass on pre-Wave-5 tags).
 PAYLOAD_COMMIT_AVAILABLE=1
 if ! curl -fsSL --retry 3 --retry-delay 2 -o "$PAYLOAD_COMMIT_FILE" "$REL_BASE/payload-commit.txt" 2>/dev/null; then
     err "  payload-commit.txt not present in release $TAG (likely a pre-Wave-5 tag)."
-    if [ "${JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN:-0}" != "1" ]; then
+    if [ "${NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN:-0}" != "1" ]; then
         err "  Wave-5 axis E requires payload-commit.txt in the release."
-        err "  if this is a legacy (pre-Wave-5) tag, set JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1"
+        err "  if this is a legacy (pre-Wave-5) tag, set NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1"
         err "  to bypass axis E. The classical axes A+B+C+D still enforce install.sh"
         err "  authenticity, but the cloned tree is NOT bound to a signed commit."
         err "  read TRUST_ROOT.md §10 first."
         exit 1
     fi
-    err "  proceeding under JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 (override acknowledged; axis E bypassed)."
+    err "  proceeding under NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 (override acknowledged; axis E bypassed)."
     PAYLOAD_COMMIT_AVAILABLE=0
 fi
 
@@ -1138,17 +1138,17 @@ if [ "$PAYLOAD_COMMIT_AVAILABLE" -eq 1 ]; then
     fi
 
     # Validate the SHA format: lowercase hex, 40 chars (git SHA-1) or 64 chars (SHA-256).
-    JARVIS_PAYLOAD_COMMIT=$(tr -d '[:space:]' < "$PAYLOAD_COMMIT_FILE")
-    if ! printf '%s' "$JARVIS_PAYLOAD_COMMIT" | grep -Eq '^[0-9a-f]{40}([0-9a-f]{24})?$'; then
+    NEXUS_PAYLOAD_COMMIT=$(tr -d '[:space:]' < "$PAYLOAD_COMMIT_FILE")
+    if ! printf '%s' "$NEXUS_PAYLOAD_COMMIT" | grep -Eq '^[0-9a-f]{40}([0-9a-f]{24})?$'; then
         err "  axis E: payload-commit.txt content is NOT a well-formed git SHA (40 hex or 64 hex)."
-        err "    got: $JARVIS_PAYLOAD_COMMIT"
+        err "    got: $NEXUS_PAYLOAD_COMMIT"
         err "  refusing — possible tamper or generation bug."
         exit 1
     fi
-    export JARVIS_PAYLOAD_COMMIT
-    ok "      axis E OK (payload commit pinned to $JARVIS_PAYLOAD_COMMIT)"
+    export NEXUS_PAYLOAD_COMMIT
+    ok "      axis E OK (payload commit pinned to $NEXUS_PAYLOAD_COMMIT)"
 else
-    note "      axis E SKIPPED via JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 — install.sh will NOT pin the clone to a signed commit."
+    note "      axis E SKIPPED via NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 — install.sh will NOT pin the clone to a signed commit."
 fi
 log ""
 
@@ -1193,20 +1193,20 @@ REQ_MLDSA_SIG="$STAGING/requirements.txt.mldsa.sig"
 # Tag-gated graceful fallback. Same pattern as axis E: pre-Wave-6 tags
 # (v0.5.x and earlier) did not publish requirements.txt as a signed
 # artifact, so the verifier degrades to a loud warning instead of
-# fail-closed on those tags. JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 is
+# fail-closed on those tags. NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 is
 # the explicit override; default 0 means Wave-6 tags MUST publish it.
 REQ_AVAILABLE=1
 if ! curl -fsSL --retry 3 --retry-delay 2 -o "$REQ_FILE" "$REL_BASE/requirements.txt" 2>/dev/null; then
     err "  requirements.txt not present in release $TAG (likely a pre-Wave-6 tag)."
-    if [ "${JARVIS_INSTALL_ALLOW_NO_PIP_HASHES:-0}" != "1" ]; then
+    if [ "${NEXUS_INSTALL_ALLOW_NO_PIP_HASHES:-0}" != "1" ]; then
         err "  Wave 6 requires the hash-pinned lockfile in the release."
         err "  if this is a legacy (pre-Wave-6) tag, set"
-        err "  JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 to bypass — install.sh will then"
+        err "  NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 to bypass — install.sh will then"
         err "  install runtime deps from pyproject.toml (no transitive hash pin)."
         err "  read docs/supply-chain/threat-model.md §11 first."
         exit 1
     fi
-    err "  proceeding under JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 (override acknowledged)."
+    err "  proceeding under NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 (override acknowledged)."
     REQ_AVAILABLE=0
 fi
 
@@ -1284,15 +1284,15 @@ if [ "$REQ_AVAILABLE" -eq 1 ]; then
 
     # Hand the authenticated lockfile path to install.sh + installer.py so the
     # second stage uses THIS authenticated copy rather than the as-cloned
-    # version. install.sh checks JARVIS_AUTHENTICATED_REQUIREMENTS and copies
+    # version. install.sh checks NEXUS_AUTHENTICATED_REQUIREMENTS and copies
     # over the in-tree file if set; installer.py then runs `pip install
     # --require-hashes -r requirements.txt`. If install.sh doesn't propagate
     # the env var, the in-tree copy is still authenticated by axis E
     # (payload-commit pin) so the integrity chain holds.
-    export JARVIS_AUTHENTICATED_REQUIREMENTS="$REQ_FILE"
-    ok "      Wave 6 lockfile authenticated and exported as JARVIS_AUTHENTICATED_REQUIREMENTS"
+    export NEXUS_AUTHENTICATED_REQUIREMENTS="$REQ_FILE"
+    ok "      Wave 6 lockfile authenticated and exported as NEXUS_AUTHENTICATED_REQUIREMENTS"
 else
-    note "      Wave 6 SKIPPED via JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 — install.sh will NOT install with --require-hashes."
+    note "      Wave 6 SKIPPED via NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 — install.sh will NOT install with --require-hashes."
 fi
 log ""
 
@@ -1303,7 +1303,7 @@ chmod +x "$ARTIFACT"
 # the CLASSICAL THREE axes (Fulcio keyless A, offline ceremony B, SLSA L3
 # + in-toto C), the POST-QUANTUM fourth axis D (ML-DSA-65, when openssl
 # >= 3.5), AND the Wave-5 payload-commit pin (axis E) which install.sh
-# consumes via the exported JARVIS_PAYLOAD_COMMIT env var to bind the
+# consumes via the exported NEXUS_PAYLOAD_COMMIT env var to bind the
 # cloned tree to the signed commit. When axis D or E degrade to
 # TRANSITION MODE, the remaining axes still guarantee the bytes — every
 # degradation is loud-logged so an auditor sees it in the transcript.

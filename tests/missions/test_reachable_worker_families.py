@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.missions import init as mi
+from nexus.missions import init as mi
 
 
 def _patch_env(
@@ -19,24 +19,24 @@ def _patch_env(
     keys: tuple[str, ...] = (),
 ) -> None:
     monkeypatch.setattr(
-        "jarvis.missions.workers.claude_direct_worker._resolve_claude_binary",
+        "nexus.missions.workers.claude_direct_worker._resolve_claude_binary",
         lambda: claude_binary,
     )
     monkeypatch.setattr(mi, "_claude_cli_auth_viable", lambda: claude_auth_viable)
     monkeypatch.setattr(
-        "jarvis.missions.workers.codex_direct_worker._codex_oauth_available",
+        "nexus.missions.workers.codex_direct_worker._codex_oauth_available",
         lambda: codex_oauth,
     )
     monkeypatch.setattr(
-        "jarvis.codex_auth_state.codex_needs_reauth", lambda: codex_reauth
+        "nexus.codex_auth_state.codex_needs_reauth", lambda: codex_reauth
     )
     monkeypatch.setattr(
-        "jarvis.codex_quota_state.codex_in_quota_cooldown",
+        "nexus.codex_quota_state.codex_in_quota_cooldown",
         lambda **_k: codex_quota_capped,
     )
     keyset = {k.strip().lower() for k in keys}
     monkeypatch.setattr(
-        "jarvis.core.config.get_provider_secret",
+        "nexus.core.config.get_provider_secret",
         lambda p: "KEY" if (p or "").strip().lower() in keyset else None,
     )
 
@@ -86,7 +86,7 @@ def test_usage_capped_codex_is_not_listed(monkeypatch: pytest.MonkeyPatch) -> No
 def test_grok_only_key_is_a_reachable_worker_family(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A downloader whose only credential is xAI can run Jarvis-Agents."""
+    """A downloader whose only credential is xAI can run Nexus-Agents."""
     _patch_env(monkeypatch, keys=("grok",))
     assert mi.reachable_worker_families() == ["grok"]
 
@@ -100,7 +100,7 @@ def test_stale_oauth_bearer_claude_api_is_not_listed(
     mission 019f3d01)."""
     _patch_env(monkeypatch)
     monkeypatch.setattr(
-        "jarvis.core.config.get_provider_secret",
+        "nexus.core.config.get_provider_secret",
         lambda p: {
             "claude-api": "sk-ant-oat01-STALE-COPY",
             "openrouter": "KEY",

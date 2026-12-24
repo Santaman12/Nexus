@@ -54,7 +54,7 @@ def test_promise_without_action_is_flagged() -> None:
                 "payload": {
                     "session_id": "s1",
                     "user_text": "List my wiki files.",
-                    "jarvis_text": (
+                    "nexus_text": (
                         "Einen Moment, ich werfe einen Blick in dein Wiki "  # i18n-allow: forensic fixture
                         "und sage dir gleich, was drinsteht."  # i18n-allow: forensic fixture
                     ),
@@ -77,8 +77,8 @@ def test_backed_promise_is_not_flagged() -> None:
                 "payload": {
                     "session_id": "s1",
                     "user_text": "List my wiki files.",
-                    "jarvis_text": "Ich schaue gleich in dein Wiki.",  # i18n-allow: fixture
-                    "tool_calls": ["jarvis_action"],
+                    "nexus_text": "Ich schaue gleich in dein Wiki.",  # i18n-allow: fixture
+                    "tool_calls": ["nexus_action"],
                 },
             }
         ],
@@ -160,7 +160,7 @@ def test_clean_session_yields_no_findings() -> None:
                 "payload": {
                     "session_id": "s1",
                     "user_text": "What time is it?",
-                    "jarvis_text": "It is nine in the evening.",
+                    "nexus_text": "It is nine in the evening.",
                     "tool_calls": [],
                 },
             },

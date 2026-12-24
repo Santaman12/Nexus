@@ -10,7 +10,7 @@ directly instead of the way a user does:
   PyInstaller's static analysis cannot follow, so the app read its microphone
   permission as "unavailable" for good and the voice gate never opened.
 * ``Info.plist`` said ``LSBackgroundOnly``. PyInstaller sets it whenever the
-  last executable of the COLLECT is a console one (the ``jarvis`` CLI is), and
+  last executable of the COLLECT is a console one (the ``nexus`` CLI is), and
   LaunchServices then runs the app as a faceless background process.
 
 This script reads the finished ``.app`` itself: the plist, and the module table
@@ -21,7 +21,7 @@ fails with the exact thing that is missing.
 It also asserts the privacy-permission declarations of the bundle:
 
 * every ``NS...UsageDescription`` string of the single table in
-  ``jarvis/core/macos_privacy_strings.py`` is in ``Info.plist`` with exactly that
+  ``nexus/core/macos_privacy_strings.py`` is in ``Info.plist`` with exactly that
   text, and the keys that table lists as removed (camera, speech recognition,
   system administration) are not;
 * the bundle is localised for German and Spanish: ``Info.plist`` declares
@@ -39,7 +39,7 @@ It also asserts the privacy-permission declarations of the bundle:
   run the app.
 
 Usage:
-    python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Jarvis.app"
+    python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Nexus.app"
 
 Exit codes: 0 = fine (skipped parts are printed as NOTE lines), 1 = the app would
 ship broken (problems listed), 2 = could not check (missing file, unreadable
@@ -59,13 +59,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from jarvis.core import macos_privacy_strings  # noqa: E402
-from jarvis.core.branding import MACOS_DMG_BUNDLE_ID  # noqa: E402
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS  # noqa: E402
+from nexus.core import macos_privacy_strings  # noqa: E402
+from nexus.core.branding import MACOS_DMG_BUNDLE_ID  # noqa: E402
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS  # noqa: E402
 
 ENTITLEMENTS_FILE = ROOT / "packaging" / "macos" / "entitlements.plist"
 
-# Entitlements that must never be embedded: Jarvis has no caller for them, so
+# Entitlements that must never be embedded: Nexus has no caller for them, so
 # they would grant the right to ask for something nothing asks for.
 REMOVED_ENTITLEMENTS: tuple[str, ...] = ("com.apple.security.device.camera",)
 
@@ -96,7 +96,7 @@ def check_info_plist(info: dict, macos_dir: Path) -> list[str]:
     if info.get("LSBackgroundOnly"):
         problems.append(
             "LSBackgroundOnly is true: LaunchServices would run the app as a faceless "
-            "background process (no Dock icon, no windows). Set it to False in jarvis.spec."
+            "background process (no Dock icon, no windows). Set it to False in nexus.spec."
         )
     executable = info.get("CFBundleExecutable")
     if not isinstance(executable, str) or not (macos_dir / executable).is_file():
@@ -120,7 +120,7 @@ _DEFAULT_MISSING_STRING_CONSEQUENCE = (
 def check_usage_strings(info: Mapping[str, object]) -> list[str]:
     """What is wrong with the bundle's usage-description strings (empty = fine).
 
-    The reference is ``jarvis/core/macos_privacy_strings.py``, the one table the
+    The reference is ``nexus/core/macos_privacy_strings.py``, the one table the
     spec and the managed bundle both load: a missing, blank or different string
     means this bundle was not built from it, and a key from the removed list
     claims access the app never uses.
@@ -134,14 +134,14 @@ def check_usage_strings(info: Mapping[str, object]) -> list[str]:
             problems.append(f"{key} is missing: {consequence}")
         elif value != expected[key]:
             problems.append(
-                f"{key} differs from jarvis/core/macos_privacy_strings.py: the bundle was "
-                "not built from the single usage-string table (jarvis.spec must load it)"
+                f"{key} differs from nexus/core/macos_privacy_strings.py: the bundle was "
+                "not built from the single usage-string table (nexus.spec must load it)"
             )
     for key in macos_privacy_strings.REMOVED_USAGE_KEYS:
         if key in info:
             problems.append(
-                f"{key} is in Info.plist but Jarvis has no caller for that permission: "
-                "remove it from jarvis.spec (least privilege)"
+                f"{key} is in Info.plist but Nexus has no caller for that permission: "
+                "remove it from nexus.spec (least privilege)"
             )
     return problems
 
@@ -154,7 +154,7 @@ def check_localization_keys(info: Mapping[str, object]) -> list[str]:
         if info.get(key) != value:
             problems.append(
                 f"{key} is {info.get(key)!r}, expected {value!r}: the bundle declares no "
-                "German/Spanish localisation (jarvis.spec must spread "
+                "German/Spanish localisation (nexus.spec must spread "
                 "localization_plist_keys() into its Info.plist)"
             )
     return problems
@@ -180,7 +180,7 @@ def check_localization_files(resources_dir: Path) -> list[str]:
         if text != macos_privacy_strings.info_plist_strings_text(language):
             problems.append(
                 f"{language}.lproj/InfoPlist.strings differs from "
-                "jarvis/core/macos_privacy_strings.py: it was not written from the "
+                "nexus/core/macos_privacy_strings.py: it was not written from the "
                 "single usage-string table"
             )
     return problems
@@ -255,7 +255,7 @@ def check_entitlements(found: Mapping[str, object], expected: Mapping[str, objec
         if found.get(key) != value
     ]
     problems += [
-        f"the signed app carries entitlement {key}, which Jarvis has no caller for "
+        f"the signed app carries entitlement {key}, which Nexus has no caller for "
         "(least privilege)"
         for key in REMOVED_ENTITLEMENTS
         if key in found
@@ -297,7 +297,7 @@ def check_frozen_modules(names: Collection[str]) -> list[str]:
     present = set(names)
     return [
         f"the frozen archive has no {module!r} module (needs the [desktop-macos] extra "
-        "on the build machine and a hidden import in jarvis.spec)"
+        "on the build machine and a hidden import in nexus.spec)"
         for module in REQUIRED_FROZEN_MODULES
         if module not in present
     ]
@@ -343,7 +343,7 @@ def check_app(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--app", required=True, type=Path, help="the built Personal Jarvis.app")
+    parser.add_argument("--app", required=True, type=Path, help="the built Personal Nexus.app")
     args = parser.parse_args(argv)
     notes: list[str] = []
     try:

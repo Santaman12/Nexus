@@ -5,10 +5,10 @@ Live bug (voice session 2026-08-18 17:51): the German request for a new
 captured by ``plugin-youtube_music`` — its brand-only trigger matched the words
 INSIDE the description of the skill the user wanted built. The music skill's
 instructions were injected, the model burned the tool budget on
-``jarvisctl --help`` and the user heard the spoken "that did not work".
+``nexusctl --help`` and the user heard the spoken "that did not work".
 
 The fix is a deterministic channel ahead of the trigger channel
-(``jarvis.skills.authoring_request``): an authoring request resolves to the
+(``nexus.skills.authoring_request``): an authoring request resolves to the
 ``skill-creator`` builtin when it is active, and to NO skill otherwise —
 never to a connector named inside the request. The same channel recognises
 LIFECYCLE requests ("deaktiviere den YouTube-Music-Skill") and lets nobody
@@ -22,12 +22,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 LIVE_UTTERANCE = (
     "Ich möchte, dass du mich bitte einen neuen Skill erstellst und zwar morgen "  # i18n-allow: transcript
@@ -79,7 +79,7 @@ def _write_skill(root: Path, name: str, pattern: str, *, category: str = "genera
 
 
 def _make_manager() -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     return BrainManager(
         config=config,

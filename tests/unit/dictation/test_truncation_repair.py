@@ -21,11 +21,11 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.core.config import DictationConfig
-from jarvis.core.events import DictationCompleted
-from jarvis.dictation.merge import transcript_token_count
-from jarvis.dictation.segment import halve_at_quietest, speech_runs
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.config import DictationConfig
+from nexus.core.events import DictationCompleted
+from nexus.dictation.merge import transcript_token_count
+from nexus.dictation.segment import halve_at_quietest, speech_runs
+from nexus.speech.pipeline import SpeechPipeline
 
 # 16 kHz mono int16 — the capture contract every dictation records under.
 BYTES_PER_SECOND = 16_000 * 2

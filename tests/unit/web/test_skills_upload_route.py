@@ -1,6 +1,6 @@
 """``POST /api/skills/upload`` — dropping a skill folder onto the UI.
 
-Until now a skill could only reach Jarvis by typing a path or pasting a link;
+Until now a skill could only reach Nexus by typing a path or pasting a link;
 neither was wired into any screen. This route is the drop-a-folder path, and
 what it has to get right is the gap between "what the owner dropped" and "what
 a skill folder looks like": a wrapper folder, a repository ZIP where the skill
@@ -22,8 +22,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException, UploadFile
 
-from jarvis.skills.registry import SkillRegistry
-from jarvis.ui.web import skills_routes as routes
+from nexus.skills.registry import SkillRegistry
+from nexus.ui.web import skills_routes as routes
 
 _SKILL_MD = (
     "---\n"

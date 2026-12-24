@@ -10,16 +10,16 @@ import asyncio
 
 import pytest
 
-from jarvis.brain.mock import MockBrain
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.brain.mock import MockBrain
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     Event,
     MessageSent,
     ResponseGenerated,
     SystemStateChanged,
 )
-from jarvis.state.chat_store import ChatStore
-from jarvis.state.supervisor import Supervisor
+from nexus.state.chat_store import ChatStore
+from nexus.state.supervisor import Supervisor
 
 
 @pytest.mark.asyncio
@@ -36,7 +36,7 @@ async def test_mock_brain_produces_assistant_message_and_state_sequence() -> Non
 
     bus.subscribe_all(_collect)
 
-    await brain.respond(thread_id="t1", text="Hallo Jarvis", store=store)
+    await brain.respond(thread_id="t1", text="Hallo Nexus", store=store)
 
     # There must be at least one SystemStateChanged pair (THINKING, SPEAKING, IDLE)
     states = [e.new_state for e in collected if isinstance(e, SystemStateChanged)]

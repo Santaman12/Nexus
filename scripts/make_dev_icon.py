@@ -2,11 +2,11 @@
 
     python scripts/make_dev_icon.py
 
-Writes ``jarvis-dev.png`` (256 px) and ``jarvis-dev.ico`` (16…256 px) next to
+Writes ``nexus-dev.png`` (256 px) and ``nexus-dev.ico`` (16…256 px) next to
 the default icon in BOTH icon homes — the in-package copy that ships with the
-code (``jarvis/assets/icons/``) and the build-tool copy (``assets/icons/``).
-``jarvis.core.instance`` names these files; ``jarvis.assets.bundled_app_icon``
-and ``jarvis.ui.icon_utils.project_icon_path`` resolve them for the dev app.
+code (``nexus/assets/icons/``) and the build-tool copy (``assets/icons/``).
+``nexus.core.instance`` names these files; ``nexus.assets.bundled_app_icon``
+and ``nexus.ui.icon_utils.project_icon_path`` resolve them for the dev app.
 
 The tag is drawn at 4× and downsampled so it stays crisp at every size. At
 16 px the letters are gone but the yellow corner remains — that is the whole
@@ -21,10 +21,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_PNG = ROOT / "jarvis" / "assets" / "icons" / "jarvis.png"
-TARGET_DIRS = (ROOT / "jarvis" / "assets" / "icons", ROOT / "assets" / "icons")
-PNG_NAME = "jarvis-dev.png"
-ICO_NAME = "jarvis-dev.ico"
+SOURCE_PNG = ROOT / "nexus" / "assets" / "icons" / "nexus.png"
+TARGET_DIRS = (ROOT / "nexus" / "assets" / "icons", ROOT / "assets" / "icons")
+PNG_NAME = "nexus-dev.png"
+ICO_NAME = "nexus-dev.ico"
 ICO_SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
 
 YELLOW = (255, 214, 10, 255)

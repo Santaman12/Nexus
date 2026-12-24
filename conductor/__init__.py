@@ -1,11 +1,11 @@
 """Conductor — a better canvas for agentic workflows.
 
 Conductor is a **standalone open-source tool** that originated in this
-monorepo but is not tied to Jarvis:
+monorepo but is not tied to Nexus:
 
 - Standalone mode: ``python -m conductor serve`` starts its own
   FastAPI server on port 7777 with SQLite in ``~/.conductor/``.
-- Embedded mode: Jarvis imports the package, mounts the router in
+- Embedded mode: Nexus imports the package, mounts the router in
   its own FastAPI server, and shows a dashboard view.
 
 It is deliberately not an n8n clone — no drag-and-drop nodes, no graph.

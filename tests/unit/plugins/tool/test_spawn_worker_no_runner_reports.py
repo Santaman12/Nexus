@@ -14,11 +14,11 @@ import asyncio
 from typing import Any
 from uuid import uuid4
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import JarvisAgentBackgroundCompleted
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool.spawn_worker import SpawnWorkerTool
-from jarvis.voice.action_phrases import action_phrase
+from nexus.core.bus import EventBus
+from nexus.core.events import NexusAgentBackgroundCompleted
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool.spawn_worker import SpawnWorkerTool
+from nexus.voice.action_phrases import action_phrase
 
 
 class _FakeMissionManager:
@@ -55,8 +55,8 @@ async def _drain() -> None:
 
 async def test_missing_kontrollierer_publishes_a_failed_completion() -> None:
     bus = EventBus()
-    seen: list[JarvisAgentBackgroundCompleted] = []
-    bus.subscribe(JarvisAgentBackgroundCompleted, seen.append)
+    seen: list[NexusAgentBackgroundCompleted] = []
+    bus.subscribe(NexusAgentBackgroundCompleted, seen.append)
 
     manager = _FakeMissionManager()
     tool = SpawnWorkerTool(
@@ -82,8 +82,8 @@ async def test_missing_kontrollierer_publishes_a_failed_completion() -> None:
 async def test_the_reason_is_plain_language_in_the_turn_language() -> None:
     """No ids, no exception class names — and never German on an English turn."""
     bus = EventBus()
-    seen: list[JarvisAgentBackgroundCompleted] = []
-    bus.subscribe(JarvisAgentBackgroundCompleted, seen.append)
+    seen: list[NexusAgentBackgroundCompleted] = []
+    bus.subscribe(NexusAgentBackgroundCompleted, seen.append)
 
     for language in ("de", "en", "es"):
         seen.clear()

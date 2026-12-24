@@ -6,7 +6,7 @@
 
 **Architecture:** Reuse the existing evidence gate (the only deterministic CLI-forcing path). Derive its trigger vocabulary from connected CLIs' own catalog `objects` (config becomes an override/denylist layer); invert its plugin-vs-CLI preference; structurally hide plugin tools whose CLI is connected; add prompt guidance for `<cli> --help`.
 
-**Tech Stack:** Python 3.11, pytest (`asyncio_mode=auto`), the `jarvis.clis` + `jarvis.brain` packages.
+**Tech Stack:** Python 3.11, pytest (`asyncio_mode=auto`), the `nexus.clis` + `nexus.brain` packages.
 
 ## Global Constraints
 
@@ -22,7 +22,7 @@
 ### Task 1: Derive trigger keywords from connected CLIs' objects (denylisted)
 
 **Files:**
-- Modify: `jarvis/clis/capability_provider.py` (add `_KEYWORD_DENYLIST`, `connected_domain_keyword_map`)
+- Modify: `nexus/clis/capability_provider.py` (add `_KEYWORD_DENYLIST`, `connected_domain_keyword_map`)
 - Test: `tests/unit/clis/test_capability_provider.py`
 
 **Interfaces:**
@@ -35,8 +35,8 @@ Add to `tests/unit/clis/test_capability_provider.py`:
 ```python
 from dataclasses import replace as _replace
 
-from jarvis.clis.capability_provider import connected_domain_keyword_map
-from jarvis.clis.spec import CliCapabilityDecl
+from nexus.clis.capability_provider import connected_domain_keyword_map
+from nexus.clis.spec import CliCapabilityDecl
 from tests.unit.clis._fakes import FakeCliRegistry, FakeTool, make_spec
 
 
@@ -87,7 +87,7 @@ Expected: FAIL with `ImportError: cannot import name 'connected_domain_keyword_m
 
 - [ ] **Step 3: Implement the helper**
 
-In `jarvis/clis/capability_provider.py`, add after `connected_domain_tool_map` (around line 106), and the imports (`from jarvis.core.capabilities import Capability, _normalize` — `_normalize` is in that module):
+In `nexus/clis/capability_provider.py`, add after `connected_domain_tool_map` (around line 106), and the imports (`from nexus.core.capabilities import Capability, _normalize` — `_normalize` is in that module):
 
 ```python
 # Ambiguous bare nouns that appear in CLI capability objects but would hijack
@@ -126,7 +126,7 @@ def connected_domain_keyword_map(cli_registry: Any) -> dict[str, list[str]]:
     return out
 ```
 
-Add `_normalize` to the existing `from jarvis.core.capabilities import Capability` import line.
+Add `_normalize` to the existing `from nexus.core.capabilities import Capability` import line.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -136,7 +136,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
+git add nexus/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
 git commit -m "feat(clis): derive evidence-gate keywords from connected CLI objects"
 ```
 
@@ -145,8 +145,8 @@ git commit -m "feat(clis): derive evidence-gate keywords from connected CLI obje
 ### Task 2: Merge derived keywords into the evidence gate (config as override layer)
 
 **Files:**
-- Modify: `jarvis/clis/capability_provider.py` (add `merged_evidence_domains`)
-- Modify: `jarvis/brain/manager.py` (`_run_evidence_gate`, ~line 2112-2118 — use merged domains)
+- Modify: `nexus/clis/capability_provider.py` (add `merged_evidence_domains`)
+- Modify: `nexus/brain/manager.py` (`_run_evidence_gate`, ~line 2112-2118 — use merged domains)
 - Test: `tests/unit/clis/test_capability_provider.py`, `tests/unit/brain/test_evidence_gate.py`
 
 **Interfaces:**
@@ -158,7 +158,7 @@ git commit -m "feat(clis): derive evidence-gate keywords from connected CLI obje
 Add to `tests/unit/clis/test_capability_provider.py`:
 
 ```python
-from jarvis.clis.capability_provider import merged_evidence_domains
+from nexus.clis.capability_provider import merged_evidence_domains
 
 
 def test_merge_adds_cli_domain_absent_from_config():
@@ -238,7 +238,7 @@ Expected: PASS — this test calls `check_evidence_domain` with an explicit doma
 
 - [ ] **Step 3: Implement `merged_evidence_domains` and wire it in**
 
-In `jarvis/clis/capability_provider.py`, add after `connected_domain_keyword_map`:
+In `nexus/clis/capability_provider.py`, add after `connected_domain_keyword_map`:
 
 ```python
 def merged_evidence_domains(
@@ -266,10 +266,10 @@ def merged_evidence_domains(
 
 Add `from collections.abc import Mapping, Sequence` to the imports.
 
-In `jarvis/brain/manager.py` `_run_evidence_gate`, change the import and the `domains=` argument. Current (around 2095-2118):
+In `nexus/brain/manager.py` `_run_evidence_gate`, change the import and the `domains=` argument. Current (around 2095-2118):
 
 ```python
-            from jarvis.clis.capability_provider import (
+            from nexus.clis.capability_provider import (
                 connected_domain_tool_map,
                 refusal_hint,
             )
@@ -287,7 +287,7 @@ In `jarvis/brain/manager.py` `_run_evidence_gate`, change the import and the `do
 Replace with:
 
 ```python
-            from jarvis.clis.capability_provider import (
+            from nexus.clis.capability_provider import (
                 connected_domain_tool_map,
                 merged_evidence_domains,
                 refusal_hint,
@@ -313,7 +313,7 @@ Expected: PASS (all, including the existing gate + wiring suites).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/capability_provider.py jarvis/brain/manager.py tests/unit/clis/test_capability_provider.py tests/unit/brain/test_evidence_gate.py
+git add nexus/clis/capability_provider.py nexus/brain/manager.py tests/unit/clis/test_capability_provider.py tests/unit/brain/test_evidence_gate.py
 git commit -m "feat(brain): merge derived CLI keywords into the evidence gate"
 ```
 
@@ -322,7 +322,7 @@ git commit -m "feat(brain): merge derived CLI keywords into the evidence gate"
 ### Task 3: Invert the gate preference — CLI over plugin (supersedes AD-CLI6)
 
 **Files:**
-- Modify: `jarvis/brain/evidence_gate.py` (the AD-CLI6 block, ~lines 118-146)
+- Modify: `nexus/brain/evidence_gate.py` (the AD-CLI6 block, ~lines 118-146)
 - Test: `tests/unit/brain/test_evidence_gate.py`
 
 **Interfaces:** No new signature. Behavior change: a connected CLI for the matched domain now wins over a non-CLI capability.
@@ -368,7 +368,7 @@ Expected: `test_cli_capability_wins_over_plugin` FAILs (`assert 'pass' == 'requi
 
 - [ ] **Step 3: Invert the block**
 
-In `jarvis/brain/evidence_gate.py`, REPLACE the AD-CLI6 block (the comment "AD-CLI6 preference …" through the `tool_name = domain_tool_map.get(...)` + `if tool_name:` directive return) so the CLI is checked FIRST. Current:
+In `nexus/brain/evidence_gate.py`, REPLACE the AD-CLI6 block (the comment "AD-CLI6 preference …" through the `tool_name = domain_tool_map.get(...)` + `if tool_name:` directive return) so the CLI is checked FIRST. Current:
 
 ```python
     # AD-CLI6 preference: any non-CLI capability covering the domain wins —
@@ -448,7 +448,7 @@ Expected: PASS (all, including the cloud/gcloud cases, the hard negative, the tw
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/evidence_gate.py tests/unit/brain/test_evidence_gate.py
+git add nexus/brain/evidence_gate.py tests/unit/brain/test_evidence_gate.py
 git commit -m "feat(brain): evidence gate prefers CLI over plugin (invert AD-CLI6)"
 ```
 
@@ -457,7 +457,7 @@ git commit -m "feat(brain): evidence gate prefers CLI over plugin (invert AD-CLI
 ### Task 4: Plugin↔CLI overlap map + suppression helper
 
 **Files:**
-- Modify: `jarvis/clis/capability_provider.py` (add `PLUGIN_CLI_OVERLAP`, `suppress_plugin_tools_covered_by_cli`)
+- Modify: `nexus/clis/capability_provider.py` (add `PLUGIN_CLI_OVERLAP`, `suppress_plugin_tools_covered_by_cli`)
 - Test: `tests/unit/clis/test_capability_provider.py`
 
 **Interfaces:**
@@ -470,7 +470,7 @@ git commit -m "feat(brain): evidence gate prefers CLI over plugin (invert AD-CLI
 Add to `tests/unit/clis/test_capability_provider.py`:
 
 ```python
-from jarvis.clis.capability_provider import (
+from nexus.clis.capability_provider import (
     PLUGIN_CLI_OVERLAP,
     suppress_plugin_tools_covered_by_cli,
 )
@@ -511,7 +511,7 @@ Expected: FAIL with `ImportError: cannot import name 'PLUGIN_CLI_OVERLAP'`.
 
 - [ ] **Step 3: Implement the map + helper**
 
-In `jarvis/clis/capability_provider.py`, add:
+In `nexus/clis/capability_provider.py`, add:
 
 ```python
 # A marketplace plugin (or native REST tool) and a CLI for the SAME service.
@@ -560,7 +560,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
+git add nexus/clis/capability_provider.py tests/unit/clis/test_capability_provider.py
 git commit -m "feat(clis): plugin-CLI overlap map + suppression helper"
 ```
 
@@ -584,21 +584,21 @@ real CLI name. Prevents the map rotting when a catalog entry is renamed
 import json
 from pathlib import Path
 
-from jarvis.clis.capability_provider import PLUGIN_CLI_OVERLAP
+from nexus.clis.capability_provider import PLUGIN_CLI_OVERLAP
 
 _ROOT = Path(__file__).resolve().parents[3]
 
 
 def _plugin_ids() -> set[str]:
     data = json.loads(
-        (_ROOT / "jarvis/marketplace/seed_catalog.json").read_text(encoding="utf-8")
+        (_ROOT / "nexus/marketplace/seed_catalog.json").read_text(encoding="utf-8")
     )
     return {p["id"] for p in data.get("plugins", [])}
 
 
 def _cli_names() -> set[str]:
     data = json.loads(
-        (_ROOT / "jarvis/clis/catalog/seed_catalog.json").read_text(encoding="utf-8")
+        (_ROOT / "nexus/clis/catalog/seed_catalog.json").read_text(encoding="utf-8")
     )
     items = data if isinstance(data, list) else data.get("clis", data.get("entries", []))
     return {c["name"] for c in items if isinstance(c, dict)}
@@ -635,7 +635,7 @@ git commit -m "test(clis): parity guard for plugin-CLI overlap map"
 ### Task 6: Wire suppression into the per-turn tool assembly
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (add `_suppress_plugins_covered_by_cli` method; apply it at `_turn_tools`, ~line 3985-3992)
+- Modify: `nexus/brain/manager.py` (add `_suppress_plugins_covered_by_cli` method; apply it at `_turn_tools`, ~line 3985-3992)
 - Test: `tests/unit/brain/test_plugin_cli_suppression_wiring.py` (create)
 
 **Interfaces:** Consumes `suppress_plugin_tools_covered_by_cli` (Task 4). Produces `BrainManager._suppress_plugins_covered_by_cli(self, tools: dict) -> dict` (defensive wrapper, mirrors `_apply_plugin_relevance`).
@@ -648,13 +648,13 @@ Create `tests/unit/brain/test_plugin_cli_suppression_wiring.py`:
 """BrainManager hides plugin tools whose CLI is connected (req 4 fallback)."""
 from types import SimpleNamespace
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 def _mgr() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     return BrainManager(config=cfg, bus=EventBus(), tools={}, tool_executor=None)
 
@@ -683,7 +683,7 @@ Expected: FAIL with `AttributeError: 'BrainManager' object has no attribute '_su
 
 - [ ] **Step 3: Add the method and apply it**
 
-In `jarvis/brain/manager.py`, add a method next to `_apply_plugin_relevance` (after its definition, ~line 2510):
+In `nexus/brain/manager.py`, add a method next to `_apply_plugin_relevance` (after its definition, ~line 2510):
 
 ```python
     def _suppress_plugins_covered_by_cli(
@@ -697,7 +697,7 @@ In `jarvis/brain/manager.py`, add a method next to `_apply_plugin_relevance` (af
         unchanged on any fault (never blind the brain on the voice path).
         """
         try:
-            from jarvis.clis.capability_provider import (
+            from nexus.clis.capability_provider import (
                 suppress_plugin_tools_covered_by_cli,
             )
 
@@ -742,7 +742,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_plugin_cli_suppression_wiring.py
+git add nexus/brain/manager.py tests/unit/brain/test_plugin_cli_suppression_wiring.py
 git commit -m "feat(brain): hide plugin tools when their CLI is connected"
 ```
 
@@ -751,7 +751,7 @@ git commit -m "feat(brain): hide plugin tools when their CLI is connected"
 ### Task 7: Prompt — CLI-first wording + `<cli> --help` self-discovery
 
 **Files:**
-- Modify: `jarvis/clis/prompt_section.py` (`_HEADER`, `_FOOTER`)
+- Modify: `nexus/clis/prompt_section.py` (`_HEADER`, `_FOOTER`)
 - Test: `tests/unit/clis/test_prompt_section.py` (create if absent; else extend)
 
 **Interfaces:** No new signature. The rendered section gains CLI-first + `--help` instructions.
@@ -761,7 +761,7 @@ git commit -m "feat(brain): hide plugin tools when their CLI is connected"
 Create/extend `tests/unit/clis/test_prompt_section.py`:
 
 ```python
-from jarvis.clis.prompt_section import render_connected_clis_section
+from nexus.clis.prompt_section import render_connected_clis_section
 from tests.unit.clis._fakes import FakeCliRegistry, FakeTool, make_spec
 
 
@@ -786,7 +786,7 @@ Expected: FAIL — current `_HEADER`/`_FOOTER` contain neither "plugin" nor "--h
 
 - [ ] **Step 3: Extend the header and footer**
 
-In `jarvis/clis/prompt_section.py`, replace `_HEADER` and `_FOOTER`:
+In `nexus/clis/prompt_section.py`, replace `_HEADER` and `_FOOTER`:
 
 ```python
 _HEADER = (
@@ -813,7 +813,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/prompt_section.py tests/unit/clis/test_prompt_section.py
+git add nexus/clis/prompt_section.py tests/unit/clis/test_prompt_section.py
 git commit -m "feat(clis): CLI-first prompt + <cli> --help self-discovery"
 ```
 
@@ -830,7 +830,7 @@ Expected: PASS (all). Note any failure in unrelated subsystems as a foreign/shar
 
 - [ ] **Step 2: Ruff on touched files**
 
-Run: `"C:/Program Files/Python311/python.exe" -m ruff check jarvis/clis/capability_provider.py jarvis/brain/evidence_gate.py jarvis/brain/manager.py jarvis/clis/prompt_section.py`
+Run: `"C:/Program Files/Python311/python.exe" -m ruff check nexus/clis/capability_provider.py nexus/brain/evidence_gate.py nexus/brain/manager.py nexus/clis/prompt_section.py`
 Expected: no NEW errors on edited lines (compare against the pre-existing baseline; fix any error introduced by this work).
 
 - [ ] **Step 3: Final commit (if ruff fixes were needed)**

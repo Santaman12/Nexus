@@ -1,29 +1,29 @@
 # Private, evidence-backed agent learning
 
 > **Status (2026-09-30):** the experience journal described below
-> (`jarvis/society/experience.py`, `learning/LEARNING.md`, the lead's voice
+> (`nexus/society/experience.py`, `learning/LEARNING.md`, the lead's voice
 > learning snapshot and `tests/contract/test_agent_learning_loop.py`) is not
 > in the current tree; a history reconciliation merge removed it. Society
 > agents learn through their `USER.md`/`MEMORY.md` notebooks and the turn
-> review in `jarvis/society/review.py`. Jarvis' own learning is
-> `docs/jarvis-learning.md`.
+> review in `nexus/society/review.py`. Nexus' own learning is
+> `docs/nexus-learning.md`.
 >
 > **Seat rule (2026-09-30):** an agent's turn review and skill learning run
 > on exactly that agent's seat — the provider, model and auth mode its chat
-> uses (`jarvis/society/seat_brain.py`). No other provider, subscription or
+> uses (`nexus/society/seat_brain.py`). No other provider, subscription or
 > key is asked. A review whose seat keeps failing costs at most four seat
 > calls in total, spaced by a jittered backoff, and is then dropped (status
 > `dropped`) with one log line. The attempt count and next due time are
 > stored on the review row, so neither a burst of turns nor a restart adds
 > calls; concurrent drain requests are coalesced into one extra pass.
 
-Tier: **T3 capability**. Jarvis and every Society agent use the same portable
+Tier: **T3 capability**. Nexus and every Society agent use the same portable
 learning loop, with separate ownership, files, review locks and provider scopes.
 
 ## Behavior
 
 1. Each completed or failed chat turn enters the durable review queue. Voice
-   completion queues Jarvis' own user feedback without waiting for a model.
+   completion queues Nexus' own user feedback without waiting for a model.
 2. Failed tool results produce conservative warnings even if no review model
    is available. These warnings never claim that a remedy was verified.
 3. The existing provider-independent reviewer extracts useful facts, corrections,
@@ -31,13 +31,13 @@ learning loop, with separate ownership, files, review locks and provider scopes.
    single actual source of the appropriate class. Assistant prose is not proof.
 4. Later chat turns retrieve applicable private lessons and record their IDs
    against the turn receipt. Existing facts and private draft skills remain
-   available. Jarvis' chat now participates in the same completion lifecycle.
+   available. Nexus' chat now participates in the same completion lifecycle.
 5. Explicit user corrections can retire an obsolete lesson. Explicit negative
    evaluations can suspend reuse. Merely retrieving a lesson or finishing a
    turn does **not** increase its measured benefit.
 
 Voice uses an IO-free cached snapshot populated after runtime startup and after
-Jarvis reviews. It takes effect on the next existing realtime instruction refresh
+Nexus reviews. It takes effect on the next existing realtime instruction refresh
 or new session; it does not force an extra provider connection or interrupt speech.
 Voice completion lacks verified tool outputs, so it learns direct user feedback
 but cannot manufacture a successful procedure from tool names alone.
@@ -54,17 +54,17 @@ The application data directory contains these additional private files:
 | `learning/journal.lock` | OS-released interprocess write lock |
 | `skills/` | Existing private procedural skills, still drafts |
 
-Jarvis owns the reserved identity `jarvis`; its multiple chats and voice sessions
-share that identity. No ordinary agent retrieves Jarvis' learning or another
+Nexus owns the reserved identity `nexus`; its multiple chats and voice sessions
+share that identity. No ordinary agent retrieves Nexus' learning or another
 agent's facts, lessons or skills. Agent IDs are validated without lossy slug
 normalization. Linked namespaces, linked journals and cross-owner journal copies
 are refused. Private memory read/modify/write operations also use a file lock.
 
 The shared BrainManager also enforces the boundary: Society turns receive only
-their own briefing, written-response style and turn language. Jarvis' global
+their own briefing, written-response style and turn language. Nexus' global
 profile, core memory, ambient wiki and pending global skill triggers are excluded,
-and Society turns cannot feed Jarvis' global curator. Missing private briefings
-fail closed on both API and CLI seats rather than falling back to Jarvis' identity.
+and Society turns cannot feed Nexus' global curator. Missing private briefings
+fail closed on both API and CLI seats rather than falling back to Nexus' identity.
 
 The conversation database is the existing durable queue, scoped by session and
 explicit owner. Different agents review concurrently; turns of one owner are
@@ -91,7 +91,7 @@ live probe demonstrates one controlled project-specific planning improvement.
 
 - Contract: `tests/contract/test_agent_learning_loop.py`, including restart,
   strict scope, concurrent writers, poisoned input, corrections, negative
-  feedback, failed turns, independent reviews and Jarvis chat/voice integration.
+  feedback, failed turns, independent reviews and Nexus chat/voice integration.
 - Regression: the Society, agent-chat and realtime session suites, plus existing
   conversation-continuity contracts.
 - Opt-in live proof: `python scripts/verify_agent_learning.py --provider grok`.
@@ -145,7 +145,7 @@ Reference inspected: [NousResearch/hermes-agent](https://github.com/NousResearch
 HEAD `44945d224c2ccd6e0a55f16223c7ab0dd39331bf` (2026-09-19), and its
 [persistent-memory documentation](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory/).
 Relevant ideas are private profiles, concise persistent memory, source recall,
-and procedural skill reuse. Jarvis extends these ideas with per-owner concurrent
+and procedural skill reuse. Nexus extends these ideas with per-owner concurrent
 review, failure learning, exact-source checks, correction retirement, replay-safe
 receipts and explicit reuse measurements. This implementation was independently
 written; no upstream source code was copied.

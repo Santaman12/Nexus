@@ -14,7 +14,7 @@ import asyncio
 
 import pytest
 
-from jarvis.marketplace.hosted_callback import (
+from nexus.marketplace.hosted_callback import (
     _PENDING,
     HostedCallbackServer,
     deliver_callback,
@@ -22,7 +22,7 @@ from jarvis.marketplace.hosted_callback import (
     make_callback_server,
     set_public_callback_base_url,
 )
-from jarvis.marketplace.oauth_callback_server import (
+from nexus.marketplace.oauth_callback_server import (
     CallbackResult,
     CallbackTimeoutError,
     OAuthCallbackServer,
@@ -42,8 +42,8 @@ def _clean_state():
 
 
 def test_redirect_uri_uses_hosted_base() -> None:
-    srv = HostedCallbackServer(expected_state="abc", base_url="https://jarvis.example.com/")
-    assert srv.redirect_uri == "https://jarvis.example.com/api/marketplace/oauth/callback"
+    srv = HostedCallbackServer(expected_state="abc", base_url="https://nexus.example.com/")
+    assert srv.redirect_uri == "https://nexus.example.com/api/marketplace/oauth/callback"
 
 
 def test_empty_state_or_base_rejected() -> None:
@@ -134,11 +134,11 @@ def test_factory_returns_loopback_when_no_base_url() -> None:
 
 
 def test_factory_returns_hosted_when_base_url_set() -> None:
-    set_public_callback_base_url("https://jarvis.example.com")
-    assert get_public_callback_base_url() == "https://jarvis.example.com"
+    set_public_callback_base_url("https://nexus.example.com")
+    assert get_public_callback_base_url() == "https://nexus.example.com"
     srv = make_callback_server("st", timeout_seconds=10)
     assert isinstance(srv, HostedCallbackServer)
-    assert srv.redirect_uri == "https://jarvis.example.com/api/marketplace/oauth/callback"
+    assert srv.redirect_uri == "https://nexus.example.com/api/marketplace/oauth/callback"
 
 
 def test_factory_loopback_respects_fixed_port() -> None:

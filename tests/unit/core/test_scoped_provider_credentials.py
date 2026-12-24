@@ -1,4 +1,4 @@
-"""Credential-scope guards for Realtime Voice and Jarvis-Agents."""
+"""Credential-scope guards for Realtime Voice and Nexus-Agents."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from jarvis.core import config as cfg
+from nexus.core import config as cfg
 
 
 def _secret_reader(values: dict[str, str]):
@@ -19,8 +19,8 @@ def _secret_reader(values: dict[str, str]):
 @pytest.mark.parametrize(
     ("provider", "agent_slot", "realtime_provider", "realtime_slot"),
     [
-        ("openai", "jarvis_agent_openai_api_key", "openai-realtime", "realtime_openai_api_key"),
-        ("gemini", "jarvis_agent_gemini_api_key", "gemini-live", "realtime_gemini_api_key"),
+        ("openai", "nexus_agent_openai_api_key", "openai-realtime", "realtime_openai_api_key"),
+        ("gemini", "nexus_agent_gemini_api_key", "gemini-live", "realtime_gemini_api_key"),
     ],
 )
 def test_scoped_keys_keep_precedence_but_brain_reads_realtime_last(
@@ -44,7 +44,7 @@ def test_scoped_keys_keep_precedence_but_brain_reads_realtime_last(
         _secret_reader({agent_slot: "agent-key", realtime_slot: "realtime-key"}),
     )
 
-    assert cfg.get_jarvis_agent_secret(provider) == "agent-key"
+    assert cfg.get_nexus_agent_secret(provider) == "agent-key"
     assert cfg.get_provider_secret(realtime_provider) == "realtime-key"
     assert cfg.get_provider_secret(provider) == "realtime-key"
 
@@ -92,7 +92,7 @@ def test_realtime_only_install_still_gets_a_brain_key(
     )
 
     assert cfg.get_provider_secret(provider) == "realtime-key"
-    assert cfg.get_jarvis_agent_secret(provider) == "realtime-key"
+    assert cfg.get_nexus_agent_secret(provider) == "realtime-key"
 
 
 def test_agent_and_realtime_keep_generic_keys_as_upgrade_fallback(
@@ -104,7 +104,7 @@ def test_agent_and_realtime_keep_generic_keys_as_upgrade_fallback(
         _secret_reader({"openai_api_key": "legacy-key"}),
     )
 
-    assert cfg.get_jarvis_agent_secret("openai") == "legacy-key"
+    assert cfg.get_nexus_agent_secret("openai") == "legacy-key"
     assert cfg.get_provider_secret("openai-realtime") == "legacy-key"
 
 
@@ -116,13 +116,13 @@ def test_dedicated_agent_key_wins_over_generic_fallback(
         "get_secret",
         _secret_reader(
             {
-                "jarvis_agent_openai_api_key": "agent-key",
+                "nexus_agent_openai_api_key": "agent-key",
                 "openai_api_key": "generic-key",
             }
         ),
     )
 
-    assert cfg.get_jarvis_agent_secret("openai") == "agent-key"
+    assert cfg.get_nexus_agent_secret("openai") == "agent-key"
     assert cfg.get_provider_secret("openai") == "generic-key"
 
 

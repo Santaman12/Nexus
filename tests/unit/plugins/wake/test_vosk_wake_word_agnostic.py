@@ -31,7 +31,7 @@ import json
 import numpy as np
 import pytest
 
-from jarvis.plugins.wake.vosk_kws_provider import (
+from nexus.plugins.wake.vosk_kws_provider import (
     SHAPE_SPEECH,
     SHAPE_UNDECIDED,
     VoskKwsProvider,
@@ -58,7 +58,7 @@ def _w(word: str, start: float, end: float, conf: float = 0.5) -> dict:
         ("Hey Ruben", [_w("hey", 0.40, 0.60), _w("oben", 0.60, 1.02)]),
         # The same failure mode for other phrases/languages: an offline model
         # cannot spell an arbitrary proper noun.
-        ("Hey Jarvis", [_w("age", 0.40, 0.62), _w("avis", 0.62, 1.05)]),
+        ("Hey Nexus", [_w("age", 0.40, 0.62), _w("avis", 0.62, 1.05)]),
         ("Computer", [_w("kompott", 0.40, 1.00)]),
         ("Hola Nova", [_w("ola", 0.40, 0.70), _w("nofa", 0.70, 1.00)]),
     ),
@@ -75,7 +75,7 @@ def test_a_split_name_is_covered_by_the_spelling_path() -> None:
     accepts), so the two paths must between them still cover the split — this
     pins that division of labour.
     """
-    assert sound_confirm("hey joe avis", "Hey Jarvis") is True
+    assert sound_confirm("hey joe avis", "Hey Nexus") is True
 
 
 def test_room_speech_is_rejected_by_its_shape() -> None:
@@ -302,7 +302,7 @@ _ATLAS_FREE = {
 def test_a_shape_acceptance_that_loses_the_competition_does_not_fire(
     monkeypatch,
 ) -> None:
-    """LIVE false wake (2026-07-17): 'hey nova' fired (shape) for 'Hey Jarvis'.
+    """LIVE false wake (2026-07-17): 'hey nova' fired (shape) for 'Hey Nexus'.
 
     The forced grammar had no way to say "hey + some OTHER word". Once the
     competitor grammar hears exactly that, the shape acceptance must fall.
@@ -946,11 +946,11 @@ def test_a_suppressed_candidate_is_reported_then_rate_limited(monkeypatch) -> No
     p = VoskKwsProvider("Hey Ruben", model_path="fake", keyword="ruben")
     seen: list[int] = []
     monkeypatch.setattr(
-        "jarvis.plugins.wake.vosk_kws_provider.log.info",
+        "nexus.plugins.wake.vosk_kws_provider.log.info",
         lambda *a, **k: seen.append(1),
     )
     monkeypatch.setattr(
-        "jarvis.plugins.wake.vosk_kws_provider.log.debug", lambda *a, **k: None
+        "nexus.plugins.wake.vosk_kws_provider.log.debug", lambda *a, **k: None
     )
 
     for _ in range(25):
@@ -984,7 +984,7 @@ def test_the_competition_installs_its_alternatives_through_the_native_lock(
     2026-08-22: 13 false fires on 40 negatives before, 0 after. This pins
     the path the live engine takes: through the wrapper, not a bare stub.
     """
-    from jarvis.plugins.wake.vosk_native import wrap_recognizer
+    from nexus.plugins.wake.vosk_native import wrap_recognizer
 
     p = VoskKwsProvider("Hey George", model_path="fake", keyword="george")
     free = {"text": "power", "result": [_w("power", 1.60, 2.10, conf=0.9)]}
@@ -1028,7 +1028,7 @@ def test_a_competition_without_set_grammar_says_so_once(monkeypatch, caplog) -> 
             _GEORGE_GRAMMAR, free, competition={"text": "pedro", "result": []}
         ),
     )
-    with caplog.at_level(logging.WARNING, logger="jarvis.wake.vosk"):
+    with caplog.at_level(logging.WARNING, logger="nexus.wake.vosk"):
         p._verify_window(_loud_window(3.0), fail_open=True)
         p._verify_window(_loud_window(3.0), fail_open=True)
     hits = [r for r in caplog.records if "no SetGrammar" in r.getMessage()]

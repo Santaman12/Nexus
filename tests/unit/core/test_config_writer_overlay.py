@@ -3,19 +3,19 @@ from __future__ import annotations
 
 import tomllib
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 def test_set_overlay_style_round_trip(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text('[ui]\norb_style = "mascot"\n', encoding="utf-8")
-    config_writer.set_overlay_style("jarvis_bar", path=cfg)
+    config_writer.set_overlay_style("nexus_bar", path=cfg)
     data = tomllib.loads(cfg.read_text(encoding="utf-8"))
-    assert data["ui"]["orb_style"] == "jarvis_bar"
+    assert data["ui"]["orb_style"] == "nexus_bar"
 
 
 def test_set_overlay_style_creates_section_and_preserves_siblings(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
     config_writer.set_overlay_style("none", path=cfg)
     data = tomllib.loads(cfg.read_text(encoding="utf-8"))

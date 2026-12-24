@@ -13,7 +13,7 @@ C:\\Users\\Administrator\\Downloads\\Open-Source-History-Cleanup-Plan.md.
 
 Rationale for each category:
 
-  * **Config instances** (`jarvis.toml`, `mcp.json`, `.env`) — per-user
+  * **Config instances** (`nexus.toml`, `mcp.json`, `.env`) — per-user
     provider choices, voice IDs, device names, and API keys.  Replaced by
     `*.example` templates.  `.env` was never committed (verified via
     `git log --all -- .env` = 0 results) but is guarded here as a
@@ -91,7 +91,7 @@ def _tracked_files(root: Path) -> list[str]:
 _BANNED_EXACT: frozenset[str] = frozenset(
     [
         # Config instances (templates ship instead; .env also gitignored)
-        "jarvis.toml",
+        "nexus.toml",
         "mcp.json",
         ".env",
         # Personal Obsidian UI state — NOT part of the seed scaffold.

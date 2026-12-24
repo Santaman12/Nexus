@@ -20,9 +20,9 @@ from collections.abc import AsyncIterator
 import numpy as np
 import pytest
 
-import jarvis.audio.player as player_module
-from jarvis.audio.player import AudioPlayer
-from jarvis.core.protocols import AudioChunk
+import nexus.audio.player as player_module
+from nexus.audio.player import AudioPlayer
+from nexus.core.protocols import AudioChunk
 
 
 def _chunk(samples: np.ndarray, sample_rate: int = 24_000) -> AudioChunk:

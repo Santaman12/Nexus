@@ -4,7 +4,7 @@
 
 **Goal:** Add a standalone "Run Inspector" section that shows each voice run (Hey-Jarvis → hangup) as a master-detail forensic view — per-turn timeline, latency waterfall with SLO traffic-lights, reconstructed decision path, tool activity, and errors — over a read-only analytics layer with both history and live modes.
 
-**Architecture:** A read-only `jarvis/runs/` package aggregates the existing session aggregate (`SessionStore` / `chats.db`), the CLI usage log (`cli_usage.db`), and missions, into a `Run` DTO; a REST route serves history and a WebSocket route forwards the in-flight run. The frontend mirrors the existing Transcription section (`SessionsView` + `components/sessions/*`). One small capture change: the session recorder's event whitelist is widened so latency/decision/error events land in `voice_events` going forward.
+**Architecture:** A read-only `nexus/runs/` package aggregates the existing session aggregate (`SessionStore` / `chats.db`), the CLI usage log (`cli_usage.db`), and missions, into a `Run` DTO; a REST route serves history and a WebSocket route forwards the in-flight run. The frontend mirrors the existing Transcription section (`SessionsView` + `components/sessions/*`). One small capture change: the session recorder's event whitelist is widened so latency/decision/error events land in `voice_events` going forward.
 
 **Tech Stack:** Python 3.11, FastAPI, Pydantic v2, sqlite3 (sync, WAL), React 18 + TypeScript, TanStack Query, Vitest, pytest (`asyncio_mode=auto`).
 
@@ -14,21 +14,21 @@
 
 ## File Structure
 
-**Backend (new package `jarvis/runs/`):**
-- `jarvis/runs/__init__.py` — package marker.
-- `jarvis/runs/constants.py` — SSOT tuples `SLO_STATUSES`, `RUN_DECISION_KINDS` + symbolic constants (anti-drift).
-- `jarvis/runs/model.py` — read-only Pydantic DTOs (`Run`, `RunTurn`, `RunListItem`, `ToolCall`, `LatencyEntry`, `DecisionStep`, `ErrorEntry`, `TurnExtras`, `RunAnalytics`, `MissionRef`).
-- `jarvis/runs/analyzer.py` — pure functions: latency→SLO, decision-path reconstruction, tool extraction, per-turn extras, session analytics.
-- `jarvis/runs/loader.py` — `load_run(session_id)` + `list_runs(limit)` joining the three stores.
-- `jarvis/runs/routes.py` — REST: `GET /api/runs`, `GET /api/runs/{session_id}`.
-- `jarvis/runs/runs_ws.py` — WebSocket `/api/runs/live` (forwards run-relevant bus events).
+**Backend (new package `nexus/runs/`):**
+- `nexus/runs/__init__.py` — package marker.
+- `nexus/runs/constants.py` — SSOT tuples `SLO_STATUSES`, `RUN_DECISION_KINDS` + symbolic constants (anti-drift).
+- `nexus/runs/model.py` — read-only Pydantic DTOs (`Run`, `RunTurn`, `RunListItem`, `ToolCall`, `LatencyEntry`, `DecisionStep`, `ErrorEntry`, `TurnExtras`, `RunAnalytics`, `MissionRef`).
+- `nexus/runs/analyzer.py` — pure functions: latency→SLO, decision-path reconstruction, tool extraction, per-turn extras, session analytics.
+- `nexus/runs/loader.py` — `load_run(session_id)` + `list_runs(limit)` joining the three stores.
+- `nexus/runs/routes.py` — REST: `GET /api/runs`, `GET /api/runs/{session_id}`.
+- `nexus/runs/runs_ws.py` — WebSocket `/api/runs/live` (forwards run-relevant bus events).
 
 **Backend (modified):**
-- `jarvis/sessions/recorder.py` — widen `_RAW_EVENT_KINDS` + `_payload_for` field whitelist.
-- `jarvis/clis/usage_log.py` — add `list_for_trace(trace_id)`.
-- `jarvis/ui/web/server.py` — `include_router(runs_router)` + `include_router(runs_ws_router)`.
+- `nexus/sessions/recorder.py` — widen `_RAW_EVENT_KINDS` + `_payload_for` field whitelist.
+- `nexus/clis/usage_log.py` — add `list_for_trace(trace_id)`.
+- `nexus/ui/web/server.py` — `include_router(runs_router)` + `include_router(runs_ws_router)`.
 
-**Frontend (new, under `jarvis/ui/web/frontend/src/`):**
+**Frontend (new, under `nexus/ui/web/frontend/src/`):**
 - `components/runs/types.ts` — TS mirror of the run DTOs + SSOT arrays.
 - `components/runs/api.ts` — `fetchRuns`, `fetchRunDetail`.
 - `hooks/useRuns.ts` — React-Query list/detail + live merge from the event store.
@@ -45,7 +45,7 @@
 - `tests/unit/sessions/test_recorder_whitelist.py` (extend or create)
 - `tests/unit/runs/test_constants_parity.py`, `test_analyzer.py`, `test_loader.py`, `test_routes.py`
 - `tests/unit/clis/test_usage_log_trace.py`
-- `jarvis/ui/web/frontend/src/components/runs/__tests__/{runEnumParity,useRuns,latencyWaterfall}.test.ts(x)`
+- `nexus/ui/web/frontend/src/components/runs/__tests__/{runEnumParity,useRuns,latencyWaterfall}.test.ts(x)`
 
 ---
 
@@ -56,7 +56,7 @@
 - **No `unittest.mock`** — use fakes in `tests/fakes/` (see existing). For these tasks, in-memory fakes are constructed inline.
 - **Every subprocess** would need `NO_WINDOW_CREATIONFLAGS` — this feature spawns none.
 - **Commits:** stage only the files the task names (shared working tree — never `git add -A`). Commit message in English, Conventional Commits. Append the `Co-Authored-By` trailer the harness mandates.
-- **Run backend tests:** `pytest <path> -v`. **Frontend:** from `jarvis/ui/web/frontend/`, `npm run test -- <file>`.
+- **Run backend tests:** `pytest <path> -v`. **Frontend:** from `nexus/ui/web/frontend/`, `npm run test -- <file>`.
 
 ---
 
@@ -67,7 +67,7 @@ The latency waterfall, decision path, and error panel need events that are **not
 ### Task 1: Widen the session recorder event + payload whitelist
 
 **Files:**
-- Modify: `jarvis/sessions/recorder.py` (`_RAW_EVENT_KINDS` ~line 68, `_payload_for` `fields_whitelist` ~line 654)
+- Modify: `nexus/sessions/recorder.py` (`_RAW_EVENT_KINDS` ~line 68, `_payload_for` `fields_whitelist` ~line 654)
 - Test: `tests/unit/sessions/test_recorder_whitelist.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -76,8 +76,8 @@ The latency waterfall, decision path, and error panel need events that are **not
 # tests/unit/sessions/test_recorder_whitelist.py
 """The Run Inspector reads latency/decision/error events out of voice_events.
 Guards that the recorder whitelist carries those kinds and their payload fields."""
-from jarvis.sessions.recorder import _RAW_EVENT_KINDS, _payload_for
-from jarvis.core.events import (
+from nexus.sessions.recorder import _RAW_EVENT_KINDS, _payload_for
+from nexus.core.events import (
     IntentClassified, ActionProposed, ActionApproved, ActionDenied,
     ErrorOccurred, LatencySpan,
 )
@@ -120,7 +120,7 @@ Expected: FAIL — `IntentClassified` not in `_RAW_EVENT_KINDS`; `phase`/`risk_t
 
 - [ ] **Step 3: Add the kinds to `_RAW_EVENT_KINDS`**
 
-In `jarvis/sessions/recorder.py`, inside the `_RAW_EVENT_KINDS` frozenset (after `"SpeechSpoken",`), add:
+In `nexus/sessions/recorder.py`, inside the `_RAW_EVENT_KINDS` frozenset (after `"SpeechSpoken",`), add:
 
 ```python
         # Run Inspector forensic events (2026-06-17). The recorder is a read-only
@@ -167,7 +167,7 @@ Expected: PASS (no regressions from the widened whitelist).
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/sessions/recorder.py tests/unit/sessions/test_recorder_whitelist.py
+git add nexus/sessions/recorder.py tests/unit/sessions/test_recorder_whitelist.py
 git commit -m "feat(sessions): widen recorder whitelist for run-inspector forensics"
 ```
 
@@ -175,17 +175,17 @@ git commit -m "feat(sessions): widen recorder whitelist for run-inspector forens
 
 ## PHASE 2 — Runs data layer
 
-### Task 2: `jarvis/runs/constants.py` + parity test
+### Task 2: `nexus/runs/constants.py` + parity test
 
 **Files:**
-- Create: `jarvis/runs/__init__.py` (empty), `jarvis/runs/constants.py`
+- Create: `nexus/runs/__init__.py` (empty), `nexus/runs/constants.py`
 - Test: `tests/unit/runs/__init__.py` (empty), `tests/unit/runs/test_constants_parity.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/runs/test_constants_parity.py
-from jarvis.runs.constants import (
+from nexus.runs.constants import (
     SLO_STATUSES, SLO_OK, SLO_WARN, SLO_BREACH,
     RUN_DECISION_KINDS, DECISION_TIER, DECISION_ROUTE, DECISION_RISK,
     DECISION_BRAIN, DECISION_MISSION, DECISION_FALLBACK,
@@ -210,20 +210,20 @@ def test_decision_kinds_complete_and_stable():
 - [ ] **Step 2: Run it, verify it fails**
 
 Run: `pytest tests/unit/runs/test_constants_parity.py -v`
-Expected: FAIL — module `jarvis.runs.constants` does not exist.
+Expected: FAIL — module `nexus.runs.constants` does not exist.
 
 - [ ] **Step 3: Create the package + constants**
 
 ```python
-# jarvis/runs/__init__.py
+# nexus/runs/__init__.py
 """Read-only analytics layer over the voice-session aggregate (Run Inspector)."""
 ```
 
 ```python
-# jarvis/runs/constants.py
+# nexus/runs/constants.py
 """Single source of truth for Run-Inspector wire-format enums.
 
-Same anti-drift contract as jarvis/sessions/constants.py (BUG-008 class): these
+Same anti-drift contract as nexus/sessions/constants.py (BUG-008 class): these
 values cross Python -> Pydantic -> TypeScript -> UI. They are carried as plain
 ``str`` on the wire (never Pydantic ``Literal``); the parity tests in
 tests/unit/runs/test_constants_parity.py and the frontend runEnumParity test
@@ -269,21 +269,21 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/runs/__init__.py jarvis/runs/constants.py tests/unit/runs/__init__.py tests/unit/runs/test_constants_parity.py
+git add nexus/runs/__init__.py nexus/runs/constants.py tests/unit/runs/__init__.py tests/unit/runs/test_constants_parity.py
 git commit -m "feat(runs): add run-inspector enum SSOT + parity test"
 ```
 
-### Task 3: `jarvis/runs/model.py` — read-only DTOs
+### Task 3: `nexus/runs/model.py` — read-only DTOs
 
 **Files:**
-- Create: `jarvis/runs/model.py`
+- Create: `nexus/runs/model.py`
 - Test: `tests/unit/runs/test_model.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/runs/test_model.py
-from jarvis.runs.model import (
+from nexus.runs.model import (
     Run, RunTurn, RunListItem, ToolCall, LatencyEntry,
     DecisionStep, ErrorEntry, TurnExtras, RunAnalytics, MissionRef,
 )
@@ -316,23 +316,23 @@ def test_run_list_item_shape():
 - [ ] **Step 2: Run it, verify it fails**
 
 Run: `pytest tests/unit/runs/test_model.py -v`
-Expected: FAIL — `jarvis.runs.model` does not exist.
+Expected: FAIL — `nexus.runs.model` does not exist.
 
 - [ ] **Step 3: Write `model.py`**
 
 ```python
-# jarvis/runs/model.py
+# nexus/runs/model.py
 """Read-only DTOs for the Run Inspector. No SQL, no schema — these compose
 existing rows (VoiceSessionRow/VoiceTurnRow) plus fields derived by analyzer.py.
 
 All enum-like fields are plain ``str`` (never Literal) so an unknown value
-degrades to a UI fallback instead of an HTTP 500 — see jarvis/runs/constants.py
+degrades to a UI fallback instead of an HTTP 500 — see nexus/runs/constants.py
 and the BUG-008 history."""
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from jarvis.sessions.models import VoiceSessionRow
+from nexus.sessions.models import VoiceSessionRow
 
 
 class TraceEvent(BaseModel):
@@ -346,7 +346,7 @@ class TraceEvent(BaseModel):
 class ToolCall(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str
-    caller: str = ""            # router_tool | jarvis_agent_worker | ...
+    caller: str = ""            # router_tool | nexus_agent_worker | ...
     risk_tier: str = ""         # safe | monitor | ask | block
     approved_by: str | None = None  # auto | user | whitelist | None
     duration_ms: int | None = None
@@ -397,7 +397,7 @@ class RunTurn(BaseModel):
     idx: int
     trace_id: str
     user_text: str = ""
-    jarvis_text: str = ""
+    nexus_text: str = ""
     tier: str = ""
     provider: str = ""
     model: str = ""
@@ -462,21 +462,21 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/runs/model.py tests/unit/runs/test_model.py
+git add nexus/runs/model.py tests/unit/runs/test_model.py
 git commit -m "feat(runs): read-only Run/RunTurn DTOs"
 ```
 
 ### Task 4: `UsageLog.list_for_trace(trace_id)`
 
 **Files:**
-- Modify: `jarvis/clis/usage_log.py` (add method after `list_for`, ~line 165)
+- Modify: `nexus/clis/usage_log.py` (add method after `list_for`, ~line 165)
 - Test: `tests/unit/clis/test_usage_log_trace.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/clis/test_usage_log_trace.py
-from jarvis.clis.usage_log import UsageLog
+from nexus.clis.usage_log import UsageLog
 
 
 def test_list_for_trace_filters_and_orders(tmp_path):
@@ -501,7 +501,7 @@ Expected: FAIL — `UsageLog` has no attribute `list_for_trace`.
 
 - [ ] **Step 3: Add the method**
 
-In `jarvis/clis/usage_log.py`, after `list_for(...)`:
+In `nexus/clis/usage_log.py`, after `list_for(...)`:
 
 ```python
     def list_for_trace(self, trace_id: str, *, limit: int = 200) -> list[UsageRow]:
@@ -531,27 +531,27 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/clis/usage_log.py tests/unit/clis/test_usage_log_trace.py
+git add nexus/clis/usage_log.py tests/unit/clis/test_usage_log_trace.py
 git commit -m "feat(clis): UsageLog.list_for_trace for run-inspector tool join"
 ```
 
-### Task 5: `jarvis/runs/analyzer.py` — pure derivations
+### Task 5: `nexus/runs/analyzer.py` — pure derivations
 
 This is the logic core. Pure functions over `VoiceEventRow` lists + `VoiceTurnRow` + `UsageRow`, so they test without I/O.
 
 **Files:**
-- Create: `jarvis/runs/analyzer.py`
+- Create: `nexus/runs/analyzer.py`
 - Test: `tests/unit/runs/test_analyzer.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/runs/test_analyzer.py
-from jarvis.runs.analyzer import (
+from nexus.runs.analyzer import (
     classify_latency, build_latency, build_decision_path,
     build_errors, build_extras, build_analytics,
 )
-from jarvis.sessions.models import VoiceEventRow, VoiceTurnRow
+from nexus.sessions.models import VoiceEventRow, VoiceTurnRow
 
 
 def _ev(kind, ts_ms=0, **payload):
@@ -623,14 +623,14 @@ def test_build_extras_interrupt_and_cache_and_endpoint():
 
 
 def test_build_analytics_aggregates_and_worst_slo():
-    from jarvis.runs.model import RunTurn, LatencyEntry
+    from nexus.runs.model import RunTurn, LatencyEntry
     turns = [
         RunTurn(idx=0, trace_id="a", provider="claude-api", cost_usd=0.01,
                 think_ms=100, speak_ms=200,
                 latency=[LatencyEntry(phase="intent_decision", duration_ms=1, slo_status="ok")]),
         RunTurn(idx=1, trace_id="b", provider="gemini", cost_usd=0.02,
                 latency=[LatencyEntry(phase="ack_first_audio", duration_ms=9999, slo_status="breach")],
-                extras=__import__("jarvis.runs.model", fromlist=["TurnExtras"]).TurnExtras(interrupted=True)),
+                extras=__import__("nexus.runs.model", fromlist=["TurnExtras"]).TurnExtras(interrupted=True)),
     ]
     a = build_analytics(turns, started_ms=0, ended_ms=1000)
     assert a.total_duration_s == 1.0
@@ -642,12 +642,12 @@ def test_build_analytics_aggregates_and_worst_slo():
 - [ ] **Step 2: Run it, verify it fails**
 
 Run: `pytest tests/unit/runs/test_analyzer.py -v`
-Expected: FAIL — `jarvis.runs.analyzer` does not exist.
+Expected: FAIL — `nexus.runs.analyzer` does not exist.
 
 - [ ] **Step 3: Write `analyzer.py`**
 
 ```python
-# jarvis/runs/analyzer.py
+# nexus/runs/analyzer.py
 """Pure derivations for the Run Inspector — no I/O, no store access.
 
 Inputs are the rows the loader already fetched (VoiceEventRow / VoiceTurnRow /
@@ -655,16 +655,16 @@ UsageRow); outputs are the run model DTOs. Keeping this pure makes the forensic
 logic unit-testable without a database."""
 from __future__ import annotations
 
-from jarvis.runs.constants import (
+from nexus.runs.constants import (
     SLO_OK, SLO_WARN, SLO_BREACH,
     DECISION_TIER, DECISION_ROUTE, DECISION_RISK,
     DECISION_BRAIN, DECISION_MISSION, DECISION_FALLBACK,
 )
-from jarvis.runs.model import (
+from nexus.runs.model import (
     DecisionStep, ErrorEntry, LatencyEntry, RunAnalytics, RunTurn,
     ToolCall, TraceEvent, TurnExtras,
 )
-from jarvis.sessions.models import VoiceEventRow, VoiceTurnRow
+from nexus.sessions.models import VoiceEventRow, VoiceTurnRow
 
 # Per-phase SLO budget in ms. Phases not listed have no gate (always SLO_OK).
 # Budgets mirror the documented voice SLOs: wake->ACK < 1.2s, intent->ACK < 3.0s,
@@ -746,7 +746,7 @@ def build_decision_path(events: list[VoiceEventRow]) -> list[DecisionStep]:
                 label=f"brain: {provider or '?'}",
                 detail=(f"model={model}" if model else None),
             ))
-        elif e.kind == "JarvisAgentTaskStarted":
+        elif e.kind == "NexusAgentTaskStarted":
             steps.append(DecisionStep(
                 kind=DECISION_MISSION,
                 label="spawned sub-agent mission",
@@ -811,7 +811,7 @@ def build_timeline(events: list[VoiceEventRow], *, turn_started_ms: int) -> list
 
 
 def tools_from_usage(usage_rows: list) -> list[ToolCall]:
-    """UsageRow list (jarvis.clis.usage_log.UsageRow) -> ToolCall DTOs."""
+    """UsageRow list (nexus.clis.usage_log.UsageRow) -> ToolCall DTOs."""
     out: list[ToolCall] = []
     for r in usage_rows:
         first_err = None
@@ -918,23 +918,23 @@ Expected: PASS (7 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/runs/analyzer.py tests/unit/runs/test_analyzer.py
+git add nexus/runs/analyzer.py tests/unit/runs/test_analyzer.py
 git commit -m "feat(runs): pure analyzer — latency SLO, decision path, errors, analytics"
 ```
 
-### Task 6: `jarvis/runs/loader.py` — assemble a Run
+### Task 6: `nexus/runs/loader.py` — assemble a Run
 
 **Files:**
-- Create: `jarvis/runs/loader.py`
+- Create: `nexus/runs/loader.py`
 - Test: `tests/unit/runs/test_loader.py`
 
 - [ ] **Step 1: Write the failing test** (uses an in-memory `SessionStore` + `UsageLog`, no mocks)
 
 ```python
 # tests/unit/runs/test_loader.py
-from jarvis.runs.loader import RunLoader
-from jarvis.sessions.store import SessionStore
-from jarvis.clis.usage_log import UsageLog
+from nexus.runs.loader import RunLoader
+from nexus.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
 
 
 def _store(tmp_path):
@@ -945,11 +945,11 @@ def _store(tmp_path):
 
 def test_load_run_assembles_turns_and_analytics(tmp_path):
     store = _store(tmp_path)
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.upsert_turn(turn_id="t1", session_id="s1", idx=0, started_ms=1000)
     store.finalize_turn(
         turn_id="t1", ended_ms=1500, user_text="hi", user_lang="en",
-        jarvis_text="hello", jarvis_lang="en", tier="router", provider="claude-api",
+        nexus_text="hello", nexus_lang="en", tier="router", provider="claude-api",
         model="opus", tokens_in=10, tokens_out=5, cost_usd=0.01,
         latency_total_ms=500, tool_calls=["cli_gcloud"], think_ms=200, speak_ms=300,
     )
@@ -977,7 +977,7 @@ def test_load_run_assembles_turns_and_analytics(tmp_path):
 
 def test_list_runs_maps_headers(tmp_path):
     store = _store(tmp_path)
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.finalize_session(session_id="s1", ended_ms=2000, hangup_reason="idle_timeout",
                            turn_count=0, total_cost_usd=0.0, total_tokens_in=0,
                            total_tokens_out=0, providers_used=[])
@@ -1000,12 +1000,12 @@ def test_load_run_unknown_returns_none(tmp_path):
 - [ ] **Step 2: Run it, verify it fails**
 
 Run: `pytest tests/unit/runs/test_loader.py -v`
-Expected: FAIL — `jarvis.runs.loader` does not exist.
+Expected: FAIL — `nexus.runs.loader` does not exist.
 
 - [ ] **Step 3: Write `loader.py`**
 
 ```python
-# jarvis/runs/loader.py
+# nexus/runs/loader.py
 """Assemble a Run from the existing stores. Read-only; never on the hot path.
 
 The voice critical path never calls this — it runs only when a REST request or
@@ -1017,11 +1017,11 @@ from __future__ import annotations
 import logging
 from typing import Callable
 
-from jarvis.clis.usage_log import UsageLog
-from jarvis.runs import analyzer
-from jarvis.runs.model import MissionRef, Run, RunListItem, RunTurn
-from jarvis.sessions.models import VoiceEventRow, VoiceTurnRow
-from jarvis.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
+from nexus.runs import analyzer
+from nexus.runs.model import MissionRef, Run, RunListItem, RunTurn
+from nexus.sessions.models import VoiceEventRow, VoiceTurnRow
+from nexus.sessions.store import SessionStore
 
 log = logging.getLogger(__name__)
 
@@ -1109,7 +1109,7 @@ class RunLoader:
             idx=tr.idx,
             trace_id=tr.id,
             user_text=tr.user_text,
-            jarvis_text=tr.jarvis_text,
+            nexus_text=tr.nexus_text,
             tier=tr.tier,
             provider=tr.provider,
             model=tr.model,
@@ -1158,7 +1158,7 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/runs/loader.py tests/unit/runs/test_loader.py
+git add nexus/runs/loader.py tests/unit/runs/test_loader.py
 git commit -m "feat(runs): RunLoader assembles a Run from sessions + usage + missions"
 ```
 
@@ -1166,10 +1166,10 @@ git commit -m "feat(runs): RunLoader assembles a Run from sessions + usage + mis
 
 ## PHASE 3 — Routes + WebSocket
 
-### Task 7: `jarvis/runs/routes.py` — REST
+### Task 7: `nexus/runs/routes.py` — REST
 
 **Files:**
-- Create: `jarvis/runs/routes.py`
+- Create: `nexus/runs/routes.py`
 - Test: `tests/unit/runs/test_routes.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -1179,8 +1179,8 @@ git commit -m "feat(runs): RunLoader assembles a Run from sessions + usage + mis
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.runs.routes import router as runs_router
-from jarvis.sessions.store import SessionStore
+from nexus.runs.routes import router as runs_router
+from nexus.sessions.store import SessionStore
 
 
 def _app(tmp_path, with_store=True):
@@ -1189,7 +1189,7 @@ def _app(tmp_path, with_store=True):
     if with_store:
         store = SessionStore(tmp_path / "chats.db")
         store.open()
-        store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+        store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
         store.finalize_session(session_id="s1", ended_ms=2000, hangup_reason="idle_timeout",
                                turn_count=0, total_cost_usd=0.0, total_tokens_in=0,
                                total_tokens_out=0, providers_used=[])
@@ -1220,12 +1220,12 @@ def test_503_when_store_absent(tmp_path):
 - [ ] **Step 2: Run it, verify it fails**
 
 Run: `pytest tests/unit/runs/test_routes.py -v`
-Expected: FAIL — `jarvis.runs.routes` does not exist.
+Expected: FAIL — `nexus.runs.routes` does not exist.
 
 - [ ] **Step 3: Write `routes.py`**
 
 ```python
-# jarvis/runs/routes.py
+# nexus/runs/routes.py
 """REST routes for the Run Inspector (forensic lens over voice sessions).
 
     GET /api/runs                 -> list[RunListItem]  (newest first, capped)
@@ -1239,10 +1239,10 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from jarvis.clis.usage_log import UsageLog
-from jarvis.runs.loader import RunLoader
-from jarvis.runs.model import Run, RunListItem
-from jarvis.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
+from nexus.runs.loader import RunLoader
+from nexus.runs.model import Run, RunListItem
+from nexus.sessions.store import SessionStore
 
 log = logging.getLogger(__name__)
 
@@ -1291,21 +1291,21 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/runs/routes.py tests/unit/runs/test_routes.py
+git add nexus/runs/routes.py tests/unit/runs/test_routes.py
 git commit -m "feat(runs): REST routes for run list + detail"
 ```
 
-### Task 8: `jarvis/runs/runs_ws.py` — live forward
+### Task 8: `nexus/runs/runs_ws.py` — live forward
 
-The live channel forwards run-relevant bus events to the open view. Model it on the existing `missions_ws_router` (`jarvis/ui/web/missions_ws.py`). Before writing, **read that file** to match its lifecycle exactly: how it accepts the socket, subscribes to the bus from `app.state`, serializes events, and — critically — that it `break`s the receive loop on any read error (AP-20), never `continue`s.
+The live channel forwards run-relevant bus events to the open view. Model it on the existing `missions_ws_router` (`nexus/ui/web/missions_ws.py`). Before writing, **read that file** to match its lifecycle exactly: how it accepts the socket, subscribes to the bus from `app.state`, serializes events, and — critically — that it `break`s the receive loop on any read error (AP-20), never `continue`s.
 
 **Files:**
-- Create: `jarvis/runs/runs_ws.py`
+- Create: `nexus/runs/runs_ws.py`
 - Test: `tests/unit/runs/test_runs_ws.py`
 
 - [ ] **Step 1: Read the reference**
 
-Run: open `jarvis/ui/web/missions_ws.py` and note its bus access (`app.state.bus` or similar), the `await ws.accept()` call, the JSON frame shape, and the disconnect handling.
+Run: open `nexus/ui/web/missions_ws.py` and note its bus access (`app.state.bus` or similar), the `await ws.accept()` call, the JSON frame shape, and the disconnect handling.
 
 - [ ] **Step 2: Write the failing smoke test**
 
@@ -1314,7 +1314,7 @@ Run: open `jarvis/ui/web/missions_ws.py` and note its bus access (`app.state.bus
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.runs.runs_ws import router as runs_ws_router
+from nexus.runs.runs_ws import router as runs_ws_router
 
 
 def test_ws_connect_and_welcome():
@@ -1340,7 +1340,7 @@ Expected: FAIL — module does not exist.
 - [ ] **Step 4: Write `runs_ws.py`** (adapt the exact bus API names to what `missions_ws.py` uses)
 
 ```python
-# jarvis/runs/runs_ws.py
+# nexus/runs/runs_ws.py
 """WebSocket /api/runs/live — forwards run-relevant bus events to the open
 Run Inspector so the in-flight run grows in real time.
 
@@ -1360,7 +1360,7 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 # Event kinds the inspector cares about live (superset of the recorder forensic
-# additions). Keep in sync with jarvis/sessions/recorder.py::_RAW_EVENT_KINDS.
+# additions). Keep in sync with nexus/sessions/recorder.py::_RAW_EVENT_KINDS.
 _LIVE_KINDS: frozenset[str] = frozenset({
     "VoiceSessionStarted", "VoiceSessionEnded", "VoiceTurnStarted", "VoiceTurnCompleted",
     "WakeWordDetected", "ListeningStarted", "TranscriptFinal",
@@ -1368,7 +1368,7 @@ _LIVE_KINDS: frozenset[str] = frozenset({
     "BrainTurnStarted", "BrainTurnCompleted", "BrainTTFT",
     "ToolCallStarted", "ToolCallCompleted", "ActionExecuted",
     "ResponseGenerated", "SystemStateChanged", "LatencySpan",
-    "ErrorOccurred", "SpeechSpoken", "JarvisAgentTaskStarted", "JarvisAgentTaskCompleted",
+    "ErrorOccurred", "SpeechSpoken", "NexusAgentTaskStarted", "NexusAgentTaskCompleted",
 })
 
 
@@ -1423,20 +1423,20 @@ Expected: PASS. (If `missions_ws.py` uses a different bus accessor, align `_forw
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/runs/runs_ws.py tests/unit/runs/test_runs_ws.py
+git add nexus/runs/runs_ws.py tests/unit/runs/test_runs_ws.py
 git commit -m "feat(runs): live WebSocket forward for in-flight run"
 ```
 
 ### Task 9: Wire both routers into the server
 
 **Files:**
-- Modify: `jarvis/ui/web/server.py` (imports near the other route imports; `include_router` calls near line 297 where `sessions_router` is mounted)
+- Modify: `nexus/ui/web/server.py` (imports near the other route imports; `include_router` calls near line 297 where `sessions_router` is mounted)
 
 - [ ] **Step 1: Add imports** (next to the `from .sessions_routes import router as sessions_router` import)
 
 ```python
-from jarvis.runs.routes import router as runs_router
-from jarvis.runs.runs_ws import router as runs_ws_router
+from nexus.runs.routes import router as runs_router
+from nexus.runs.runs_ws import router as runs_ws_router
 ```
 
 - [ ] **Step 2: Mount them** (immediately after `app.include_router(sessions_router)`)
@@ -1450,13 +1450,13 @@ from jarvis.runs.runs_ws import router as runs_ws_router
 
 - [ ] **Step 3: Smoke-check the app builds**
 
-Run: `python -c "from jarvis.ui.web.server import *; print('ok')"`
+Run: `python -c "from nexus.ui.web.server import *; print('ok')"`
 Expected: prints `ok` (no import error). If the server module needs more to import, instead run `pytest tests/unit/runs/test_routes.py -v` which imports the router in isolation.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/server.py
+git add nexus/ui/web/server.py
 git commit -m "feat(runs): mount run-inspector REST + WS routers"
 ```
 
@@ -1467,8 +1467,8 @@ git commit -m "feat(runs): mount run-inspector REST + WS routers"
 ### Task 10: `components/runs/types.ts` + parity test
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/components/runs/types.ts`
-- Test: `jarvis/ui/web/frontend/src/components/runs/__tests__/runEnumParity.test.ts`
+- Create: `nexus/ui/web/frontend/src/components/runs/types.ts`
+- Test: `nexus/ui/web/frontend/src/components/runs/__tests__/runEnumParity.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1491,14 +1491,14 @@ describe("run enum parity", () => {
 
 - [ ] **Step 2: Run it, verify it fails**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test -- runEnumParity`
+Run (from `nexus/ui/web/frontend/`): `npm run test -- runEnumParity`
 Expected: FAIL — `../types` not found.
 
 - [ ] **Step 3: Write `types.ts`**
 
 ```ts
 // components/runs/types.ts
-// 1:1 mirror of jarvis/runs/model.py + jarvis/runs/constants.py.
+// 1:1 mirror of nexus/runs/model.py + nexus/runs/constants.py.
 // Enum-like values are `string` (not unions) for the same BUG-008 reason as the
 // sessions mirror — an unknown value must degrade, not crash. Parity guard:
 // components/runs/__tests__/runEnumParity.test.ts + tests/unit/runs/test_constants_parity.py.
@@ -1526,7 +1526,7 @@ export interface TurnExtras {
 export interface MissionRef { mission_id: string; status: string; summary: string; }
 
 export interface RunTurn {
-  idx: number; trace_id: string; user_text: string; jarvis_text: string;
+  idx: number; trace_id: string; user_text: string; nexus_text: string;
   tier: string; provider: string; model: string;
   tokens_in: number; tokens_out: number; cost_usd: number;
   think_ms: number; speak_ms: number;
@@ -1562,16 +1562,16 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/runs/types.ts jarvis/ui/web/frontend/src/components/runs/__tests__/runEnumParity.test.ts
+git add nexus/ui/web/frontend/src/components/runs/types.ts nexus/ui/web/frontend/src/components/runs/__tests__/runEnumParity.test.ts
 git commit -m "feat(runs-ui): TS types + enum parity test"
 ```
 
 ### Task 11: `components/runs/api.ts` + `hooks/useRuns.ts`
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/components/runs/api.ts`
-- Create: `jarvis/ui/web/frontend/src/hooks/useRuns.ts`
-- Test: `jarvis/ui/web/frontend/src/components/runs/__tests__/useRuns.test.tsx`
+- Create: `nexus/ui/web/frontend/src/components/runs/api.ts`
+- Create: `nexus/ui/web/frontend/src/hooks/useRuns.ts`
+- Test: `nexus/ui/web/frontend/src/components/runs/__tests__/useRuns.test.tsx`
 
 - [ ] **Step 1: Write `api.ts`** (mirrors `components/sessions/api.ts`)
 
@@ -1727,7 +1727,7 @@ Expected: PASS. (If the event store import path differs, align the mock; the tes
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/runs/api.ts jarvis/ui/web/frontend/src/hooks/useRuns.ts jarvis/ui/web/frontend/src/components/runs/__tests__/useRuns.test.tsx
+git add nexus/ui/web/frontend/src/components/runs/api.ts nexus/ui/web/frontend/src/hooks/useRuns.ts nexus/ui/web/frontend/src/components/runs/__tests__/useRuns.test.tsx
 git commit -m "feat(runs-ui): api client + useRuns/useRunDetail hooks with live merge"
 ```
 
@@ -1871,7 +1871,7 @@ Expected: PASS. (RunDetail is imported by the view but not exercised here; creat
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/RunInspectorView.tsx jarvis/ui/web/frontend/src/components/runs/RunList.tsx jarvis/ui/web/frontend/src/components/runs/__tests__/runList.test.tsx
+git add nexus/ui/web/frontend/src/views/RunInspectorView.tsx nexus/ui/web/frontend/src/components/runs/RunList.tsx nexus/ui/web/frontend/src/components/runs/__tests__/runList.test.tsx
 git commit -m "feat(runs-ui): RunInspectorView shell + RunList"
 ```
 
@@ -1995,7 +1995,7 @@ vi.mock("@/hooks/useRuns", () => ({
       session: { id: "s1", started_ms: Date.now(), ended_ms: null, hangup_reason: "idle_timeout",
         turn_count: 1, total_cost_usd: 0.012, total_tokens_in: 0, total_tokens_out: 0,
         providers_used: [], language: "en", wake_keyword: "" },
-      turns: [{ idx: 0, trace_id: "t1", user_text: "hi", jarvis_text: "yo", tier: "router",
+      turns: [{ idx: 0, trace_id: "t1", user_text: "hi", nexus_text: "yo", tier: "router",
         provider: "claude-api", model: "opus", tokens_in: 0, tokens_out: 0, cost_usd: 0.012,
         think_ms: 0, speak_ms: 0, timeline: [], latency: [], decision_path: [], tools: [],
         errors: [], extras: { interrupted: false, cache_hit: null, endpoint_reason: null, context_tokens: null } }],
@@ -2027,7 +2027,7 @@ Expected: PASS once panels exist.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/runs/RunDetail.tsx jarvis/ui/web/frontend/src/components/runs/TurnTrace.tsx jarvis/ui/web/frontend/src/components/runs/__tests__/runDetail.test.tsx
+git add nexus/ui/web/frontend/src/components/runs/RunDetail.tsx nexus/ui/web/frontend/src/components/runs/TurnTrace.tsx nexus/ui/web/frontend/src/components/runs/__tests__/runDetail.test.tsx
 git commit -m "feat(runs-ui): RunDetail header + analytics + TurnTrace accordion"
 ```
 
@@ -2195,7 +2195,7 @@ Expected: PASS (both).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/runs/TimelinePanel.tsx jarvis/ui/web/frontend/src/components/runs/LatencyWaterfall.tsx jarvis/ui/web/frontend/src/components/runs/DecisionPath.tsx jarvis/ui/web/frontend/src/components/runs/ToolTable.tsx jarvis/ui/web/frontend/src/components/runs/ErrorPanel.tsx jarvis/ui/web/frontend/src/components/runs/__tests__/latencyWaterfall.test.tsx
+git add nexus/ui/web/frontend/src/components/runs/TimelinePanel.tsx nexus/ui/web/frontend/src/components/runs/LatencyWaterfall.tsx nexus/ui/web/frontend/src/components/runs/DecisionPath.tsx nexus/ui/web/frontend/src/components/runs/ToolTable.tsx nexus/ui/web/frontend/src/components/runs/ErrorPanel.tsx nexus/ui/web/frontend/src/components/runs/__tests__/latencyWaterfall.test.tsx
 git commit -m "feat(runs-ui): five per-turn forensic panels"
 ```
 
@@ -2238,7 +2238,7 @@ Expected: no errors. (If `Gauge` is not exported by the installed lucide version
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/store/events.ts jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx jarvis/ui/web/frontend/src/components/layout/MainView.tsx
+git add nexus/ui/web/frontend/src/store/events.ts nexus/ui/web/frontend/src/components/layout/Sidebar.tsx nexus/ui/web/frontend/src/components/layout/MainView.tsx
 git commit -m "feat(runs-ui): register Run Inspector section in nav + router"
 ```
 
@@ -2316,7 +2316,7 @@ Expected: `ok` (no JSON parse error).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(runs-ui): i18n strings for Run Inspector (en/de/es)"
 ```
 
@@ -2331,13 +2331,13 @@ Expected: all PASS.
 
 - [ ] **Step 2: Lint the touched Python**
 
-Run: `ruff check jarvis/runs/ jarvis/sessions/recorder.py jarvis/clis/usage_log.py jarvis/ui/web/server.py`
+Run: `ruff check nexus/runs/ nexus/sessions/recorder.py nexus/clis/usage_log.py nexus/ui/web/server.py`
 Expected: clean on touched lines (pre-existing warnings elsewhere are out of scope).
 
 - [ ] **Step 3: Frontend tests + build**
 
 Run (from `frontend/`): `npm run test -- runs` then `npm run build`
-Expected: tests PASS; `vite build` succeeds into `jarvis/ui/web/dist`.
+Expected: tests PASS; `vite build` succeeds into `nexus/ui/web/dist`.
 
 - [ ] **Step 4: Manual smoke (requires a running app + at least one recorded session AFTER Task 1 shipped)**
 
@@ -2360,7 +2360,7 @@ git commit -m "test(runs): verification fixes for run-inspector v1"
 
 - **Capture-gap honesty:** Task 1 widens the recorder whitelist, so latency/decision/error panels are populated only for sessions recorded *after* this ships. Older runs render "n/a" for those panels — this is correct, not a bug. A FlightRecorder backfill for historical runs is explicitly v2.
 - **trace_id ↔ turn_id:** the tool join in `loader._build_turn` assumes the turn's `id` equals the `trace_id` CLI calls are tagged with. Verify during Task 17; if they diverge, the decision/latency/error panels still work (they read `voice_events`), only the CLI-duration/exit-code enrichment is affected — fix by threading `trace_id` onto `VoiceTurnRow` in a follow-up.
-- **AP-9 / no hot path:** nothing in `jarvis/runs/` may be called from the voice pipeline. It runs only on REST/WS request.
+- **AP-9 / no hot path:** nothing in `nexus/runs/` may be called from the voice pipeline. It runs only on REST/WS request.
 - **AP-20 / WS loop:** the live socket loop must `break` on `RuntimeError`, never `continue` (Task 8).
 - **Cloud-first:** the layer is lazy, capped, and degrades (503 / empty slices) — it boots on a headless VPS even though it is optimized for maintainer debugging.
 - **v2 deferred:** granular brain-thinking persistence (`BrainThinkingStep`), cross-run p50/p95 dashboard, per-run annotations (`runs.db`), real barge-in signal feeding `TurnExtras.interrupted`.

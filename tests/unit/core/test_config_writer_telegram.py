@@ -8,7 +8,7 @@ import tomllib
 
 import pytest
 
-from jarvis.core.config_writer import (
+from nexus.core.config_writer import (
     add_telegram_allowed_user_id,
     set_telegram_enabled,
     set_telegram_pairing,
@@ -16,7 +16,7 @@ from jarvis.core.config_writer import (
 
 
 def test_creates_nested_table_when_absent(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
 
     set_telegram_enabled(True, path=cfg)
@@ -28,7 +28,7 @@ def test_creates_nested_table_when_absent(tmp_path):
 
 
 def test_toggles_existing_flag_and_preserves_siblings(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text(
         "[integrations.telegram]\n"
         "enabled = true\n"
@@ -51,7 +51,7 @@ def test_creates_config_when_missing(tmp_path):
 
 
 def test_add_allowed_user_id_creates_list(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text("[integrations.telegram]\nenabled = true\n", encoding="utf-8")
 
     add_telegram_allowed_user_id(12345, path=cfg)
@@ -62,7 +62,7 @@ def test_add_allowed_user_id_creates_list(tmp_path):
 
 
 def test_add_allowed_user_id_is_idempotent(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text(
         "[integrations.telegram]\nallowed_user_ids = [12345]\n",
         encoding="utf-8",
@@ -76,7 +76,7 @@ def test_add_allowed_user_id_is_idempotent(tmp_path):
 
 
 def test_set_telegram_pairing_writes_flag(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text("[integrations.telegram]\nenabled = true\n", encoding="utf-8")
 
     set_telegram_pairing(False, path=cfg)

@@ -2,7 +2,7 @@
 
 The board previously read only flight-recorder JSONL, which is empty on most
 installs, so every tile showed 0. The durable rich source is ``sessions.db``
-(voice turns with user/Jarvis text + per-turn tool calls). These tests pin the
+(voice turns with user/Nexus text + per-turn tool calls). These tests pin the
 new ``BoardAggregator`` sessions source: word counts, usage categories, session
 count, and conversation time, all per day, all derived only from the durable
 store. Raw text is counted but never persisted (privacy invariant).
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.board.aggregator import BoardAggregator
-from jarvis.board.store import BoardStore
+from nexus.board.aggregator import BoardAggregator
+from nexus.board.store import BoardStore
 
 
 def _ms(moment: datetime) -> int:
@@ -42,7 +42,7 @@ def _make_sessions_db(path: Path) -> tuple[str, str]:
             started_ms INTEGER NOT NULL,
             ended_ms INTEGER,
             user_text TEXT,
-            jarvis_text TEXT,
+            nexus_text TEXT,
             tool_calls_json TEXT
         );
         """
@@ -50,16 +50,16 @@ def _make_sessions_db(path: Path) -> tuple[str, str]:
     day_a = datetime.now().astimezone().replace(hour=11, minute=0, second=0, microsecond=0) - timedelta(days=2)
     day_b = day_a + timedelta(days=1)
 
-    # Day A: two turns. user words 3 + 2 = 5, jarvis words 1 + 4 = 5.
+    # Day A: two turns. user words 3 + 2 = 5, nexus words 1 + 4 = 5.
     conn.executemany(
-        "INSERT INTO voice_turns (session_id, started_ms, ended_ms, user_text, jarvis_text, tool_calls_json) "
+        "INSERT INTO voice_turns (session_id, started_ms, ended_ms, user_text, nexus_text, tool_calls_json) "
         "VALUES (?, ?, ?, ?, ?, ?)",
         [
             ("s1", _ms(day_a), _ms(day_a + timedelta(seconds=10)),
              "hello there friend", "hi", '["spawn_openclaw", "wiki-recall"]'),
             ("s1", _ms(day_a + timedelta(minutes=1)), _ms(day_a + timedelta(minutes=1, seconds=5)),
              "open chrome", "opening the browser now", '["open_app", "click"]'),
-            # Day B: one turn, user 2 words, jarvis 3 words, a contact tool.
+            # Day B: one turn, user 2 words, nexus 3 words, a contact tool.
             ("s2", _ms(day_b), _ms(day_b + timedelta(seconds=8)),
              "call mum", "calling her right away", '["call-contact"]'),
         ],
@@ -87,22 +87,22 @@ def test_sessions_word_counts_per_day(tmp_path: Path) -> None:
     agg.run()
 
     row_a = agg.db.execute(
-        "SELECT user_words_count, jarvis_words_count, session_count "
+        "SELECT user_words_count, nexus_words_count, session_count "
         "FROM daily_stats WHERE date = ?",
         (day_a,),
     ).fetchone()
     assert row_a is not None
     assert row_a["user_words_count"] == 5      # 3 + 2
-    assert row_a["jarvis_words_count"] == 5    # 1 + 4
+    assert row_a["nexus_words_count"] == 5    # 1 + 4
     assert row_a["session_count"] == 1
 
     row_b = agg.db.execute(
-        "SELECT user_words_count, jarvis_words_count, session_count "
+        "SELECT user_words_count, nexus_words_count, session_count "
         "FROM daily_stats WHERE date = ?",
         (day_b,),
     ).fetchone()
     assert row_b["user_words_count"] == 2          # "call mum"
-    assert row_b["jarvis_words_count"] == 4         # "calling her right away"
+    assert row_b["nexus_words_count"] == 4         # "calling her right away"
     assert row_b["session_count"] == 1
 
 
@@ -166,7 +166,7 @@ def test_store_summary_exposes_words_and_categories(tmp_path: Path) -> None:
     store = BoardStore(db_path=db_path)
     summary = store.summary(window_days=365)
     assert summary["totals"]["user_words"] == 7      # 5 + 2
-    assert summary["totals"]["jarvis_words"] == 9     # 5 + 4
+    assert summary["totals"]["nexus_words"] == 9     # 5 + 4
     assert summary["totals"]["session_count"] == 2
 
     categories = store.categories()
@@ -198,9 +198,9 @@ def test_heatmap_carries_word_counts(tmp_path: Path) -> None:
     heatmap = store.heatmap(days=365)
     cell = next(c for c in heatmap["cells"] if c["date"] == day_a)
     assert cell["user_words"] == 5
-    assert cell["jarvis_words"] == 5
+    assert cell["nexus_words"] == 5
     # Empty days still expose the keys (zero), so the chart never breaks.
-    assert all("user_words" in c and "jarvis_words" in c for c in heatmap["cells"])
+    assert all("user_words" in c and "nexus_words" in c for c in heatmap["cells"])
 
 
 def test_summary_reports_longest_streak(tmp_path: Path) -> None:
@@ -221,12 +221,12 @@ def test_summary_reports_longest_streak(tmp_path: Path) -> None:
     assert summary["longest_streak"] == 2
 
 
-def _append_turn(path: Path, started_ms: int, user_text: str, jarvis_text: str) -> None:
+def _append_turn(path: Path, started_ms: int, user_text: str, nexus_text: str) -> None:
     conn = sqlite3.connect(path)
     conn.execute(
         "INSERT INTO voice_turns (session_id, started_ms, ended_ms, user_text, "
-        "jarvis_text, tool_calls_json) VALUES (?, ?, ?, ?, ?, ?)",
-        ("s1", started_ms, started_ms + 5000, user_text, jarvis_text, "[]"),
+        "nexus_text, tool_calls_json) VALUES (?, ?, ?, ?, ?, ?)",
+        ("s1", started_ms, started_ms + 5000, user_text, nexus_text, "[]"),
     )
     conn.commit()
     conn.close()
@@ -274,4 +274,4 @@ def test_missing_sessions_db_is_safe(tmp_path: Path) -> None:
     agg.run()  # must not raise
     # Columns still exist even with no data.
     cols = {r["name"] for r in agg.db.execute("PRAGMA table_info(daily_stats)")}
-    assert {"user_words_count", "jarvis_words_count", "session_count", "category_counts"} <= cols
+    assert {"user_words_count", "nexus_words_count", "session_count", "category_counts"} <= cols

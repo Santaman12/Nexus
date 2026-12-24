@@ -53,11 +53,11 @@ class DefaultGeminiClient:
     The vendor import is deferred to :meth:`search` so an ``ImportError`` is
     only raised when the client is actually invoked, never at module load.
 
-    The default model tracks the Personal Jarvis main-brain default
-    (``gemini-3.5-flash`` since 2026-05-20, see ``jarvis.toml:187``). Phase 2
+    The default model tracks the Personal Nexus main-brain default
+    (``gemini-3.5-flash`` since 2026-05-20, see ``nexus.toml:187``). Phase 2
     of ADR-021 replaces this hardcode with a read from
     ``cfg.brain.providers.gemini.flash_model`` — the AGENTS.md rule
-    "NIEMALS hardcoded Flash" applies once the skill is wired into Jarvis.
+    "NIEMALS hardcoded Flash" applies once the skill is wired into Nexus.
     """
 
     def __init__(

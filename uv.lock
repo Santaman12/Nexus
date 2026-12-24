@@ -2784,7 +2784,7 @@ wheels = [
 ]
 
 [[package]]
-name = "personal-jarvis"
+name = "personal-nexus"
 version = "2.7.1"
 source = { editable = "." }
 dependencies = [
@@ -3025,8 +3025,8 @@ requires-dist = [
     { name = "openwakeword", marker = "python_full_version < '3.12' and platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = ">=0.6" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "paho-mqtt", marker = "extra == 'trigger-streams'", specifier = ">=2.1,<3" },
-    { name = "personal-jarvis", extras = ["desktop", "desktop-macos", "telephony", "channels", "local-voice"], marker = "extra == 'full'" },
-    { name = "personal-jarvis", extras = ["desktop", "local-voice"], marker = "extra == 'dev'" },
+    { name = "personal-nexus", extras = ["desktop", "desktop-macos", "telephony", "channels", "local-voice"], marker = "extra == 'full'" },
+    { name = "personal-nexus", extras = ["desktop", "local-voice"], marker = "extra == 'dev'" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "platformdirs", specifier = ">=4" },
     { name = "prometheus-client", specifier = ">=0.21" },

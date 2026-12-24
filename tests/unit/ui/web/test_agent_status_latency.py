@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.ui.web import agent_status
+from nexus.ui.web import agent_status
 
 
 @pytest.mark.asyncio
@@ -46,24 +46,24 @@ async def test_one_broken_probe_preserves_other_provider_results(monkeypatch):
 
 @pytest.fixture
 def status_endpoint(monkeypatch, tmp_path):
-    import jarvis.claude_credentials as credentials
-    import jarvis.core.config as config
-    from jarvis.core.bus import EventBus
-    from jarvis.ui.web.server import WebServer
+    import nexus.claude_credentials as credentials
+    import nexus.core.config as config
+    from nexus.core.bus import EventBus
+    from nexus.ui.web.server import WebServer
 
     monkeypatch.setattr(config, "get_secret", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(config, "get_provider_secret", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(config, "get_jarvis_agent_secret", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(config, "get_nexus_agent_secret", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
         credentials, "freshest_claude_oauth", lambda: SimpleNamespace(status="missing")
     )
-    cfg = config.JarvisConfig()
+    cfg = config.NexusConfig()
     cfg.memory.data_dir = str(tmp_path)
     app = WebServer(bus=EventBus(), cfg=cfg).app
     return next(
         route.endpoint
         for route in app.routes
-        if getattr(route, "path", "") == "/api/jarvis-agent/status"
+        if getattr(route, "path", "") == "/api/nexus-agent/status"
     )
 
 

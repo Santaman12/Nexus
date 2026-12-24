@@ -35,9 +35,9 @@ CHROME_CANDIDATES = [
 HIDE_CSS = '[data-testid="recent-chats"] { display: none !important; }'
 
 SEED = {
-    "jarvis.background.v1": "solid",
-    "jarvis.sidebar.collapsed.v1": "0",
-    "jarvis.sidebar.width.v4": "240",
+    "nexus.background.v1": "solid",
+    "nexus.sidebar.collapsed.v1": "0",
+    "nexus.sidebar.width.v4": "240",
 }
 
 
@@ -112,7 +112,7 @@ async def capture(args: argparse.Namespace, ws_url: str) -> list[tuple[str, byte
         for theme in args.themes.split(","):
             await call("Page.navigate", url=args.base)
             await asyncio.sleep(1.0)
-            seed = {**SEED, "jarvis.theme": theme}
+            seed = {**SEED, "nexus.theme": theme}
             js = "".join(
                 f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});"
                 for k, v in seed.items()
@@ -148,7 +148,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=9333)
     args = ap.parse_args()
 
-    profile = Path(tempfile.mkdtemp(prefix="jarvis-shots-"))
+    profile = Path(tempfile.mkdtemp(prefix="nexus-shots-"))
     proc, ws_url = launch(args, profile)
     try:
         shots = asyncio.run(capture(args, ws_url))

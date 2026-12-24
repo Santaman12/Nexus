@@ -20,12 +20,12 @@ lets it be reopened safely.
 
 ## 1. What to register at GitHub
 
-One **GitHub App**, owned by the `PersonalJarvis` organisation. Cost: €0.
+One **GitHub App**, owned by the `PersonalNexus` organisation. Cost: €0.
 Settings → Developer settings → GitHub Apps → New GitHub App.
 
 | Field | Value | Note |
 |---|---|---|
-| GitHub App name | `Personal Jarvis Marketplace` | Appears on the consent screen — this is the "verify against our organisation" surface. |
+| GitHub App name | `Personal Nexus Marketplace` | Appears on the consent screen — this is the "verify against our organisation" surface. |
 | Homepage URL | `https://personaljarvis.ai` | |
 | Callback URL #1 | `https://personaljarvis.ai/api/auth/github/callback` | Exact string match, no trailing slash. |
 | Callback URL #2 | `http://localhost:4321/api/auth/github/callback` | Astro's dev port; GitHub Apps allow up to 10 callbacks, so no second app is needed for development. |
@@ -47,7 +47,7 @@ After creation:
    caching it avoids one API call per submission.
 
 Secrets live **only** in the Cloudflare project's environment (encrypted).
-Never in a repo, never in `jarvis.toml`, never in the client bundle. The
+Never in a repo, never in `nexus.toml`, never in the client bundle. The
 private key is multi-line: store it base64-encoded to survive env-var
 handling.
 
@@ -278,7 +278,7 @@ and the install-time consent dialog — none of which the login replaces.
 
 The app must not reuse the website's cookie. It uses the **device flow** on
 the same GitHub App — the handler already exists at
-`jarvis/marketplace/auth/oauth_device.py` (start, poll, refresh, all four
+`nexus/marketplace/auth/oauth_device.py` (start, poll, refresh, all four
 GitHub error codes), which is why enabling device flow in §1 matters.
 
 Flow: app shows the user code → user approves in a browser → token lands in

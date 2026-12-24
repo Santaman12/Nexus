@@ -14,19 +14,19 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.cleanup import dangling_link_targets
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.journal import CandidateFact, CandidateJournal
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository, parse_markdown
-from jarvis.memory.wiki.self_doc import (
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.cleanup import dangling_link_targets
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.journal import CandidateFact, CandidateJournal
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository, parse_markdown
+from nexus.memory.wiki.self_doc import (
     PAGE_NAME,
     refresh_memory_page,
     render_memory_page,
 )
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.memory.wiki.vault_index import VaultIndex
 
 
 @pytest_asyncio.fixture
@@ -54,7 +54,7 @@ async def stack(tmp_path: Path):
         log_writer=LogWriter(log_path=vault_root / "log.md"),
         vault_root=vault_root,
     )
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     yield vault_root, curator, journal
     journal.close()
 

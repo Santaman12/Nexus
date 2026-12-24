@@ -1,6 +1,6 @@
 """Regression test: ``SubprocessHarness.invoke()`` is concurrency-safe.
 
-Bug 2026-04-29: ``multi_spawn`` with 3 parallel Jarvis-Agent calls failed
+Bug 2026-04-29: ``multi_spawn`` with 3 parallel Nexus-Agent calls failed
 deterministically in production in <10ms. Root cause: ``HarnessManager.get()``
 caches ONE cached harness instance; concurrent ``invoke()`` calls on
 the same instance raced on ``self._process`` and ``self._cancelled``.
@@ -16,8 +16,8 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from jarvis.core.protocols import HarnessResult, HarnessTask
-from jarvis.harness.base import SubprocessHarness
+from nexus.core.protocols import HarnessResult, HarnessTask
+from nexus.harness.base import SubprocessHarness
 
 
 class _SlowFakeHarness(SubprocessHarness):

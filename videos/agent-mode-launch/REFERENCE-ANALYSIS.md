@@ -2,7 +2,7 @@
 
 **Revision note:** The initial implementation did not realize enough of this motion grammar and introduced low-cadence cursor movement by slowing a 30 fps recording. The corrective, dense temporal analysis and native-60-fps implementation contract are in [MOTION-REBUILD.md](MOTION-REBUILD.md). That revision supersedes the first cut's technical implementation described below.
 
-This analysis covers the two reference films supplied for the Personal Jarvis Agent Mode launch. The useful common pattern is a complete piece of work, made understandable through art-directed UI, selective abstraction, musical rhythm, and a visible human decision.
+This analysis covers the two reference films supplied for the Personal Nexus Agent Mode launch. The useful common pattern is a complete piece of work, made understandable through art-directed UI, selective abstraction, musical rhythm, and a visible human decision.
 
 ## Sources and evidence
 
@@ -112,9 +112,9 @@ For a new film, select and license a separate instrumental. Align major editoria
 
 The Agent Mode film uses **Cipher**, Kevin MacLeod, from the composer's official catalog: synths, electric piano, percussion and strings; catalog tempo 150 BPM; described as bright, grooving and uplifting. It is a distinct track, not music extracted from either reference. A 12.8-second source offset starts the selected 85-second section; the composition owns the final fade. The upload description contains the required attribution and notes the edit. [Official catalog and licensing metadata](https://incompetech.com/agent-section/), [track page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100844), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Translation into Personal Jarvis
+## Translation into Personal Nexus
 
-The chosen story is a launch briefing. It has three concrete subjects: open issues, the release checklist and the welcome email. Jarvis receives the brief. Scout asks Archivist for missing context. The human narrows the email task directly with Scout. Jarvis returns the briefing and an explicit next action.
+The chosen story is a launch briefing. It has three concrete subjects: open issues, the release checklist and the welcome email. Nexus receives the brief. Scout asks Archivist for missing context. The human narrows the email task directly with Scout. Nexus returns the briefing and an explicit next action.
 
 The real capture imports the product's WorldStage, RosterRail, AgentCardOverlay and conversation stores. Its isolated fixture supplies synthetic English examples and records clicks against actual controls. The film preserves those pixels and the original character/world assets. It does not claim to show a live customer session, real external API execution, or measured completion times.
 

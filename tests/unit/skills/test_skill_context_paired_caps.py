@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jarvis.core.capabilities import get_registry
-from jarvis.skills.plugin_coupling import PAIRED_CAP_PREFIX
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.core.capabilities import get_registry
+from nexus.skills.plugin_coupling import PAIRED_CAP_PREFIX
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 
 class _FakeReg:

@@ -5,7 +5,7 @@ The AppImage spec requires exactly one ``.desktop`` file in the AppDir root
 integrate an AppImage - AppImageLauncher, appimaged, GNOME's "Add to
 favourites" - read the application's name, icon and categories from it.
 
-The encoding is NOT hand-rolled here. ``jarvis/core/desktop_entry.py`` is the
+The encoding is NOT hand-rolled here. ``nexus/core/desktop_entry.py`` is the
 one place in this project that knows the two nested escaping layers a
 ``.desktop`` file carries, and a desktop environment silently discards an entry
 it cannot parse - so a hand-written ``Exec=`` line fails invisibly. This script
@@ -16,7 +16,7 @@ Usage:
 
     python packaging/linux/make_desktop_entry.py OUTPUT.desktop [--exec NAME]
 
-``--exec`` is the executable name inside the AppDir (default ``Jarvis``).
+``--exec`` is the executable name inside the AppDir (default ``Nexus``).
 Desktop-integration tools rewrite it to the absolute AppImage path when they
 install the entry into ``~/.local/share/applications``; the plain name is what
 the AppImage specification asks for.
@@ -32,13 +32,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from jarvis import __version__  # noqa: E402  - needs REPO_ROOT on sys.path first
-from jarvis.core.branding import (  # noqa: E402
+from nexus import __version__  # noqa: E402  - needs REPO_ROOT on sys.path first
+from nexus.core.branding import (  # noqa: E402
     LINUX_APP_NAME,
     LINUX_WM_CLASS,
     PRODUCT_SLUG,
 )
-from jarvis.core.desktop_entry import escape_value, exec_value  # noqa: E402
+from nexus.core.desktop_entry import escape_value, exec_value  # noqa: E402
 
 #: Same one-line summary the source install's menu entry uses.
 COMMENT = "Turn your computer into an AI agent"
@@ -50,10 +50,10 @@ CATEGORIES = "Utility;"
 #: The app search matches Name, and only some shells also match Comment. The
 #: product name is two words, so somebody typing the half they remember needs
 #: these keywords to find it at all.
-KEYWORDS = "jarvis;assistant;voice;agent;automation;"
+KEYWORDS = "nexus;assistant;voice;agent;automation;"
 
 
-def render(exec_name: str = "Jarvis", icon_name: str = PRODUCT_SLUG) -> str:
+def render(exec_name: str = "Nexus", icon_name: str = PRODUCT_SLUG) -> str:
     """Return the full Desktop Entry text for the AppImage."""
 
     return (
@@ -62,7 +62,7 @@ def render(exec_name: str = "Jarvis", icon_name: str = PRODUCT_SLUG) -> str:
         f"Name={escape_value(LINUX_APP_NAME)}\n"
         f"Comment={escape_value(COMMENT)}\n"
         # No %f/%u field code on purpose: the executable takes CLI subcommands
-        # ("Jarvis serve"), not file or URL arguments, and a field code would
+        # ("Nexus serve"), not file or URL arguments, and a field code would
         # hand it a path it would then reject.
         f"Exec={exec_value(exec_name)}\n"
         f"Icon={escape_value(icon_name)}\n"
@@ -70,8 +70,8 @@ def render(exec_name: str = "Jarvis", icon_name: str = PRODUCT_SLUG) -> str:
         f"Categories={CATEGORIES}\n"
         f"Keywords={KEYWORDS}\n"
         # Binds the running window to this entry, so a desktop that does get a
-        # native window shows the Jarvis icon in the dock rather than a generic
-        # one. Matches jarvis.ui.icon_utils.pin_linux_wm_class().
+        # native window shows the Nexus icon in the dock rather than a generic
+        # one. Matches nexus.ui.icon_utils.pin_linux_wm_class().
         f"StartupWMClass={escape_value(LINUX_WM_CLASS)}\n"
         f"X-AppImage-Version={escape_value(__version__)}\n"
     )
@@ -83,8 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exec",
         dest="exec_name",
-        default="Jarvis",
-        help="Executable name inside the AppDir (default: Jarvis)",
+        default="Nexus",
+        help="Executable name inside the AppDir (default: Nexus)",
     )
     parser.add_argument(
         "--icon",

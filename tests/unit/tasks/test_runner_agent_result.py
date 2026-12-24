@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.control.cancel import CancelToken
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested, TaskCompleted
-from jarvis.tasks.runner import TaskRunner
-from jarvis.tasks.schema import AgentAction, PluginGrant, TaskSpec, TriggerAfterDelay
-from jarvis.tasks.store import TaskStore
+from nexus.control.cancel import CancelToken
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested, TaskCompleted
+from nexus.tasks.runner import TaskRunner
+from nexus.tasks.schema import AgentAction, PluginGrant, TaskSpec, TriggerAfterDelay
+from nexus.tasks.store import TaskStore
 
 
 class FakeAgentBrain:

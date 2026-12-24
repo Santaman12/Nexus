@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.setup.macos_app_bundle as mab
-from jarvis.setup.macos_app_bundle import (
+import nexus.setup.macos_app_bundle as mab
+from nexus.setup.macos_app_bundle import (
     APP_DIR_NAME,
     ensure_macos_app_bundle,
     macos_applications_dir,
@@ -31,7 +31,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissio
 def _bundle(root: Path, marker: str = "signed-bytes") -> Path:
     bundle = root / APP_DIR_NAME
     (bundle / "Contents" / "MacOS").mkdir(parents=True)
-    (bundle / "Contents" / "MacOS" / "PersonalJarvis").write_text(marker, encoding="utf-8")
+    (bundle / "Contents" / "MacOS" / "PersonalNexus").write_text(marker, encoding="utf-8")
     return bundle
 
 
@@ -85,7 +85,7 @@ def test_a_per_user_install_is_moved_byte_for_byte(roots) -> None:
 
     assert moved == system / APP_DIR_NAME
     assert not (user / APP_DIR_NAME).exists()
-    executable = moved / "Contents" / "MacOS" / "PersonalJarvis"
+    executable = moved / "Contents" / "MacOS" / "PersonalNexus"
     assert executable.read_text(encoding="utf-8") == "exact-signature"
 
 
@@ -96,7 +96,7 @@ def test_an_existing_system_copy_is_never_overwritten(roots) -> None:
 
     assert mab._promote_to_system_applications(system_dir=system, user_dir=user) is None
     assert (user / APP_DIR_NAME).is_dir()
-    assert (system / APP_DIR_NAME / "Contents" / "MacOS" / "PersonalJarvis").read_text(
+    assert (system / APP_DIR_NAME / "Contents" / "MacOS" / "PersonalNexus").read_text(
         encoding="utf-8"
     ) == "system"
 
@@ -213,7 +213,7 @@ def test_a_repair_never_replaces_a_separately_installed_app(
         ensure_macos_app_bundle(install_dir=tmp_path / "install", applications_dir=system) is None
     )
     assert "separately installed" in (mab.last_error() or "")
-    assert (foreign / "Contents" / "MacOS" / "PersonalJarvis").read_text() == "dmg-build"
+    assert (foreign / "Contents" / "MacOS" / "PersonalNexus").read_text() == "dmg-build"
 
 
 def test_a_damaged_bundle_of_ours_is_still_ours(roots) -> None:
@@ -226,9 +226,9 @@ def test_a_damaged_bundle_of_ours_is_still_ours(roots) -> None:
 def test_the_login_item_follows_the_moved_app(
     roots, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import jarvis.autostart.macos as autostart_macos
-    from jarvis.autostart.macos import MacOSAutostart
-    from jarvis.autostart.protocol import LaunchSpec
+    import nexus.autostart.macos as autostart_macos
+    from nexus.autostart.macos import MacOSAutostart
+    from nexus.autostart.protocol import LaunchSpec
 
     system, user = roots
     _bundle(user)
@@ -254,7 +254,7 @@ def test_the_login_item_follows_the_moved_app(
 
     ensure_macos_app_bundle(install_dir=tmp_path / "install")
 
-    with (agents / "com.personal-jarvis.autostart.plist").open("rb") as fh:
+    with (agents / "com.personal-nexus.autostart.plist").open("rb") as fh:
         arguments = plistlib.load(fh)["ProgramArguments"]
     assert arguments == ["/usr/bin/open", "-W", "-a", str(system / APP_DIR_NAME)]
 
@@ -263,7 +263,7 @@ def test_the_login_item_follows_even_when_the_repair_fails(
     roots, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Seen live: signing failed after the move, and login kept the dead path."""
-    import jarvis.autostart.macos as autostart_macos
+    import nexus.autostart.macos as autostart_macos
 
     system, user = roots
     _bundle(user)

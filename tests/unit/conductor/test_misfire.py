@@ -1,7 +1,7 @@
 """BUG-212 — the Conductor skips a stale slot instead of catching it up.
 
 The Conductor is a standalone package and carries its own copy of the
-misfire grace; the first test pins it to ``jarvis.core.misfire`` so the two
+misfire grace; the first test pins it to ``nexus.core.misfire`` so the two
 schedulers can never disagree about what "too late" means.
 """
 from __future__ import annotations
@@ -10,13 +10,13 @@ import time
 from typing import Any
 
 from conductor.core.scheduler import MISFIRE_GRACE_NS, Scheduler
-from jarvis.core.misfire import MISFIRE_GRACE_NS as JARVIS_GRACE_NS
+from nexus.core.misfire import MISFIRE_GRACE_NS as NEXUS_GRACE_NS
 
 _HOUR_NS = 3_600 * 1_000_000_000
 
 
 def test_the_conductor_grace_matches_the_app_wide_policy() -> None:
-    assert MISFIRE_GRACE_NS == JARVIS_GRACE_NS
+    assert MISFIRE_GRACE_NS == NEXUS_GRACE_NS
 
 
 class _Store:

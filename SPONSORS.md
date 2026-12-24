@@ -1,12 +1,12 @@
 # Sponsors
 
-Personal Jarvis is free and open source. Sponsorships pay for model credits,
+Personal Nexus is free and open source. Sponsorships pay for model credits,
 test machines and the time it takes to keep it that way.
 
 Sponsoring is a gift. It buys no early access, no priority support and no say
-over the roadmap — every user gets the same Personal Jarvis.
+over the roadmap — every user gets the same Personal Nexus.
 
-[Sponsor Personal Jarvis](https://github.com/sponsors/rubenluetke10-beep)
+[Sponsor Personal Nexus](https://github.com/sponsors/rubenluetke10-beep)
 
 ## README sponsors
 

@@ -1,4 +1,4 @@
-"""Read-only resource snapshot of a running Jarvis desktop session.
+"""Read-only resource snapshot of a running Nexus desktop session.
 
 Usage::
 
@@ -38,7 +38,7 @@ def _backend_pids() -> list[int]:
     for proc in psutil.process_iter(["cmdline"]):
         try:
             args = proc.info["cmdline"] or []
-            if any("jarvis.ui.web.launcher" in arg for arg in args):
+            if any("nexus.ui.web.launcher" in arg for arg in args):
                 result.append(proc.pid)
         except (psutil.Error, OSError):
             continue
@@ -122,8 +122,8 @@ def _capture(root: psutil.Process) -> dict[tuple[int, float], dict[str, Any]]:
     except psutil.Error:
         family = [root]
     family_pids = {proc.pid for proc in family}
-    records = [_snapshot(proc, root.pid, "jarvis-family") for proc in family]
-    # Keep unrelated coding agents, builds, model servers and other Jarvis
+    records = [_snapshot(proc, root.pid, "nexus-family") for proc in family]
+    # Keep unrelated coding agents, builds, model servers and other Nexus
     # instances visible without charging their resource use to this backend.
     for proc in psutil.process_iter(["name", "cmdline"]):
         if proc.pid in family_pids:
@@ -149,7 +149,7 @@ def measure(
         now = time.perf_counter()
         current = _capture(root)
         if _identity(root) != root_identity:
-            raise RuntimeError("Jarvis backend exited or PID was reused during sampling")
+            raise RuntimeError("Nexus backend exited or PID was reused during sampling")
         wall = now - previous_time
         rows = []
         for key, row in current.items():
@@ -239,7 +239,7 @@ def _summary(result: dict[str, Any]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--pid", type=int, help="Jarvis backend PID; required when multiple are running"
+        "--pid", type=int, help="Nexus backend PID; required when multiple are running"
     )
     parser.add_argument("--seconds", type=float, default=60.0)
     parser.add_argument("--interval", type=float, default=5.0)
@@ -253,7 +253,7 @@ def main() -> int:
         parser.error("--seconds and --interval must be positive")
     backends = _backend_pids()
     if args.pid is None and len(backends) != 1:
-        parser.error(f"expected one Jarvis backend; found {backends}. Pass --pid")
+        parser.error(f"expected one Nexus backend; found {backends}. Pass --pid")
     pid = args.pid if args.pid is not None else backends[0]
     try:
         result = measure(pid, args.seconds, args.interval, args.health_url)

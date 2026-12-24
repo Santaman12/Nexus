@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make Jarvis end a voice session on *intent* ("kannst du jetzt gehen" (you can go now), "that's all for today") — not only on the literal word list — in German and English, on both the desktop microphone pipeline and Twilio telephony.
+**Goal:** Make Nexus end a voice session on *intent* ("kannst du jetzt gehen" (you can go now), "that's all for today") — not only on the literal word list — in German and English, on both the desktop microphone pipeline and Twilio telephony.
 
 **Architecture:** Reuse the existing brain-signal mechanism but make it robust. The brain appends a control sentinel `[[END_CALL]]` to its reply when it judges the user wants to end; the pipeline detects the sentinel (not a fragile exact magic string) and strips it before TTS. A cleaned, unified bilingual explicit-command regex lives in one shared, stdlib-only module so the mic path and telephony stop drifting. Conservative bias: when unsure, stay on (the brain only emits the sentinel on a clear dismissal; the instant regex matches only unambiguous commands). Zero added latency — the sentinel rides the brain call that already happens; no new LLM call, no new dependency, no new wire enum.
 
@@ -12,22 +12,22 @@
 
 ## Background the implementer needs
 
-- **Two voice surfaces.** Microphone: `jarvis/speech/pipeline.py`. Telephony: `jarvis/telephony/session.py`. Both consume the *same* brain (`build_default_brain(tier="router")`), which loads `jarvis/brain/JARVIS_PERSONA.md` into its system prompt via `jarvis/brain/persona_loader.py:load_persona_prompt()`. Only the **fenced code block** after the `## System-Prompt` line in that `.md` is injected — edits outside the fence are documentation only.
+- **Two voice surfaces.** Microphone: `nexus/speech/pipeline.py`. Telephony: `nexus/telephony/session.py`. Both consume the *same* brain (`build_default_brain(tier="router")`), which loads `nexus/brain/NEXUS_PERSONA.md` into its system prompt via `nexus/brain/persona_loader.py:load_persona_prompt()`. Only the **fenced code block** after the `## System-Prompt` line in that `.md` is injected — edits outside the fence are documentation only.
 - **Today's hang-up paths.**
   1. Pre-brain regex `HANGUP_RE` matched against the transcript (`pipeline.py:2224`, telephony `session.py:231`). Literal only.
   2. Post-brain exact-string match against `"goodbye, alex"` / `"auf wiedersehen, alex"` (`pipeline.py:2351` streamed, `pipeline.py:2432` non-streamed). Fragile — any paraphrase breaks it. Telephony has no brain-signal path.
-- **`scrub_for_voice`** (`jarvis/brain/output_filter.py:334`) is the regex-only TTS sanitizer every spoken path runs through. Adding the sentinel-strip here is defense-in-depth so the token can never be spoken even if a detection site is missed. **It runs BEFORE we read the hang-up signal in some paths — so hang-up detection must read the RAW brain response, before scrub.**
-- **Hang-up reason:** reuse `HANGUP_VOICE_PATTERN` (`jarvis/sessions/constants.py:33`) for the mic path (its docstring already covers "inferred from a closing intent") and the existing `"hangup_phrase"` for telephony. **No new enum value** → the five-layer parity test (`tests/unit/sessions/test_hangup_reason_parity.py`) stays untouched and green.
+- **`scrub_for_voice`** (`nexus/brain/output_filter.py:334`) is the regex-only TTS sanitizer every spoken path runs through. Adding the sentinel-strip here is defense-in-depth so the token can never be spoken even if a detection site is missed. **It runs BEFORE we read the hang-up signal in some paths — so hang-up detection must read the RAW brain response, before scrub.**
+- **Hang-up reason:** reuse `HANGUP_VOICE_PATTERN` (`nexus/sessions/constants.py:33`) for the mic path (its docstring already covers "inferred from a closing intent") and the existing `"hangup_phrase"` for telephony. **No new enum value** → the five-layer parity test (`tests/unit/sessions/test_hangup_reason_parity.py`) stays untouched and green.
 - **Test harnesses to reuse:** `tests/unit/speech/test_turn_taking.py` has `_make_pipeline(...)` (builds a `SpeechPipeline` via `__new__` with stubbed `_brain_with_ack` + `_speak`, `_config=None` so `_streaming_enabled()` is False → the non-streaming path runs), `FakeSTT`, `SlowPlayer`. `tests/unit/telephony/test_session.py` has `_make_session(...)`, `_drive_one_utterance(...)`, `_Sink`. Fakes `FakeBrain`/`FakeTTS` are in `tests/fakes/fake_telephony_stack.py` (`FakeTTS.calls` records every `(text, language_code)` synthesized — use it to prove the sentinel never reaches TTS).
 
 ## File structure
 
-- **Create** `jarvis/speech/hangup.py` — single source of truth: unified bilingual explicit-command `HANGUP_RE`, the `END_CALL_SIGNAL` sentinel + detect/strip helpers, legacy farewell fallback. Stdlib-only (`re`), no `sounddevice` (safe for telephony to import; `jarvis/speech/__init__.py` is empty).
+- **Create** `nexus/speech/hangup.py` — single source of truth: unified bilingual explicit-command `HANGUP_RE`, the `END_CALL_SIGNAL` sentinel + detect/strip helpers, legacy farewell fallback. Stdlib-only (`re`), no `sounddevice` (safe for telephony to import; `nexus/speech/__init__.py` is empty).
 - **Create** `tests/unit/speech/test_hangup.py` — unit tests for the new module.
-- **Modify** `jarvis/brain/output_filter.py` — `scrub_for_voice` strips `END_CALL_SIGNAL`.
-- **Modify** `jarvis/brain/JARVIS_PERSONA.md` — replace the exact-farewell contract with the sentinel contract + conservative-bias instruction (DE+EN).
-- **Modify** `jarvis/speech/pipeline.py` — import from `hangup.py`; replace the two exact-match blocks with sentinel detection on the raw response.
-- **Modify** `jarvis/telephony/session.py` — import shared `HANGUP_RE` + helpers; add brain-signal sentinel detection after the brain call.
+- **Modify** `nexus/brain/output_filter.py` — `scrub_for_voice` strips `END_CALL_SIGNAL`.
+- **Modify** `nexus/brain/NEXUS_PERSONA.md` — replace the exact-farewell contract with the sentinel contract + conservative-bias instruction (DE+EN).
+- **Modify** `nexus/speech/pipeline.py` — import from `hangup.py`; replace the two exact-match blocks with sentinel detection on the raw response.
+- **Modify** `nexus/telephony/session.py` — import shared `HANGUP_RE` + helpers; add brain-signal sentinel detection after the brain call.
 - **Modify** `tests/unit/brain/test_output_filter.py`, `tests/unit/brain/test_persona_loader.py`, `tests/unit/speech/test_turn_taking.py`, `tests/unit/telephony/test_session.py` — regression tests.
 
 ---
@@ -35,7 +35,7 @@
 ## Task 1: Shared hang-up module
 
 **Files:**
-- Create: `jarvis/speech/hangup.py`
+- Create: `nexus/speech/hangup.py`
 - Test: `tests/unit/speech/test_hangup.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -43,13 +43,13 @@
 Create `tests/unit/speech/test_hangup.py`:
 
 ```python
-"""Unit tests for the shared hang-up intent module (jarvis/speech/hangup.py)."""
+"""Unit tests for the shared hang-up intent module (nexus/speech/hangup.py)."""
 
 from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.hangup import (
+from nexus.speech.hangup import (
     END_CALL_SIGNAL,
     HANGUP_RE,
     contains_end_signal,
@@ -75,7 +75,7 @@ from jarvis.speech.hangup import (
         "auf wiedersehen",
         "bis später",  <!-- i18n-allow -->
         "gute nacht",
-        "jarvis aus",
+        "nexus aus",
         "schluss jetzt",
         # English explicit commands
         "hang up",
@@ -85,7 +85,7 @@ from jarvis.speech.hangup import (
         "good night",
         "goodnight",
         "bye bye",
-        "stop jarvis",
+        "stop nexus",
         "exit",
         "quit",
         "ciao",
@@ -102,9 +102,9 @@ def test_hangup_re_matches_explicit_commands(phrase: str) -> None:
         # Ambiguous-polite phrases are delegated to the brain (stay-on bias),
         # so the INSTANT regex must NOT fire on them.
         "vielen dank",
-        "danke jarvis",
+        "danke nexus",
         "danke schön",  <!-- i18n-allow -->
-        "thanks jarvis",
+        "thanks nexus",
         "das war's",
         # Normal speech must never match.
         "wie geht es dir",
@@ -159,18 +159,18 @@ def test_is_legacy_farewell_rejects_other_text() -> None:
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `python -m pytest tests/unit/speech/test_hangup.py -q`
-Expected: FAIL — `ModuleNotFoundError: No module named 'jarvis.speech.hangup'`.
+Expected: FAIL — `ModuleNotFoundError: No module named 'nexus.speech.hangup'`.
 
 - [ ] **Step 3: Create the module**
 
-Create `jarvis/speech/hangup.py`:
+Create `nexus/speech/hangup.py`:
 
 ```python
 """Shared hang-up intent detection — single source of truth for both voice surfaces.
 
 Two surfaces end a voice session: the desktop microphone pipeline
-(``jarvis/speech/pipeline.py``) and Twilio telephony
-(``jarvis/telephony/session.py``). They used to carry two separate, drifting
+(``nexus/speech/pipeline.py``) and Twilio telephony
+(``nexus/telephony/session.py``). They used to carry two separate, drifting
 copies of the hang-up regex, and the microphone path additionally matched a
 fragile *exact* farewell string emitted by the brain.
 
@@ -183,7 +183,7 @@ This module unifies both:
    conversational context and a conservative "stay on when unsure" mandate.
 
 2. ``END_CALL_SIGNAL`` — a control sentinel the brain appends to its reply when
-   it judges the user wants to end (see ``JARVIS_PERSONA.md``). The pipeline
+   it judges the user wants to end (see ``NEXUS_PERSONA.md``). The pipeline
    detects it on the RAW brain response and strips it before TTS, so the brain
    may phrase the farewell naturally instead of emitting a magic string.
 
@@ -192,8 +192,8 @@ This module unifies both:
    running the previous persona contract continues to hang up during rollout.
 
 Standard-library only (``re``). It must stay free of ``sounddevice`` and any
-heavy import so the telephony path can import it (``jarvis/speech/__init__.py``
-is intentionally empty, so importing ``jarvis.speech.hangup`` pulls in nothing
+heavy import so the telephony path can import it (``nexus/speech/__init__.py``
+is intentionally empty, so importing ``nexus.speech.hangup`` pulls in nothing
 else).
 """
 from __future__ import annotations
@@ -205,7 +205,7 @@ from typing import Final
 # Bilingual. Whisper mis-transcribes "auflegen" in many ways, so the German
 # "auflegen" morphology is matched generously — it is the single most-used
 # command and a false negative there is the worst failure. Ambiguous-polite
-# phrases ("vielen dank", "danke jarvis", "das war's") are intentionally
+# phrases ("vielen dank", "danke nexus", "das war's") are intentionally
 # absent: they are handled by the brain under the stay-on-when-unsure mandate.
 _HANGUP_PATTERNS: Final[tuple[str, ...]] = (
     # German — auflegen morphology + variants
@@ -228,14 +228,14 @@ _HANGUP_PATTERNS: Final[tuple[str, ...]] = (
     r"\bauf wiedersehen\b",
     r"\bbis später\b",  <!-- i18n-allow -->
     r"\bgute nacht\b",
-    r"\bjarvis aus\b",
-    r"\bjarvis ende\b",
-    r"\bende jarvis\b",
+    r"\bnexus aus\b",
+    r"\bnexus ende\b",
+    r"\bende nexus\b",
     r"\bschluss jetzt\b",
-    r"\bfertig jarvis\b",
-    r"\bjarvis fertig\b",  <!-- i18n-allow -->
-    r"\bstopp jarvis\b",
-    r"\bjarvis stopp\b",
+    r"\bfertig nexus\b",
+    r"\bnexus fertig\b",  <!-- i18n-allow -->
+    r"\bstopp nexus\b",
+    r"\bnexus stopp\b",
     # English — explicit closings
     r"\bhang ?up\b",
     r"\bhang up the phone\b",
@@ -243,13 +243,13 @@ _HANGUP_PATTERNS: Final[tuple[str, ...]] = (
     r"\bgood ?bye\b",
     r"\bgood ?night\b",
     r"\bbye bye\b",
-    r"\bbye jarvis\b",
-    r"\bjarvis off\b",
-    r"\boff jarvis\b",
+    r"\bbye nexus\b",
+    r"\bnexus off\b",
+    r"\boff nexus\b",
     r"\bjavis off\b",
-    r"\bshut up jarvis\b",
-    r"\bstop jarvis\b",
-    r"\bjarvis stop\b",
+    r"\bshut up nexus\b",
+    r"\bstop nexus\b",
+    r"\bnexus stop\b",
     r"\bexit\b",
     r"\bquit\b",
     r"\bciao\b",
@@ -318,7 +318,7 @@ Expected: PASS (all parametrizations green).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/hangup.py tests/unit/speech/test_hangup.py
+git add nexus/speech/hangup.py tests/unit/speech/test_hangup.py
 git commit -m "feat(voice): shared hang-up module with END_CALL sentinel + unified bilingual regex"
 ```
 
@@ -327,16 +327,16 @@ git commit -m "feat(voice): shared hang-up module with END_CALL sentinel + unifi
 ## Task 2: scrub_for_voice strips the sentinel
 
 **Files:**
-- Modify: `jarvis/brain/output_filter.py` (import + early strip pass in `scrub_for_voice`)
+- Modify: `nexus/brain/output_filter.py` (import + early strip pass in `scrub_for_voice`)
 - Test: `tests/unit/brain/test_output_filter.py`
 
 - [ ] **Step 1: Write the failing test**
 
-Append to `tests/unit/brain/test_output_filter.py` (module already imports `scrub_for_voice`; if not, add `from jarvis.brain.output_filter import scrub_for_voice`):
+Append to `tests/unit/brain/test_output_filter.py` (module already imports `scrub_for_voice`; if not, add `from nexus.brain.output_filter import scrub_for_voice`):
 
 ```python
 def test_scrub_strips_end_call_sentinel() -> None:
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     result = scrub_for_voice(f"Bis später, Alex. {END_CALL_SIGNAL}", language="de")  <!-- i18n-allow -->
     assert END_CALL_SIGNAL not in result.cleaned
@@ -345,7 +345,7 @@ def test_scrub_strips_end_call_sentinel() -> None:
 
 
 def test_scrub_sentinel_only_yields_empty() -> None:
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     result = scrub_for_voice(END_CALL_SIGNAL, language="de")
     assert result.cleaned == ""
@@ -358,10 +358,10 @@ Expected: FAIL — sentinel still present in `cleaned` / `"stripped_end_signal"`
 
 - [ ] **Step 3: Implement the strip pass**
 
-In `jarvis/brain/output_filter.py`, add the import near the other imports at the top of the file:
+In `nexus/brain/output_filter.py`, add the import near the other imports at the top of the file:
 
 ```python
-from jarvis.speech.hangup import END_CALL_SIGNAL
+from nexus.speech.hangup import END_CALL_SIGNAL
 ```
 
 Then in `scrub_for_voice`, immediately after the line `out = text` (currently `output_filter.py:369`), insert:
@@ -386,7 +386,7 @@ Expected: PASS (new tests pass; the existing ~40 cases stay green).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/output_filter.py tests/unit/brain/test_output_filter.py
+git add nexus/brain/output_filter.py tests/unit/brain/test_output_filter.py
 git commit -m "feat(voice): strip END_CALL sentinel in scrub_for_voice (defense-in-depth)"
 ```
 
@@ -395,7 +395,7 @@ git commit -m "feat(voice): strip END_CALL sentinel in scrub_for_voice (defense-
 ## Task 3: Persona contract — sentinel + conservative bias
 
 **Files:**
-- Modify: `jarvis/brain/JARVIS_PERSONA.md` (the fenced system-prompt block + the doc prose)
+- Modify: `nexus/brain/NEXUS_PERSONA.md` (the fenced system-prompt block + the doc prose)
 - Test: `tests/unit/brain/test_persona_loader.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -404,8 +404,8 @@ Append to `tests/unit/brain/test_persona_loader.py`:
 
 ```python
 def test_persona_fence_carries_end_call_sentinel() -> None:
-    from jarvis.brain.persona_loader import invalidate_cache, load_persona_prompt
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.brain.persona_loader import invalidate_cache, load_persona_prompt
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     invalidate_cache()
     try:
@@ -425,7 +425,7 @@ Expected: FAIL — `[[END_CALL]]` not yet in the persona.
 
 - [ ] **Step 3: Edit the persona**
 
-In `jarvis/brain/JARVIS_PERSONA.md`, **inside the fenced `## System-Prompt` block**, replace this exact text (currently lines 95-98):
+In `nexus/brain/NEXUS_PERSONA.md`, **inside the fenced `## System-Prompt` block**, replace this exact text (currently lines 95-98):
 
 ```
 - When the conversation ends or Alex dismisses you, reply with
@@ -469,7 +469,7 @@ with:
 ## Hangup-Signal (Pipeline-Contract)
 
 The pipeline hangs up when the brain response contains the control sentinel
-`[[END_CALL]]` (single source of truth: `jarvis/speech/hangup.py`). The brain
+`[[END_CALL]]` (single source of truth: `nexus/speech/hangup.py`). The brain
 speaks a natural farewell and appends the token; `scrub_for_voice` strips it
 before TTS. Conservative bias: emit the token only on a clear intent to end.
 
@@ -486,7 +486,7 @@ And update the cross-reference line (currently line 133):
 to:
 
 ```
-- Hangup-Matcher: `jarvis/speech/hangup.py` — `contains_end_signal` ([[END_CALL]]) + `is_legacy_farewell` fallback; wired in `pipeline.py` and `telephony/session.py`
+- Hangup-Matcher: `nexus/speech/hangup.py` — `contains_end_signal` ([[END_CALL]]) + `is_legacy_farewell` fallback; wired in `pipeline.py` and `telephony/session.py`
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
@@ -497,7 +497,7 @@ Expected: PASS (the new test plus the existing persona-loader tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/JARVIS_PERSONA.md tests/unit/brain/test_persona_loader.py
+git add nexus/brain/NEXUS_PERSONA.md tests/unit/brain/test_persona_loader.py
 git commit -m "feat(voice): persona emits [[END_CALL]] sentinel with stay-on-when-unsure bias"
 ```
 
@@ -506,7 +506,7 @@ git commit -m "feat(voice): persona emits [[END_CALL]] sentinel with stay-on-whe
 ## Task 4: Wire the microphone pipeline
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py` (imports; remove inline regex; streamed + non-streamed detection)
+- Modify: `nexus/speech/pipeline.py` (imports; remove inline regex; streamed + non-streamed detection)
 - Test: `tests/unit/speech/test_turn_taking.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -588,10 +588,10 @@ Expected: FAIL — `test_polite_thanks_no_longer_auto_hangs_up` fails (old regex
 
 - [ ] **Step 3: Add the import**
 
-In `jarvis/speech/pipeline.py`, after the `from jarvis.sessions.constants import (...)` block (around line 64), add:
+In `nexus/speech/pipeline.py`, after the `from nexus.sessions.constants import (...)` block (around line 64), add:
 
 ```python
-from jarvis.speech.hangup import (
+from nexus.speech.hangup import (
     HANGUP_RE,
     contains_end_signal,
     is_legacy_farewell,
@@ -600,11 +600,11 @@ from jarvis.speech.hangup import (
 
 - [ ] **Step 4: Remove the inline regex**
 
-Delete the inline pattern block in `jarvis/speech/pipeline.py` — the lines from the comment `# Hangup-Pattern großzügig ...` (the "hang-up pattern generously matched" block) through the `HANGUP_RE = re.compile(...)` line (currently lines 122-180). Replace the whole block with a single pointer comment: <!-- i18n-allow -->
+Delete the inline pattern block in `nexus/speech/pipeline.py` — the lines from the comment `# Hangup-Pattern großzügig ...` (the "hang-up pattern generously matched" block) through the `HANGUP_RE = re.compile(...)` line (currently lines 122-180). Replace the whole block with a single pointer comment: <!-- i18n-allow -->
 
 ```python
-# Hang-up patterns + the END_CALL sentinel live in jarvis/speech/hangup.py
-# (shared, stdlib-only, also imported by jarvis/telephony/session.py).
+# Hang-up patterns + the END_CALL sentinel live in nexus/speech/hangup.py
+# (shared, stdlib-only, also imported by nexus/telephony/session.py).
 ```
 
 (`HANGUP_RE` is now the imported symbol; the pre-brain check at the former line 2224 and the barge path at the former line 2544 keep working unchanged. `import re` stays — it is still used by `_STREAM_SENTENCE_END` and others.)
@@ -661,13 +661,13 @@ Then remove the now-redundant recomputation. Replace this exact block (currently
             "auf wiedersehen, alex", "auf wiedersehen alex",
             "goodbye, sir", "goodbye sir",  # Backward-Compat
         )
-        # Jarvis spricht — Orb-Mode wechselt zur Speak-Wellenform
+        # Nexus spricht — Orb-Mode wechselt zur Speak-Wellenform
 ```
 
 with:
 
 ```python
-        # Jarvis spricht — Orb-Mode wechselt zur Speak-Wellenform
+        # Nexus spricht — Orb-Mode wechselt zur Speak-Wellenform
 ```
 
 (The `is_hangup` used by the `if is_hangup:` block right below now comes from the raw-response detection inserted above the scrub.)
@@ -680,7 +680,7 @@ Expected: PASS (the four new tests plus all existing turn-taking tests).
 - [ ] **Step 8: Commit**
 
 ```bash
-git add jarvis/speech/pipeline.py tests/unit/speech/test_turn_taking.py
+git add nexus/speech/pipeline.py tests/unit/speech/test_turn_taking.py
 git commit -m "feat(voice): mic pipeline ends on [[END_CALL]] sentinel; drop fragile exact-match + over-eager regex"
 ```
 
@@ -689,7 +689,7 @@ git commit -m "feat(voice): mic pipeline ends on [[END_CALL]] sentinel; drop fra
 ## Task 5: Wire telephony
 
 **Files:**
-- Modify: `jarvis/telephony/session.py` (import shared regex + helpers; brain-signal detection)
+- Modify: `nexus/telephony/session.py` (import shared regex + helpers; brain-signal detection)
 - Test: `tests/unit/telephony/test_session.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -725,20 +725,20 @@ Expected: FAIL — `session.ended` is False (no brain-signal path yet) and/or th
 
 - [ ] **Step 3: Swap the regex for the shared module**
 
-In `jarvis/telephony/session.py`, replace the self-contained regex block (currently the comment at lines 64-68, the `_HANGUP_PATTERNS` tuple at 69-87, and the `HANGUP_RE = re.compile(...)` at line 88) with an import. Put the import with the other imports near the top of the file:
+In `nexus/telephony/session.py`, replace the self-contained regex block (currently the comment at lines 64-68, the `_HANGUP_PATTERNS` tuple at 69-87, and the `HANGUP_RE = re.compile(...)` at line 88) with an import. Put the import with the other imports near the top of the file:
 
 ```python
-from jarvis.speech.hangup import HANGUP_RE, contains_end_signal, is_legacy_farewell
+from nexus.speech.hangup import HANGUP_RE, contains_end_signal, is_legacy_farewell
 ```
 
 and delete the old `_HANGUP_PATTERNS`/`HANGUP_RE` definition. Leave a short comment where the block was:
 
 ```python
 # Hang-up regex + the END_CALL sentinel are shared with the mic path via
-# jarvis/speech/hangup.py (stdlib-only — no sounddevice import on this path).
+# nexus/speech/hangup.py (stdlib-only — no sounddevice import on this path).
 ```
 
-`HANGUP_RE` is re-exported (it is already listed in `__all__` at the bottom of the file), so `tests/unit/telephony/test_session.py` keeps importing it from `jarvis.telephony.session`. If `import re` is now unused in the file, remove it (ruff will flag it in the final task).
+`HANGUP_RE` is re-exported (it is already listed in `__all__` at the bottom of the file), so `tests/unit/telephony/test_session.py` keeps importing it from `nexus.telephony.session`. If `import re` is now unused in the file, remove it (ruff will flag it in the final task).
 
 - [ ] **Step 4: Add brain-signal detection in the turn loop**
 
@@ -789,7 +789,7 @@ Expected: PASS (the new test plus all existing telephony tests — including the
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/telephony/session.py tests/unit/telephony/test_session.py
+git add nexus/telephony/session.py tests/unit/telephony/test_session.py
 git commit -m "feat(telephony): end call on [[END_CALL]] sentinel; share hang-up regex with mic path"
 ```
 
@@ -814,17 +814,17 @@ Expected: PASS, all collected tests green. The parity test proves no enum drift 
 Run:
 
 ```bash
-ruff check jarvis/speech/hangup.py jarvis/speech/pipeline.py jarvis/telephony/session.py jarvis/brain/output_filter.py
+ruff check nexus/speech/hangup.py nexus/speech/pipeline.py nexus/telephony/session.py nexus/brain/output_filter.py
 ```
 
-Expected: no errors. If `import re` is now unused in `jarvis/telephony/session.py`, remove it and re-run.
+Expected: no errors. If `import re` is now unused in `nexus/telephony/session.py`, remove it and re-run.
 
 - [ ] **Step 3: Guard against a forbidden import on the telephony path**
 
 Run:
 
 ```bash
-python -c "import jarvis.speech.hangup; import sys; assert 'sounddevice' not in sys.modules, 'hangup.py must not pull in sounddevice'; print('ok: hangup import is light')"
+python -c "import nexus.speech.hangup; import sys; assert 'sounddevice' not in sys.modules, 'hangup.py must not pull in sounddevice'; print('ok: hangup import is light')"
 ```
 
 Expected: `ok: hangup import is light`.
@@ -841,6 +841,6 @@ git commit -m "chore(voice): lint fixups for semantic hang-up wiring" || echo "n
 ## Self-review notes (for the implementer)
 
 - **Spec coverage:** unified bilingual regex (Task 1), END_CALL sentinel detect/strip (Task 1) + scrub strip (Task 2), persona contract + conservative bias (Task 3), mic streamed+non-streamed wiring (Task 4), telephony wiring (Task 5), reuse of `HANGUP_VOICE_PATTERN`/`"hangup_phrase"` with the parity test as the no-drift guard (Task 6). The spec's `BRAIN_HANGUP_INSTRUCTION` Python constant was intentionally dropped (YAGNI): the persona `.md` fence is the injected source of truth, and `test_persona_fence_carries_end_call_sentinel` is the anti-drift guard tying it to `END_CALL_SIGNAL`.
-- **Regex scope refinement vs. spec:** the spec listed "exit/quit/beenden" among removals; the plan keeps them (the existing telephony test asserts "beenden" matches) and removes only the genuinely dangerous polite-thanks phrases ("vielen dank", "danke jarvis", "thanks jarvis", "das war's") — this is the precise realization of the stay-on-when-unsure decision without breaking green tests.
+- **Regex scope refinement vs. spec:** the spec listed "exit/quit/beenden" among removals; the plan keeps them (the existing telephony test asserts "beenden" matches) and removes only the genuinely dangerous polite-thanks phrases ("vielen dank", "danke nexus", "thanks nexus", "das war's") — this is the precise realization of the stay-on-when-unsure decision without breaking green tests.
 - **Type/name consistency:** `contains_end_signal`, `strip_end_signal`, `is_legacy_farewell`, `END_CALL_SIGNAL`, `HANGUP_RE` are used identically across Tasks 1, 2, 4, 5.
 - **Detection-before-scrub:** both the non-streamed mic path and telephony read the sentinel from the raw response before `scrub_for_voice` removes it; the streamed mic path reads it from the raw accumulated full text returned by `_brain_streaming` while the per-sentence scrub keeps it out of TTS.

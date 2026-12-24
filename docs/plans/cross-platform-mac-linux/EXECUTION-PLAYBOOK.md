@@ -95,7 +95,7 @@ its merge prompt has reported the CI matrix green (AD-4 / HN-15).**
   agents you do nothing but watch their acceptance commands; if one finishes
   early, tick its card and wait for the others.
 - **Phase-check:** once all three cards are ticked, paste the **Wave 0
-  phase-check** prompt. It confirms `import jarvis` is clean, the platform module
+  phase-check** prompt. It confirms `import nexus` is clean, the platform module
   caches, and the new tests collect.
 - **Merge:** paste the **Wave 0 merge** prompt. Per the brief's merge order it
   lands **platform module (0-A) → conftest cleanup (0-B) → CI workflow (0-C)
@@ -192,10 +192,10 @@ its merge prompt has reported the CI matrix green (AD-4 / HN-15).**
     `SIGNOFF-LOG.md`) → **4.3** (write honest per-feature labels into the README
     capability matrix) **+ 4.4** (update CLAUDE.md cross-platform status) → **4.6**
     (close-out: confirm EK-1..EK-6 with evidence links).
-  - **Session 4-side — JARVIS-20 benchmark:** paste the **4.5** card — it *runs*
+  - **Session 4-side — NEXUS-20 benchmark:** paste the **4.5** card — it *runs*
     the 20-scenario benchmark from
-    [`JARVIS-20-CROSSPLATFORM.md`](JARVIS-20-CROSSPLATFORM.md) and records the
-    per-OS scores in `JARVIS-20-RESULTS.md`. It can run in parallel with 4.3/4.4
+    [`NEXUS-20-CROSSPLATFORM.md`](NEXUS-20-CROSSPLATFORM.md) and records the
+    per-OS scores in `NEXUS-20-RESULTS.md`. It can run in parallel with 4.3/4.4
     once 4.2's devices are available (it shares the hardware session).
 - **The live-sign-off step (4.2 + 4.5) is the one place you do something physical
   — see "Verification reality" below for exactly how a non-coder gets a Mac and a
@@ -217,7 +217,7 @@ its merge prompt has reported the CI matrix green (AD-4 / HN-15).**
 
 This is the most important section for a non-coder. **A green CI run does not mean
 a GUI feature works on a real desktop.** The plan is honest about this (AD-3 /
-HN-6), and so must you be when you tell anyone "Jarvis runs on Mac now."
+HN-6), and so must you be when you tell anyone "Nexus runs on Mac now."
 
 There are two kinds of features in this port, and you confirm them in two
 different ways:
@@ -322,9 +322,9 @@ symptom to the prompt and paste it into a fresh session:
   isolated worktree, takes both additive edits (these are additive extras, never a
   rewrite — HN-1), and re-runs the acceptance set before merging.
 - **A worktree is stuck / the agent can't find the right files / "works in tests
-  but Jarvis behavior unchanged."** Paste the **"unstick a worktree (preflight +
+  but Nexus behavior unchanged."** Paste the **"unstick a worktree (preflight +
   editable-install check)"** recovery prompt. It runs the mandatory
-  `scripts/preflight.ps1` and confirms `import jarvis` points at the worktree clone
+  `scripts/preflight.ps1` and confirms `import nexus` points at the worktree clone
   (the four-layer restore trap, BUG-006/014). This is the single most common
   "nothing changed after I ran it" cause.
 

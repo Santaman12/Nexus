@@ -11,9 +11,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeExecutor:
@@ -32,7 +32,7 @@ class _FakeExecutor:
 
 
 def _manager(executor: _FakeExecutor) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     return BrainManager(
         config=cfg, bus=EventBus(), tools={}, tool_executor=executor,
@@ -41,7 +41,7 @@ def _manager(executor: _FakeExecutor) -> BrainManager:
 
 def test_config_flag_enables_by_default_and_can_be_disabled() -> None:
     assert _manager(_FakeExecutor())._voice_confirm_enabled is True
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     cfg.brain.voice_confirm = False
     mgr = BrainManager(

@@ -1,5 +1,5 @@
 # === F-FRIENDS [F0] · feature/friends-section · ruben-2026-04-30 ===
-"""Unit tests for :class:`jarvis.friends.registry.FriendRegistry`."""
+"""Unit tests for :class:`nexus.friends.registry.FriendRegistry`."""
 from __future__ import annotations
 
 from uuid import uuid4
@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from jarvis.friends.models import Friend, FriendChannel
-from jarvis.friends.registry import (
+from nexus.friends.models import Friend, FriendChannel
+from nexus.friends.registry import (
     FriendNotFoundError,
     FriendRegistry,
     FriendRegistryError,
@@ -116,12 +116,12 @@ async def test_multi_channel_friend(registry: FriendRegistry) -> None:
     )
     await registry.link_channel(
         FriendChannel(
-            friend_id=friend.id, channel="jarvis_pubkey", handle="abc123def", is_primary=True
+            friend_id=friend.id, channel="nexus_pubkey", handle="abc123def", is_primary=True
         )
     )
     channels = await registry.channels_for_friend(friend.id)
     assert len(channels) == 2
-    assert channels[0].channel == "jarvis_pubkey"
+    assert channels[0].channel == "nexus_pubkey"
     assert channels[0].is_primary is True
     assert channels[1].is_primary is False
 
@@ -138,7 +138,7 @@ async def test_link_channel_demotes_other_primaries(registry: FriendRegistry) ->
     await registry.link_channel(
         FriendChannel(
             friend_id=friend.id,
-            channel="jarvis_pubkey",
+            channel="nexus_pubkey",
             handle="abc",
             is_primary=True,
         )
@@ -146,7 +146,7 @@ async def test_link_channel_demotes_other_primaries(registry: FriendRegistry) ->
     channels = await registry.channels_for_friend(friend.id)
     primaries = [c for c in channels if c.is_primary]
     assert len(primaries) == 1
-    assert primaries[0].channel == "jarvis_pubkey"
+    assert primaries[0].channel == "nexus_pubkey"
 
 
 @pytest.mark.asyncio

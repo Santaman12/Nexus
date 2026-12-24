@@ -12,21 +12,21 @@
 
 ## Forensic root causes (the evidence this plan is built on)
 
-All claims below are proven from `data/sessions.db` (session `10000113`), `data/jarvis_desktop.log` (lines 75430–75738), and the code as it stands in the working tree.
+All claims below are proven from `data/sessions.db` (session `10000113`), `data/nexus_desktop.log` (lines 75430–75738), and the code as it stands in the working tree.
 
 ### Bug C — English steering instruction became a user-facing bubble
-- `jarvis/plugins/tool/computer_use_tool.py:150-157` returns, as the tool's `output`, the English instruction *"Desktop mission started in the background; … Reply with a brief acknowledgement only — do NOT claim the task is already done."* This is an internal instruction for the router, English by policy.
-- `ComputerUseTool` has **no** `suppress_response` flag. Its sibling `SpawnWorkerTool` sets `suppress_response: bool = True` (`jarvis/plugins/tool/spawn_worker.py:232`). Without it, the tool-use loop (`jarvis/brain/tool_use_loop.py:662-666` + `:709-728`) feeds the tool output back into a **second** brain iteration instead of taking it verbatim and stopping. Gemini then **echoed** the English instruction as its own assistant text, which `chat_store.add_message(role="assistant")` rendered as a visible bubble.
-- A fully-localized acknowledgement phrase **already exists but is unused**: `cu_dispatch_ack` in `jarvis/voice/action_phrases.py:92-98` (de/en/es). The fix wires it in.
+- `nexus/plugins/tool/computer_use_tool.py:150-157` returns, as the tool's `output`, the English instruction *"Desktop mission started in the background; … Reply with a brief acknowledgement only — do NOT claim the task is already done."* This is an internal instruction for the router, English by policy.
+- `ComputerUseTool` has **no** `suppress_response` flag. Its sibling `SpawnWorkerTool` sets `suppress_response: bool = True` (`nexus/plugins/tool/spawn_worker.py:232`). Without it, the tool-use loop (`nexus/brain/tool_use_loop.py:662-666` + `:709-728`) feeds the tool output back into a **second** brain iteration instead of taking it verbatim and stopping. Gemini then **echoed** the English instruction as its own assistant text, which `chat_store.add_message(role="assistant")` rendered as a visible bubble.
+- A fully-localized acknowledgement phrase **already exists but is unused**: `cu_dispatch_ack` in `nexus/voice/action_phrases.py:92-98` (de/en/es). The fix wires it in.
 
 ### Bug A — one request split into three turns (all on `reason=silence`, base 1472 ms window)
 Three protective mechanisms could each have prevented this; **none armed** in the session:
-- **Layer 1 (primary) — adaptive patience never armed.** `_should_extend_silence_for_composition` (`jarvis/speech/pipeline.py:193-200`) only calls `self._vad.extend_silence_window(_DELEGATION_SILENCE_MS)` (`pipeline.py:1809-1812`) when the **STT stability probe** surfaces a growing live partial (`self._probe_live_text`). In this session the probe never surfaced a qualifying partial, so the window stayed at the base 1472 ms for **every** turn. Turn 1 ended on `silence_ms=2976` — had the 3000 ms patience been armed, the endpoint would **not** have fired (2976 < 3000) and the whole sentence would have stayed one turn. This is the highest-leverage fix.
-- **Layer 3 (defense-in-depth) — ContinuationWindow grace expired against finalization, not speech-start.** After the continuation-interrupt aborted Turn 1's brain call (`pipeline.py:5959-5968`), `ContinuationWindow.mark_idle()` started a 2500 ms grace (`jarvis/speech/continuation_window.py:74-77`). The user took ~3 s to formulate the next fragment, so `try_recombine` (`continuation_window.py:79-93`) saw an expired deadline and started a fresh turn. The deadline is checked against the *finalized* follow-up text, not against the moment the user *resumed speaking*.
-- **Layer 2 (DELIBERATELY NOT FIXED) — `is_incomplete` does not hold "…das".** Turn 1 ended "…und zwar möchte ich das". `is_incomplete` (`jarvis/speech/completion.py:186-232`) treats "das" as ambiguous (determiner *or* complete object pronoun) and returns `None` by its "precision over recall" contract. Widening it would wrongly hold complete sentences ending in "das/die/der". We leave this layer alone — it is correct as designed.
+- **Layer 1 (primary) — adaptive patience never armed.** `_should_extend_silence_for_composition` (`nexus/speech/pipeline.py:193-200`) only calls `self._vad.extend_silence_window(_DELEGATION_SILENCE_MS)` (`pipeline.py:1809-1812`) when the **STT stability probe** surfaces a growing live partial (`self._probe_live_text`). In this session the probe never surfaced a qualifying partial, so the window stayed at the base 1472 ms for **every** turn. Turn 1 ended on `silence_ms=2976` — had the 3000 ms patience been armed, the endpoint would **not** have fired (2976 < 3000) and the whole sentence would have stayed one turn. This is the highest-leverage fix.
+- **Layer 3 (defense-in-depth) — ContinuationWindow grace expired against finalization, not speech-start.** After the continuation-interrupt aborted Turn 1's brain call (`pipeline.py:5959-5968`), `ContinuationWindow.mark_idle()` started a 2500 ms grace (`nexus/speech/continuation_window.py:74-77`). The user took ~3 s to formulate the next fragment, so `try_recombine` (`continuation_window.py:79-93`) saw an expired deadline and started a fresh turn. The deadline is checked against the *finalized* follow-up text, not against the moment the user *resumed speaking*.
+- **Layer 2 (DELIBERATELY NOT FIXED) — `is_incomplete` does not hold "…das".** Turn 1 ended "…und zwar möchte ich das". `is_incomplete` (`nexus/speech/completion.py:186-232`) treats "das" as ambiguous (determiner *or* complete object pronoun) and returns `None` by its "precision over recall" contract. Widening it would wrongly hold complete sentences ending in "das/die/der". We leave this layer alone — it is correct as designed.
 
 ### Out of scope (tracked, not fixed here)
-- **Security follow-up:** the Telegram bot token is logged in cleartext in `data/jarvis_desktop.log` (hundreds of `getUpdates` lines via `python-telegram-bot`'s httpx logging). Rotate the token and silence that logger separately. Not part of this plan per maintainer scope.
+- **Security follow-up:** the Telegram bot token is logged in cleartext in `data/nexus_desktop.log` (hundreds of `getUpdates` lines via `python-telegram-bot`'s httpx logging). Rotate the token and silence that logger separately. Not part of this plan per maintainer scope.
 - **Bug B (Telegram read tool):** explicitly out of scope — the maintainer confirmed the Computer-Use fallback was correct behavior.
 
 ---
@@ -35,12 +35,12 @@ Three protective mechanisms could each have prevented this; **none armed** in th
 
 | File | Responsibility | Task |
 |---|---|---|
-| `jarvis/plugins/tool/computer_use_tool.py` | Add `suppress_response` flag; return localized ACK instead of English instruction | 1 |
+| `nexus/plugins/tool/computer_use_tool.py` | Add `suppress_response` flag; return localized ACK instead of English instruction | 1 |
 | `tests/unit/plugins/tool/test_computer_use_tool.py` | Cover the ACK localization + suppress contract | 1 |
-| `jarvis/audio/vad.py` | Arm long-utterance patience autonomously from accumulated speech frames | 2 |
+| `nexus/audio/vad.py` | Arm long-utterance patience autonomously from accumulated speech frames | 2 |
 | `tests/unit/audio/test_vad_turn_taking.py` | Cover autonomous patience (long arms, short stays snappy) | 2 |
-| `jarvis/speech/continuation_window.py` | Freeze the grace deadline when the user resumes speaking | 3 |
-| `jarvis/speech/pipeline.py` | Call the new freeze hook from the speech-start path | 3 |
+| `nexus/speech/continuation_window.py` | Freeze the grace deadline when the user resumes speaking | 3 |
+| `nexus/speech/pipeline.py` | Call the new freeze hook from the speech-start path | 3 |
 | `tests/unit/speech/test_continuation_window.py` | Cover the speech-resume freeze | 3 |
 
 **Parallelism:** Task 1 (tool) and Task 2 (VAD) touch disjoint modules and may run fully in parallel. Task 3 touches `continuation_window.py` + `pipeline.py`; keep its `pipeline.py` edit hunk-isolated (the tree is shared — never `git add -A`).
@@ -50,7 +50,7 @@ Three protective mechanisms could each have prevented this; **none armed** in th
 ## Task 1: Bug C — `ComputerUseTool` suppresses its response and returns a localized ACK
 
 **Files:**
-- Modify: `jarvis/plugins/tool/computer_use_tool.py:74-101` (add flag) and `:150-157` (return value)
+- Modify: `nexus/plugins/tool/computer_use_tool.py:74-101` (add flag) and `:150-157` (return value)
 - Test: `tests/unit/plugins/tool/test_computer_use_tool.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -61,9 +61,9 @@ Add to `tests/unit/plugins/tool/test_computer_use_tool.py` (create the file if a
 import asyncio
 import pytest
 
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool.computer_use_tool import ComputerUseTool
-from jarvis.voice.action_phrases import action_phrase
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool.computer_use_tool import ComputerUseTool
+from nexus.voice.action_phrases import action_phrase
 
 
 def _ctx(utterance: str) -> ExecutionContext:
@@ -110,7 +110,7 @@ Expected: FAIL — `test_suppress_response_flag_is_set` (AttributeError / False)
 
 - [ ] **Step 3: Add the `suppress_response` class flag**
 
-In `jarvis/plugins/tool/computer_use_tool.py`, in the `ComputerUseTool` class body, immediately after `risk_tier: str = "monitor"` (line 78), add:
+In `nexus/plugins/tool/computer_use_tool.py`, in the `ComputerUseTool` class body, immediately after `risk_tier: str = "monitor"` (line 78), add:
 
 ```python
     # The mission runs in the BACKGROUND and is announced on completion. Take
@@ -118,13 +118,13 @@ In `jarvis/plugins/tool/computer_use_tool.py`, in the `ComputerUseTool` class bo
     # iteration, exactly like spawn_worker — otherwise the model sees the
     # internal English steering instruction below and echoes it as its own
     # assistant text (live bug 2026-06-18, session 10000113). tool_use_loop
-    # honours this flag at jarvis/brain/tool_use_loop.py:662-666 / 709-728.
+    # honours this flag at nexus/brain/tool_use_loop.py:662-666 / 709-728.
     suppress_response: bool = True
 ```
 
 - [ ] **Step 4: Return the localized ACK instead of the English instruction**
 
-In `jarvis/plugins/tool/computer_use_tool.py`, replace the `return ToolResult(...)` block at lines 150-157 with:
+In `nexus/plugins/tool/computer_use_tool.py`, replace the `return ToolResult(...)` block at lines 150-157 with:
 
 ```python
         # suppress_response=True (class attr) → tool_use_loop takes this output
@@ -154,7 +154,7 @@ Expected: PASS — confirms the existing `suppress_response` plumbing still beha
 - [ ] **Step 7: Commit (hunk-isolated — shared tree)**
 
 ```bash
-git add jarvis/plugins/tool/computer_use_tool.py tests/unit/plugins/tool/test_computer_use_tool.py
+git add nexus/plugins/tool/computer_use_tool.py tests/unit/plugins/tool/test_computer_use_tool.py
 git commit -m "fix(voice): computer_use suppresses response, speaks localized dispatch ACK
 
 ComputerUseTool lacked suppress_response, so its internal English steering
@@ -170,7 +170,7 @@ the existing localized cu_dispatch_ack phrase instead."
 **Why:** The adaptive 3000 ms patience only ever armed via the STT probe surfacing a live partial. When the probe surfaces nothing (this session), the window stays at the snappy 1472 ms base and a long sentence is cut at the first thinking pause. The VAD already tracks `speech_frames` reliably — use it as a probe-independent trigger.
 
 **Files:**
-- Modify: `jarvis/audio/vad.py` — constructor params + the `utterances()` speech-frame branch (~line 277-279)
+- Modify: `nexus/audio/vad.py` — constructor params + the `utterances()` speech-frame branch (~line 277-279)
 - Test: `tests/unit/audio/test_vad_turn_taking.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -223,7 +223,7 @@ Expected: FAIL — constructor rejects the new kwargs / window never widens.
 
 - [ ] **Step 3: Add constructor parameters**
 
-In `jarvis/audio/vad.py`, add two keyword params to `__init__` (alongside the existing probe params around line 57-61):
+In `nexus/audio/vad.py`, add two keyword params to `__init__` (alongside the existing probe params around line 57-61):
 
 ```python
         long_utterance_speech_ms: int = 2000,
@@ -246,7 +246,7 @@ and store them in `__init__` (near the probe-frame fields, ~line 96-102):
 
 - [ ] **Step 4: Arm it from the speech-frame branch**
 
-In `jarvis/audio/vad.py`, in `utterances()`, inside the `if is_speech:` branch of the `else` (already-speaking) block, immediately after `speech_frames += 1` (currently line 278), add:
+In `nexus/audio/vad.py`, in `utterances()`, inside the `if is_speech:` branch of the `else` (already-speaking) block, immediately after `speech_frames += 1` (currently line 278), add:
 
 ```python
                         # Probe-independent patience: a long active-speech run
@@ -266,7 +266,7 @@ Expected: PASS (new tests + the whole existing turn-taking suite, including the 
 - [ ] **Step 6: Commit (hunk-isolated)**
 
 ```bash
-git add jarvis/audio/vad.py tests/unit/audio/test_vad_turn_taking.py
+git add nexus/audio/vad.py tests/unit/audio/test_vad_turn_taking.py
 git commit -m "fix(voice): VAD arms long-utterance patience from speech frames, not only the STT probe
 
 The 3000 ms patience only armed when the STT probe surfaced a live partial; in
@@ -283,8 +283,8 @@ commands stay snappy."
 **Why:** After Turn 1's brain call was aborted by the continuation interrupt, the 2500 ms grace ran while the user was *thinking*, and `try_recombine` checked it only when Turn 2 was *finalized* (~3 s later) → expired → fresh turn. Freeze the deadline the moment the user resumes speaking, so a slow follow-up still recombines.
 
 **Files:**
-- Modify: `jarvis/speech/continuation_window.py` — add `note_speech_resumed()`
-- Modify: `jarvis/speech/pipeline.py` — call it from the speech-start handler
+- Modify: `nexus/speech/continuation_window.py` — add `note_speech_resumed()`
+- Modify: `nexus/speech/pipeline.py` — call it from the speech-start handler
 - Test: `tests/unit/speech/test_continuation_window.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -292,7 +292,7 @@ commands stay snappy."
 Add to `tests/unit/speech/test_continuation_window.py` (the window takes an injected `clock`, so time is deterministic — no sleeps):
 
 ```python
-from jarvis.speech.continuation_window import ContinuationWindow
+from nexus.speech.continuation_window import ContinuationWindow
 
 
 def _win(grace_ms=2500):
@@ -334,7 +334,7 @@ Expected: FAIL — `AttributeError: 'ContinuationWindow' object has no attribute
 
 - [ ] **Step 3: Add `note_speech_resumed()`**
 
-In `jarvis/speech/continuation_window.py`, add this method after `mark_idle` (after line 77):
+In `nexus/speech/continuation_window.py`, add this method after `mark_idle` (after line 77):
 
 ```python
     def note_speech_resumed(self) -> None:
@@ -364,7 +364,7 @@ Expected: PASS.
 
 - [ ] **Step 5: Wire it into the pipeline speech-start path**
 
-In `jarvis/speech/pipeline.py`, locate the handler registered as the VAD `on_speech_start` callback (the method that runs when the user begins speaking; grep for `on_speech_start=` in the pipeline's VAD construction and follow it to its handler — it is the same place the turn transitions toward `USER_SPEAKING`). At the top of that handler, add a fail-open call:
+In `nexus/speech/pipeline.py`, locate the handler registered as the VAD `on_speech_start` callback (the method that runs when the user begins speaking; grep for `on_speech_start=` in the pipeline's VAD construction and follow it to its handler — it is the same place the turn transitions toward `USER_SPEAKING`). At the top of that handler, add a fail-open call:
 
 ```python
         # A resumed utterance freezes the continuation grace so a slow follow-up
@@ -388,7 +388,7 @@ Expected: PASS (continuation window + buffer + pipeline turn-taking tests).
 - [ ] **Step 7: Commit (hunk-isolated — pipeline.py is shared)**
 
 ```bash
-git add jarvis/speech/continuation_window.py jarvis/speech/pipeline.py tests/unit/speech/test_continuation_window.py
+git add nexus/speech/continuation_window.py nexus/speech/pipeline.py tests/unit/speech/test_continuation_window.py
 git commit -m "fix(voice): freeze continuation grace when the user resumes speaking
 
 The 2500 ms recombine grace ran against the user's thinking pause and was
@@ -416,8 +416,8 @@ Expected: all PASS.
 
 ```bash
 & "C:\Program Files\Python311\python.exe" -m ruff check \
-  jarvis/plugins/tool/computer_use_tool.py jarvis/audio/vad.py \
-  jarvis/speech/continuation_window.py jarvis/speech/pipeline.py
+  nexus/plugins/tool/computer_use_tool.py nexus/audio/vad.py \
+  nexus/speech/continuation_window.py nexus/speech/pipeline.py
 ```
 Expected: clean (or only pre-existing warnings unrelated to the edits).
 

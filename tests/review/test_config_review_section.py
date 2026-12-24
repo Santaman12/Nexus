@@ -1,6 +1,6 @@
 """Tests for ReviewConfig Pydantic validation (Phase 8.4).
 
-Plan reference: §6.4 — `[review]` section in jarvis.toml, Pydantic
+Plan reference: §6.4 — `[review]` section in nexus.toml, Pydantic
 validation green.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from jarvis.core.config import JarvisConfig, ReviewConfig, ReviewRubricConfig
+from nexus.core.config import NexusConfig, ReviewConfig, ReviewRubricConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -77,17 +77,17 @@ def test_rubric_items_not_empty() -> None:
 
 
 # ----------------------------------------------------------------------
-# Round trip with jarvis.toml
+# Round trip with nexus.toml
 # ----------------------------------------------------------------------
 
 
 def test_example_config_uses_valid_review_defaults() -> None:
     """The public example remains valid when the review section is omitted."""
-    jarvis_toml = REPO_ROOT / "jarvis.toml.example"
-    assert jarvis_toml.exists()
+    nexus_toml = REPO_ROOT / "nexus.toml.example"
+    assert nexus_toml.exists()
 
-    raw = tomllib.loads(jarvis_toml.read_text(encoding="utf-8"))
-    cfg = JarvisConfig.model_validate(raw).review
+    raw = tomllib.loads(nexus_toml.read_text(encoding="utf-8"))
+    cfg = NexusConfig.model_validate(raw).review
     # Values from Plan §6.4
     assert cfg.enabled is True
     assert cfg.max_iterations == 3

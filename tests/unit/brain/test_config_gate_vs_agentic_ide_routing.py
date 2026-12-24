@@ -1,9 +1,9 @@
 """Config-gate-vs-Agentic-IDE routing (a setting word inside a pane order).
 
 Live bug (voice session 2026-07-28 20:34, coding mode ON, six panes open): the
-user asked for two coding agents to be briefed with split work. Jarvis briefed
+user asked for two coding agents to be briefed with split work. Nexus briefed
 neither. It changed ``brain.reply_language`` to ``auto``, persisted that to
-jarvis.toml, and answered the turn — then the live model, which is never told
+nexus.toml, and answered the turn — then the live model, which is never told
 any of this, filled the silence by claiming both agents had been given their
 tasks. Nothing was written to any pane and no brain ever saw the request.
 
@@ -38,14 +38,14 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import prompt_composer
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.prompt_composer import ComposedPrompt
-from jarvis.agentic_ide.session import Registry
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.voice_command_gate import match_voice_command
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.agentic_ide import prompt_composer
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.prompt_composer import ComposedPrompt
+from nexus.agentic_ide.session import Registry
+from nexus.brain.manager import BrainManager
+from nexus.brain.voice_command_gate import match_voice_command
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 # The live transcript, trimmed to the part that carries the failure — every
@@ -73,7 +73,7 @@ def _isolated_recents(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Never rewrite the developer's real recent-workspace list from a test."""
-    from jarvis.agentic_ide import recents
+    from nexus.agentic_ide import recents
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)
@@ -88,7 +88,7 @@ def _fake_composer(monkeypatch: pytest.MonkeyPatch) -> None:
         instruction = kwargs.get("instruction") or utterance
         return ComposedPrompt(
             text=f"## Task for {name}\n{instruction}",
-            files=["jarvis/core/bus.py"],
+            files=["nexus/core/bus.py"],
             composed_by="llm",
         )
 
@@ -105,7 +105,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
 
 @pytest.fixture
 def manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     mgr = BrainManager(config=cfg, bus=EventBus(), tools={})
     # Pinned so wording assertions do not depend on the host's locale

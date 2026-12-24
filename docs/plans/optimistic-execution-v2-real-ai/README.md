@@ -10,7 +10,7 @@ httpx, sse-starlette, python-dotenv) — in particular the LLM call is a thin
 `httpx` POST to an **OpenAI-compatible** endpoint, so it works with **local
 Ollama/LM Studio and any cloud provider** alike, configured entirely via `.env`.
 No `litellm`, no `openai` SDK, no GPU/OS-specific code (keeps the maintainer's
-production Jarvis env undisturbed; honours the cloud-first "no new hard dep"
+production Nexus env undisturbed; honours the cloud-first "no new hard dep"
 doctrine).
 
 ## Quickstart
@@ -44,7 +44,7 @@ python -u verify_live.py
 [RESULT] PASS — real LLM answer over SSE
 ```
 
-The POST returns the **instant ACK** (Main Jarvis); the **real LLM answer**
+The POST returns the **instant ACK** (Main Nexus); the **real LLM answer**
 (qwen2.5:7b) arrives **asynchronously over SSE** (the Heavy-Duty Worker). The
 `--oops` run shows the invisible failure → organic, scrubbed correction surfacing
 at the VAD turn boundary.
@@ -87,7 +87,7 @@ FastAPI ── Talker.handle_utterance ──► instant ACK in the HTTP respons
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/utterance` | `{text, session_id}` → instant `{ack}` (Main Jarvis). |
+| POST | `/api/utterance` | `{text, session_id}` → instant `{ack}` (Main Nexus). |
 | GET | `/api/stream?session_id=` | SSE: `ack`, `worker_started`, `answer`, `correction`. |
 | POST | `/api/vad/speech_started` | Mark the session speaking (corrections held back). |
 | POST | `/api/vad/speech_ended` | Turn boundary → flush organic corrections (response + SSE). |

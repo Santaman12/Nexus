@@ -1,50 +1,50 @@
-"""Tests for jarvis.missions.worker_runtime.provider_map.
+"""Tests for nexus.missions.worker_runtime.provider_map.
 
-Source of truth: docs/jarvis-agents-bridge.md AD-6 Amendment table.
+Source of truth: docs/nexus-agents-bridge.md AD-6 Amendment table.
 When the table changes, update BOTH — the doc is authoritative.
 """
 from __future__ import annotations
 
 import pytest
 
-from jarvis.missions.worker_runtime.provider_map import (
-    JARVIS_TO_WORKER_SLUG,
+from nexus.missions.worker_runtime.provider_map import (
+    NEXUS_TO_WORKER_SLUG,
     MAPPINGS,
-    WORKER_SLUG_TO_JARVIS,
+    WORKER_SLUG_TO_NEXUS,
     ProviderMapping,
     NoWorkerSlugMappingError,
-    NoJarvisFromWorkerSlugError,
+    NoNexusFromWorkerSlugError,
     env_vars_for,
-    to_jarvis_from_worker_slug,
+    to_nexus_from_worker_slug,
     to_worker_slug,
     validate_configured_providers,
 )
 
 
-# --- Forward-Mapping (jarvis -> worker slug) ---
+# --- Forward-Mapping (nexus -> worker slug) ---
 
 
 @pytest.mark.parametrize(
-    "jarvis_slug,worker_slug",
+    "nexus_slug,worker_slug",
     [
         ("gemini", "google"),
         # 2026-05-17 — claude-api now routes through the worker's claude-cli
         # backend (OAuth, Claude Max subscription) instead of `anthropic`
         # (paid Messages API with extra-usage requirement). See
-        # provider_map.MAPPINGS docstring + docs/jarvis-agents-bridge.md AD-6.
+        # provider_map.MAPPINGS docstring + docs/nexus-agents-bridge.md AD-6.
         ("claude-api", "claude-cli"),
         ("openai", "openai"),
         ("openrouter", "openrouter"),
         ("grok", "xai"),
     ],
 )
-def test_to_worker_slug_known_providers(jarvis_slug: str, worker_slug: str) -> None:
+def test_to_worker_slug_known_providers(nexus_slug: str, worker_slug: str) -> None:
     """All documented providers map as in the AD-6 Amendment table."""
-    assert to_worker_slug(jarvis_slug) == worker_slug
+    assert to_worker_slug(nexus_slug) == worker_slug
 
 
 def test_to_worker_slug_groq_brain_raises() -> None:
-    """Groq is STT-only and has no Brain or Jarvis-Agent mapping."""
+    """Groq is STT-only and has no Brain or Nexus-Agent mapping."""
     with pytest.raises(NoWorkerSlugMappingError):
         to_worker_slug("groq")
 
@@ -69,11 +69,11 @@ def test_to_worker_slug_case_sensitive() -> None:
         to_worker_slug("Gemini")
 
 
-# --- Reverse-Mapping (worker slug -> jarvis) ---
+# --- Reverse-Mapping (worker slug -> nexus) ---
 
 
 @pytest.mark.parametrize(
-    "worker_slug,jarvis_slug",
+    "worker_slug,nexus_slug",
     [
         ("google", "gemini"),
         ("claude-cli", "claude-api"),
@@ -82,26 +82,26 @@ def test_to_worker_slug_case_sensitive() -> None:
         ("xai", "grok"),
     ],
 )
-def test_to_jarvis_from_worker_slug_round_trip(worker_slug: str, jarvis_slug: str) -> None:
-    assert to_jarvis_from_worker_slug(worker_slug) == jarvis_slug
+def test_to_nexus_from_worker_slug_round_trip(worker_slug: str, nexus_slug: str) -> None:
+    assert to_nexus_from_worker_slug(worker_slug) == nexus_slug
 
 
-def test_to_jarvis_from_worker_slug_unknown_raises() -> None:
-    with pytest.raises(NoJarvisFromWorkerSlugError) as exc_info:
-        to_jarvis_from_worker_slug("unknown-worker")
+def test_to_nexus_from_worker_slug_unknown_raises() -> None:
+    with pytest.raises(NoNexusFromWorkerSlugError) as exc_info:
+        to_nexus_from_worker_slug("unknown-worker")
     assert "unknown-worker" in str(exc_info.value)
 
 
-def test_round_trip_jarvis_worker_jarvis() -> None:
-    for jarvis_slug in JARVIS_TO_WORKER_SLUG:
-        assert to_jarvis_from_worker_slug(to_worker_slug(jarvis_slug)) == jarvis_slug
+def test_round_trip_nexus_worker_nexus() -> None:
+    for nexus_slug in NEXUS_TO_WORKER_SLUG:
+        assert to_nexus_from_worker_slug(to_worker_slug(nexus_slug)) == nexus_slug
 
 
 # --- ENV-Var-Mapping ---
 
 
 @pytest.mark.parametrize(
-    "jarvis_slug,expected_env",
+    "nexus_slug,expected_env",
     [
         ("gemini", ("GEMINI_API_KEY", "GOOGLE_API_KEY")),
         ("claude-api", ("ANTHROPIC_OAUTH_TOKEN", "ANTHROPIC_API_KEY")),
@@ -111,10 +111,10 @@ def test_round_trip_jarvis_worker_jarvis() -> None:
     ],
 )
 def test_env_vars_for_known_providers(
-    jarvis_slug: str, expected_env: tuple[str, ...]
+    nexus_slug: str, expected_env: tuple[str, ...]
 ) -> None:
     """ENV-var set matches AD-6 Amendment, order: primary, fallback."""
-    assert env_vars_for(jarvis_slug) == expected_env
+    assert env_vars_for(nexus_slug) == expected_env
 
 
 def test_env_vars_for_unknown_raises() -> None:
@@ -167,24 +167,24 @@ def test_validate_configured_providers_order_stable() -> None:
 
 
 def test_mappings_are_unique_in_both_directions() -> None:
-    """No duplicate jarvis slug, no duplicate worker slug."""
-    jarvis_slugs = [m.jarvis for m in MAPPINGS]
+    """No duplicate nexus slug, no duplicate worker slug."""
+    nexus_slugs = [m.nexus for m in MAPPINGS]
     worker_slugs = [m.worker_slug for m in MAPPINGS]
-    assert len(jarvis_slugs) == len(set(jarvis_slugs))
+    assert len(nexus_slugs) == len(set(nexus_slugs))
     assert len(worker_slugs) == len(set(worker_slugs))
 
 
 def test_mappings_match_dict_size() -> None:
     """Drift guard: all derived dicts have the same size as MAPPINGS."""
-    assert len(JARVIS_TO_WORKER_SLUG) == len(MAPPINGS)
-    assert len(WORKER_SLUG_TO_JARVIS) == len(MAPPINGS)
+    assert len(NEXUS_TO_WORKER_SLUG) == len(MAPPINGS)
+    assert len(WORKER_SLUG_TO_NEXUS) == len(MAPPINGS)
 
 
 def test_provider_mapping_is_frozen() -> None:
     """ProviderMapping is frozen — no runtime tampering."""
     m = ProviderMapping("test", "test", "TEST_KEY")
     with pytest.raises((AttributeError, TypeError)):
-        m.jarvis = "hacked"  # type: ignore[misc]
+        m.nexus = "hacked"  # type: ignore[misc]
 
 
 def test_ad6_table_is_complete() -> None:
@@ -192,15 +192,15 @@ def test_ad6_table_is_complete() -> None:
 
     Grok uses the documented ``grok->xai`` row. ``nvidia`` (NVIDIA NIM) is an
     OpenAI-compatible API brain that, like ``openai``/``openrouter``, runs on the
-    in-process ApiAgentWorker (not the Jarvis-Agent CLI worker harness); its row
-    exists so it is a selectable Jarvis-Agent in the API-Keys view.
+    in-process ApiAgentWorker (not the Nexus-Agent CLI worker harness); its row
+    exists so it is a selectable Nexus-Agent in the API-Keys view.
 
     ``ollama`` and ``local-openai`` are the self-hosted rows. They carry a key
     slot name for shape only: no Agent key slot exists, so the worker proceeds
     keyless and the brain plugin supplies its own dummy SDK key. Their rows
     exist for the same reason as ``nvidia`` — without one, a user running a
-    local model cannot select it as a Jarvis-Agent at all."""
-    expected_jarvis_slugs = {
+    local model cannot select it as a Nexus-Agent at all."""
+    expected_nexus_slugs = {
         "gemini",
         "claude-api",
         "openai",
@@ -210,9 +210,9 @@ def test_ad6_table_is_complete() -> None:
         "ollama",
         "local-openai",
     }
-    actual = {m.jarvis for m in MAPPINGS}
-    assert actual == expected_jarvis_slugs, (
-        "AD-6 Amendment table drifted — please keep docs/jarvis-agents-bridge.md "
+    actual = {m.nexus for m in MAPPINGS}
+    assert actual == expected_nexus_slugs, (
+        "AD-6 Amendment table drifted — please keep docs/nexus-agents-bridge.md "
         "and MAPPINGS in sync."
     )
 
@@ -224,7 +224,7 @@ def test_antigravity_subagent_slugs_ssot() -> None:
     """The Antigravity subagent slug set is the SSoT mirror of CODEX_SUBAGENT_SLUGS:
     it routes to the dedicated OAuth-CLI worker, NOT through MAPPINGS (no worker
     slug in the provider map)."""
-    from jarvis.missions.worker_runtime.provider_map import (
+    from nexus.missions.worker_runtime.provider_map import (
         ANTIGRAVITY_SUBAGENT_CANONICAL,
         ANTIGRAVITY_SUBAGENT_SLUGS,
     )
@@ -234,7 +234,7 @@ def test_antigravity_subagent_slugs_ssot() -> None:
 
 
 def test_grok_build_subagent_slugs_are_the_ssot() -> None:
-    from jarvis.missions.worker_runtime.provider_map import (
+    from nexus.missions.worker_runtime.provider_map import (
         GROK_BUILD_SUBAGENT_CANONICAL,
         GROK_BUILD_SUBAGENT_SLUGS,
     )
@@ -244,7 +244,7 @@ def test_grok_build_subagent_slugs_are_the_ssot() -> None:
     assert GROK_BUILD_SUBAGENT_CANONICAL == "grok-build"
     assert "grok" not in GROK_BUILD_SUBAGENT_SLUGS
     # Not a MAPPINGS provider (OAuth CLI has no worker slug, like codex).
-    assert "antigravity" not in JARVIS_TO_WORKER_SLUG
+    assert "antigravity" not in NEXUS_TO_WORKER_SLUG
 
 
 def test_codex_subagent_slugs_accept_bare_codex_alias() -> None:
@@ -252,7 +252,7 @@ def test_codex_subagent_slugs_accept_bare_codex_alias() -> None:
     accept it. Forensic 2026-06-27: "set the subagent to codex" answered "codex
     is not a valid provider" because only "openai-codex"/"chatgpt" were accepted.
     "openai-codex" stays the canonical persisted value."""
-    from jarvis.missions.worker_runtime.provider_map import (
+    from nexus.missions.worker_runtime.provider_map import (
         CODEX_SUBAGENT_CANONICAL,
         CODEX_SUBAGENT_SLUGS,
     )

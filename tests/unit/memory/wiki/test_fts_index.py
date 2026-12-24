@@ -1,4 +1,4 @@
-"""Unit tests for jarvis.memory.wiki.fts_index.
+"""Unit tests for nexus.memory.wiki.fts_index.
 
 All tests use an in-memory SQLite connection so they are fast and fully
 isolated from disk state.
@@ -18,7 +18,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from jarvis.memory.wiki.fts_index import (
+from nexus.memory.wiki.fts_index import (
     ensure_schema,
     index_vault,
     read_index_metadata,
@@ -90,9 +90,9 @@ def test_index_vault_three_pages(tmp_path: Path) -> None:
 
     # Page 3: frontmatter with a list-valued aliases field.
     _write_md(
-        entities / "jarvis.md",
-        "---\ntype: entity\nslug: jarvis\n"
-        "aliases: [J, Personal Jarvis, PJ]\n---\n# Jarvis\nAssistant.\n",
+        entities / "nexus.md",
+        "---\ntype: entity\nslug: nexus\n"
+        "aliases: [J, Personal Nexus, PJ]\n---\n# Nexus\nAssistant.\n",
     )
 
     conn = _mem_conn()
@@ -288,8 +288,8 @@ def test_fts_match_returns_correct_hit(tmp_path: Path) -> None:
 def test_fts_match_frontmatter_aliases_searchable(tmp_path: Path) -> None:
     """List-valued aliases in frontmatter must be searchable via FTS MATCH."""
     _write_md(
-        tmp_path / "jarvis.md",
-        "---\ntype: entity\nslug: jarvis\naliases: [PJ, PersonalJarvis]\n---\n# Jarvis\nBody.\n",
+        tmp_path / "nexus.md",
+        "---\ntype: entity\nslug: nexus\naliases: [PJ, PersonalNexus]\n---\n# Nexus\nBody.\n",
     )
 
     conn = _mem_conn()
@@ -301,7 +301,7 @@ def test_fts_match_frontmatter_aliases_searchable(tmp_path: Path) -> None:
     ).fetchall()
 
     assert len(rows) == 1
-    assert rows[0][0] == "jarvis.md"
+    assert rows[0][0] == "nexus.md"
     conn.close()
 
 

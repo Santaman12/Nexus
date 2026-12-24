@@ -1,4 +1,4 @@
-"""Convert Jarvis mcp.json entries -> claude-cli mcpServers shape.
+"""Convert Nexus mcp.json entries -> claude-cli mcpServers shape.
 
 So a self-added MCP server (the "MCPs" sidebar / mcp.json) reaches the delegated
 worker exactly like a Marketplace plugin does. Mirrors get_enabled_names'
@@ -6,7 +6,7 @@ rule: a missing `enabled` flag means DISABLED.
 """
 from __future__ import annotations
 
-from jarvis.mcp.claude_export import mcp_json_to_claude_servers
+from nexus.mcp.claude_export import mcp_json_to_claude_servers
 
 
 def _resolver(key: str):
@@ -31,7 +31,7 @@ def test_enabled_stdio_server_converts_and_resolves() -> None:
     assert out["fs"]["command"] == "npx"
     assert "C:/repo" in out["fs"]["args"]          # {PROJECT_ROOT} resolved
     assert out["fs"]["env"] == {"TOKEN": "sk-XYZ"}  # $MY_SECRET resolved
-    # Jarvis-only keys must NOT leak into the claude config
+    # Nexus-only keys must NOT leak into the claude config
     for junk in ("enabled", "description", "transport", "required_auth"):
         assert junk not in out["fs"]
 

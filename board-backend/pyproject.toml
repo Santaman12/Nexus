@@ -3,12 +3,12 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "jarvis-board-backend"
+name = "nexus-board-backend"
 version = "0.1.0"
-description = "Federation backend for Jarvis Board (Phase C)."
+description = "Federation backend for Nexus Board (Phase C)."
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "Jarvis Board" }]
+authors = [{ name = "Nexus Board" }]
 license = { text = "Apache-2.0" }
 dependencies = [
   "fastapi>=0.115",

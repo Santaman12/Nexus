@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from jarvis.audio.ducking.windows import WindowsPycawDucker
+from nexus.audio.ducking.windows import WindowsPycawDucker
 
 
 class _FakeVolume:
@@ -237,7 +237,7 @@ def test_a_still_ducked_session_is_re_adopted_by_the_next_turn(fake_pycaw):
     ducker = WindowsPycawDucker(duck_volume_percent=20)
 
     ducker.mute_others(own_pid=1, never=frozenset())     # 0.8 -> 0.2
-    # ...and the restore never happens (Jarvis killed, COMError, shutdown race).
+    # ...and the restore never happens (Nexus killed, COMError, shutdown race).
 
     second = ducker.mute_others(own_pid=1, never=frozenset())
     assert second == [4321]
@@ -312,11 +312,11 @@ def test_from_config_clamps_out_of_range_values():
 
 
 def test_factory_threads_cfg_into_the_windows_backend(monkeypatch):
-    from jarvis.audio.ducking.factory import make_audio_ducker
+    from nexus.audio.ducking.factory import make_audio_ducker
 
-    monkeypatch.setattr("jarvis.audio.ducking.factory.sys.platform", "win32")
+    monkeypatch.setattr("nexus.audio.ducking.factory.sys.platform", "win32")
     monkeypatch.setattr(
-        "jarvis.audio.ducking.factory._pycaw_available", lambda: True,
+        "nexus.audio.ducking.factory._pycaw_available", lambda: True,
     )
     cfg = types.SimpleNamespace(
         ducking=types.SimpleNamespace(duck_volume_percent=30),

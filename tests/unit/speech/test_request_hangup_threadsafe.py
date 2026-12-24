@@ -1,4 +1,4 @@
-"""Regression coverage for JarvisBar-to-pipeline hangup dispatch.
+"""Regression coverage for NexusBar-to-pipeline hangup dispatch.
 
 The bar owns a Tk thread, while SpeechPipeline's asyncio events and waiters
 belong to the pipeline loop. Directly setting an asyncio.Event from Tk is not
@@ -13,7 +13,7 @@ import threading
 
 import pytest
 
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 
 def _pipeline(owner_loop) -> SpeechPipeline:

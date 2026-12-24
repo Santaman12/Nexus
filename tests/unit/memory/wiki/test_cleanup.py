@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.memory.wiki.cleanup`` — the one-time Wave-1 pass.
+"""Unit tests for ``nexus.memory.wiki.cleanup`` — the one-time Wave-1 pass.
 
 Proves the four removal classes (leak page, live-duplicate, truncated body,
 dangling app links) act correctly, a clean page survives untouched, dry-run
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.memory.wiki.cleanup import (
+from nexus.memory.wiki.cleanup import (
     clean_vault,
     dangling_link_targets,
     is_truncated_body,
@@ -68,7 +68,7 @@ def test_dangling_targets_flag_apps_keep_entities(vault: Path) -> None:
 def test_clean_vault_removes_all_junk_and_keeps_clean_page(vault: Path) -> None:
     # Leak page (fixed path).
     (vault / "_archive" / "sessions" / "2026-06-02-rkffieuk.md").write_text(
-        _session("2026-06-02-rkffieuk", "personal-jarvis]]` if appropriate", related=False),
+        _session("2026-06-02-rkffieuk", "personal-nexus]]` if appropriate", related=False),
         encoding="utf-8",
     )
     # Duplicate: same ID in sessions/ AND _archive/sessions/.

@@ -6,7 +6,7 @@
 [schemas](https://agent-plugins.org/schemas) ·
 [spec repository](https://github.com/agentplugins/agent-plugins-spec))
 
-Personal Jarvis adopts the vendor-neutral **Agent Plugins** standard as the
+Personal Nexus adopts the vendor-neutral **Agent Plugins** standard as the
 packaging format for marketplace plugins (the connectors shown in the app's
 Plugins store: GitHub, Notion, Slack, Gmail, …).
 
@@ -20,17 +20,17 @@ Plugins store: GitHub, Notion, Slack, Gmail, …).
    (`$schema` `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`,
    `mcpServers` map, `type` one of `stdio` / `streamable-http` / `sse`) —
    never inline in `plugin.json` and never with credentials in `headers`.
-3. Everything Jarvis-specific — auth flows, branding, category, longevity
+3. Everything Nexus-specific — auth flows, branding, category, longevity
    badge, native-tool or channel binding, post-install hints — lives in the
-   client extension namespace **`io.github.personaljarvis`** (manifest data
-   under `extensions["io.github.personaljarvis"]` in `plugin.json`, files
-   under an `io.github.personaljarvis/` directory). Other clients ignore that
+   client extension namespace **`io.github.personalnexus`** (manifest data
+   under `extensions["io.github.personalnexus"]` in `plugin.json`, files
+   under an `io.github.personalnexus/` directory). Other clients ignore that
    namespace, exactly as the spec intends.
 4. Existing catalog entries are migrated per the audit below. The loader
    wave has landed for COMMUNITY plugins: `agent_plugins_loader.py` converts
    Agent Plugins v1.0.0 manifests from the
    [community registry](community-registry.md) into `PluginSpec` at install
-   time. The runtime keeps consuming `jarvis/marketplace/seed_catalog.json`
+   time. The runtime keeps consuming `nexus/marketplace/seed_catalog.json`
    unchanged for the shipped catalog — this document tracks WHAT must change
    per seed plugin; that migration remains open.
 
@@ -42,19 +42,19 @@ Plugins store: GitHub, Notion, Slack, Gmail, …).
 | `description` | `plugin.json` → `description` |
 | `mcp_server` (`transport: "http"`) | `mcp.json` → `mcpServers.<id>` with `type: "streamable-http"` and the same `url` |
 | `mcp_server.auth_header_template` | **Must NOT move to `mcp.json`** — the spec forbids credentials in `headers`. Token injection stays a client concern in the extension namespace. |
-| `auth` (all five modes), `oauth_client_family` | `extensions["io.github.personaljarvis"]` |
-| `display_name`, `category`, `logo_*`, `featured`, `longevity`, `longevity_note`, `post_install_hint_md`, `future_v2_note` | `extensions["io.github.personaljarvis"]` |
-| `native_tool` (Vercel, Google trio, Home Assistant) | `extensions["io.github.personaljarvis"]` — such a plugin is valid under the spec with `plugin.json` alone (components are optional), but carries nothing portable |
-| Channel enablement (Discord, Telegram) | `extensions["io.github.personaljarvis"]` — same extension-only shape |
+| `auth` (all five modes), `oauth_client_family` | `extensions["io.github.personalnexus"]` |
+| `display_name`, `category`, `logo_*`, `featured`, `longevity`, `longevity_note`, `post_install_hint_md`, `future_v2_note` | `extensions["io.github.personalnexus"]` |
+| `native_tool` (Vercel, Google trio, Home Assistant) | `extensions["io.github.personalnexus"]` — such a plugin is valid under the spec with `plugin.json` alone (components are optional), but carries nothing portable |
+| Channel enablement (Discord, Telegram) | `extensions["io.github.personalnexus"]` — same extension-only shape |
 
 Target layout per plugin (seed side; the gitignored `data/` override keeps its
 merge semantics):
 
 ```
-jarvis/marketplace/plugins/<name>/
+nexus/marketplace/plugins/<name>/
 ├── plugin.json                      # $schema, name, description, version, license
 ├── mcp.json                         # only when a hosted/stdio MCP server exists
-└── io.github.personaljarvis/        # auth, branding, longevity, hints (extension files)
+└── io.github.personalnexus/        # auth, branding, longevity, hints (extension files)
 ```
 
 ## Migration audit — status as of 2026-08-08
@@ -63,7 +63,7 @@ jarvis/marketplace/plugins/<name>/
 All older catalog entries still live inline in `seed_catalog.json`; none
 is a directory with a `plugin.json`. Every older plugin therefore needs the
 **baseline migration** (create the directory, write `plugin.json`, move
-Jarvis-specific fields into the extension namespace).
+Nexus-specific fields into the extension namespace).
 The table below marks what EACH plugin needs on top of that baseline.
 
 Legend: ☐ = needs update (nothing is migrated yet) · **rename** = the id
@@ -102,14 +102,14 @@ Home Assistant); 4 need a spec-conformant rename.
 
 ## Definition of done for migrating one plugin
 
-- [ ] Directory `jarvis/marketplace/plugins/<name>/` exists; `<name>` passes
+- [ ] Directory `nexus/marketplace/plugins/<name>/` exists; `<name>` passes
       the spec's name constraints
 - [ ] `plugin.json` with canonical `$schema`, `name`, `description`,
       `version`, `license` validates against the published schema
 - [ ] Hosted MCP server (when present) declared in `mcp.json` with
       `type: "streamable-http"`; **no credentials in `headers`**
-- [ ] All Jarvis-specific fields moved under
-      `extensions["io.github.personaljarvis"]`; nothing Jarvis-specific
+- [ ] All Nexus-specific fields moved under
+      `extensions["io.github.personalnexus"]`; nothing Nexus-specific
       remains at top level
 - [ ] Seed aggregation still serves the identical `/api/marketplace/plugins`
       payload (existing tests stay green; connected users see no change)
@@ -120,5 +120,5 @@ Home Assistant); 4 need a spec-conformant rename.
 
 - `CONTRIBUTING.md` → "Plugin, tool, or skill?" states the submission rule
   and links here.
-- `jarvis/marketplace/catalog.py` (the catalog schema) points here so any
+- `nexus/marketplace/catalog.py` (the catalog schema) points here so any
   agent editing the catalog sees the policy before adding an entry.

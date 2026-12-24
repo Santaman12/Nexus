@@ -1,8 +1,8 @@
 """Results follow trusted turn provenance, even after another chat opens."""
 
-from jarvis.core.delegation import origin_metadata
-from jarvis.core.protocols import ChatTurn, current_chat_turn
-from jarvis.society.events import MsgType, SocietyEnvelope
+from nexus.core.delegation import origin_metadata
+from nexus.core.protocols import ChatTurn, current_chat_turn
+from nexus.society.events import MsgType, SocietyEnvelope
 from tests.unit.society import test_lead_card
 
 rt = test_lead_card.rt
@@ -10,7 +10,7 @@ rt = test_lead_card.rt
 
 def session(runtime):
     return runtime.chat.store.create_session(
-        provider="openai", model="test", effort="", cwd=str(runtime.data_dir), surface="jarvis",
+        provider="openai", model="test", effort="", cwd=str(runtime.data_dir), surface="nexus",
     )
 
 
@@ -19,7 +19,7 @@ async def test_result_returns_to_origin_after_user_opens_another_chat(rt):
     newer = session(rt)
     target, _ = await rt.roster.create(name="Scout")
     request = SocietyEnvelope(
-        msg_type=MsgType.ASSIGN, from_agent="jarvis", to_agent=target.agent_id,
+        msg_type=MsgType.ASSIGN, from_agent="nexus", to_agent=target.agent_id,
         trace_id="voice:legacy-prefix",
         payload={"text": "Find the release", "reply_surface": "chat",
                  "reply_session_id": original.session_id, "reply_policy": "always"},
@@ -33,7 +33,7 @@ async def test_result_returns_to_origin_after_user_opens_another_chat(rt):
 async def test_voice_report_does_not_depend_on_an_open_text_chat(rt):
     target, _ = await rt.roster.create(name="Scout")
     request = SocietyEnvelope(
-        msg_type=MsgType.ASSIGN, from_agent="jarvis", to_agent=target.agent_id,
+        msg_type=MsgType.ASSIGN, from_agent="nexus", to_agent=target.agent_id,
         trace_id="request",
         payload={"text": "Find the release", "reply_surface": "voice", "reply_policy": "always"},
     )
@@ -46,7 +46,7 @@ async def test_deleted_origin_does_not_redirect_to_new_chat(rt):
     session(rt)
     target, _ = await rt.roster.create(name="Scout")
     request = SocietyEnvelope(
-        msg_type=MsgType.ASSIGN, from_agent="jarvis", to_agent=target.agent_id,
+        msg_type=MsgType.ASSIGN, from_agent="nexus", to_agent=target.agent_id,
         trace_id="request",
         payload={"text": "Task", "reply_surface": "chat", "reply_session_id": "deleted-chat"},
     )

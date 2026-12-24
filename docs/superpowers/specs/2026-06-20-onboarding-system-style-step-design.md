@@ -3,7 +3,7 @@
 - **Date:** 2026-06-20
 - **Status:** Approved for planning (brainstorming complete)
 - **Topic:** A new first-time-onboarding step that lets the user choose the on-screen
-  "system style" (the Jarvis Bar vs. the Orb vs. no overlay), with the Jarvis Bar as the
+  "system style" (the Nexus Bar vs. the Orb vs. no overlay), with the Nexus Bar as the
   default + "Recommended" choice.
 
 ---
@@ -13,10 +13,10 @@
 The first-time onboarding guide (`docs/superpowers/specs/2026-06-19-first-time-onboarding-guide-design.md`)
 walks a new user through a multi-step setup: `welcome → terms → language → wake-word →
 api-keys → mic-test → persona-theme → finish`. It currently has **no step that lets the
-user choose how Jarvis appears on screen**.
+user choose how Nexus appears on screen**.
 
 The goal is to add one **"System Style" selection step** where the user picks the primary
-on-screen surface. The **Jarvis Bar** (the slim floating voice bar) is the default and is
+on-screen surface. The **Nexus Bar** (the slim floating voice bar) is the default and is
 labelled **"Recommended"**, so a fresh install is "Bar-equipped" out of the box.
 
 ### Key reuse insight
@@ -24,13 +24,13 @@ labelled **"Recommended"**, so a fresh install is "Bar-equipped" out of the box.
 The on-screen surface is already a fully-built, tested axis in the codebase — it does **not**
 need a new vocabulary:
 
-- **Backend:** `GET/PUT /api/settings/overlay-style` (`jarvis/ui/web/settings_routes.py`),
-  persisted via `config_writer.set_overlay_style` to `ui.orb_style` in `jarvis.toml`. The
-  config default is already `ui.orb_style = "jarvis_bar"` (`jarvis/core/config.py:1009`).
+- **Backend:** `GET/PUT /api/settings/overlay-style` (`nexus/ui/web/settings_routes.py`),
+  persisted via `config_writer.set_overlay_style` to `ui.orb_style` in `nexus.toml`. The
+  config default is already `ui.orb_style = "nexus_bar"` (`nexus/core/config.py:1009`).
 - **Frontend:** the `useOverlayStyle` hook (`hooks/useOverlayStyle.ts`) and the 3-card
   picker with preview graphics in `views/settings/OverlayTaskbarGroup.tsx`
   (`BarPreview`, `MascotGigi`, `NonePreview`).
-- **Values:** `jarvis_bar` (the Jarvis Bar), `mascot` (the Orb / Gigi ghost), `none`
+- **Values:** `nexus_bar` (the Nexus Bar), `mascot` (the Orb / Gigi ghost), `none`
   (no overlay — just the app window / browser tab).
 
 This step **surfaces that existing axis inside onboarding**; it adds no new enum and no
@@ -40,12 +40,12 @@ launcher changes.
 
 1. On the onboarding flow, a new `system-style` step appears after `persona-theme` and
    before `finish`.
-2. The step shows all three options as preview cards; **`jarvis_bar` is pre-selected and
+2. The step shows all three options as preview cards; **`nexus_bar` is pre-selected and
    carries a visible "Recommended" badge**.
 3. Picking an option persists it (`PUT /api/settings/overlay-style`, `persist: true`) and
    live-applies it when possible; when a restart is required it offers an explicit
    **"Restart now"** action (a pick alone never auto-restarts) (see §4).
-4. The step is skippable; "Next" / "Skip" both leave the persisted default (`jarvis_bar`)
+4. The step is skippable; "Next" / "Skip" both leave the persisted default (`nexus_bar`)
    in place.
 5. The backend `ONBOARDING_STEPS` and the frontend `REGISTRY` stay in sync (the existing
    cross-layer parity test covers the new key).
@@ -69,7 +69,7 @@ launcher changes.
 
 A new step component (`SystemStyleStep.tsx`) renders the same three-option picker as the
 Settings panel, reusing `useOverlayStyle` and the preview graphics, pre-selected on
-`jarvis_bar` with a "Recommended" badge. It registers as a new step key `system-style` in
+`nexus_bar` with a "Recommended" badge. It registers as a new step key `system-style` in
 both the backend step list and the frontend registry.
 
 ### Rejected alternatives
@@ -102,7 +102,7 @@ Settings view, with both call sites importing from there. The `StylePreview` dis
 ### Data flow
 
 The step calls `useOverlayStyle()` → `GET /api/settings/overlay-style` to read the current
-style and options, pre-selects `jarvis_bar`, and on a card click calls `saveStyle(opt)` →
+style and options, pre-selects `nexus_bar`, and on a card click calls `saveStyle(opt)` →
 `PUT /api/settings/overlay-style` with `persist: true`. The onboarding stepper's existing
 `goNext` / `skip` advance the flow. The onboarding step pointer persists through the normal
 `/api/onboarding/step` path (unchanged).
@@ -115,21 +115,21 @@ style and options, pre-selects `jarvis_bar`, and on a card click calls `saveStyl
 |---|---|
 | Step key | `system-style` |
 | Position | after `persona-theme`, before `finish` |
-| Mandatory? | No — skippable; default (`jarvis_bar`) stands if skipped |
+| Mandatory? | No — skippable; default (`nexus_bar`) stands if skipped |
 | Reuses | `useOverlayStyle`, `/api/settings/overlay-style`, overlay preview graphics |
 
 ### Options (all three, matching the existing axis)
 
 | Card | `overlay-style` value | Onboarding framing |
 |---|---|---|
-| **Jarvis Bar** | `jarvis_bar` | Pre-selected + **"Recommended"** badge. "The slim floating voice bar — always within reach." |
+| **Nexus Bar** | `nexus_bar` | Pre-selected + **"Recommended"** badge. "The slim floating voice bar — always within reach." |
 | **Orb** | `mascot` | "A floating companion orb (Gigi)." |
 | **No overlay** | `none` | "Just the app window / browser tab — no floating surface." |
 
 ### Layout
 
 A title + short description, then the three preview cards in a row (reusing the Settings
-visuals), the **Recommended** badge on the Jarvis Bar card, a primary "Next" button, and an
+visuals), the **Recommended** badge on the Nexus Bar card, a primary "Next" button, and an
 unobtrusive "Skip" link — matching the structure of `PersonaThemeStep`.
 
 ---
@@ -147,7 +147,7 @@ action. Maintainer feedback (2026-06-20): a selection must actually take effect,
 manual relaunch. So the step now mirrors the Settings `OverlayStylePanel`:
 
 - **On a pick:** persist + attempt live-apply. If `applied_live` → done, no prompt (the
-  common case — keeping `jarvis_bar`, the maintainer's current state, is a no-op).
+  common case — keeping `nexus_bar`, the maintainer's current state, is a no-op).
 - **If `restart_required`:** show a **"Restart now to apply"** button that POSTs
   `/api/settings/restart-app` → the existing `request_restart` relauncher cleanly self-
   restarts the app so the chosen style is live. The same **409 → force-arm** path as the
@@ -164,7 +164,7 @@ so the flow is never torn down without intent.
 ## 5. Backend
 
 Single change: add `"system-style"` to `ONBOARDING_STEPS` in
-`jarvis/setup/onboarding_meta.py`, positioned between `"persona-theme"` and `"finish"`:
+`nexus/setup/onboarding_meta.py`, positioned between `"persona-theme"` and `"finish"`:
 
 ```python
 ONBOARDING_STEPS = [
@@ -176,7 +176,7 @@ ONBOARDING_STEPS = [
 ```
 
 No new route, no new config key, no new enum. The overlay-style endpoint, config writer,
-and `ui.orb_style` default (`"jarvis_bar"`) already exist and are unchanged.
+and `ui.orb_style` default (`"nexus_bar"`) already exist and are unchanged.
 
 ---
 
@@ -185,7 +185,7 @@ and `ui.orb_style` default (`"jarvis_bar"`) already exist and are unchanged.
 - **Registry:** add `"system-style": SystemStyleStep` to `REGISTRY` in `OnboardingFlow.tsx`
   (between `persona-theme` and `finish`). `STEP_KEYS` then matches the backend list.
 - **New component:** `steps/SystemStyleStep.tsx` consuming `StepProps`, using
-  `useOverlayStyle`, pre-selecting `jarvis_bar`, rendering the Recommended badge, persisting
+  `useOverlayStyle`, pre-selecting `nexus_bar`, rendering the Recommended badge, persisting
   on pick, advancing via `goNext` / `skip`.
 - **Shared previews:** lift `BarPreview` + `NonePreview` + the `StylePreview` dispatcher into
   `components/overlay/OverlayStylePreviews.tsx` (`MascotGigi` already lives in
@@ -205,7 +205,7 @@ and `ui.orb_style` default (`"jarvis_bar"`) already exist and are unchanged.
 ### Automated (TDD)
 
 - **Frontend (vitest)** — `SystemStyleStep.test.tsx`:
-  - Renders three options; `jarvis_bar` is pre-selected and shows the "Recommended" badge.
+  - Renders three options; `nexus_bar` is pre-selected and shows the "Recommended" badge.
   - Clicking a card calls `saveStyle` with the right value (mock `useOverlayStyle`).
   - "Next" advances; "Skip" advances and leaves the default.
   - A **pick alone** never calls `/api/settings/restart-app` (restart is an explicit,
@@ -230,11 +230,11 @@ and `ui.orb_style` default (`"jarvis_bar"`) already exist and are unchanged.
 
 1. A `system-style` step renders after `persona-theme` and before `finish`; the parity test
    passes (backend + frontend lists agree).
-2. The step shows all three overlay styles as cards; `jarvis_bar` is pre-selected and
+2. The step shows all three overlay styles as cards; `nexus_bar` is pre-selected and
    visibly "Recommended".
 3. Selecting an option persists it via `PUT /api/settings/overlay-style` (`persist: true`);
    no app restart is triggered from onboarding.
-4. The step is skippable; the default (`jarvis_bar`) stands when skipped.
+4. The step is skippable; the default (`nexus_bar`) stands when skipped.
 5. The maintainer's configured localhost install is never re-onboarded by this work
    (verification uses `?onboarding=force` only).
 6. `ruff` clean; vitest + the CI language-policy gate pass (English source strings).

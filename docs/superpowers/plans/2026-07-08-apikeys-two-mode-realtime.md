@@ -14,9 +14,9 @@
 - **D2:** Realtime mode lists exactly `openai-realtime` + `gemini-live`. OpenRouter is NOT a realtime provider.
 - **AP-21/22:** gate realtime on capability/key presence, never a hardcoded provider name; the factory crosses families by key and degrades to `None` (→ pipeline) honestly.
 - **AP-26 / §3 cross-OS:** the `google-genai` Live import is LAZY (inside adapter methods only); no-key / no-SDK / headless is a clean logged no-op; base boot unaffected; `google-genai` stays a BASE dep (not behind an extra).
-- **Realtime provider modules MUST NOT import `jarvis.*`** beyond `jarvis.core.config.get_provider_secret`, `jarvis.core.protocols`, and `jarvis.realtime.protocol` (mirror `openai_realtime.py`).
+- **Realtime provider modules MUST NOT import `nexus.*`** beyond `nexus.core.config.get_provider_secret`, `nexus.core.protocols`, and `nexus.realtime.protocol` (mirror `openai_realtime.py`).
 - **English-only artifacts;** de/es i18n VALUES are the allowed localized copy; identical key sets across locales.
-- **Test interpreter:** `.venv/Scripts/python.exe -m pytest` (Windows shell `python` is the wrong interpreter). Frontend: `cd jarvis/ui/web/frontend && npm run test -- <pattern>` and `npx tsc --noEmit`. NEVER run `npm run build` (empties the live `../dist`).
+- **Test interpreter:** `.venv/Scripts/python.exe -m pytest` (Windows shell `python` is the wrong interpreter). Frontend: `cd nexus/ui/web/frontend && npm run test -- <pattern>` and `npx tsc --noEmit`. NEVER run `npm run build` (empties the live `../dist`).
 - **Shared working tree:** commit ONLY your own files by explicit path; NEVER `git add -A`/`.`. Branch `main`, pathspec-scoped, no worktree.
 
 ---
@@ -24,9 +24,9 @@
 ### Task 1: Frontend — Pipeline|Realtime segmented view switch
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/ApiKeysView.tsx`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json`, `de.json`, `es.json`
-- Test: `jarvis/ui/web/frontend/src/views/ApiKeysView.two-mode.test.tsx` (new)
+- Modify: `nexus/ui/web/frontend/src/views/ApiKeysView.tsx`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json`, `de.json`, `es.json`
+- Test: `nexus/ui/web/frontend/src/views/ApiKeysView.two-mode.test.tsx` (new)
 
 **Interfaces:**
 - Consumes: existing `CategoryTabs`, `ProviderCategory`, `SubagentCategory`, `AdvancedCategory`, `useProviders`, `useSectionHealth`, and the existing `useVoiceMode` hook (`GET /api/settings/voice-mode` → `{ mode: "pipeline"|"realtime" }`).
@@ -69,7 +69,7 @@ describe("ApiKeysView two-mode", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- ApiKeysView.two-mode`
+Run: `cd nexus/ui/web/frontend && npm run test -- ApiKeysView.two-mode`
 Expected: FAIL (no segmented control; Realtime still in the flat row).
 
 - [ ] **Step 3: Implement the two-mode wrapper in `ApiKeysView.tsx`**
@@ -95,7 +95,7 @@ In `ApiKeysView()`:
 
 - [ ] **Step 5: Run tests + typecheck**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- ApiKeysView && npx tsc --noEmit -p tsconfig.json`
+Run: `cd nexus/ui/web/frontend && npm run test -- ApiKeysView && npx tsc --noEmit -p tsconfig.json`
 Expected: PASS; tsc exit 0. Update any existing `ApiKeysView.*.test.tsx` that assumed a flat Realtime tab (the Realtime tab now lives under Realtime mode).
 
 - [ ] **Step 6: Commit** (`git add -- <the 5 files>` by explicit path; message `feat(frontend): Pipeline|Realtime segmented view switch in API-Keys`).
@@ -105,8 +105,8 @@ Expected: PASS; tsc exit 0. Update any existing `ApiKeysView.*.test.tsx` that as
 ### Task 2: Backend — `gemini-live` provider spec + entry-point
 
 **Files:**
-- Modify: `jarvis/ui/web/provider_spec.py` (add to the `PROVIDERS` tuple, in the Realtime section)
-- Modify: `pyproject.toml` (`jarvis.realtime` entry-point group)
+- Modify: `nexus/ui/web/provider_spec.py` (add to the `PROVIDERS` tuple, in the Realtime section)
+- Modify: `pyproject.toml` (`nexus.realtime` entry-point group)
 - Test: `tests/unit/web/test_realtime_provider_category.py` (extend)
 
 **Interfaces:**
@@ -116,7 +116,7 @@ Expected: PASS; tsc exit 0. Update any existing `ApiKeysView.*.test.tsx` that as
 
 ```python
 def test_gemini_live_spec_present():
-    from jarvis.ui.web.provider_spec import get_spec
+    from nexus.ui.web.provider_spec import get_spec
     spec = get_spec("gemini-live")
     assert spec is not None
     assert spec.tier == "realtime"
@@ -145,7 +145,7 @@ def test_gemini_live_spec_present():
     ),
 ```
 
-- [ ] **Step 4: Add the entry-point** in `pyproject.toml` under `[project.entry-points."jarvis.realtime"]`: `gemini-live = "jarvis.plugins.realtime.gemini_live:GeminiLiveProvider"`. (Task 3 creates that class; this line is inert until then.)
+- [ ] **Step 4: Add the entry-point** in `pyproject.toml` under `[project.entry-points."nexus.realtime"]`: `gemini-live = "nexus.plugins.realtime.gemini_live:GeminiLiveProvider"`. (Task 3 creates that class; this line is inert until then.)
 
 - [ ] **Step 5: Run test — PASS**; also `.venv/Scripts/python.exe -m pytest tests/unit/web/ -q` (no regression). Run `pip install -e . --no-deps` so the new entry-point registers.
 
@@ -156,14 +156,14 @@ def test_gemini_live_spec_present():
 ### Task 3: Backend — Gemini Live adapter (`gemini_live.py`)
 
 **Files:**
-- Create: `jarvis/plugins/realtime/gemini_live.py`
+- Create: `nexus/plugins/realtime/gemini_live.py`
 - Test: `tests/contract/test_realtime_provider_contract.py` (extend to cover `gemini-live`) + `tests/unit/realtime/test_gemini_live.py` (new)
 
 **Interfaces:**
-- Consumes: `jarvis.realtime.protocol` (`RealtimeEvent`, `RealtimeSessionConfig`), `jarvis.core.protocols.AudioChunk`, `jarvis.core.config.get_provider_secret`.
+- Consumes: `nexus.realtime.protocol` (`RealtimeEvent`, `RealtimeSessionConfig`), `nexus.core.protocols.AudioChunk`, `nexus.core.config.get_provider_secret`.
 - Produces: `class GeminiLiveProvider` (`name="gemini-live"`, `supports_realtime=True`, `input_sample_rate=16000`, `output_sample_rate=24000`, `async can_open_duplex_session()`, `async open_session(cfg) -> _GeminiLiveSession`); `_GeminiLiveSession` with the full `RealtimeSession` protocol surface.
 
-**Structural template:** mirror `jarvis/plugins/realtime/openai_realtime.py` exactly (same class shape, same lazy-import discipline, same `RealtimeEvent` mapping). Differences below.
+**Structural template:** mirror `nexus/plugins/realtime/openai_realtime.py` exactly (same class shape, same lazy-import discipline, same `RealtimeEvent` mapping). Differences below.
 
 - [ ] **Step 1: Verify the installed google-genai Live surface FIRST**
 
@@ -174,14 +174,14 @@ The Live API method names vary by SDK version. Before writing, confirm against t
 ```python
 # tests/unit/realtime/test_gemini_live.py
 import pytest
-from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
+from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
 
 @pytest.mark.asyncio
 async def test_can_open_duplex_session_reflects_key(monkeypatch):
-    monkeypatch.setattr("jarvis.plugins.realtime.gemini_live.get_provider_secret",
+    monkeypatch.setattr("nexus.plugins.realtime.gemini_live.get_provider_secret",
                         lambda name: "AIza-test" if name == "gemini" else "")
     assert await GeminiLiveProvider().can_open_duplex_session() is True
-    monkeypatch.setattr("jarvis.plugins.realtime.gemini_live.get_provider_secret", lambda name: "")
+    monkeypatch.setattr("nexus.plugins.realtime.gemini_live.get_provider_secret", lambda name: "")
     assert await GeminiLiveProvider().can_open_duplex_session() is False
 
 def test_provider_shape():
@@ -197,18 +197,18 @@ Add a `receive()`-mapping unit test that feeds fake Live messages (a small fake 
 
 Mirror `openai_realtime.py` with these Gemini specifics (adjust method names to Step 1's findings):
 ```python
-"""Gemini Live realtime provider (google-genai Live API) for jarvis.realtime.
+"""Gemini Live realtime provider (google-genai Live API) for nexus.realtime.
 
 Lazy `from google import genai` inside open_session (AP-26). Must not import
-jarvis.* beyond the config secret + protocol types. Live: 16 kHz PCM in / 24 kHz
+nexus.* beyond the config secret + protocol types. Live: 16 kHz PCM in / 24 kHz
 PCM out — no upsample (mic is already 16 kHz), unlike the OpenAI adapter.
 """
 from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
-from jarvis.core.config import get_provider_secret
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.protocol import RealtimeEvent, RealtimeSessionConfig
+from nexus.core.config import get_provider_secret
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.protocol import RealtimeEvent, RealtimeSessionConfig
 
 _MODEL = "gemini-2.0-flash-live-001"   # verify the current Live model id in Step 1
 _INPUT_RATE = 16000
@@ -287,7 +287,7 @@ class GeminiLiveProvider:
 ```
 Adjust the exact `types.*` / method names to Step 1's verified surface. Keep the import lazy.
 
-- [ ] **Step 5: Run — PASS** (`.venv/Scripts/python.exe -m pytest tests/unit/realtime/test_gemini_live.py tests/contract/test_realtime_provider_contract.py -v`) + `ruff check jarvis/plugins/realtime/gemini_live.py`. Add a lazy-import guard test (importing `jarvis.plugins.realtime.gemini_live` must NOT import `google.genai` at module load).
+- [ ] **Step 5: Run — PASS** (`.venv/Scripts/python.exe -m pytest tests/unit/realtime/test_gemini_live.py tests/contract/test_realtime_provider_contract.py -v`) + `ruff check nexus/plugins/realtime/gemini_live.py`. Add a lazy-import guard test (importing `nexus.plugins.realtime.gemini_live` must NOT import `google.genai` at module load).
 
 - [ ] **Step 6: Commit** (`gemini_live.py` + tests — explicit paths; `feat(realtime): Gemini Live adapter over google-genai Live API`).
 
@@ -296,7 +296,7 @@ Adjust the exact `types.*` / method names to Step 1's verified surface. Keep the
 ### Task 4: Backend — key-aware cross-family realtime factory
 
 **Files:**
-- Modify: `jarvis/realtime/factory.py`
+- Modify: `nexus/realtime/factory.py`
 - Test: `tests/unit/realtime/test_factory.py` (extend)
 
 **Interfaces:**
@@ -318,7 +318,7 @@ def _cfg(mode="realtime", provider="openai-realtime"):
     ("openai-realtime", set(),      None),            # neither key → None (pipeline)
 ])
 def test_factory_key_aware_selection(monkeypatch, configured, keys, expect):
-    monkeypatch.setattr("jarvis.realtime.factory.get_provider_secret",
+    monkeypatch.setattr("nexus.realtime.factory.get_provider_secret",
                         lambda name: "k" if name in keys else "")
     session = build_realtime_session(cfg=_cfg(provider=configured), bus=None,
                                      session_id="s", send_binary=None, send_json=None)
@@ -336,8 +336,8 @@ def test_factory_key_aware_selection(monkeypatch, configured, keys, expect):
 def _resolve_realtime_provider(cfg):
     """Return an instantiated realtime provider by key presence (cross-family,
     AP-22), preferring [brain.realtime].provider; None when no realtime key."""
-    from jarvis.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
-    from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
+    from nexus.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
+    from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
     # (id, secret-name, class) — capability/key-gated, never name-pinned behavior
     FAMILIES = [
         ("openai-realtime", "openai", OpenAIRealtimeProvider),
@@ -356,7 +356,7 @@ Then in `build_realtime_session`, replace the OpenAI-only block with:
     if provider is None:
         log.info("realtime: no realtime key in any family — classic path")
         return None
-    from jarvis.realtime.session import RealtimeVoiceSession
+    from nexus.realtime.session import RealtimeVoiceSession
     return RealtimeVoiceSession(session_id=session_id, send_binary=send_binary,
         send_json=send_json, provider=provider, config=cfg, bus=bus)
 ```

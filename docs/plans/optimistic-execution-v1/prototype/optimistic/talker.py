@@ -1,4 +1,4 @@
-"""Talker — "Main Jarvis", the blitzschnelle front-of-house.
+"""Talker — "Main Nexus", the blitzschnelle front-of-house.
 
 The Talker is the only thing on the (would-be) voice critical path. It:
 

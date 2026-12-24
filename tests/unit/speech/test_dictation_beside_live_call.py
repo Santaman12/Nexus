@@ -14,11 +14,11 @@ import asyncio
 
 import pytest
 
-import jarvis.live.runtime as live_runtime
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.events import DictationRefused, DictationStarted, VoiceInputHeld
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
+import nexus.live.runtime as live_runtime
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.bus import EventBus
+from nexus.core.events import DictationRefused, DictationStarted, VoiceInputHeld
+from nexus.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
 
 
 class _StubSTT:

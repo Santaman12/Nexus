@@ -14,18 +14,18 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.agents import JarvisAgentRegistry
-from jarvis.core.bus import EventBus
-from jarvis.core.config import load_config
-from jarvis.core.events import (
-    JarvisAgentTaskCompleted,
-    JarvisAgentTaskStarted,
+from nexus.agents import NexusAgentRegistry
+from nexus.core.bus import EventBus
+from nexus.core.config import load_config
+from nexus.core.events import (
+    NexusAgentTaskCompleted,
+    NexusAgentTaskStarted,
 )
-from jarvis.ui.web.server import WebServer
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture
-def server_bus() -> tuple[TestClient, EventBus, JarvisAgentRegistry]:
+def server_bus() -> tuple[TestClient, EventBus, NexusAgentRegistry]:
     """Builds a real WebServer + FastAPI + registry.
 
     The registry hangs directly off the bus, so bus.publish events
@@ -35,7 +35,7 @@ def server_bus() -> tuple[TestClient, EventBus, JarvisAgentRegistry]:
     ws = WebServer(bus=bus, cfg=load_config())
     client = TestClient(ws.app)
     registry = ws.app.state.sub_agent_registry
-    assert registry is not None, "JarvisAgentRegistry was not attached"
+    assert registry is not None, "NexusAgentRegistry was not attached"
     return client, bus, registry
 
 
@@ -55,10 +55,10 @@ async def test_tree_reflects_published_events(server_bus) -> None:
     client, bus, _ = server_bus
     tid = uuid4()
     await bus.publish(
-        JarvisAgentTaskStarted(
+        NexusAgentTaskStarted(
             trace_id=tid,
             utterance="bau mir X",
-            provider="jarvis-agent",
+            provider="nexus-agent",
             model="opus",
         )
     )
@@ -67,7 +67,7 @@ async def test_tree_reflects_published_events(server_bus) -> None:
     assert data["count"] == 1
     assert len(data["roots"]) == 1
     root = data["roots"][0]
-    assert root["kind"] == "jarvis_agent"
+    assert root["kind"] == "nexus_agent"
     assert root["utterance"] == "bau mir X"
     assert root["model"] == "opus"
 
@@ -76,7 +76,7 @@ async def test_tree_reflects_published_events(server_bus) -> None:
 async def test_get_agent_by_trace_id(server_bus) -> None:
     client, bus, _ = server_bus
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid, utterance="test"))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid, utterance="test"))
 
     # Akzeptiert hex-form
     resp = client.get(f"/api/sub-agents/{tid.hex}")
@@ -99,12 +99,12 @@ def test_get_agent_404_on_unknown(server_bus) -> None:
 async def test_tree_lifecycle_running_to_completed(server_bus) -> None:
     client, bus, _ = server_bus
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid))
     r1 = client.get("/api/sub-agents/tree").json()
     assert r1["roots"][0]["status"] == "running"
 
     await bus.publish(
-        JarvisAgentTaskCompleted(
+        NexusAgentTaskCompleted(
             trace_id=tid,
             success=True,
             summary="done",
@@ -121,7 +121,7 @@ def test_tree_fallback_when_registry_missing() -> None:
     """If registry is None (import error), /tree returns an empty OK payload."""
     from fastapi import FastAPI
 
-    from jarvis.ui.web.sub_agents_routes import router as sub_agents_router
+    from nexus.ui.web.sub_agents_routes import router as sub_agents_router
 
     app = FastAPI()
     app.include_router(sub_agents_router)
@@ -138,7 +138,7 @@ def test_tree_fallback_when_registry_missing() -> None:
 def test_detail_503_when_registry_missing() -> None:
     from fastapi import FastAPI
 
-    from jarvis.ui.web.sub_agents_routes import router as sub_agents_router
+    from nexus.ui.web.sub_agents_routes import router as sub_agents_router
 
     app = FastAPI()
     app.include_router(sub_agents_router)

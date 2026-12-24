@@ -6,8 +6,8 @@ import time
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     BrainTurnCompleted,
     ListeningStarted,
     ResponseGenerated,
@@ -16,9 +16,9 @@ from jarvis.core.events import (
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.core.protocols import Transcript
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.core.protocols import Transcript
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 class _SlowStartStore:
@@ -151,7 +151,7 @@ async def test_multiple_transcript_finals_in_suppressed_session_keep_each_uttera
             )
         )
         await bus.publish(ListeningStarted(source_layer="speech"))
-        await bus.publish(_final("Hallo Jarvis"))
+        await bus.publish(_final("Hallo Nexus"))
         await bus.publish(
             SystemStateChanged(
                 source_layer="speech",
@@ -196,7 +196,7 @@ async def test_multiple_transcript_finals_in_suppressed_session_keep_each_uttera
         assert len(turns) == 3, (
             f"expected one turn per utterance, got {len(turns)}: {user_texts}"
         )
-        assert user_texts == ["Hallo Jarvis", "Wie spät ist es", "Auflegen."]  # i18n-allow: simulated German utterances under test
+        assert user_texts == ["Hallo Nexus", "Wie spät ist es", "Auflegen."]  # i18n-allow: simulated German utterances under test
     finally:
         store.close()
 

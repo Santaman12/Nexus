@@ -21,7 +21,7 @@ A user dictating freely produces utterances that are acoustically complete but
 
 Today this fragment goes straight to the brain, which either guesses or asks a
 clarifying question, breaking the flow of a sentence the user was mid-way through
-speaking. We want Jarvis to recognize the obviously-unfinished case, hold the
+speaking. We want Nexus to recognize the obviously-unfinished case, hold the
 fragment, stay silent, and stitch it together with the next utterance into one
 complete prompt.
 
@@ -30,7 +30,7 @@ complete prompt.
 Three mechanisms already handle *acoustic* incompleteness — a user pausing
 **within** a single breath/turn — and stay untouched:
 
-- VAD `silence_ms` turn endpoint (`jarvis/audio/vad.py`)
+- VAD `silence_ms` turn endpoint (`nexus/audio/vad.py`)
 - thinking-pause-patience (defer endpoint on a quiet tail — `tail_loud`)
 - VAD cancel-hysteresis (absorb short ambient/bleed spikes)
 
@@ -65,7 +65,7 @@ recall prove too low in practice. It is explicitly **not** in v1.
 
 ## 3. Components (each independently testable)
 
-### 3.1 `jarvis/speech/completion.py` (new, stdlib-only)
+### 3.1 `nexus/speech/completion.py` (new, stdlib-only)
 
 Single source of truth for dangling detection. Imports nothing heavy
 (no `sounddevice`), so the path stays cheap and the module is unit-testable in
@@ -106,7 +106,7 @@ does.)
 ### 3.2 `PendingPromptBuffer` (new, single-slot)
 
 A dedicated, minimal buffer — **not** an extension of `TurnBuffer`
-(`jarvis/speech/turn_buffer.py`), which owns a separate job (the rolling window
+(`nexus/speech/turn_buffer.py`), which owns a separate job (the rolling window
 for the "nein, ich meinte X" ("no, I meant X") correction command). Single responsibility each.
 
 State held: `fragment_text`, `language`, `started_ns`, `chain_count`.
@@ -115,7 +115,7 @@ Methods: `store`, `append`, `flush`, `clear`, `is_pending`.
 Lives on the `SpeechPipeline` instance, session-scoped (cleared on session
 end / hangup, like the other per-session voice state).
 
-### 3.3 Orchestration in `_handle_utterance` (`jarvis/speech/pipeline.py`)
+### 3.3 Orchestration in `_handle_utterance` (`nexus/speech/pipeline.py`)
 
 The most delicate part, because this is the path with many historically-silent
 return branches (BUG-007 / BUG-020 / BUG-028). A new enum value is added to
@@ -125,7 +125,7 @@ return branches (BUG-007 / BUG-020 / BUG-028). A new enum value is added to
 WAITING_FOR_COMPLETION = "WAITING_FOR_COMPLETION"
 ```
 
-It sits conceptually between `PROCESSING` and `JARVIS_SPEAKING` — the point where
+It sits conceptually between `PROCESSING` and `NEXUS_SPEAKING` — the point where
 the prompt is finalized but content-incomplete. The state is driven through the
 existing `_set_turn_state` / `_schedule_turn_state` machinery (pipeline.py:825 /
 :848) so the Orb/UI receives the hint via the existing state-change emit.
@@ -199,7 +199,7 @@ stays open (conversation mode, 30 s idle). The value is a one-line config change
 
 ---
 
-## 7. Configuration (`[voice]` section, `jarvis.toml`)
+## 7. Configuration (`[voice]` section, `nexus.toml`)
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -273,6 +273,6 @@ thinking-pause / hangup paths are untouched.
 ## 12. Out of scope (v1)
 
 - Typed-chat surface (voice only).
-- Telephony surface (`jarvis/telephony/`).
+- Telephony surface (`nexus/telephony/`).
 - The `[[INCOMPLETE]]` brain-sentinel backstop (documented extension point in §2).
 - Cross-session persistence of a pending fragment.

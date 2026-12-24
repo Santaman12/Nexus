@@ -19,13 +19,13 @@
 
 ## File Structure
 
-- **Create** `jarvis/speech/continuation_window.py` — the `ContinuationWindow` helper (Unit A). Pure, stdlib-only, deterministic (clock injected), fail-open. Sibling of `continuation_buffer.py`.
+- **Create** `nexus/speech/continuation_window.py` — the `ContinuationWindow` helper (Unit A). Pure, stdlib-only, deterministic (clock injected), fail-open. Sibling of `continuation_buffer.py`.
 - **Create** `tests/unit/speech/test_continuation_window.py` — unit tests for the window.
-- **Modify** `jarvis/brain/manager.py` — add `drop_last_turn(expected_user_text)` (Unit C history hygiene).
+- **Modify** `nexus/brain/manager.py` — add `drop_last_turn(expected_user_text)` (Unit C history hygiene).
 - **Create** `tests/unit/brain/test_drop_last_turn.py` — unit tests for `drop_last_turn`.
-- **Modify** `jarvis/core/config.py` (`VoiceConfig`, ~line 1477) — three new `[voice]` fields.
+- **Modify** `nexus/core/config.py` (`VoiceConfig`, ~line 1477) — three new `[voice]` fields.
 - **Modify** `tests/unit/` config test (or create `tests/unit/core/test_voice_continuation_config.py`) — default-load assertion.
-- **Modify** `jarvis/speech/pipeline.py` — instantiate the window, recombine helper (Unit C), arm/idle hooks (Unit A), thinking-interrupt monitor (Unit B), barged-empty guard, clear-on-hangup/cancel.
+- **Modify** `nexus/speech/pipeline.py` — instantiate the window, recombine helper (Unit C), arm/idle hooks (Unit A), thinking-interrupt monitor (Unit B), barged-empty guard, clear-on-hangup/cancel.
 - **Create** `tests/unit/speech/test_continuation_recombine.py` — pipeline-level recombine + arm tests (bare instance).
 - **Create** `tests/unit/speech/test_thinking_interrupt_monitor.py` — Unit B stall-guard monitor tests.
 
@@ -34,7 +34,7 @@
 ## Task 1: `ContinuationWindow` helper (Unit A)
 
 **Files:**
-- Create: `jarvis/speech/continuation_window.py`
+- Create: `nexus/speech/continuation_window.py`
 - Test: `tests/unit/speech/test_continuation_window.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -44,7 +44,7 @@
 """Unit tests for ContinuationWindow (voice continuation recombine, Unit A)."""
 from __future__ import annotations
 
-from jarvis.speech.continuation_window import ContinuationWindow
+from nexus.speech.continuation_window import ContinuationWindow
 
 
 class FakeClock:
@@ -120,15 +120,15 @@ def test_recombine_when_unarmed_returns_none():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `C:\Program Files\Python311\python.exe -m pytest tests/unit/speech/test_continuation_window.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'jarvis.speech.continuation_window'`.
+Expected: FAIL — `ModuleNotFoundError: No module named 'nexus.speech.continuation_window'`.
 
 - [ ] **Step 3: Write the minimal implementation**
 
 ```python
-# jarvis/speech/continuation_window.py
+# nexus/speech/continuation_window.py
 """ContinuationWindow — re-attach a fast-follow utterance to the in-flight turn.
 
-Sibling of :mod:`jarvis.speech.continuation_buffer`. Where ContinuationBuffer
+Sibling of :mod:`nexus.speech.continuation_buffer`. Where ContinuationBuffer
 coalesces a *syntactically* open fragment BEFORE dispatch, ContinuationWindow
 covers the case the maintainer reported (2026-06-16): the user keeps talking
 while the brain is ALREADY thinking/speaking. The pipeline aborts the
@@ -237,7 +237,7 @@ Expected: PASS (7 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/continuation_window.py tests/unit/speech/test_continuation_window.py
+git add nexus/speech/continuation_window.py tests/unit/speech/test_continuation_window.py
 git commit -m "feat(speech): ContinuationWindow helper for voice continuation recombine"
 ```
 
@@ -248,7 +248,7 @@ git commit -m "feat(speech): ContinuationWindow helper for voice continuation re
 **Why:** When a continuation arrives in the grace window *after* the prior turn already committed its (user, assistant) pair to history, the combined turn must REPLACE that pair, not duplicate the half-sentence. `drop_last_turn` removes the tail pair only when its user message matches the text we are about to supersede — so it is a safe no-op when the prior turn was aborted before commit (the common interrupt case).
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (add method near `clear_history`, `manager.py:4403`)
+- Modify: `nexus/brain/manager.py` (add method near `clear_history`, `manager.py:4403`)
 - Test: `tests/unit/brain/test_drop_last_turn.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -258,8 +258,8 @@ git commit -m "feat(speech): ContinuationWindow helper for voice continuation re
 """Unit tests for BrainManager.drop_last_turn (continuation recombine, Unit C)."""
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.protocols import BrainMessage
+from nexus.brain.manager import BrainManager
+from nexus.core.protocols import BrainMessage
 
 
 def _mgr_with_history(messages):
@@ -354,7 +354,7 @@ Expected: PASS (5 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_drop_last_turn.py
+git add nexus/brain/manager.py tests/unit/brain/test_drop_last_turn.py
 git commit -m "feat(brain): drop_last_turn for voice continuation recombine history hygiene"
 ```
 
@@ -363,7 +363,7 @@ git commit -m "feat(brain): drop_last_turn for voice continuation recombine hist
 ## Task 3: `[voice]` config fields
 
 **Files:**
-- Modify: `jarvis/core/config.py` (`VoiceConfig`, after `clarify_after_ms` at `config.py:1532`)
+- Modify: `nexus/core/config.py` (`VoiceConfig`, after `clarify_after_ms` at `config.py:1532`)
 - Test: `tests/unit/core/test_voice_continuation_config.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -373,7 +373,7 @@ git commit -m "feat(brain): drop_last_turn for voice continuation recombine hist
 """Defaults for the voice continuation-recombine knobs."""
 from __future__ import annotations
 
-from jarvis.core.config import VoiceConfig
+from nexus.core.config import VoiceConfig
 
 
 def test_continuation_defaults():
@@ -429,7 +429,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_voice_continuation_config.py
+git add nexus/core/config.py tests/unit/core/test_voice_continuation_config.py
 git commit -m "feat(config): [voice] continuation recombine knobs"
 ```
 
@@ -442,7 +442,7 @@ turn flow plus the constructor. The helpers carry the logic; the call-site edits
 are thin.
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py`
+- Modify: `nexus/speech/pipeline.py`
 - Test: `tests/unit/speech/test_continuation_recombine.py`
 
 ### 4a — `_maybe_recombine_continuation` + `_arm_continuation` helpers
@@ -454,8 +454,8 @@ are thin.
 """Pipeline-level continuation recombine + arm (Unit A/C wiring)."""
 from __future__ import annotations
 
-from jarvis.speech.pipeline import SpeechPipeline
-from jarvis.speech.continuation_window import ContinuationWindow
+from nexus.speech.pipeline import SpeechPipeline
+from nexus.speech.continuation_window import ContinuationWindow
 
 
 class FakeBrain:
@@ -600,7 +600,7 @@ Expected: PASS (6 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/pipeline.py tests/unit/speech/test_continuation_recombine.py
+git add nexus/speech/pipeline.py tests/unit/speech/test_continuation_recombine.py
 git commit -m "feat(speech): continuation recombine + arm helpers (Unit A/C)"
 ```
 
@@ -627,7 +627,7 @@ Right after `self._continuation_buffer = ContinuationBuffer()` (`pipeline.py:124
 And add the import near the other speech imports (`pipeline.py:98`):
 
 ```python
-from jarvis.speech.continuation_window import ContinuationWindow
+from nexus.speech.continuation_window import ContinuationWindow
 ```
 
 - [ ] **Step 2: Call the recombine helper in `_handle_utterance_turn`**
@@ -689,13 +689,13 @@ Expected: PASS for all continuation tests; the 2 pre-existing `xfail` in the spe
 
 - [ ] **Step 7: Lint touched lines**
 
-Run: `C:\Program Files\Python311\python.exe -m ruff check jarvis/speech/pipeline.py`
+Run: `C:\Program Files\Python311\python.exe -m ruff check nexus/speech/pipeline.py`
 Expected: no new findings on the touched lines.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add jarvis/speech/pipeline.py
+git add nexus/speech/pipeline.py
 git commit -m "feat(speech): wire continuation window into turn flow (Unit A/C)"
 ```
 
@@ -712,7 +712,7 @@ truncated half never lands (verified: `generate()` appends user+assistant last,
 `manager.py:4345-4351`).
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py`
+- Modify: `nexus/speech/pipeline.py`
 - Test: `tests/unit/speech/test_thinking_interrupt_monitor.py`
 
 ### 5a — Parameterize `_barge_monitor` grace + add the module constant
@@ -772,7 +772,7 @@ import asyncio
 
 import pytest
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _guard_pipeline(*, enabled=True):
@@ -986,7 +986,7 @@ turn stays silent instead of speaking a clarifying question. Change the
                 # spoken; a fire-and-forget spawn stays silent (bus reports);
                 # ANY other empty turn (function_call/CU without speech, empty
                 # content) gets a spoken clarifying question instead of muting —
-                # the dominant "Jarvis antwortet nie" cause (logs 2026-06-08).
+                # the dominant "Nexus antwortet nie" cause (logs 2026-06-08).
                 await self._handle_silent_brain_turn(lang, text)
                 await self._set_turn_state(TurnTakingState.LISTENING)
                 return True
@@ -999,13 +999,13 @@ Expected: PASS (the new monitor tests + all prior; 2 pre-existing speech xfail r
 
 - [ ] **Step 12: Lint touched lines**
 
-Run: `C:\Program Files\Python311\python.exe -m ruff check jarvis/speech/pipeline.py`
+Run: `C:\Program Files\Python311\python.exe -m ruff check nexus/speech/pipeline.py`
 Expected: no new findings on touched lines.
 
 - [ ] **Step 13: Commit**
 
 ```bash
-git add jarvis/speech/pipeline.py tests/unit/speech/test_thinking_interrupt_monitor.py
+git add nexus/speech/pipeline.py tests/unit/speech/test_thinking_interrupt_monitor.py
 git commit -m "feat(speech): thinking-phase continuation-interrupt monitor (Unit B)"
 ```
 

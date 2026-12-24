@@ -23,9 +23,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.isolation.worktree import WorktreeManager
-from jarvis.missions.kontrollierer.orchestrator import Kontrollierer
-from jarvis.missions.worker_runtime.workspace import materialize_worker_contract
+from nexus.missions.isolation.worktree import WorktreeManager
+from nexus.missions.kontrollierer.orchestrator import Kontrollierer
+from nexus.missions.worker_runtime.workspace import materialize_worker_contract
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -577,7 +577,7 @@ def _commit(cwd: Path, *paths: str, message: str) -> None:
     """
     _git("add", *paths, cwd=cwd)
     _git(
-        "-c", "user.name=Worker", "-c", "user.email=worker@personal-jarvis.local",
+        "-c", "user.name=Worker", "-c", "user.email=worker@personal-nexus.local",
         "commit", "-m", message, cwd=cwd,
     )
 
@@ -586,7 +586,7 @@ def _commit(cwd: Path, *paths: str, message: str) -> None:
 def test_create_writes_base_sha_sidecar(lean_manager: WorktreeManager) -> None:
     """WorktreeManager.create records the base commit next to (not inside) the
     workspace so the capture can diff against the fork-point."""
-    from jarvis.missions.isolation.worktree import (
+    from nexus.missions.isolation.worktree import (
         BASE_SHA_SIDECAR,
         read_worktree_base_sha,
     )

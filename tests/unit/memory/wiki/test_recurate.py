@@ -18,22 +18,22 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     SessionRollupConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.recurate import recurate_profile
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.recurate import recurate_profile
+from nexus.memory.wiki.vault_index import VaultIndex
 
 PROFILE_BODY = (
     "---\n"
@@ -111,8 +111,8 @@ class ScriptedProviderRegistry:
         return set(self._responses)
 
 
-def _config() -> JarvisConfig:
-    return JarvisConfig(
+def _config() -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},

@@ -16,7 +16,7 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.core.self_mod import (
+from nexus.core.self_mod import (
     AuditActor,
     AuditEvent,
     AuditSource,
@@ -33,7 +33,7 @@ def audit(tmp_path: Path) -> SelfModAudit:
 def sample_event() -> AuditEvent:
     return AuditEvent(
         source=AuditSource.VOICE,
-        requested_by=AuditActor.HAUPTJARVIS,
+        requested_by=AuditActor.HAUPTNEXUS,
         path="tts.provider",
         old_value="elevenlabs",
         new_value="gemini-flash-tts",
@@ -191,7 +191,7 @@ class TestRedaction:
     ) -> None:
         event = AuditEvent(
             source=AuditSource.VOICE,
-            requested_by=AuditActor.HAUPTJARVIS,
+            requested_by=AuditActor.HAUPTNEXUS,
             path="tts.provider",
             old_value="elevenlabs",
             new_value="gemini-flash-tts",
@@ -272,7 +272,7 @@ class TestRobustness:
         monkeypatch.setattr(Path, "open", failing_open)
 
         with caplog.at_level(
-            logging.WARNING, logger="jarvis.core.self_mod.audit"
+            logging.WARNING, logger="nexus.core.self_mod.audit"
         ):
             audit.record(sample_event)
 
@@ -325,7 +325,7 @@ class TestTail:
         audit.record(sample_event)
 
         with caplog.at_level(
-            logging.WARNING, logger="jarvis.core.self_mod.audit"
+            logging.WARNING, logger="nexus.core.self_mod.audit"
         ):
             entries = audit.tail()
 

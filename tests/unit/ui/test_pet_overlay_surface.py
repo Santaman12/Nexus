@@ -14,10 +14,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import runtime_refs
-from jarvis.ui.desktop_app import DesktopApp
-from jarvis.ui.jarvisbar.null_overlay import NullOverlay
-from jarvis.ui.jarvisbar.subprocess_overlay import SubprocessMascotOverlay
+from nexus.core import runtime_refs
+from nexus.ui.desktop_app import DesktopApp
+from nexus.ui.nexusbar.null_overlay import NullOverlay
+from nexus.ui.nexusbar.subprocess_overlay import SubprocessMascotOverlay
 from ui.orb import controls
 from ui.orb.overlay import OrbOverlay
 
@@ -199,9 +199,9 @@ def test_the_idle_regime_per_style() -> None:
     assert app._hide_on_idle_for("pet") is False
     assert app._hide_on_idle_for("mascot") is True
     assert app._hide_on_idle_for("voice_orb") is True
-    assert app._hide_on_idle_for("jarvis_bar") is False  # bar_persistent=True
+    assert app._hide_on_idle_for("nexus_bar") is False  # bar_persistent=True
     app.cfg.ui.bar_persistent = False
-    assert app._hide_on_idle_for("jarvis_bar") is True
+    assert app._hide_on_idle_for("nexus_bar") is True
 
 
 def test_a_live_swap_to_the_pet_keeps_it_up_and_back_lets_the_mascot_hide() -> None:
@@ -219,7 +219,7 @@ def test_a_live_swap_to_the_pet_keeps_it_up_and_back_lets_the_mascot_hide() -> N
 
 
 def test_the_pet_shortcut_is_read_stripped_and_empty_when_unset() -> None:
-    from jarvis.ui.desktop_app import _pet_toggle_hotkey
+    from nexus.ui.desktop_app import _pet_toggle_hotkey
 
     assert _pet_toggle_hotkey(_app().cfg) == "alt+win+p"
     assert _pet_toggle_hotkey(SimpleNamespace(trigger=SimpleNamespace())) == ""
@@ -327,7 +327,7 @@ class _StatusSurface:
 
 
 def test_the_host_dispatches_status_ops_including_the_old_keys() -> None:
-    from jarvis.ui.jarvisbar import host
+    from nexus.ui.nexusbar import host
 
     surface = _StatusSurface()
     host.dispatch(surface, {"op": "show_status", "title": "A", "detail": "b"})
@@ -382,7 +382,7 @@ def test_an_idle_pet_shows_only_the_figure() -> None:
 
 
 @pytest.mark.parametrize("mode", ["listen", "think", "speak", "dictate", "dictate_transcribing"])
-def test_the_strip_joins_the_pet_while_jarvis_is_engaged(mode: str) -> None:
+def test_the_strip_joins_the_pet_while_nexus_is_engaged(mode: str) -> None:
     pet, strip = _pet_with_strip()
     pet._mode = mode
     pet._sync_controls_visibility()
@@ -419,7 +419,7 @@ def test_the_always_on_switch_keeps_the_strip_up_at_rest() -> None:
 
 
 def test_the_macos_proxy_carries_the_always_on_strip() -> None:
-    from jarvis.ui.jarvisbar import host
+    from nexus.ui.nexusbar import host
 
     proxy = SubprocessMascotOverlay(style="pet", pet_strip_always=True)
     assert proxy._init_payload()["pet_strip_always"] is True
@@ -466,7 +466,7 @@ class _ActionSurface:
 
 
 def test_the_macos_proxy_and_host_carry_actions_and_busy() -> None:
-    from jarvis.ui.jarvisbar import host
+    from nexus.ui.nexusbar import host
 
     proxy = SubprocessMascotOverlay(style="pet")
     sent: list[dict] = []

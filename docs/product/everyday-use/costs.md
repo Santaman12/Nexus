@@ -12,7 +12,7 @@ last_reviewed: 2026-10-01
 phase: "-"
 audience: end-user
 tags: [costs, tokens, providers, usage]
-related: [tasks-and-reminders, jarvis-agents, providers-and-api-keys]
+related: [tasks-and-reminders, nexus-agents, providers-and-api-keys]
 ---
 
 Open **Spend & Tokens** to see which recorded activity used tokens and how its
@@ -130,7 +130,7 @@ as equally precise measurements.
 Model names alone do not establish the final charge. Provider, billing treatment,
 cached usage, and the recorded price source all matter.
 
-The view is useful for comparing activity inside Personal Jarvis. Your provider's
+The view is useful for comparing activity inside Personal Nexus. Your provider's
 billing dashboard remains the authority for its invoice and account balance.
 
 ## Troubleshooting
@@ -162,10 +162,10 @@ This check only reads existing records; it does not require a new model call.
 
 ## From a Terminal
 
-The `jarvis costs` command group reads the same running application's cost API.
-Use `jarvis costs --help` to discover the supported summaries and filters.
+The `nexus costs` command group reads the same running application's cost API.
+Use `nexus costs --help` to discover the supported summaries and filters.
 
 ## Next Steps
 
-For recurring work, see the routines on your [Agents](jarvis-agents). To
+For recurring work, see the routines on your [Agents](nexus-agents). To
 create a specific one-off task, see [Tasks and Reminders](tasks-and-reminders).

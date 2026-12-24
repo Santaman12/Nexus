@@ -4,24 +4,24 @@ Status: 2026-08-10. ADR: [0008](adr/0008-computer-use-harness-in-process.md).
 
 This page documents the current routing model for desktop actions. The main
 goal is to keep simple local actions deterministic and fast, while preserving
-POAV Computer-Use and Jarvis-Agents for the work that actually needs them.
+POAV Computer-Use and Nexus-Agents for the work that actually needs them.
 
 ## Engine v2 (default since 2026-07-02)
 
 The POAV Computer-Use engine was rebuilt from scratch as the modular package
-`jarvis/cu/` and is the default (`[computer_use].engine = "v2"`). The product
+`nexus/cu/` and is the default (`[computer_use].engine = "v2"`). The product
 mechanism is unchanged — a screenshot is the perception, mouse + keyboard are
 the actuation — but the structural defects of the legacy monolith are fixed:
 
 | Module | Responsibility |
 | --- | --- |
-| `jarvis/cu/geometry.py` | One `CoordinateMapper` per captured frame (model space -> image space -> screen input units, negative virtual-desktop origins and Retina points included) + the thread DPI pin that keeps capture, metrics and input in ONE coordinate space on mixed-DPI Windows. |
-| `jarvis/cu/capture.py` | UI-idle stable-frame capture (bounded re-grab until two area-filtered thumbnails match), one call-scoped capture session per frame, deferred BGRX conversion, and reducing-gap downscale to `[computer_use].image_max_dimension` (default 1366). |
-| `jarvis/cu/conventions.py` | Coordinate conventions as a per-provider capability: Gemini family emits a 0-1000 normalized grid, Claude/OpenAI emit pixels on the sent image. Prompt block AND parsing derive from one resolution (`[computer_use].coordinate_space` pins it). |
-| `jarvis/cu/actuate/` | Platform-native input: Windows SendInput with absolute virtual-desktop positioning, macOS/Linux-X11 via pynput (points/pixels, no primary-screen clamping), Wayland/headless refuse honestly. `verified_move` turns silent misses into diagnosable failures; cursor animation remains configurable but adds no delay by default. |
-| `jarvis/cu/verify.py` | Pixel/UI comparison primitives, accessibility read-back after typing, focus confirmation, and human-handoff detection. The engine polls compact local/global probes and requires a persistent second observation before accepting a visual effect. |
-| `jarvis/cu/ledger.py` | Idempotency ledger: an action that already executed against a visually identical screen is refused deterministically — the double-type/double-click killer. |
-| `jarvis/cu/engine.py` | The perceive->act->verify state machine; one pointer action per frame; a failed effect check truncates the batch and forces re-perception; verified-done judge with the proof spoken in the user's language. Exit codes and readback contract match the legacy engine. |
+| `nexus/cu/geometry.py` | One `CoordinateMapper` per captured frame (model space -> image space -> screen input units, negative virtual-desktop origins and Retina points included) + the thread DPI pin that keeps capture, metrics and input in ONE coordinate space on mixed-DPI Windows. |
+| `nexus/cu/capture.py` | UI-idle stable-frame capture (bounded re-grab until two area-filtered thumbnails match), one call-scoped capture session per frame, deferred BGRX conversion, and reducing-gap downscale to `[computer_use].image_max_dimension` (default 1366). |
+| `nexus/cu/conventions.py` | Coordinate conventions as a per-provider capability: Gemini family emits a 0-1000 normalized grid, Claude/OpenAI emit pixels on the sent image. Prompt block AND parsing derive from one resolution (`[computer_use].coordinate_space` pins it). |
+| `nexus/cu/actuate/` | Platform-native input: Windows SendInput with absolute virtual-desktop positioning, macOS/Linux-X11 via pynput (points/pixels, no primary-screen clamping), Wayland/headless refuse honestly. `verified_move` turns silent misses into diagnosable failures; cursor animation remains configurable but adds no delay by default. |
+| `nexus/cu/verify.py` | Pixel/UI comparison primitives, accessibility read-back after typing, focus confirmation, and human-handoff detection. The engine polls compact local/global probes and requires a persistent second observation before accepting a visual effect. |
+| `nexus/cu/ledger.py` | Idempotency ledger: an action that already executed against a visually identical screen is refused deterministically — the double-type/double-click killer. |
+| `nexus/cu/engine.py` | The perceive->act->verify state machine; one pointer action per frame; a failed effect check truncates the batch and forces re-perception; verified-done judge with the proof spoken in the user's language. Exit codes and readback contract match the legacy engine. |
 
 Rollback is one config line: `[computer_use].engine = "current"` (last legacy
 loop) or `"stable"` / `"june13"` (frozen snapshots). The engine is resolved
@@ -44,14 +44,14 @@ those accuracy oracles, not to the scripted completion message.
 
 ## Routing Model
 
-Jarvis now has four distinct routes for commands that may touch the desktop.
+Nexus now has four distinct routes for commands that may touch the desktop.
 
 | Route | Use for | Must not do |
 | --- | --- | --- |
 | Direct Fast Path | One local action such as open an app, type into the active window, send a hotkey, move/click explicit coordinates | Call a provider, collect vision, infer visual targets |
-| Scripted Fast Path | Known deterministic multi-step local workflows such as opening several terminals or starting a Jarvis-Agent in a terminal | Invent coordinates, ask a provider to plan, run shell commands for vague UI goals |
+| Scripted Fast Path | Known deterministic multi-step local workflows such as opening several terminals or starting a Nexus-Agent in a terminal | Invent coordinates, ask a provider to plan, run shell commands for vague UI goals |
 | POAV Computer-Use | Visual or ambiguous UI navigation such as "click Send", "write this into the ChatGPT input", or "find the settings button" | Handle heavy coding/research delegation or long-running autonomous work |
-| Jarvis-Agents | Heavy code, repo, research, worker, or long-running delegated tasks | Execute simple desktop controls that the local fast path can do directly |
+| Nexus-Agents | Heavy code, repo, research, worker, or long-running delegated tasks | Execute simple desktop controls that the local fast path can do directly |
 
 The fast paths run before normal provider routing. If the local action gate
 matches, BrainManager executes hidden local tools through the existing
@@ -96,7 +96,7 @@ one step. Examples:
 
 - Open three terminals.
 - Open Windows Terminal, type `claude`, press Enter.
-- Start a Jarvis-Agent and pass a bounded prompt in the terminal.
+- Start a Nexus-Agent and pass a bounded prompt in the terminal.
 
 Latency target:
 
@@ -115,7 +115,7 @@ Operational boundary:
 ## POAV Computer-Use
 
 POAV means Plan, Observe, Act, Verify. This route is implemented by the
-in-process `computer-use` harness and is the right path when Jarvis needs to see
+in-process `computer-use` harness and is the right path when Nexus needs to see
 the UI before acting.
 
 Use POAV Computer-Use for:
@@ -133,11 +133,11 @@ Boundary:
 - POAV should stay bounded by `[computer_use]` step, replan, and timeout
   settings.
 
-## Jarvis-Agents
+## Nexus-Agents
 
-Jarvis-Agents is for delegated agent work, not low-latency desktop control.
+Nexus-Agents is for delegated agent work, not low-latency desktop control.
 
-Use Jarvis-Agents for:
+Use Nexus-Agents for:
 
 - Codebase changes and reviews.
 - Multi-file research or investigation.
@@ -147,8 +147,8 @@ Use Jarvis-Agents for:
 Boundary:
 
 - Do not route simple "open app", "type this", or "press this hotkey" commands
-  to Jarvis-Agents.
-- Do not route visual UI control to Jarvis-Agents when the POAV Computer-Use harness
+  to Nexus-Agents.
+- Do not route visual UI control to Nexus-Agents when the POAV Computer-Use harness
   is the intended desktop-control mechanism.
 
 ## Configuration
@@ -207,7 +207,7 @@ The smoke script:
 - Reports whether `claude` or `claude.cmd` is on PATH.
 - In `-WhatIf`, describes the Notepad/type/hotkey checks without launching apps
   or sending input.
-- Without `-WhatIf`, opens Notepad, types `jarvis-smoke`, selects it, deletes
+- Without `-WhatIf`, opens Notepad, types `nexus-smoke`, selects it, deletes
   it, and exits non-zero only for these core checks.
 
 Manual validation checklist:
@@ -228,7 +228,7 @@ Manual validation checklist:
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Clicks "succeed" but nothing on screen reacts | An ELEVATED (admin) window holds the foreground: Windows UIPI silently discards input injected by a non-elevated Jarvis | Close/unfocus the elevated app, or run Jarvis elevated; the v2 effect check reports the miss instead of typing on |
+| Clicks "succeed" but nothing on screen reacts | An ELEVATED (admin) window holds the foreground: Windows UIPI silently discards input injected by a non-elevated Nexus | Close/unfocus the elevated app, or run Nexus elevated; the v2 effect check reports the miss instead of typing on |
 | Direct command calls a provider | Local-action gate did not match or `[local_action].enabled` is false | Check local-action logs and gate patterns |
 | Direct command collects vision | Command was classified as visual/ambiguous | Confirm the utterance names a direct app or active-window action |
 | `claude` launch fails | Claude CLI is not on PATH | Install Claude CLI or add `claude.cmd` to PATH |

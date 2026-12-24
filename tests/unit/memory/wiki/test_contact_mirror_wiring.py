@@ -5,12 +5,12 @@ import asyncio
 
 import pytest
 
-from jarvis.contacts import notify
-from jarvis.contacts.store import ContactStore
-from jarvis.core.bus import EventBus
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.contact_mirror import wire_contact_mirror
-from jarvis.memory.wiki.page import MarkdownPageRepository
+from nexus.contacts import notify
+from nexus.contacts.store import ContactStore
+from nexus.core.bus import EventBus
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.contact_mirror import wire_contact_mirror
+from nexus.memory.wiki.page import MarkdownPageRepository
 
 
 @pytest.fixture(autouse=True)

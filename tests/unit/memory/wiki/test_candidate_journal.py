@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.memory.wiki.journal`` — the Stage-1 candidate store.
+"""Unit tests for ``nexus.memory.wiki.journal`` — the Stage-1 candidate store.
 
 The journal is the durable append-only queue between the cheap conversation
 extractor (Stage 1) and the body-aware consolidator (Stage 2). It must
@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.memory.migration_runner import run_migrations_sync
-from jarvis.memory.wiki.journal import CandidateFact, CandidateJournal
+from nexus.memory.migration_runner import run_migrations_sync
+from nexus.memory.wiki.journal import CandidateFact, CandidateJournal
 
 
 @pytest.fixture
 def journal(tmp_path: Path) -> CandidateJournal:
-    j = CandidateJournal(tmp_path / "jarvis.db")
+    j = CandidateJournal(tmp_path / "nexus.db")
     yield j
     j.close()
 
@@ -100,7 +100,7 @@ def test_append_blocks_secret_shaped_candidate_defense_in_depth(
 
 
 def test_candidate_evidence_survives_reopen(tmp_path: Path) -> None:
-    db = tmp_path / "jarvis.db"
+    db = tmp_path / "nexus.db"
     first = CandidateJournal(db)
     first.append(_facts()[:1], source_label="s", turn_hash="h")
     first.close()
@@ -200,7 +200,7 @@ def test_standalone_journal_then_numbered_migrations_is_idempotent(
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
         schema = (
             Path(__file__).resolve().parents[4]
-            / "jarvis"
+            / "nexus"
             / "memory"
             / "schema.sql"
         )
@@ -225,7 +225,7 @@ def test_development_column_excerpt_is_copied_without_migration_collision(
 ) -> None:
     """Preserve data written by the short-lived ALTER-column implementation."""
     db = tmp_path / "development-column.db"
-    migrations = Path(__file__).resolve().parents[4] / "jarvis" / "memory" / "migrations"
+    migrations = Path(__file__).resolve().parents[4] / "nexus" / "memory" / "migrations"
     conn = sqlite3.connect(db)
     try:
         for name in (
@@ -264,7 +264,7 @@ def test_development_column_excerpt_is_copied_without_migration_collision(
     try:
         schema = (
             Path(__file__).resolve().parents[4]
-            / "jarvis"
+            / "nexus"
             / "memory"
             / "schema.sql"
         )
@@ -341,7 +341,7 @@ def test_seen_turn_dedupe(journal: CandidateJournal) -> None:
 
 
 def test_survives_reopen(tmp_path: Path) -> None:
-    db = tmp_path / "jarvis.db"
+    db = tmp_path / "nexus.db"
     j1 = CandidateJournal(db)
     j1.append(_facts(), source_label="s", turn_hash="h")
     j1.close()
@@ -359,7 +359,7 @@ def test_close_is_terminal_no_silent_reopen(tmp_path: Path) -> None:
     (append -> 0, pending -> [], backlog -> 0, seen_turn -> False) instead
     of silently re-opening a connection on a closing process.
     """
-    j = CandidateJournal(tmp_path / "jarvis.db")
+    j = CandidateJournal(tmp_path / "nexus.db")
     j.append(_facts()[:1], source_label="s", turn_hash="h")
     j.close()
 
@@ -408,7 +408,7 @@ def test_sql_check_rejects_invalid_status(journal: CandidateJournal) -> None:
 
 
 def test_capture_claim_is_atomic_across_connections(tmp_path: Path) -> None:
-    db = tmp_path / "jarvis.db"
+    db = tmp_path / "nexus.db"
     first = CandidateJournal(db)
     second = CandidateJournal(db)
     try:
@@ -438,7 +438,7 @@ def test_capture_claim_is_atomic_across_connections(tmp_path: Path) -> None:
 
 def test_capture_failed_and_stale_started_are_retried(tmp_path: Path) -> None:
     now_s = [1_000.0]
-    journal = CandidateJournal(tmp_path / "jarvis.db", clock=lambda: now_s[0])
+    journal = CandidateJournal(tmp_path / "nexus.db", clock=lambda: now_s[0])
     key = "live:v2:session-1:turn-1"
     try:
         assert journal.claim_capture(
@@ -485,7 +485,7 @@ def test_capture_failed_and_stale_started_are_retried(tmp_path: Path) -> None:
 
 def test_candidate_append_and_capture_finish_are_one_transaction(tmp_path: Path) -> None:
     now_s = [1_000.0]
-    db = tmp_path / "jarvis.db"
+    db = tmp_path / "nexus.db"
     journal = CandidateJournal(db, clock=lambda: now_s[0])
     key = "live:v2:session-atomic:turn-1"
     try:
@@ -539,7 +539,7 @@ def test_candidate_append_and_capture_finish_are_one_transaction(tmp_path: Path)
 
 
 def test_capture_summary_has_fixed_shape_and_no_raw_errors(tmp_path: Path) -> None:
-    journal = CandidateJournal(tmp_path / "jarvis.db", clock=lambda: 2_000.0)
+    journal = CandidateJournal(tmp_path / "nexus.db", clock=lambda: 2_000.0)
     try:
         captures = (
             ("r1", "realtime", "session-1", "filtered", 0),

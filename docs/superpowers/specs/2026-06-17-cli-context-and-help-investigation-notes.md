@@ -13,7 +13,7 @@ section, **before** the GROUPS/COMMANDS list — so a model running bare
 `gcloud --help` for self-discovery never sees the command groups. Group-level
 help is small and unaffected (`gcloud billing --help` = 1,003 chars).
 
-**Fix:** `MAX_HELP_STDOUT_CHARS = 16000` in `jarvis/clis/tool.py`; a help
+**Fix:** `MAX_HELP_STDOUT_CHARS = 16000` in `nexus/clis/tool.py`; a help
 invocation (`_is_help_command`: `--help`/`-h`/a `help` subcommand) gets the
 larger cap. `--help` output now surfaces the command list for discovery, while
 normal command output keeps the lean 4000-char cap (TTS/context budget). Tests:
@@ -29,7 +29,7 @@ tier) reported `tokens_in = 112,412` — very large for a fast turn.
 
 **What was ruled out (measured offline):**
 - The gcloud tool output was tiny (94 + 535 bytes) — not the source.
-- The persona (`JARVIS_PERSONA.md`) is ~8,086 chars (~2k tokens) — small.
+- The persona (`NEXUS_PERSONA.md`) is ~8,086 chars (~2k tokens) — small.
 
 **Leading hypothesis (the big variable contributors):**
 1. **Live tool schemas** — especially multi-tool MCP plugins. The `github`

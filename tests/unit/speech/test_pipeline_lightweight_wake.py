@@ -17,8 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.config import STTConfig
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.config import STTConfig
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass

@@ -10,16 +10,16 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.core.config as cfg_mod
-from jarvis.brain import resolver
-from jarvis.core.config import BrainConfig, BrainTierConfig, JarvisConfig
+import nexus.core.config as cfg_mod
+from nexus.brain import resolver
+from nexus.core.config import BrainConfig, BrainTierConfig, NexusConfig
 
 
 @pytest.fixture(autouse=True)
 def _hermetic(monkeypatch):
     resolver._reset_for_tests()
     monkeypatch.setattr(cfg_mod, "get_provider_secret", lambda pid: None)
-    import jarvis.brain.manager as manager
+    import nexus.brain.manager as manager
 
     monkeypatch.setattr(manager, "_keyless_provider_is_rescued_by_oauth", lambda pid: False)
     yield
@@ -34,14 +34,14 @@ def _keys(monkeypatch, *providers: str) -> None:
     )
 
 
-def _gpt_live(primary: str, *, mode: str = "realtime") -> JarvisConfig:
-    config = JarvisConfig(brain=BrainConfig(primary=primary))
+def _gpt_live(primary: str, *, mode: str = "realtime") -> NexusConfig:
+    config = NexusConfig(brain=BrainConfig(primary=primary))
     config.brain.realtime = BrainTierConfig(provider="openai-live", model="gpt-live-1")
     config.voice.mode = mode
     return config
 
 
-def _providers(config: JarvisConfig) -> list[str]:
+def _providers(config: NexusConfig) -> list[str]:
     return [provider for provider, _ in resolver._resolve_chain(config)]
 
 

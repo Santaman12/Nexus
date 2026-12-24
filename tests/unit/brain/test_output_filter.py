@@ -1,4 +1,4 @@
-"""Tests for ``jarvis.brain.output_filter.scrub_for_voice``.
+"""Tests for ``nexus.brain.output_filter.scrub_for_voice``.
 
 Persona mandate Phase 1: the output filter on the Brain->TTS path scrubs
 tool JSON, stacktraces, engineering jargon, self-reference, echo paraphrase,
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.output_filter import ScrubResult, scrub_for_voice
+from nexus.brain.output_filter import ScrubResult, scrub_for_voice
 
 
 # ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ def test_clean_text_passes_through_unchanged(text: str) -> None:
 
 def test_tool_json_is_removed() -> None:
     """Tool-call JSON in the middle of the text is cut out entirely."""
-    text = 'Sub-Jarvis startet: spawn_worker({"utterance": "test"}) — bitte warten.'  # i18n-allow
+    text = 'Sub-Nexus startet: spawn_worker({"utterance": "test"}) — bitte warten.'  # i18n-allow
     result = scrub_for_voice(text)
     assert '{"utterance"' not in result.cleaned
     assert "spawn_worker(" not in result.cleaned
@@ -149,7 +149,7 @@ def test_self_reference_is_removed() -> None:
 @pytest.mark.parametrize(
     ("text", "language", "gone", "kept"),
     [
-        # The maintainer never wants Jarvis to SAY it is noting / reviewing the
+        # The maintainer never wants Nexus to SAY it is noting / reviewing the
         # last transcription — it happens silently in the background.
         ("Verstanden. Ich notiere mir das. Das Wetter ist sonnig.", "de",  # i18n-allow
          "notiere", "sonnig"),
@@ -263,12 +263,12 @@ def test_mixed_filler_with_clean_rest() -> None:
     like "Brain-Modelle" are already protected by the hyphen lookbehind in
     JARGON_RE.
     """
-    text = "Tolle Frage! Die Datei jarvis.toml hat vier Brain-Modelle."  # i18n-allow
+    text = "Tolle Frage! Die Datei nexus.toml hat vier Brain-Modelle."  # i18n-allow
     result = scrub_for_voice(text)
     assert "Tolle Frage" not in result.cleaned  # i18n-allow
     # User-concept words (Datei) must NOT disappear
     assert "Datei" in result.cleaned  # i18n-allow
-    assert "jarvis.toml" in result.cleaned
+    assert "nexus.toml" in result.cleaned
     assert "vier Brain-Modelle" in result.cleaned  # i18n-allow
 
 
@@ -426,7 +426,7 @@ def test_sir_anrede_mid_sentence_is_removed() -> None:  # i18n-allow
 def test_legitimate_sir_in_quote_is_kept() -> None:
     """Inside quotation marks, 'Sir' is preserved (quote protection).
 
-    If the user asks Jarvis to read out a song lyric or quote that contains
+    If the user asks Nexus to read out a song lyric or quote that contains
     'Sir', the filter must not destroy it. Heuristic: 'Sir' directly inside
     quotes is not scrubbed.
     """
@@ -470,7 +470,7 @@ def test_agent_compound_keeps_the_german_declension() -> None:
 
 
 def test_agent_compound_announcement_survives() -> None:
-    """Jarvis must be able to say that he is starting one.
+    """Nexus must be able to say that he is starting one.
 
     Before the fix this became "Ich starte dafür einen." — the announcement
     of a spawn with the spawned thing deleted out of it.
@@ -483,9 +483,9 @@ def test_agent_compound_announcement_survives() -> None:
     assert cleaned.endswith("für die Aufgabe.")  # i18n-allow
 
 
-def test_official_jarvis_agent_label_is_preserved() -> None:
+def test_official_nexus_agent_label_is_preserved() -> None:
     """The public product label is not the retired generic engineering term."""
-    text = "Ein Jarvis-Agent prüft das gründlich und meldet sich."
+    text = "Ein Nexus-Agent prüft das gründlich und meldet sich."
     result = scrub_for_voice(text, language="de", ack_mode=True)
     assert result.cleaned == text
     assert "removed_engineering_jargon" not in result.actions
@@ -504,7 +504,7 @@ def test_supervisor_agent_jargon_is_removed() -> None:
 def test_tool_args_yaml_block_is_removed() -> None:
     """Tool-args body leak as a YAML/key:value block — probe drift 03 body.
 
-    The 2026-04-28 rehearsal leaked the full Sub-Jarvis tool-call body in
+    The 2026-04-28 rehearsal leaked the full Sub-Nexus tool-call body in
     scenario 03:
         utterance: "Wie kann ich das beschleunigen?"
         context_hints:
@@ -752,7 +752,7 @@ def test_legitimate_is_sentence_is_kept() -> None:
 
 # --- retired OpenClaw brand-name is now SCRUBBED (reversal 2026-05-24) ---
 #
-# The 2026-05-13 whitelist that let Jarvis say "OpenClaw-Subagent" is
+# The 2026-05-13 whitelist that let Nexus say "OpenClaw-Subagent" is
 # reversed: the OpenClaw subprocess was retired (the worker runs Opus 4.7
 # directly), so naming it would announce a component that no longer exists.
 # LEGACY_BRAND_RE strips the brand token and JARGON_COMPOUND_RE removes the bare
@@ -796,7 +796,7 @@ def test_openclaw_subagenten_plural_also_scrubbed() -> None:
 
 
 def test_scrub_strips_end_call_sentinel() -> None:
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     result = scrub_for_voice(f"Bis später, Ruben. {END_CALL_SIGNAL}", language="de")  # i18n-allow
     assert END_CALL_SIGNAL not in result.cleaned
@@ -854,7 +854,7 @@ def test_clean_answer_without_sources_is_untouched() -> None:
 
 
 def test_scrub_sentinel_only_yields_empty() -> None:
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     result = scrub_for_voice(END_CALL_SIGNAL, language="de")
     assert result.cleaned == ""
@@ -875,7 +875,7 @@ def test_scrub_sentinel_only_yields_empty() -> None:
 
 def test_scrub_replaces_raw_harness_result_dict_with_fallback() -> None:
     """The exact leaked shape from the live bug -> fallback, never spoken."""
-    from jarvis.brain.output_filter import FALLBACK_PHRASES
+    from nexus.brain.output_filter import FALLBACK_PHRASES
 
     leaked = (
         "{'harness': 'screenshot', 'exit_code': 0, 'stdout': \"[cu] done at "
@@ -892,7 +892,7 @@ def test_scrub_replaces_raw_harness_result_dict_with_fallback() -> None:
 def test_scrub_replaces_already_scrubbed_harness_dict() -> None:
     """Even the post-jargon form ({'' : 'screenshot', …} — what actually
     reached the user) must be refused, not merely have 'harness' removed."""
-    from jarvis.brain.output_filter import FALLBACK_PHRASES
+    from nexus.brain.output_filter import FALLBACK_PHRASES
 
     leaked = "{'': 'screenshot', 'exit_code': 0, 'cost_usd': 0.0, 'duration_ms': 15442}"
     result = scrub_for_voice(leaked, language="de")
@@ -903,7 +903,7 @@ def test_scrub_replaces_already_scrubbed_harness_dict() -> None:
 def test_scrub_refuses_arbitrary_dict_dump_unknown_keys() -> None:
     """STRUCTURAL guard: a brand-new result shape with keys never seen before
     is refused too — no key-by-key whack-a-mole."""
-    from jarvis.brain.output_filter import FALLBACK_PHRASES
+    from nexus.brain.output_filter import FALLBACK_PHRASES
 
     leaked = "{'foo': 1, 'bar': 'baz', 'nested': {'a': 2}, 'when': 'now'}"
     result = scrub_for_voice(leaked, language="en")
@@ -913,7 +913,7 @@ def test_scrub_refuses_arbitrary_dict_dump_unknown_keys() -> None:
 
 def test_scrub_refuses_json_list_of_objects_dump() -> None:
     """A JSON array of objects (double quotes) is a dump too."""
-    from jarvis.brain.output_filter import FALLBACK_PHRASES
+    from nexus.brain.output_filter import FALLBACK_PHRASES
 
     leaked = '[{"title": "X", "snippet": "y"}, {"title": "Z", "snippet": "w"}]'
     result = scrub_for_voice(leaked, language="de")
@@ -926,7 +926,7 @@ def test_fallback_phrase_localized_to_spanish() -> None:
     supported locales (de/en/es). A Spanish-pinned user must hear the Spanish
     fallback, not German — true for BOTH the raw-dump guard and the stacktrace
     guard (same FALLBACK_PHRASES table)."""
-    from jarvis.brain.output_filter import FALLBACK_PHRASES
+    from nexus.brain.output_filter import FALLBACK_PHRASES
 
     assert "es" in FALLBACK_PHRASES, "Spanish fallback phrase missing"
     # raw-dump guard in Spanish
@@ -1194,7 +1194,7 @@ def test_url_is_replaced_by_a_spoken_placeholder_not_deleted() -> None:
 def test_url_placeholder_is_localized(language: str, expected: str) -> None:
     """Runtime-output-language doctrine: the placeholder table carries every
     supported locale — a Spanish-pinned user never hears the German one."""
-    from jarvis.brain.output_filter import SOURCE_LINK_PLACEHOLDER
+    from nexus.brain.output_filter import SOURCE_LINK_PLACEHOLDER
 
     assert set(SOURCE_LINK_PLACEHOLDER) >= {"de", "en", "es"}
     result = scrub_for_voice("Mehr dazu auf https://example.org heute.", language=language)

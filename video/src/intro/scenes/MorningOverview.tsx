@@ -51,7 +51,7 @@ export const MorningOverview: React.FC = () => {
         <Sequence from={196} layout="none">
           <SpokenCommand
             text="Three meetings — and your report’s due at five."
-            speaker="jarvis"
+            speaker="nexus"
             size={24}
             compact
           />

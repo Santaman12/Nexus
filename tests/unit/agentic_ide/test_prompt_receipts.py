@@ -1,8 +1,8 @@
 """A pane's chat shows what the person said and dropped, not the brief.
 
 The complaint (maintainer, 2026-08-27): the user's turn in a pane's chat read
-"## Task … ## Dropped files ### shot.png - '.jarvis/drops/…' Could not be
-described" — the brief Jarvis typed into the CLI, drawn as if the person had
+"## Task … ## Dropped files ### shot.png - '.nexus/drops/…' Could not be
+described" — the brief Nexus typed into the CLI, drawn as if the person had
 written it, with the picture reduced to a path. The receipt recorded beside
 the prompt at send time is what puts the sentence and the image back.
 """
@@ -17,11 +17,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import agent_transcript, drops, prompt_history, prompt_receipts
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.agent_sessions import ResumeHandle
-from jarvis.agentic_ide.drop_analysis import DropAnalysis
-from jarvis.agentic_ide.session import Registry
+from nexus.agentic_ide import agent_transcript, drops, prompt_history, prompt_receipts
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.agent_sessions import ResumeHandle
+from nexus.agentic_ide.drop_analysis import DropAnalysis
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 # A 1x1 PNG — enough for the file route to serve something a browser draws.
@@ -31,7 +31,7 @@ PNG = bytes.fromhex(
 )
 
 
-def _shot(reference: str = '".jarvis/drops/20260827-shot.png"') -> DropAnalysis:
+def _shot(reference: str = '".nexus/drops/20260827-shot.png"') -> DropAnalysis:
     return DropAnalysis(
         name="shot.png",
         reference=reference,
@@ -44,7 +44,7 @@ def _shot(reference: str = '".jarvis/drops/20260827-shot.png"') -> DropAnalysis:
 
 BRIEF = (
     "## Task\nScroll the reasoning traces into view automatically.\n\n"
-    "## Dropped files\n### shot.png - \".jarvis/drops/20260827-shot.png\"\n"
+    "## Dropped files\n### shot.png - \".nexus/drops/20260827-shot.png\"\n"
     "Could not be described (ClientError); it is attached as a file."
 )
 SAID = "Ich möchte, dass im Agentic IDE automatisch mit runtergescrollt wird."  # i18n-allow
@@ -72,8 +72,8 @@ def _user(text: str, ts: int = 1000) -> dict:
 @pytest.mark.parametrize(
     ("reference", "path"),
     [
-        ("@.jarvis/drops/a.png", ".jarvis/drops/a.png"),
-        ('".jarvis/drops/with space.png"', ".jarvis/drops/with space.png"),
+        ("@.nexus/drops/a.png", ".nexus/drops/a.png"),
+        ('".nexus/drops/with space.png"', ".nexus/drops/with space.png"),
         ("'docs/x.md'", "docs/x.md"),
         ("", ""),
         ("plain/path.png", "plain/path.png"),
@@ -84,12 +84,12 @@ def test_dereference_undoes_both_reference_shapes(reference: str, path: str) -> 
 
 
 def test_dereference_is_the_inverse_of_reference(monkeypatch: pytest.MonkeyPatch) -> None:
-    from jarvis.workspace import agents as workspace_agents
+    from nexus.workspace import agents as workspace_agents
 
     for wants_at in (True, False):
         spec = SimpleNamespace(file_reference="at" if wants_at else "quoted")
         monkeypatch.setattr(workspace_agents, "get_agent", lambda _n, s=spec: s)
-        for path in (".jarvis/drops/a.png", ".jarvis/drops/with space.png"):
+        for path in (".nexus/drops/a.png", ".nexus/drops/with space.png"):
             assert drops.dereference(drops.reference(path, agent="x")) == path
 
 
@@ -101,7 +101,7 @@ def test_receipts_keep_the_viewer_facts_and_drop_the_description() -> None:
             "kind": "image",
             "described_by": "none",
             "note": "Could not be described (ClientError); it is attached as a file.",
-            "path": ".jarvis/drops/20260827-shot.png",
+            "path": ".nexus/drops/20260827-shot.png",
         },
     )
 
@@ -109,8 +109,8 @@ def test_receipts_keep_the_viewer_facts_and_drop_the_description() -> None:
 def test_file_url_matches_the_frontend_twin() -> None:
     # `workspaceFileUrl` in agenticIdeApi.ts writes the same address.
     assert (
-        prompt_receipts.file_url("ide_1", ".jarvis/drops/a b.png")
-        == "/api/agentic-ide/workspaces/ide_1/file?path=.jarvis%2Fdrops%2Fa%20b.png"
+        prompt_receipts.file_url("ide_1", ".nexus/drops/a b.png")
+        == "/api/agentic-ide/workspaces/ide_1/file?path=.nexus%2Fdrops%2Fa%20b.png"
     )
 
 
@@ -151,7 +151,7 @@ def test_the_users_turn_becomes_their_sentence_and_their_picture() -> None:
             "note": "Could not be described (ClientError); it is attached as a file.",
             "url": (
                 "/api/agentic-ide/workspaces/ide_1/file"
-                "?path=.jarvis%2Fdrops%2F20260827-shot.png"
+                "?path=.nexus%2Fdrops%2F20260827-shot.png"
             ),
         }
     ]
@@ -207,7 +207,7 @@ def registry(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Registry:
     monkeypatch.setattr(prompt_history, "_store_dir", lambda: tmp_path / "prompt-history")
     reg = Registry(pty_manager=FakePtyManager())
     monkeypatch.setattr(session_mod, "get_registry", lambda: reg)
-    from jarvis.ui.web import agentic_ide_routes
+    from nexus.ui.web import agentic_ide_routes
 
     monkeypatch.setattr(agentic_ide_routes, "get_registry", lambda: reg)
     return reg
@@ -215,7 +215,7 @@ def registry(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Registry:
 
 @pytest.fixture
 def client(registry: Registry) -> TestClient:
-    from jarvis.ui.web.agentic_ide_routes import router
+    from nexus.ui.web.agentic_ide_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -268,7 +268,7 @@ async def test_the_timeline_serves_the_sentence_and_a_picture_that_loads(
         "message": {"role": "user", "content": BRIEF + " "},
     }
     record.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
-    from jarvis.ui.web import agentic_ide_routes
+    from nexus.ui.web import agentic_ide_routes
 
     monkeypatch.setattr(agentic_ide_routes, "account_home", lambda *_a, **_k: home)
     body = client.get(f"/api/agentic-ide/terminals/{name}/timeline").json()

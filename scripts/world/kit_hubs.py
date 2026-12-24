@@ -73,7 +73,7 @@ def build_skill_forge(k) -> bpy.types.Object:
     root = k.new_root(
         "skill-forge",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "skill-forge",
                 "footprint": [7, 5],
@@ -186,7 +186,7 @@ def build_relay_tower(k) -> bpy.types.Object:
     root = k.new_root(
         "relay-tower",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "relay-tower",
                 "footprint": [5, 5],
@@ -284,7 +284,7 @@ def build_terminal_cantina(k) -> bpy.types.Object:
     root = k.new_root(
         "terminal-cantina",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "terminal-cantina",
                 "footprint": [7, 5],

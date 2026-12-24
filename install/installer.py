@@ -1,4 +1,4 @@
-"""Personal Jarvis Stage-2 installer.
+"""Personal Nexus Stage-2 installer.
 
 The Stage-1 shell bootstraps a venv with ``rich`` + ``packaging`` and then
 ``exec``s this script with the venv's Python. From here we own the full
@@ -18,15 +18,15 @@ Phases owned here:
         (Windows/macOS/Linux, or ``--with-desktop``) get the ``[full]`` extras;
         headless keeps the torch-free base floor.
     5/6 Voice models — prefetch everything the config needs (``python -m
-        jarvis --prefetch``) + verify what actually landed on disk.
+        nexus --prefetch``) + verify what actually landed on disk.
     6/6 Finish & launch — best-effort worker CLI (npm) + native desktop-shell
         registration + UI-bundle integrity check, then the flat summary, then
         launch the Desktop App / headless server as the LAST action unless
         ``--no-launch``.
 
 Environment variables (any can be set before re-invoking the installer):
-    JARVIS_INSTALL_DIR      override install location
-    JARVIS_INSTALL_NO_PIP   skip the pip install steps
+    NEXUS_INSTALL_DIR      override install location
+    NEXUS_INSTALL_NO_PIP   skip the pip install steps
 
 Exit codes:
     0  success
@@ -53,7 +53,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parent.parent
 if str(_SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(_SOURCE_ROOT))
 
-from jarvis.core.branding import (  # noqa: E402 - bootstrap source path above
+from nexus.core.branding import (  # noqa: E402 - bootstrap source path above
     MACOS_APP_NAME,
     MANAGED_INSTALL_MARKER,
     PRODUCT_NAME,
@@ -263,7 +263,7 @@ def step_preflight() -> None:
 def write_managed_marker(*, with_desktop: bool) -> None:
     """Mark this checkout as an installer-managed copy.
 
-    The in-app "Update Now" button (jarvis/ui/web/update_routes.py) only appears,
+    The in-app "Update Now" button (nexus/ui/web/update_routes.py) only appears,
     and only ever runs ``git reset --hard``, when this marker is present AND the
     checkout's ``origin`` is the official public repo. A maintainer's dev tree or
     a manual clone never gets this marker, so neither can be self-reset — this is
@@ -433,7 +433,7 @@ def step_models(*, full_profile: bool, dry_run: bool) -> None:
     phase("5/6", "Voice models")
     note("downloading everything the voice pipeline needs, so the first")
     note("launch is ready immediately - nothing is fetched at startup")
-    cmd = [str(venv_python()), "-m", "jarvis", "--prefetch"]
+    cmd = [str(venv_python()), "-m", "nexus", "--prefetch"]
     if full_profile:
         # Onboarding has not selected a language yet. Cache every supported
         # wake language so English, German, and Spanish are all ready on the
@@ -463,12 +463,12 @@ def verify_models(*, full_profile: bool = False) -> None:
     """Print a per-model truth: what is on disk, what is pending, what is missing.
 
     Runs the read-only report inside the venv's Python — the interpreter that
-    will actually run Jarvis — so it sees the real installed packages and model
+    will actually run Nexus — so it sees the real installed packages and model
     caches. Exit 0 = every REQUIRED model present; non-zero = a required model is
     missing. A probe failure degrades to an honest note, never a failed install.
     """
     probe = (
-        "from jarvis.setup.model_report import "
+        "from nexus.setup.model_report import "
         "voice_model_report, report_complete, format_report\n"
         f"items = voice_model_report(full_profile={full_profile!r})\n"
         "print('\\n'.join(format_report(items)))\n"
@@ -513,7 +513,7 @@ def step_worker_cli(*, dry_run: bool) -> None:
         console.print("[muted]│    (dry-run) npm i -g @anthropic-ai/claude-code[/]")
         return
     probe = (
-        "from jarvis.setup.dependencies import check_claude_cli, check_npm, install_claude_cli\n"
+        "from nexus.setup.dependencies import check_claude_cli, check_npm, install_claude_cli\n"
         "import sys\n"
         "if check_claude_cli().present:\n"
         "    print('present'); sys.exit(0)\n"
@@ -525,20 +525,20 @@ def step_worker_cli(*, dry_run: bool) -> None:
     try:
         result = run_captured(
             [str(venv_python()), "-c", probe], cwd=repo_root(),
-            label="setting up the Jarvis-Agent worker CLI (npm download)", timeout=600,
+            label="setting up the Nexus-Agent worker CLI (npm download)", timeout=600,
         )
         stdout = (result.stdout or "").strip()
         verdict = stdout.splitlines()[-1] if stdout else "failed"
     except (OSError, subprocess.TimeoutExpired):
         verdict = "failed"
     if verdict == "present":
-        ok("Jarvis-Agent worker CLI already installed")
+        ok("Nexus-Agent worker CLI already installed")
     elif verdict == "installed":
-        ok("Jarvis-Agent worker CLI installed (npm)")
+        ok("Nexus-Agent worker CLI installed (npm)")
     elif verdict == "no-npm":
-        note("Node.js/npm not found - the Jarvis-Agent worker CLI can be added later in-app")
+        note("Node.js/npm not found - the Nexus-Agent worker CLI can be added later in-app")
     else:
-        note("Jarvis-Agent worker CLI install failed - it can be added later in-app")
+        note("Nexus-Agent worker CLI install failed - it can be added later in-app")
 
 
 def _write_desktop_integration_log(result: object) -> Path | None:
@@ -560,8 +560,8 @@ def _write_desktop_integration_log(result: object) -> Path | None:
 
 
 _SPOTLIGHT_PROBE = (
-    "from jarvis.setup.macos_app_bundle import macos_app_bundle_path\n"
-    "from jarvis.setup.macos_search_index import wait_until_indexed\n"
+    "from nexus.setup.macos_app_bundle import macos_app_bundle_path\n"
+    "from nexus.setup.macos_search_index import wait_until_indexed\n"
     "print(wait_until_indexed(macos_app_bundle_path()))\n"
 )
 
@@ -606,7 +606,7 @@ def step_desktop_integration(*, enabled: bool, dry_run: bool) -> bool:
     argv = [
         str(venv_python()),
         "-m",
-        "jarvis.setup.desktop_integration",
+        "nexus.setup.desktop_integration",
         "--install-dir",
         str(repo_root()),
         "--json",
@@ -670,11 +670,11 @@ def step_desktop_integration(*, enabled: bool, dry_run: bool) -> bool:
 def step_ui_bundle_check() -> bool:
     """Honest packaging check: the shipped UI build must be present + intact.
 
-    The public snapshot ships a prebuilt ``jarvis/ui/web/dist``; a dev clone
+    The public snapshot ships a prebuilt ``nexus/ui/web/dist``; a dev clone
     may not have one. Missing or torn builds are the 'old/broken app' symptom,
     so say it out loud instead of letting the first launch look broken.
     """
-    dist = repo_root() / "jarvis" / "ui" / "web" / "dist"
+    dist = repo_root() / "nexus" / "ui" / "web" / "dist"
     index = dist / "index.html"
     if not index.is_file():
         note("no prebuilt UI found (dev clone?) - the app will serve a minimal page")
@@ -708,7 +708,7 @@ def step_ui_bundle_check() -> bool:
 
 
 def _resolved_admin_port() -> int:
-    """The port the headless launcher will ACTUALLY bind — a jarvis.toml
+    """The port the headless launcher will ACTUALLY bind — a nexus.toml
     ``[ui].admin_api_port`` override if present, else the packaged default.
 
     Reads it from the launcher itself so the "your server is here" hint can never
@@ -717,12 +717,12 @@ def _resolved_admin_port() -> int:
     the server was serving elsewhere. Falls back to the packaged default if the
     import is somehow unavailable, so this never breaks the launch step."""
     try:
-        from jarvis.ui.web.launcher import _DEFAULT_ADMIN_PORT, _fast_admin_port
+        from nexus.ui.web.launcher import _DEFAULT_ADMIN_PORT, _fast_admin_port
 
         return _fast_admin_port()
     except Exception:  # noqa: BLE001 — a hint must never block the launch
         try:
-            from jarvis.ui.web.launcher import _DEFAULT_ADMIN_PORT
+            from nexus.ui.web.launcher import _DEFAULT_ADMIN_PORT
 
             return _DEFAULT_ADMIN_PORT
         except Exception:  # noqa: BLE001
@@ -735,7 +735,7 @@ def _rescan_venv_site_packages() -> None:
     The installer process starts before phase 4 runs ``pip install -e .``, and
     editable installs work through a ``.pth`` finder hook that the interpreter
     only processes at startup — so a fresh install could never ``import
-    jarvis`` in-process (update runs could, the hook already existed at
+    nexus`` in-process (update runs could, the hook already existed at
     startup, which is why only fresh installs crashed at launch).
     ``site.addsitedir`` re-processes the venv's ``.pth`` files now.
     """
@@ -758,17 +758,17 @@ def _relaunch_command(*, headless: bool) -> str:
     honest line per OS. Mirrors the "Start again" rows in step_summary.
     """
     if headless or is_headless_linux():
-        return f'{venv_python()} -m jarvis.ui.web.launcher --headless'
+        return f'{venv_python()} -m nexus.ui.web.launcher --headless'
     if sys.platform == "win32":
         return str(repo_root() / "run.bat")
     if sys.platform == "darwin":
         return f'open -a "{MACOS_APP_NAME}"'
-    return f"{venv_python()} -m jarvis.ui.web.launcher"
+    return f"{venv_python()} -m nexus.ui.web.launcher"
 
 
 def step_launch(*, headless: bool, dry_run: bool) -> None:
     if headless or is_headless_linux():
-        cmd = [str(venv_python()), "-m", "jarvis.ui.web.launcher", "--headless"]
+        cmd = [str(venv_python()), "-m", "nexus.ui.web.launcher", "--headless"]
         msg = f"the headless server on http://localhost:{_resolved_admin_port()}"
     elif sys.platform == "win32":
         cmd = [str(repo_root() / "run.bat")]
@@ -776,7 +776,7 @@ def step_launch(*, headless: bool, dry_run: bool) -> None:
     elif sys.platform == "darwin":
         try:
             _rescan_venv_site_packages()
-            from jarvis.setup.macos_app_bundle import (
+            from nexus.setup.macos_app_bundle import (
                 macos_app_bundle_is_launchable,
                 macos_app_bundle_path,
                 macos_launch_services_command,
@@ -798,7 +798,7 @@ def step_launch(*, headless: bool, dry_run: bool) -> None:
             cmd = macos_launch_services_command(bundle)
             msg = "the Desktop App"
     else:
-        cmd = [str(venv_python()), "-m", "jarvis.ui.web.launcher"]
+        cmd = [str(venv_python()), "-m", "nexus.ui.web.launcher"]
         msg = "the Desktop App"
 
     # └ closes the connected journey the Stage-1 shell opened with ┌.
@@ -832,7 +832,7 @@ def step_cli_links(*, dry_run: bool) -> None:
     if not sys.platform.startswith("linux"):
         return
     bin_dir = Path.home() / ".local" / "bin"
-    for command in ("jarvis", "jarvisctl"):
+    for command in ("nexus", "nexusctl"):
         target = repo_root() / ".venv" / "bin" / command
         link = bin_dir / command
         if dry_run:
@@ -859,7 +859,7 @@ def step_cli_links(*, dry_run: bool) -> None:
             )
     if str(bin_dir) not in os.environ.get("PATH", "").split(os.pathsep):
         export = f"export PATH={shlex.quote(str(bin_dir))}:\"$PATH\""
-        note("To use jarvis / jarvisctl in this shell:")
+        note("To use nexus / nexusctl in this shell:")
         console.print(export, markup=False, highlight=False, soft_wrap=True)
         note("Add that line to your shell profile to keep the commands on PATH.")
 
@@ -883,7 +883,7 @@ def step_summary(*, no_launch: bool, update: bool, headless: bool) -> None:
     elif sys.platform.startswith("linux") and not (headless or is_headless_linux()):
         rows.append(("Start again", f'app menu -> "{PRODUCT_NAME}"', "brand"))
     else:
-        rows.append(("Start again", ".venv/bin/python -m jarvis.ui.web.launcher", "brand"))
+        rows.append(("Start again", ".venv/bin/python -m nexus.ui.web.launcher", "brand"))
         rows.append(("", "(in the install folder)", "muted"))
     rows.append(("Update", "re-run the same install one-liner - it updates in place", "muted"))
     if update:
@@ -900,7 +900,7 @@ def step_summary(*, no_launch: bool, update: bool, headless: bool) -> None:
     # Most installs never find their way back to the repo page; one quiet line
     # in the finale is the only place a new user learns how to support it.
     rows.append(("Like it?", "a GitHub star helps others find it:", "muted"))
-    rows.append(("", "github.com/PersonalJarvis/PersonalJarvis", "brand"))
+    rows.append(("", "github.com/PersonalJarvis/PersonalNexus", "brand"))
 
     title = f"{PRODUCT_NAME} is {'updated' if update else 'ready'}"
     key_w = 13
@@ -969,7 +969,7 @@ def main(argv: list[str] | None = None) -> int:
     step_preflight()
     if not args.dry_run:
         write_managed_marker(with_desktop=with_desktop)
-    if not os.environ.get("JARVIS_INSTALL_NO_PIP"):
+    if not os.environ.get("NEXUS_INSTALL_NO_PIP"):
         step_pip_install(
             with_desktop=with_desktop,
             with_voice_local=args.with_voice_local,
@@ -978,7 +978,7 @@ def main(argv: list[str] | None = None) -> int:
 
     step_models(full_profile=with_desktop, dry_run=args.dry_run)
 
-    browser_cmd = [str(venv_python()), "-m", "jarvis.society.browser.install"]
+    browser_cmd = [str(venv_python()), "-m", "nexus.society.browser.install"]
     if sys.platform.startswith("linux"):
         browser_cmd.append("--system-deps")
     if args.dry_run:

@@ -9,7 +9,7 @@ Use this when you:
 - Want to know whether Windows TTS (Hedda) can play at all
 
 This script bypasses Gemini entirely and directly uses the native Windows
-SAPI5 fallback from `jarvis/plugins/tts/gemini_flash_tts.py`.
+SAPI5 fallback from `nexus/plugins/tts/gemini_flash_tts.py`.
 """
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ async def main() -> int:
         except Exception:
             pass
 
-    from jarvis.audio.player import AudioPlayer
-    from jarvis.core.protocols import AudioChunk
-    from jarvis.plugins.tts.gemini_flash_tts import SAPI5_SAMPLE_RATE, _sapi5_synthesize
+    from nexus.audio.player import AudioPlayer
+    from nexus.core.protocols import AudioChunk
+    from nexus.plugins.tts.gemini_flash_tts import SAPI5_SAMPLE_RATE, _sapi5_synthesize
 
     text = (
         "Test eins zwei drei. Wenn du mich hörst, ist dein Audio-Output "  # i18n-allow
@@ -57,7 +57,7 @@ async def main() -> int:
     await player.play_chunks(_gen())
     print("[3] Done. Did you hear the test sentence?")
     print()
-    print("   - YES → TTS + audio path is fine. If Jarvis is still silent,")
+    print("   - YES → TTS + audio path is fine. If Nexus is still silent,")
     print("           the problem is in the Brain or the pipeline wiring.")
     print("   - NO  → the audio device is wrong. Windows sound settings:")
     print("           right-click the speaker icon → 'Choose audio output'.")

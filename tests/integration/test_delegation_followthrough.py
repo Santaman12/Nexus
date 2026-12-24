@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat.runner_api import messages_from_events
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested, DelegationResultReady
-from jarvis.plugins.tool.delegate_to_agent import DelegateToAgentTool
-from jarvis.society.events import MsgType
-from jarvis.speech.pipeline import TurnTakingState
-from jarvis.ui.web.server import WebServer
+from nexus.agent_chat.runner_api import messages_from_events
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested, DelegationResultReady
+from nexus.plugins.tool.delegate_to_agent import DelegateToAgentTool
+from nexus.society.events import MsgType
+from nexus.speech.pipeline import TurnTakingState
+from nexus.ui.web.server import WebServer
 from tests.contract import test_society_communication as communication
 from tests.unit.speech.test_realtime_announcement_bridge import _pipeline
 
@@ -27,7 +27,7 @@ async def test_two_delegations_return_after_completion_without_blocking_conversa
     bus = EventBus()
     bus.subscribe(AnnouncementRequested, pipeline._on_announcement)
     runtime._publish_event = bus.publish
-    monkeypatch.setattr("jarvis.core.delegation.BATCH_WINDOW_S", 0.005)
+    monkeypatch.setattr("nexus.core.delegation.BATCH_WINDOW_S", 0.005)
     tool = DelegateToAgentTool(runtime_resolver=lambda: runtime)
     receipts = []
     for agent in ("Scout", "Archivist"):
@@ -67,7 +67,7 @@ async def test_agent_question_is_returned_and_turn_end_does_not_claim_success(wo
     )
     request = await runtime.store.get_event(receipt.output["assignment_id"])
     await runtime.say(
-        from_agent="scout", to_agent="jarvis", msg_type=MsgType.QUERY,
+        from_agent="scout", to_agent="nexus", msg_type=MsgType.QUERY,
         text="Which repository do you mean?", trace_id=request.trace_id,
         parent_event_id=request.event_id,
     )
@@ -86,7 +86,7 @@ async def test_agent_question_is_returned_and_turn_end_does_not_claim_success(wo
 @pytest.mark.asyncio
 async def test_coding_result_survives_chat_event_storage_and_enters_followup_context(world):
     _, chat, _ = world
-    original = chat.store.list_sessions(surface="jarvis")[0]
+    original = chat.store.list_sessions(surface="nexus")[0]
     notices = []
 
     async def post(session_id, payload):
@@ -118,7 +118,7 @@ async def test_chat_factory_installs_one_lazy_result_bridge(tmp_path):
     service = server._build_agent_chat_service()
     server.app.state.agent_chat = service
     session = service.store.create_session(
-        provider="openai", model="", effort="", cwd=str(tmp_path), surface="jarvis",
+        provider="openai", model="", effort="", cwd=str(tmp_path), surface="nexus",
     )
     queue = service.subscribe(session.session_id)
     try:

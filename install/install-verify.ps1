@@ -1,4 +1,4 @@
-# Personal Jarvis — verifying one-liner for Windows (Wave 3 supply-chain).
+# Personal Nexus — verifying one-liner for Windows (Wave 3 supply-chain).
 #
 # Usage:
 #   irm https://github.com/PersonalJarvis/PersonalJarvis/releases/download/<TAG>/install-verify.ps1 | iex
@@ -18,7 +18,7 @@
 #                               install.ps1.cosign.sig (Wave 2 addition).
 #
 #   Axis C (build-env, SLSA L3 + in-toto layout): slsa-verifier checks the
-#                               SLSA L3 provenance (personal-jarvis.intoto.jsonl)
+#                               SLSA L3 provenance (personal-nexus.intoto.jsonl)
 #                               for the installer artifact AND the verifier
 #                               cross-checks the in-toto layout's pinned
 #                               functionary identity-regexp against the
@@ -50,10 +50,10 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 # ------------------------------------------------------------------- pins
-$EXPECTED_REPO = "$env:JARVIS_OFFICIAL_REPO_SLUG"
+$EXPECTED_REPO = "$env:NEXUS_OFFICIAL_REPO_SLUG"
 if (-not $EXPECTED_REPO) { $EXPECTED_REPO = 'PersonalJarvis/PersonalJarvis' }
 if ($EXPECTED_REPO -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
-    throw 'JARVIS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug'
+    throw 'NEXUS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug'
 }
 $EXPECTED_WORKFLOW_PATH   = '.github/workflows/sign-installer.yml'
 $EXPECTED_OIDC_ISSUER     = 'https://token.actions.githubusercontent.com'
@@ -168,7 +168,7 @@ $EXPECTED_INTOTO_IDENTITY_REGEXP = "^https://github\.com/$ExpectedRepoRegex/\.gi
 
 # Filename of the SLSA L3 provenance attestation. The release uploads
 # this file under exactly this name; SA-2 owns the workflow contract.
-$SLSA_PROVENANCE_FILENAME = 'personal-jarvis.intoto.jsonl'
+$SLSA_PROVENANCE_FILENAME = 'personal-nexus.intoto.jsonl'
 
 # Filename of the content-anchor layout assertion uploaded to the release.
 # Wave-5 audit Finding 3 renamed this from `layout.template.json` to
@@ -235,9 +235,9 @@ Write-Host $banner
 # ------------------------------------------------------------------- tag
 Write-Host ''
 Write-Host '[0/13] Resolving release tag...' -ForegroundColor Yellow
-$Tag = $env:JARVIS_INSTALL_TAG
+$Tag = $env:NEXUS_INSTALL_TAG
 if (-not $Tag) {
-    Write-Host '      JARVIS_INSTALL_TAG not set - resolving latest release...'
+    Write-Host '      NEXUS_INSTALL_TAG not set - resolving latest release...'
     # 'latest' redirects to /tag/<vX.Y.Z>; we capture the redirect.
     try {
         $resp = Invoke-WebRequest -Uri "https://github.com/$EXPECTED_REPO/releases/latest" -MaximumRedirection 0 -ErrorAction SilentlyContinue
@@ -251,14 +251,14 @@ if (-not $Tag) {
         $Tag = ($resp.Headers['Location'] -split '/tag/')[-1]
     }
     if (-not $Tag) {
-        Write-Host '  failed to resolve latest release tag - set $env:JARVIS_INSTALL_TAG explicitly.' -ForegroundColor Red
+        Write-Host '  failed to resolve latest release tag - set $env:NEXUS_INSTALL_TAG explicitly.' -ForegroundColor Red
         exit 1
     }
 }
 Write-Host "      Tag pinned: $Tag" -ForegroundColor Green
 
 # ------------------------------------------------------------------- staging
-$Staging = Join-Path $env:TEMP ("jarvis-install-verify-" + [System.IO.Path]::GetRandomFileName())
+$Staging = Join-Path $env:TEMP ("nexus-install-verify-" + [System.IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $Staging | Out-Null
 Write-Host "      Staging: $Staging"
 
@@ -436,11 +436,11 @@ try {
     }
     if ($Age -gt $REKOR_MAX_AGE_SECONDS) {
         Write-Host "  Rekor inclusion proof too old: ${Age}s > ${REKOR_MAX_AGE_SECONDS}s" -ForegroundColor Red
-        if ($env:JARVIS_INSTALL_ALLOW_STALE -ne '1') {
-            Write-Host '  set $env:JARVIS_INSTALL_ALLOW_STALE=1 to override (read TRUST_ROOT.md first).' -ForegroundColor Red
+        if ($env:NEXUS_INSTALL_ALLOW_STALE -ne '1') {
+            Write-Host '  set $env:NEXUS_INSTALL_ALLOW_STALE=1 to override (read TRUST_ROOT.md first).' -ForegroundColor Red
             exit 1
         }
-        Write-Host '  proceeding under JARVIS_INSTALL_ALLOW_STALE=1 (override acknowledged).' -ForegroundColor Red
+        Write-Host '  proceeding under NEXUS_INSTALL_ALLOW_STALE=1 (override acknowledged).' -ForegroundColor Red
     }
     Write-Host "      Rekor inclusion proof age: ${Age}s (limit ${REKOR_MAX_AGE_SECONDS}s)" -ForegroundColor Green
 
@@ -756,20 +756,20 @@ try {
 
     # Fetch the signature. Failure here means the release was published WITHOUT
     # the Wave 4 PQ asset; we treat that as a hard failure unless the operator
-    # sets $env:JARVIS_INSTALL_ALLOW_NO_PQ=1 (loud-logged so an auditor sees it).
+    # sets $env:NEXUS_INSTALL_ALLOW_NO_PQ=1 (loud-logged so an auditor sees it).
     $PqSigAvailable = $true
     try {
         Invoke-WebRequest -Uri ("$RelBase/install.ps1$PQ_MLDSA65_SIG_EXT") -OutFile $MldsaSig -UseBasicParsing | Out-Null
     } catch {
         Write-Host "  failed to fetch $RelBase/install.ps1$PQ_MLDSA65_SIG_EXT" -ForegroundColor Red
         Write-Host '  this release does NOT publish a Wave 4 ML-DSA-65 signature for install.ps1.' -ForegroundColor Red
-        if ($env:JARVIS_INSTALL_ALLOW_NO_PQ -ne '1') {
+        if ($env:NEXUS_INSTALL_ALLOW_NO_PQ -ne '1') {
             Write-Host '  refusing - Wave 4 axis D requires <artifact>.mldsa.sig per release.' -ForegroundColor Red
-            Write-Host '  if this is a legacy (pre-Wave-4) tag, set $env:JARVIS_INSTALL_ALLOW_NO_PQ=1 to' -ForegroundColor Red
+            Write-Host '  if this is a legacy (pre-Wave-4) tag, set $env:NEXUS_INSTALL_ALLOW_NO_PQ=1 to' -ForegroundColor Red
             Write-Host '  bypass axis D (classical axes A+B+C still enforced); read TRUST_ROOT.md section 5 first.' -ForegroundColor Red
             exit 1
         }
-        Write-Host '  proceeding under $env:JARVIS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged; axis D bypassed).' -ForegroundColor Red
+        Write-Host '  proceeding under $env:NEXUS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged; axis D bypassed).' -ForegroundColor Red
         $PqSigAvailable = $false
     }
 
@@ -780,10 +780,10 @@ try {
     } catch {
         Write-Host "  failed to fetch $RelBase/$PQ_MLDSA65_PUBKEY_ASSET_NAME" -ForegroundColor Red
         Write-Host '  the release MUST publish the ML-DSA-65 public key as a cross-check asset.' -ForegroundColor Red
-        if ($env:JARVIS_INSTALL_ALLOW_NO_PQ -ne '1') {
+        if ($env:NEXUS_INSTALL_ALLOW_NO_PQ -ne '1') {
             exit 1
         }
-        Write-Host '  proceeding under $env:JARVIS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged).' -ForegroundColor Red
+        Write-Host '  proceeding under $env:NEXUS_INSTALL_ALLOW_NO_PQ=1 (override acknowledged).' -ForegroundColor Red
         $PqPubkeyReleasedAvailable = $false
     }
 
@@ -819,7 +819,7 @@ try {
     if ($PqSigAvailable) {
         Write-Host "      PQ signature fetched ($MldsaSig)" -ForegroundColor Green
     } else {
-        Write-Host '      PQ signature fetch BYPASSED via $env:JARVIS_INSTALL_ALLOW_NO_PQ=1' -ForegroundColor Yellow
+        Write-Host '      PQ signature fetch BYPASSED via $env:NEXUS_INSTALL_ALLOW_NO_PQ=1' -ForegroundColor Yellow
     }
     Write-Host "      ML-DSA-65 pubkey fingerprint OK ($PQ_MLDSA65_PUBKEY_FINGERPRINT)" -ForegroundColor Green
 
@@ -880,7 +880,7 @@ try {
             Write-Host '  to enforce axis D, install OpenSSL >= 3.5 and re-run.' -ForegroundColor Yellow
         }
     } else {
-        Write-Host '  WARNING: PQ verification SKIPPED (no .mldsa.sig fetched; $env:JARVIS_INSTALL_ALLOW_NO_PQ=1 set).' -ForegroundColor Yellow
+        Write-Host '  WARNING: PQ verification SKIPPED (no .mldsa.sig fetched; $env:NEXUS_INSTALL_ALLOW_NO_PQ=1 set).' -ForegroundColor Yellow
     }
     if (-not $PqVerifyRan) {
         Write-Host '      Wave 4 axis D status: SKIPPED (transition mode). axes A+B+C validated.' -ForegroundColor Yellow
@@ -898,7 +898,7 @@ try {
     # UNVERIFIED. The workflow emits `payload-commit.txt` containing the
     # exact commit SHA of the tagged release, signed with Wave 1+2+4 axes.
     # We authenticate it, extract the SHA, and export it to install.ps1
-    # via $env:JARVIS_PAYLOAD_COMMIT. install.ps1 then `git checkout`s
+    # via $env:NEXUS_PAYLOAD_COMMIT. install.ps1 then `git checkout`s
     # that SHA so the cloned tree is bound to the commit that existed at
     # sign-time.
 
@@ -914,14 +914,14 @@ try {
         Invoke-WebRequest -Uri "$RelBase/payload-commit.txt" -OutFile $PayloadCommitFile -UseBasicParsing -ErrorAction Stop | Out-Null
     } catch {
         Write-Host "  payload-commit.txt not present in release $Tag (likely a pre-Wave-5 tag)." -ForegroundColor Yellow
-        if ($env:JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN -ne '1') {
+        if ($env:NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN -ne '1') {
             Write-Host '  Wave-5 axis E requires payload-commit.txt in the release.' -ForegroundColor Red
-            Write-Host '  if this is a legacy (pre-Wave-5) tag, set $env:JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1' -ForegroundColor Red
+            Write-Host '  if this is a legacy (pre-Wave-5) tag, set $env:NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1' -ForegroundColor Red
             Write-Host '  to bypass axis E. The classical axes still enforce install.ps1 authenticity,' -ForegroundColor Red
             Write-Host '  but the cloned tree is NOT bound to a signed commit. Read TRUST_ROOT.md section 10.' -ForegroundColor Red
             exit 1
         }
-        Write-Host '  proceeding under $env:JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 (override acknowledged; axis E bypassed).' -ForegroundColor Yellow
+        Write-Host '  proceeding under $env:NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 (override acknowledged; axis E bypassed).' -ForegroundColor Yellow
         $PayloadCommitAvailable = $false
     }
 
@@ -1002,10 +1002,10 @@ try {
             Write-Host '  refusing - possible tamper or generation bug.' -ForegroundColor Red
             exit 1
         }
-        $env:JARVIS_PAYLOAD_COMMIT = $PayloadCommit
+        $env:NEXUS_PAYLOAD_COMMIT = $PayloadCommit
         Write-Host "      axis E OK (payload commit pinned to $PayloadCommit)" -ForegroundColor Green
     } else {
-        Write-Host '      axis E SKIPPED via $env:JARVIS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 - install.ps1 will NOT pin the clone to a signed commit.' -ForegroundColor Yellow
+        Write-Host '      axis E SKIPPED via $env:NEXUS_INSTALL_ALLOW_NO_PAYLOAD_PIN=1 - install.ps1 will NOT pin the clone to a signed commit.' -ForegroundColor Yellow
     }
     Write-Host ''
 
@@ -1025,14 +1025,14 @@ try {
         Invoke-WebRequest -Uri "$RelBase/requirements.txt" -OutFile $ReqFile -UseBasicParsing -ErrorAction Stop | Out-Null
     } catch {
         Write-Host "  requirements.txt not present in release $Tag (likely a pre-Wave-6 tag)." -ForegroundColor Yellow
-        if ($env:JARVIS_INSTALL_ALLOW_NO_PIP_HASHES -ne '1') {
+        if ($env:NEXUS_INSTALL_ALLOW_NO_PIP_HASHES -ne '1') {
             Write-Host '  Wave 6 requires the hash-pinned lockfile in the release.' -ForegroundColor Red
             Write-Host '  if this is a legacy (pre-Wave-6) tag, set' -ForegroundColor Red
-            Write-Host '  $env:JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 to bypass.' -ForegroundColor Red
+            Write-Host '  $env:NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 to bypass.' -ForegroundColor Red
             Write-Host '  read docs/supply-chain/threat-model.md section 11 first.' -ForegroundColor Red
             exit 1
         }
-        Write-Host '  proceeding under $env:JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 (override acknowledged).' -ForegroundColor Yellow
+        Write-Host '  proceeding under $env:NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 (override acknowledged).' -ForegroundColor Yellow
         $ReqAvailable = $false
     }
 
@@ -1114,10 +1114,10 @@ try {
         }
         Write-Host "      Wave 6 hash-pin floor OK ($HashLineCount '--hash=sha256:' lines)" -ForegroundColor Green
 
-        $env:JARVIS_AUTHENTICATED_REQUIREMENTS = $ReqFile
-        Write-Host '      Wave 6 lockfile authenticated and exported as $env:JARVIS_AUTHENTICATED_REQUIREMENTS' -ForegroundColor Green
+        $env:NEXUS_AUTHENTICATED_REQUIREMENTS = $ReqFile
+        Write-Host '      Wave 6 lockfile authenticated and exported as $env:NEXUS_AUTHENTICATED_REQUIREMENTS' -ForegroundColor Green
     } else {
-        Write-Host '      Wave 6 SKIPPED via $env:JARVIS_INSTALL_ALLOW_NO_PIP_HASHES=1 - install.ps1 will NOT install with --require-hashes.' -ForegroundColor Yellow
+        Write-Host '      Wave 6 SKIPPED via $env:NEXUS_INSTALL_ALLOW_NO_PIP_HASHES=1 - install.ps1 will NOT install with --require-hashes.' -ForegroundColor Yellow
     }
     Write-Host ''
 
@@ -1126,7 +1126,7 @@ try {
     # CLASSICAL THREE axes (Fulcio keyless A, offline ceremony B, SLSA L3
     # + in-toto C), the POST-QUANTUM fourth axis D (ML-DSA-65, when openssl
     # >= 3.5), AND the Wave-5 payload-commit pin (axis E) which install.ps1
-    # consumes via $env:JARVIS_PAYLOAD_COMMIT to bind the cloned tree to
+    # consumes via $env:NEXUS_PAYLOAD_COMMIT to bind the cloned tree to
     # the signed commit. When axis D or E degrade to TRANSITION MODE, the
     # remaining axes still guarantee the bytes - every degradation is
     # loud-logged so an auditor sees it in the transcript.

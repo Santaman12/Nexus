@@ -3,9 +3,9 @@ cross to whatever TTS family the user DOES have a key for, instead of building a
 keyless provider that goes silently mute.
 
 Open-source resilience (AP-22): the shipped default TTS is ``gemini-flash-tts``,
-but jarvis.toml is gitignored, so a fresh downloader whose single TTS key is for
+but nexus.toml is gitignored, so a fresh downloader whose single TTS key is for
 ElevenLabs / Cartesia / Grok (or who has no Gemini key) would otherwise get a
-Gemini instance that produces no audio — leaving Jarvis mute. The factory must
+Gemini instance that produces no audio — leaving Nexus mute. The factory must
 consult "is there actually a key?" and cross families, mirroring the STT path.
 """
 from __future__ import annotations
@@ -13,8 +13,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-import jarvis.core.config as cfg
-import jarvis.plugins.tts as tts_pkg
+import nexus.core.config as cfg
+import nexus.plugins.tts as tts_pkg
 
 
 def _keys(*env_names: str):

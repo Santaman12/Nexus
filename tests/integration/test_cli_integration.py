@@ -20,13 +20,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.clis.shared as shared
-from jarvis.clis.registry import CliToolRegistry
-from jarvis.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
-from jarvis.clis.usage_log import UsageLog
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import ExecutionContext, ToolResult
-from jarvis.ui.web.cli_routes import router as cli_router
+import nexus.clis.shared as shared
+from nexus.clis.registry import CliToolRegistry
+from nexus.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
+from nexus.clis.usage_log import UsageLog
+from nexus.core.bus import EventBus
+from nexus.core.protocols import ExecutionContext, ToolResult
+from nexus.ui.web.cli_routes import router as cli_router
 
 # ----------------------------------------------------------------------
 # Fakes
@@ -92,7 +92,7 @@ def _reset_shared_registry():
 
 
 def test_cli_tools_in_router_tools() -> None:
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "cli-tools" in ROUTER_TOOLS
     assert isinstance(ROUTER_TOOLS, frozenset)
@@ -114,7 +114,7 @@ async def test_loader_entry_point_expands_shared_registry(tmp_path: Path) -> Non
     shared.set_active_registry(reg)
 
     loader_cls = None
-    for ep in entry_points(group="jarvis.tool"):
+    for ep in entry_points(group="nexus.tool"):
         if ep.name == "cli-tools":
             loader_cls = ep.load()
             break
@@ -130,13 +130,13 @@ async def test_loader_entry_point_expands_shared_registry(tmp_path: Path) -> Non
 async def test_load_tools_for_tier_includes_cli_tool(tmp_path: Path) -> None:
     """``_load_tools_for_tier('router')`` must include the expanded ``cli_demo``
     tool when a shared registry with a usable CLI is published."""
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     reg = _fake_registry(tmp_path)
     await reg.bootstrap()
     shared.set_active_registry(reg)
 
-    from jarvis.core.config import JarvisConfig
+    from nexus.core.config import NexusConfig
 
     tools = _load_tools_for_tier(
         "router",
@@ -145,7 +145,7 @@ async def test_load_tools_for_tier_includes_cli_tool(tmp_path: Path) -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
         mission_manager=None,
     )
     assert "cli_demo" in tools, f"cli_demo not loaded; got {sorted(tools)}"
@@ -160,9 +160,9 @@ async def test_load_tools_for_tier_includes_cli_tool(tmp_path: Path) -> None:
 async def test_live_reload_reexpands_on_brain_tools_changed(tmp_path: Path) -> None:
     """Connecting a CLI publishes BrainToolsChanged; the live BrainManager's
     refresh_tools() re-runs the factory and picks up the new cli_<name> tool."""
-    from jarvis.brain.manager import BrainManager
-    from jarvis.core.config import JarvisConfig
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.brain.manager import BrainManager
+    from nexus.core.config import NexusConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
     bus = EventBus()
 
@@ -176,7 +176,7 @@ async def test_live_reload_reexpands_on_brain_tools_changed(tmp_path: Path) -> N
     await reg.bootstrap()
     shared.set_active_registry(reg)
 
-    config = JarvisConfig()
+    config = NexusConfig()
     evaluator = RiskTierEvaluator(config.safety)
     executor = ToolExecutor(bus, evaluator, ApprovalWorkflow(bus))
     manager = BrainManager(
@@ -264,11 +264,11 @@ def _app_with_brain(brain: Any, registry: Any) -> FastAPI:
 
 
 def test_test_run_reports_tool_command_and_output(tmp_path: Path) -> None:
-    from jarvis.core.config import JarvisConfig
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.core.config import NexusConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
     bus = EventBus()
-    evaluator = RiskTierEvaluator(JarvisConfig().safety)
+    evaluator = RiskTierEvaluator(NexusConfig().safety)
     executor = ToolExecutor(bus, evaluator, ApprovalWorkflow(bus))
     tool = _BusCliTool("cli_demo", exit_code=0)
     brain = _FakeBrain(bus, executor, tool, summary="You have 2 projects.")
@@ -296,11 +296,11 @@ def test_test_run_reports_tool_command_and_output(tmp_path: Path) -> None:
 
 
 def test_test_run_cli_hint_is_appended(tmp_path: Path) -> None:
-    from jarvis.core.config import JarvisConfig
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.core.config import NexusConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
     bus = EventBus()
-    executor = ToolExecutor(bus, RiskTierEvaluator(JarvisConfig().safety), ApprovalWorkflow(bus))
+    executor = ToolExecutor(bus, RiskTierEvaluator(NexusConfig().safety), ApprovalWorkflow(bus))
     brain = _FakeBrain(bus, executor, _BusCliTool("cli_demo"), summary="ok")
     client = TestClient(_app_with_brain(brain, _fake_registry(tmp_path)))
     resp = client.post(
@@ -312,11 +312,11 @@ def test_test_run_cli_hint_is_appended(tmp_path: Path) -> None:
 
 
 def test_test_run_nonzero_exit_marks_not_ok(tmp_path: Path) -> None:
-    from jarvis.core.config import JarvisConfig
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.core.config import NexusConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
     bus = EventBus()
-    executor = ToolExecutor(bus, RiskTierEvaluator(JarvisConfig().safety), ApprovalWorkflow(bus))
+    executor = ToolExecutor(bus, RiskTierEvaluator(NexusConfig().safety), ApprovalWorkflow(bus))
     brain = _FakeBrain(bus, executor, _BusCliTool("cli_demo", exit_code=1), summary="hmm")
     client = TestClient(_app_with_brain(brain, _fake_registry(tmp_path)))
     resp = client.post("/api/clis/test-run", json={"instruction": "do a thing"})
@@ -352,11 +352,11 @@ def test_test_run_no_cli_tool_called_is_flagged(tmp_path: Path) -> None:
 
 
 def test_test_run_empty_instruction_is_422(tmp_path: Path) -> None:
-    from jarvis.core.config import JarvisConfig
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.core.config import NexusConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
     bus = EventBus()
-    executor = ToolExecutor(bus, RiskTierEvaluator(JarvisConfig().safety), ApprovalWorkflow(bus))
+    executor = ToolExecutor(bus, RiskTierEvaluator(NexusConfig().safety), ApprovalWorkflow(bus))
     brain = _FakeBrain(bus, executor, _BusCliTool("cli_demo"), summary="ok")
     client = TestClient(_app_with_brain(brain, _fake_registry(tmp_path)))
     resp = client.post("/api/clis/test-run", json={"instruction": ""})

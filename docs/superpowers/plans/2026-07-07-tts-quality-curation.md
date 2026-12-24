@@ -14,14 +14,14 @@
 - **Cross-platform, torch-free base.** Eval ML deps live in a new optional extra; the DNSMOS(onnxruntime)+faster-whisper path is the headless floor. Never break `pip install` on `python:3.11-slim`.
 - **AP-22:** every tier resolves through one key-aware chain that skips keyless/dead families and crosses families; primary+fallback never the same family. Gate on capability, never a hardcoded provider name.
 - **AP-11:** no LLM call in `scrub_for_voice`. **Streaming-first:** TTS methods return `AsyncIterator[AudioChunk]`.
-- **Plugins** structurally typed against `TTSProvider` (`jarvis/core/protocols.py`), no `jarvis.*` import in the plugin *module top-level* only where the entry-point rule requires; existing plugins DO import `jarvis.core` — follow the Cartesia pattern exactly.
+- **Plugins** structurally typed against `TTSProvider` (`nexus/core/protocols.py`), no `nexus.*` import in the plugin *module top-level* only where the entry-point rule requires; existing plugins DO import `nexus.core` — follow the Cartesia pattern exactly.
 - Tests run with `.venv/Scripts/python.exe -m pytest`. Commit hunk-isolated (shared tree), never `git add -A`.
 
 ---
 
 ### Task 1: Curated catalog module — DONE (commit aecea3f7)
 
-`jarvis/plugins/tts/curated_catalog.py` + `tests/unit/plugins/tts/test_curated_catalog.py`.
+`nexus/plugins/tts/curated_catalog.py` + `tests/unit/plugins/tts/test_curated_catalog.py`.
 Produces: `is_allowed(family, model_id, voice=None)`, `allowed_models(family=None, language=None) -> list[ModelEntry]`, `allowed_voices(family, model_id, language=None) -> list[VoiceEntry]`, `allowed_openrouter_model_ids(list[str]) -> list[str]`, `ModelEntry(family, model_id, quality_tier, languages, latency_class, streaming, voices, status)`, `VoiceEntry(id, language)`, `MULTILINGUAL`.
 
 ---
@@ -29,11 +29,11 @@ Produces: `is_allowed(family, model_id, voice=None)`, `allowed_models(family=Non
 ### Task 2: Inworld TTS plugin
 
 **Files:**
-- Create: `jarvis/plugins/tts/inworld_tts.py`
+- Create: `nexus/plugins/tts/inworld_tts.py`
 - Test: `tests/unit/plugins/tts/test_inworld_tts.py`
 
 **Interfaces:**
-- Consumes: `AudioChunk` (`jarvis/core/protocols.py`), `cfg.get_secret` (`jarvis/core/config.py`), `DEFAULT_LOCALE` (`jarvis/core/turn_language.py`), SAPI5 helper from `gemini_flash_tts`.
+- Consumes: `AudioChunk` (`nexus/core/protocols.py`), `cfg.get_secret` (`nexus/core/config.py`), `DEFAULT_LOCALE` (`nexus/core/turn_language.py`), SAPI5 helper from `gemini_flash_tts`.
 - Produces: `InworldTTS(default_voice_de=..., default_voice_en=..., default_voice_es=..., model="inworld-tts-2", language="auto", speed=1.0, allow_sapi5_fallback=False)`, `name="inworld"`, `supports_streaming=True`, `async synthesize(text, voice=None, language_code=None) -> AsyncIterator[AudioChunk]`, `list_voices(language=None) -> list[str]`, `INWORLD_TTS_SAMPLE_RATE=24000`, `INWORLD_TTS_ENDPOINT`, `INWORLD_TTS_STREAM_ENDPOINT`, `DEFAULT_VOICE_DE/EN/ES`, `strip_wav_header(bytes) -> bytes`.
 
 API facts (mid-2026): `POST https://api.inworld.ai/tts/v1/voice` (non-stream) + `/tts/v1/voice:stream` (NDJSON). Auth `Authorization: Basic <INWORLD_API_KEY>` (key already base64, do NOT re-encode). Body `{text, voiceId, modelId, language(BCP-47), audioConfig:{audioEncoding:"LINEAR16", sampleRateHertz:24000, speakingRate}}`. Non-stream response `{"audioContent": base64}` — **WAV-wrapped PCM**, strip the 44-byte RIFF header to get raw s16le. Stream: NDJSON lines `{"result":{"audioContent": base64-chunk}}`. Voices multilingual: DE Josef/Johanna, EN Dennis/Ashley, ES Diego/Lupita. ≤2000 chars/request. 401/403/429 → cooldown+fallback.
@@ -49,9 +49,9 @@ API facts (mid-2026): `POST https://api.inworld.ai/tts/v1/voice` (non-stream) + 
 ### Task 3: Factory integration + AP-22 fallback fixes
 
 **Files:**
-- Modify: `jarvis/plugins/tts/__init__.py` (aliases, `_TTS_SECRET_CANDIDATES`, `_TTS_CROSS_FAMILY_ORDER`, `_build_provider`, `build_tts_from_config` same-family guard, new `resolve_keyed_fallback` helper)
-- Modify: `jarvis/plugins/tts/{cartesia,elevenlabs,grok_voice}_tts.py` (`_fallback` → key-aware chain instead of hardcoded `GeminiFlashTTS`)
-- Modify: `jarvis/core/config_writer.py` (`_TTS_DEFAULTS` add `inworld`)
+- Modify: `nexus/plugins/tts/__init__.py` (aliases, `_TTS_SECRET_CANDIDATES`, `_TTS_CROSS_FAMILY_ORDER`, `_build_provider`, `build_tts_from_config` same-family guard, new `resolve_keyed_fallback` helper)
+- Modify: `nexus/plugins/tts/{cartesia,elevenlabs,grok_voice}_tts.py` (`_fallback` → key-aware chain instead of hardcoded `GeminiFlashTTS`)
+- Modify: `nexus/core/config_writer.py` (`_TTS_DEFAULTS` add `inworld`)
 - Test: `tests/unit/plugins/tts/test_inworld_factory.py`, extend `tests/unit/plugins/tts/test_tts_keyaware_fallback.py`
 
 **Interfaces:**
@@ -68,9 +68,9 @@ API facts (mid-2026): `POST https://api.inworld.ai/tts/v1/voice` (non-stream) + 
 ### Task 4: OpenRouter aggregate filter (drop the slop)
 
 **Files:**
-- Modify: `jarvis/brain/model_catalog.py` (`TTS_CATALOG["openrouter-tts"]` → allowlisted ids only; drop dead `openai-tts`/`google-neural2` legacy rows or mark them; keep gemini/grok/cartesia/elevenlabs rows)
-- Modify: `jarvis/plugins/tts/openrouter_tts.py` (`list_voices` / model validation already narrows per model — ensure `coerce_speech_model` + listing pass through `curated_catalog.is_allowed`)
-- Modify: `jarvis/ui/web/provider_routes.py` `list_tts_voices` (filter model list via `allowed_openrouter_model_ids`)
+- Modify: `nexus/brain/model_catalog.py` (`TTS_CATALOG["openrouter-tts"]` → allowlisted ids only; drop dead `openai-tts`/`google-neural2` legacy rows or mark them; keep gemini/grok/cartesia/elevenlabs rows)
+- Modify: `nexus/plugins/tts/openrouter_tts.py` (`list_voices` / model validation already narrows per model — ensure `coerce_speech_model` + listing pass through `curated_catalog.is_allowed`)
+- Modify: `nexus/ui/web/provider_routes.py` `list_tts_voices` (filter model list via `allowed_openrouter_model_ids`)
 - Test: `tests/unit/plugins/tts/test_openrouter_curation.py`, extend `tests/review/test_ui_routes.py`
 
 **Interfaces:** consumes `curated_catalog.allowed_openrouter_model_ids`, `is_allowed`.
@@ -86,7 +86,7 @@ API facts (mid-2026): `POST https://api.inworld.ai/tts/v1/voice` (non-stream) + 
 ### Task 5: Cross-provider voice picker + preview
 
 **Files:**
-- Modify: `jarvis/ui/web/provider_routes.py` (`_VOICE_PICKER_PROVIDER` gate removed; `/tts/voices`, `/tts/preview` serve every allowed family via `curated_catalog.allowed_voices` + the active provider's `list_voices`)
+- Modify: `nexus/ui/web/provider_routes.py` (`_VOICE_PICKER_PROVIDER` gate removed; `/tts/voices`, `/tts/preview` serve every allowed family via `curated_catalog.allowed_voices` + the active provider's `list_voices`)
 - Test: extend `tests/review/test_ui_routes.py`
 
 **Interfaces:** consumes `curated_catalog.allowed_voices(family, model_id, language)`, `_canonical_tts_name`.
@@ -102,7 +102,7 @@ API facts (mid-2026): `POST https://api.inworld.ai/tts/v1/voice` (non-stream) + 
 ### Task 6: Objective eval suite (offline)
 
 **Files:**
-- Create: `jarvis/speech/tts_eval/__init__.py`, `corpus.py`, `metrics.py`, `harness.py`, `__main__.py`
+- Create: `nexus/speech/tts_eval/__init__.py`, `corpus.py`, `metrics.py`, `harness.py`, `__main__.py`
 - Create/modify: `pyproject.toml` — new `[project.optional-dependencies] tts-eval` (faster-whisper, plus DNSMOS onnxruntime already in base)
 - Test: `tests/unit/speech/tts_eval/test_corpus.py`, `test_metrics_gate.py`, `test_harness_fake.py`
 

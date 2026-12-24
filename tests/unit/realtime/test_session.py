@@ -2,10 +2,10 @@ import asyncio
 
 import pytest
 
-from jarvis.brain.output_filter import scrub_for_voice
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.core.events import (
+from nexus.brain.output_filter import scrub_for_voice
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.core.events import (
     AnnouncementRequested,
     LatencyPhase,
     LatencySpan,
@@ -14,9 +14,9 @@ from jarvis.core.events import (
     VoiceTurnCompleted,
     VoiceTurnStarted,
 )
-from jarvis.core.protocols import AudioChunk, ToolResult
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.core.protocols import AudioChunk, ToolResult
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 
 class FakeSession:
@@ -542,7 +542,7 @@ async def test_capability_probe_failure_crosses_to_next_provider_family():
 
 @pytest.mark.asyncio
 async def test_handshake_timeout_preserves_budget_for_next_family(monkeypatch):
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     # 2.0 s total, i.e. ~1.0 s per family. The budget is split evenly, so at
     # the old 0.2 s the first family's share was 0.1 s and ordinary scheduling
@@ -970,7 +970,7 @@ async def test_repeated_barge_in_interrupts_active_provider_only_once():
 
 @pytest.mark.asyncio
 async def test_audio_send_timeout_marks_realtime_session_failed(monkeypatch):
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_AUDIO_SEND_TIMEOUT_S", 0.02)
     sess = RealtimeVoiceSession(
@@ -1304,7 +1304,7 @@ async def test_desktop_session_publishes_effective_provider_and_completed_turn()
     assert completed.provider == "working-family"
     assert completed.model == "live-model"
     assert completed.user_text == "Hello"
-    assert completed.jarvis_text == "Hi there."
+    assert completed.nexus_text == "Hi there."
     # VoiceSessionStarted stays pipeline-owned on desktop; the session END is
     # published from every surface so the wiki completeness sweep never
     # depends on the outer layer alone. The desktop pipeline publishes a
@@ -1387,7 +1387,7 @@ async def test_latency_and_voice_events_share_one_fresh_trace_per_turn():
 @pytest.mark.asyncio
 async def test_missing_turn_complete_latency_phase_cannot_fail_voice_turn(monkeypatch):
     """A stale telemetry enum must never close an otherwise healthy session."""
-    import jarvis.telemetry.latency as latency_module
+    import nexus.telemetry.latency as latency_module
 
     class LegacyLatencyPhase:
         REALTIME_INPUT_COMMITTED = LatencyPhase.REALTIME_INPUT_COMMITTED
@@ -1434,7 +1434,7 @@ async def test_missing_turn_complete_latency_phase_cannot_fail_voice_turn(monkey
 @pytest.mark.asyncio
 async def test_broken_latency_tracker_cannot_fail_voice_turn(monkeypatch):
     """Optional tracker initialization must fail open for the voice session."""
-    import jarvis.telemetry.latency as latency_module
+    import nexus.telemetry.latency as latency_module
 
     class BrokenLatencyTracker:
         def __init__(self, *_args, **_kwargs):
@@ -1553,7 +1553,7 @@ async def test_idle_session_renders_external_update_as_realtime_spoken_track():
     assert not any(isinstance(event, ResponseGenerated) for event in bus.events)
     assert not any(isinstance(event, VoiceTurnCompleted) for event in bus.events)
     history = "\n".join(str(message.content) for message in sess._delegate_history)
-    assert "Trusted Jarvis-Agent mission result" in history
+    assert "Trusted Nexus-Agent mission result" in history
     assert "artifact: report.md" in history
 
 
@@ -1620,7 +1620,7 @@ async def test_user_speech_during_silent_external_update_reclaims_the_turn():
     ]
     assert len(completed) == 1
     assert completed[0].user_text == "What can I do?"
-    assert completed[0].jarvis_text == "Here is what you can do."
+    assert completed[0].nexus_text == "Here is what you can do."
 
 
 @pytest.mark.asyncio
@@ -1632,7 +1632,7 @@ async def test_hijacked_external_update_turn_completes_on_the_user_track():
     the new utterance), turn completion must publish the user track exactly
     once instead of re-publishing the answer under the readback kind.
     """
-    from jarvis.realtime.session import (
+    from nexus.realtime.session import (
         _DelegateTurnState,
         _ExternalUpdateState,
     )
@@ -1821,7 +1821,7 @@ async def test_untranscribed_tool_call_is_rejected_without_execution():
 
 @pytest.mark.asyncio
 async def test_untranscribed_tool_call_times_out_and_unblocks_provider(monkeypatch):
-    monkeypatch.setattr("jarvis.realtime.session._TOOL_TRANSCRIPT_WAIT_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._TOOL_TRANSCRIPT_WAIT_S", 0.01)
     bridge = FakeToolBridge()
     provider = FakeProvider(
         [
@@ -2410,7 +2410,7 @@ async def test_instructions_carry_tool_role_when_bridge_active():
 
     instructions = provider.opened_with.instructions
     assert "call the matching function" in instructions
-    assert "Jarvis-Agent spawn" in instructions
+    assert "Nexus-Agent spawn" in instructions
 
 
 @pytest.mark.asyncio
@@ -2432,7 +2432,7 @@ async def test_instructions_omit_tool_role_without_bridge():
     assert "call the matching function" not in provider.opened_with.instructions
 
 
-# --- Delegate tool mode (jarvis_action -> classic router-brain turn) --------
+# --- Delegate tool mode (nexus_action -> classic router-brain turn) --------
 
 
 class FakeBrain:
@@ -2560,8 +2560,8 @@ async def test_delegate_mode_declares_single_action_function():
     await sess.wait_finished()
     await sess.end(reason="test")
 
-    assert _tool_names(provider.opened_with) == ["jarvis_action", "end_call"]
-    assert "jarvis_action" in provider.opened_with.instructions
+    assert _tool_names(provider.opened_with) == ["nexus_action", "end_call"]
+    assert "nexus_action" in provider.opened_with.instructions
     assert "Wiki or personal memory" in provider.opened_with.instructions
     assert "MCPs" in provider.opened_with.instructions
 
@@ -2670,7 +2670,7 @@ async def test_direct_mode_uses_delegate_when_provider_cannot_declare_tools():
     await sess.handle_control({"type": "audio_start", "sample_rate": 16_000})
     await sess.wait_finished()
 
-    assert _tool_names(provider.opened_with) == ["jarvis_action", "end_call"]
+    assert _tool_names(provider.opened_with) == ["nexus_action", "end_call"]
     await sess.end(reason="test")
 
 
@@ -2820,7 +2820,7 @@ async def test_delegate_directive_names_screen_control_and_forbids_capability_de
     Live forensic 2026-07-15 07:59: asked why a screen action failed, the
     model claimed it had no API access and offered to type via 'a script or
     the keyboard' — inventing capability gaps instead of calling
-    jarvis_action. The directive must name Computer-Use-style screen control
+    nexus_action. The directive must name Computer-Use-style screen control
     explicitly and forbid claiming a missing tool/API/access for anything in
     the user's world.
     """
@@ -2835,7 +2835,7 @@ async def test_delegate_directive_names_screen_control_and_forbids_capability_de
     assert "clicks, types, and navigates" in instructions
     assert "Never tell the user that you lack" in instructions
     declaration = next(
-        d for d in provider.opened_with.tools if d["name"] == "jarvis_action"
+        d for d in provider.opened_with.tools if d["name"] == "nexus_action"
     )
     assert "click, type, and navigate" in declaration["description"]
 
@@ -2850,7 +2850,7 @@ def test_delegate_history_keeps_a_task_five_exchanges_back():
     """
     sess = _session(FakeProvider([]), brain=FakeBrain())
     sess._remember_delegate_turn(
-        "Announce the live event on my Personal Jarvis server.", "On it."
+        "Announce the live event on my Personal Nexus server.", "On it."
     )
     # One failure completion + four correction exchanges follow, mirroring
     # the live session's shape.
@@ -2860,7 +2860,7 @@ def test_delegate_history_keeps_a_task_five_exchanges_back():
     sess._remember_delegate_turn("", "[Trusted background completion]\nDone-ish.")
 
     contents = [str(m.content) for m in sess._delegate_history]
-    assert any("Personal Jarvis" in c for c in contents), (
+    assert any("Personal Nexus" in c for c in contents), (
         f"the original task must survive the correction sequence: {contents}"
     )
 
@@ -2887,7 +2887,7 @@ def test_delegate_history_keeps_a_task_five_exchanges_back():
         "reisen will?",  # i18n-allow: German speech-input fixture
     ],
 )
-async def test_local_evidence_turns_run_deterministic_jarvis_action(utterance):
+async def test_local_evidence_turns_run_deterministic_nexus_action(utterance):
     brain = FakeBrain()
     provider = FakeProvider(
         [RealtimeEvent(type="input_transcript", text=utterance, is_final=True)]
@@ -3309,7 +3309,7 @@ async def test_pending_voice_confirm_forces_deterministic_delegation():
 
     "Ja, gerne." matches no planner action vocabulary, so without the
     pending-confirm probe the armed ask-tier action would depend on the
-    provider voluntarily calling jarvis_action.
+    provider voluntarily calling nexus_action.
     """
     brain = _ConfirmAwaitingBrain(replies=("The email was sent.",))
     provider = FakeProvider(
@@ -3786,7 +3786,7 @@ async def test_end_mid_delegate_delivers_exactly_once_without_rerunning_action()
 
 @pytest.mark.asyncio
 async def test_failed_surface_claim_recovers_once_in_originating_language():
-    from jarvis.realtime.session import _DelegateTurnState
+    from nexus.realtime.session import _DelegateTurnState
 
     async def _failed_surface_send(_message):
         raise RuntimeError("surface disconnected")
@@ -4040,11 +4040,11 @@ _RESEARCH_RESULT = "Tomorrow you have the standup and a lunch meeting."
 def _pin_instant_ack(monkeypatch, line):
     """Pin both the class pool pick and the legacy progress pick to ``line``."""
     monkeypatch.setattr(
-        "jarvis.realtime.session.pick_instant_ack_text",
+        "nexus.realtime.session.pick_instant_ack_text",
         lambda work_class, language, *, agent_brand="": line,
     )
     monkeypatch.setattr(
-        "jarvis.realtime.session._pick_delegate_bridge_text",
+        "nexus.realtime.session._pick_delegate_bridge_text",
         lambda language: line,
     )
 
@@ -4054,7 +4054,7 @@ async def test_slow_deterministic_delegate_speaks_a_bridge_line(monkeypatch):
     """BUG-051 / instant ack: a delegated research turn gets its first sign of
     life immediately -- a closed-pool line naming the kind of work."""
     # The research class fires at 0 s; the legacy delay is only the cap.
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
     # Pin the varied pool pick to the line the fake session speaks.
     _pin_instant_ack(monkeypatch, "I'm still working on it.")
     gate = asyncio.Event()
@@ -4129,8 +4129,8 @@ async def test_action_delegate_speaks_a_contextual_line(monkeypatch):
     """Instant ack for an ACTION: the live model composes a request-specific
     line ("I'm writing this to your wiki.") that the structural validator
     accepts; a stock filler is never ordered for actions."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
-    monkeypatch.setattr("jarvis.realtime.session._INSTANT_ACK_GRACE_S", 0.05)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
+    monkeypatch.setattr("nexus.realtime.session._INSTANT_ACK_GRACE_S", 0.05)
     gate = asyncio.Event()
     bridge_sent = asyncio.Event()
     result_delivered = asyncio.Event()
@@ -4239,16 +4239,16 @@ async def test_long_delegate_gets_one_grounded_progress_line_after_the_ack(monke
     """Instant ack, then — when the work outlasts it — ONE progress line that
     names the tool actually running (search_web -> the search pool), then the
     result. Never a second ack, never a third line."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
-    monkeypatch.setattr("jarvis.realtime.session.PROGRESS_AFTER_S", 0.15)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
+    monkeypatch.setattr("nexus.realtime.session.PROGRESS_AFTER_S", 0.15)
     _pin_instant_ack(monkeypatch, "I'm still working on it.")
     monkeypatch.setattr(
-        "jarvis.realtime.session.pick_progress_text",
+        "nexus.realtime.session.pick_progress_text",
         lambda activity, language: "Still searching."
         if activity.value == "search"
         else "I'm still working on it.",
     )
-    from jarvis.core.events import ActionProposed
+    from nexus.core.events import ActionProposed
 
     gate = asyncio.Event()
     orders_sent = [asyncio.Event(), asyncio.Event()]
@@ -4294,8 +4294,8 @@ async def test_contextual_action_line_that_claims_a_result_is_dropped(monkeypatc
     """A contextual ACTION ack is trusted only through the structural validator:
     a result claim ("Your wiki is updated.") never reaches the speaker, and the
     grounded result still arrives."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
-    monkeypatch.setattr("jarvis.realtime.session._INSTANT_ACK_GRACE_S", 0.05)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 6.0)
+    monkeypatch.setattr("nexus.realtime.session._INSTANT_ACK_GRACE_S", 0.05)
     gate = asyncio.Event()
     bridge_sent = asyncio.Event()
     result_delivered = asyncio.Event()
@@ -4386,9 +4386,9 @@ class _FakeAckComposer:
 @pytest.mark.asyncio
 async def test_capability_limited_provider_acknowledges_delegate_early(monkeypatch):
     """A capability-limited provider streams its pooled acknowledgement early."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
     monkeypatch.setattr(
-        "jarvis.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
+        "nexus.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
         0.01,
     )
     _pin_instant_ack(monkeypatch, "I'm still working on it.")
@@ -4426,12 +4426,12 @@ async def test_verbatim_transport_action_ack_comes_from_the_flash_composer(monke
     """On a verbatim-speech transport an ACTION ack is composed by the Brain's
     flash composer (bounded) and validated; the user hears the request's own
     subject, never a stock line."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
     monkeypatch.setattr(
-        "jarvis.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
+        "nexus.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
         0.01,
     )
-    monkeypatch.setattr("jarvis.realtime.session._INSTANT_ACK_GRACE_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._INSTANT_ACK_GRACE_S", 0.01)
     _pin_instant_ack(monkeypatch, "I'm still working on it.")
 
     speech_requested = asyncio.Event()
@@ -4468,12 +4468,12 @@ async def test_verbatim_transport_action_without_composer_stays_silent(monkeypat
     The maintainer's rule: an action ack must reference the request. A
     verbatim transport without a composing model therefore says nothing and
     lets the result speak (the pooled classes are unaffected)."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 60.0)
     monkeypatch.setattr(
-        "jarvis.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
+        "nexus.realtime.session._CAPABILITY_LIMITED_DELEGATE_BRIDGE_DELAY_S",
         0.01,
     )
-    monkeypatch.setattr("jarvis.realtime.session._INSTANT_ACK_GRACE_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._INSTANT_ACK_GRACE_S", 0.01)
     _pin_instant_ack(monkeypatch, "I'm still working on it.")
 
     speech_requested = asyncio.Event()
@@ -4505,7 +4505,7 @@ async def test_varied_bridge_line_passes_validation_and_is_persisted(monkeypatch
     validator accepts exactly the closed localized pool.
     """  # i18n-allow: quoted German forensic phrase
     varied_line = "One moment, almost there."
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.05)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.05)
     _pin_instant_ack(monkeypatch, varied_line)
     gate = asyncio.Event()
     bridge_sent = asyncio.Event()
@@ -4602,7 +4602,7 @@ async def test_blocked_action_promise_still_dispatches_after_boundary_timeout(
     the interrupt may delay the dispatch but never veto it.
     """
     monkeypatch.setattr(
-        "jarvis.realtime.session._DELEGATE_INPUT_BOUNDARY_WAIT_S", 0.05
+        "nexus.realtime.session._DELEGATE_INPUT_BOUNDARY_WAIT_S", 0.05
     )
     released = asyncio.Event()
     brain = FakeBrain(replies=("Switched to the right server.",))
@@ -4697,7 +4697,7 @@ async def test_in_flight_native_tool_cancels_empty_turn_brain_recovery(
     """Live 2026-08-19 17:13 turn 3: youtube_music was already running when
     the empty-turn watchdog expired and started a second Brain dispatch.
     An in-flight native call is evidence; do not recover over it."""
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_DELEGATE_READBACK_WAIT_S", 0.2)
 
@@ -4754,7 +4754,7 @@ async def test_in_flight_native_tool_cancels_empty_turn_brain_recovery(
 @pytest.mark.asyncio
 async def test_fast_deterministic_delegate_needs_no_bridge_line(monkeypatch):
     """A result faster than the bridge delay keeps the turn chatter-free."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.15)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.15)
     result_delivered = asyncio.Event()
 
     class _FastSession(FakeSession):
@@ -4856,7 +4856,7 @@ class _PreemptedDelegateBridgeProvider(FakeProvider):
 @pytest.mark.asyncio
 async def test_ready_result_preempts_active_realtime_bridge(monkeypatch):
     """A finished result must not queue behind an in-flight interim response."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.01)
     gate = asyncio.Event()
     bridge_sent = asyncio.Event()
     interrupted = asyncio.Event()
@@ -4893,7 +4893,7 @@ async def test_ready_result_preempts_active_realtime_bridge(monkeypatch):
 @pytest.mark.asyncio
 async def test_nonconforming_realtime_bridge_audio_is_never_released(monkeypatch):
     """A hostile bridge cannot turn an ungrounded claim into spoken output."""
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_BRIDGE_DELAY_S", 0.01)
     gate = asyncio.Event()
     bridge_sent = asyncio.Event()
     bridge_finished = asyncio.Event()
@@ -4988,7 +4988,7 @@ async def test_direct_mode_builds_bridge_from_brain(wire_supervisor_gateway):
     names = _tool_names(provider.opened_with)
     assert "open_app" in names
     assert "end_call" in names
-    assert "jarvis_action" not in names
+    assert "nexus_action" not in names
 
 
 @pytest.mark.asyncio
@@ -5052,7 +5052,7 @@ async def test_empty_provider_turn_is_reasked_natively_before_any_brain_call():
     assert sum(item.get("type") == "turn_complete" for item in jsons) == 1
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == native_reply
+    assert completed[0].nexus_text == native_reply
     await sess.end(reason="test")
 
 
@@ -5117,7 +5117,7 @@ async def test_empty_turn_reask_keeps_native_audio_after_a_second_empty_boundary
     assert binaries == [spoken_audio.pcm]
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == native_reply
+    assert completed[0].nexus_text == native_reply
     await sess.end(reason="test")
 
 
@@ -5131,7 +5131,7 @@ async def test_empty_turn_reask_survives_the_interrupt_settle_window(monkeypatch
     heard nothing. The watchdog owns that silence; native audio that still
     comes must be spoken.
     """  # i18n-allow: quoted live utterance
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_INTERRUPTION_CONFIRM_WINDOW_S", 0.05)
     monkeypatch.setattr(session_module, "_INTERRUPTION_SETTLE_POLL_S", 0.02)
@@ -5200,7 +5200,7 @@ async def test_empty_turn_reask_survives_the_interrupt_settle_window(monkeypatch
     assert binaries == [spoken_audio.pcm]
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == native_reply
+    assert completed[0].nexus_text == native_reply
     await sess.end(reason="test")
 
 
@@ -5213,7 +5213,7 @@ async def test_empty_turn_reask_reply_survives_speaker_drain(monkeypatch):
     expected provider silence committed the earlier empty interrupt and the
     user heard half a sentence.
     """
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_INTERRUPTION_CONFIRM_WINDOW_S", 0.05)
     user_text = "Hello there."
@@ -5273,7 +5273,7 @@ async def test_empty_turn_reask_reply_survives_speaker_drain(monkeypatch):
     assert not any(item.get("type") == "tts_cancel" for item in jsons)
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == native_reply
+    assert completed[0].nexus_text == native_reply
     await sess.end(reason="test")
 
 
@@ -5333,7 +5333,7 @@ async def test_direct_mode_recovers_provider_turn_that_has_no_output(monkeypatch
     boundary, then nothing). The watchdog — not that second boundary —
     starts the Brain chain, exactly once.
     """
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_DELEGATE_READBACK_WAIT_S", 0.1)
     user_text = "Tell me a joke about penguins."
@@ -5390,14 +5390,14 @@ async def test_direct_mode_recovers_provider_turn_that_has_no_output(monkeypatch
     assert sum(item.get("type") == "turn_complete" for item in jsons) == 1
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == recovered_reply
+    assert completed[0].nexus_text == recovered_reply
     await sess.end(reason="test")
 
 
 @pytest.mark.asyncio
 async def test_mute_reask_falls_back_to_brain_after_the_readback_budget(monkeypatch):
     """A re-ask the provider never answers at all is not the end of the turn."""
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_DELEGATE_READBACK_WAIT_S", 0.1)
     user_text = "Tell me a joke about penguins."
@@ -5449,7 +5449,7 @@ async def test_mute_reask_falls_back_to_brain_after_the_readback_budget(monkeypa
     assert binaries == [spoken_audio.pcm]
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == recovered_reply
+    assert completed[0].nexus_text == recovered_reply
     await sess.end(reason="test")
 
 
@@ -5533,7 +5533,7 @@ async def test_text_only_provider_answer_uses_surface_tts_without_brain_retry():
     assert _spoke_surface_line(jsons, answer)
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == answer
+    assert completed[0].nexus_text == answer
     await sess.end(reason="test")
 
 
@@ -5567,7 +5567,7 @@ async def test_empty_provider_turn_without_brain_speaks_local_error():
     assert _spoke_surface_line(jsons, fallback)
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == fallback
+    assert completed[0].nexus_text == fallback
     await sess.end(reason="test")
 
 
@@ -5585,7 +5585,7 @@ async def test_empty_recovery_response_uses_surface_tts_without_rerunning_brain(
     twice: at the shipped 2.5 s this test could not fit inside its own 2 s
     deadline, so it failed on the clock rather than on the behaviour.
     """
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_READBACK_WAIT_S", 0.2)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_READBACK_WAIT_S", 0.2)
     user_text = "Tell me a joke about penguins."
     recovered_reply = "We could build a tiny game together."
     brain = FakeBrain(replies=(recovered_reply,))
@@ -5618,7 +5618,7 @@ async def test_empty_recovery_response_uses_surface_tts_without_rerunning_brain(
     assert _spoke_surface_line(jsons, recovered_reply)
     completed = [event for event in bus.events if isinstance(event, VoiceTurnCompleted)]
     assert len(completed) == 1
-    assert completed[0].jarvis_text == recovered_reply
+    assert completed[0].nexus_text == recovered_reply
     await sess.end(reason="test")
 
 
@@ -5732,7 +5732,7 @@ async def test_explicit_bridge_wins_over_delegate_mode():
 
     names = _tool_names(provider.opened_with)
     assert "open_app" in names
-    assert "jarvis_action" not in names
+    assert "nexus_action" not in names
 
 
 @pytest.mark.asyncio
@@ -5754,9 +5754,9 @@ async def test_delegate_directive_orders_a_function_call_for_private_memory():
 
 
 @pytest.mark.asyncio
-async def test_gate_miss_lets_the_model_reach_the_wiki_through_jarvis_action():
+async def test_gate_miss_lets_the_model_reach_the_wiki_through_nexus_action():
     """A vague follow-up the planner cannot classify must still reach the brain."""
-    from jarvis.brain.turn_planner import plan_turn
+    from nexus.brain.turn_planner import plan_turn
 
     utterance = "Und was ist damit?"  # i18n-allow: German speech-input fixture
     assert plan_turn(utterance).requires_orchestrator is False
@@ -5772,7 +5772,7 @@ async def test_gate_miss_lets_the_model_reach_the_wiki_through_jarvis_action():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "What is in my wiki?"},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -5793,9 +5793,9 @@ async def test_gate_miss_lets_the_model_reach_the_wiki_through_jarvis_action():
 
 
 @pytest.mark.asyncio
-async def test_native_knowledge_turn_rejects_unnecessary_jarvis_action():
+async def test_native_knowledge_turn_rejects_unnecessary_nexus_action():
     """A realtime model cannot spend Tool Model quota on public knowledge."""
-    from jarvis.brain.turn_planner import plan_turn
+    from nexus.brain.turn_planner import plan_turn
 
     utterance = "Where does Aliko Dangote live?"
     assert plan_turn(utterance).requires_orchestrator is False
@@ -5811,7 +5811,7 @@ async def test_native_knowledge_turn_rejects_unnecessary_jarvis_action():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-native",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": utterance},
             ),
             RealtimeEvent(
@@ -5846,16 +5846,16 @@ async def test_native_knowledge_turn_rejects_unnecessary_jarvis_action():
         "Ich habe das Premium Abo demnächst",  # i18n-allow
     ],
 )
-async def test_native_conversation_turn_rejects_unnecessary_jarvis_action(
+async def test_native_conversation_turn_rejects_unnecessary_nexus_action(
     utterance: str,
 ) -> None:
     """Smalltalk and opinions must not pay a Tool Model round trip.
 
     The public-fact-only reject (2026-07-20) left these shapes through:
     the planner already marks them native, but Gemini Live still called
-    ``jarvis_action`` and the hop ran a full generate (5–18 s of silence).
+    ``nexus_action`` and the hop ran a full generate (5–18 s of silence).
     """
-    from jarvis.brain.turn_planner import plan_turn
+    from nexus.brain.turn_planner import plan_turn
 
     assert plan_turn(utterance).requires_orchestrator is False
 
@@ -5870,7 +5870,7 @@ async def test_native_conversation_turn_rejects_unnecessary_jarvis_action(
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-native-chat",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": utterance},
             ),
             RealtimeEvent(
@@ -5908,7 +5908,7 @@ async def test_provider_down_apology_is_not_reported_as_delegate_success():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-down",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "What is in my wiki?"},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6049,7 +6049,7 @@ async def test_native_realtime_promise_without_tool_recovers_via_orchestrator():
 @pytest.mark.asyncio
 async def test_direct_realtime_promise_without_tool_fails_closed_honestly():
     """Direct-tool mode cannot silently leave an announced action pending."""
-    from jarvis.brain.action_honesty import action_not_started_phrase
+    from nexus.brain.action_honesty import action_not_started_phrase
 
     provider = FakeProvider(
         [
@@ -6089,7 +6089,7 @@ async def test_delegate_call_dispatches_raw_transcript_with_voice_confirm():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Open settings"},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6112,7 +6112,7 @@ async def test_delegate_call_dispatches_raw_transcript_with_voice_confirm():
                 "use_history": False,
                 "history_override": (),
                 # The session hands the delegate its own resolved output
-                # language so a jarvis_action turn cannot answer in a different
+                # language so a nexus_action turn cannot answer in a different
                 # language than the rest of the conversation (English here).
                 "force_output_language": "en",
             },
@@ -6121,7 +6121,7 @@ async def test_delegate_call_dispatches_raw_transcript_with_voice_confirm():
     assert provider.session.tool_results == [
         (
             "c-1",
-            "jarvis_action",
+            "nexus_action",
             {"success": True, "spoken_reply": "Settings are open."},
         )
     ]
@@ -6148,7 +6148,7 @@ async def test_delegate_uses_only_bounded_current_realtime_history():
             RealtimeEvent(
                 type="tool_call",
                 call_id="history-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write that to the wiki."},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6214,7 +6214,7 @@ async def test_delegate_turn_publishes_only_the_spoken_realtime_response():
             RealtimeEvent(
                 type="tool_call",
                 call_id="canonical-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open settings"},
             ),
         ],
@@ -6235,7 +6235,7 @@ async def test_delegate_turn_publishes_only_the_spoken_realtime_response():
     completed = next(event for event in bus.events if isinstance(event, VoiceTurnCompleted))
     assert [event.text for event in responses] == ["The settings view is open."]
     assert brain.calls[0][1]["publish_response"] is False
-    assert completed.jarvis_text == "The settings view is open."
+    assert completed.nexus_text == "The settings view is open."
     await sess.end(reason="test")
 
 
@@ -6303,13 +6303,13 @@ async def test_multiple_delegate_calls_coalesce_to_one_brain_turn():
             RealtimeEvent(
                 type="tool_call",
                 call_id="multi-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
             RealtimeEvent(
                 type="tool_call",
                 call_id="multi-2",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ],
@@ -6345,7 +6345,7 @@ async def test_delegate_failure_leaves_the_spoken_error_as_the_only_response():
             RealtimeEvent(
                 type="tool_call",
                 call_id="failure-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "do it"},
             ),
         ],
@@ -6377,7 +6377,7 @@ async def test_delegate_empty_brain_result_cannot_claim_action_success():
             RealtimeEvent(
                 type="tool_call",
                 call_id="empty-result-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ],
@@ -6397,7 +6397,7 @@ async def test_delegate_empty_brain_result_cannot_claim_action_success():
 
 @pytest.mark.asyncio
 async def test_delegate_timeout_cancels_brain_and_cannot_publish_late(monkeypatch):
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_TIMEOUT_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_TIMEOUT_S", 0.01)
     bus = FakeBus()
     brain = FakeBrain(gate=asyncio.Event(), bus=bus)
     provider = ToolResultGatedProvider(
@@ -6406,7 +6406,7 @@ async def test_delegate_timeout_cancels_brain_and_cannot_publish_late(monkeypatc
             RealtimeEvent(
                 type="tool_call",
                 call_id="timeout-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ],
@@ -6439,7 +6439,7 @@ async def test_delegate_empty_spoken_answer_uses_surface_tts_fallback():
             RealtimeEvent(
                 type="tool_call",
                 call_id="empty-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ],
@@ -6453,7 +6453,7 @@ async def test_delegate_empty_spoken_answer_uses_surface_tts_fallback():
     responses = [event for event in bus.events if isinstance(event, ResponseGenerated)]
     completed = next(event for event in bus.events if isinstance(event, VoiceTurnCompleted))
     assert [event.text for event in responses] == ["The action completed."]
-    assert completed.jarvis_text == "The action completed."
+    assert completed.nexus_text == "The action completed."
     assert _spoke_surface_line(jsons, "The action completed.")
     await sess.end(reason="test")
 
@@ -6469,7 +6469,7 @@ async def test_delegate_does_not_block_pump():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-2",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
             RealtimeEvent(type="output_transcript_delta", text="Working on it."),
@@ -6514,7 +6514,7 @@ async def test_turn_complete_waits_for_slow_delegate_task_on_same_turn():
             RealtimeEvent(
                 type="tool_call",
                 call_id="slow-same-turn",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Open the calculator."},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6544,7 +6544,7 @@ async def test_turn_complete_waits_for_slow_delegate_task_on_same_turn():
 
 @pytest.mark.asyncio
 async def test_delegate_timeout_sends_honest_failure(monkeypatch):
-    monkeypatch.setattr("jarvis.realtime.session._DELEGATE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr("nexus.realtime.session._DELEGATE_TIMEOUT_S", 0.05)
     gate = asyncio.Event()  # never set -- the brain turn hangs
     brain = FakeBrain(gate=gate)
     provider = FakeProvider(
@@ -6553,7 +6553,7 @@ async def test_delegate_timeout_sends_honest_failure(monkeypatch):
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-3",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ]
@@ -6585,7 +6585,7 @@ async def test_delegate_confirm_roundtrip():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-4",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "restart the app"},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6597,7 +6597,7 @@ async def test_delegate_confirm_roundtrip():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-5",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "yes"},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -6618,14 +6618,14 @@ async def test_delegate_confirm_roundtrip():
 
 @pytest.mark.asyncio
 async def test_delegate_untranscribed_tool_call_rejected(monkeypatch):
-    monkeypatch.setattr("jarvis.realtime.session._TOOL_TRANSCRIPT_WAIT_S", 0.01)
+    monkeypatch.setattr("nexus.realtime.session._TOOL_TRANSCRIPT_WAIT_S", 0.01)
     brain = FakeBrain()
     provider = FakeProvider(
         [
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-6",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "mystery action"},
             ),
         ]
@@ -6651,7 +6651,7 @@ async def test_delegate_tasks_cancelled_on_end():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-7",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ]
@@ -6676,7 +6676,7 @@ async def test_delegate_brain_exception_sends_safe_failure():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-8",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open the calculator"},
             ),
         ]
@@ -6715,7 +6715,7 @@ async def test_delegate_degrades_kwargs_but_keeps_voice_confirm():
             RealtimeEvent(
                 type="tool_call",
                 call_id="c-9",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open it"},
             ),
         ]
@@ -6755,7 +6755,7 @@ async def test_delegate_does_not_retry_an_internal_type_error():
             RealtimeEvent(
                 type="tool_call",
                 call_id="type-error-once",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "open it"},
             ),
         ]
@@ -6910,7 +6910,7 @@ def test_active_provider_selection_falls_back_to_adapter_default_voice():
 def test_progress_line_carries_the_active_voice_hint():
     """Native-tool 'still on it' lines ride error_spoken; without the session
     voice they spoke Charon (live 2026-08-19 17:46)."""
-    from jarvis.sessions.constants import SPOKEN_KIND_PROGRESS
+    from nexus.sessions.constants import SPOKEN_KIND_PROGRESS
 
     sess = RealtimeVoiceSession(
         session_id="progress-voice-hint",
@@ -6939,8 +6939,8 @@ def test_session_instructions_place_preferences_between_persona_and_directives(
 ):
     """The user's standing-instructions block must sit right after the persona
     and before the operational directives, so it frames the whole spoken output."""
-    from jarvis.brain import persona_loader
-    from jarvis.realtime import session as session_mod
+    from nexus.brain import persona_loader
+    from nexus.realtime import session as session_mod
 
     monkeypatch.setattr(
         persona_loader,
@@ -6964,9 +6964,9 @@ def test_session_instructions_never_teach_native_voice_pipeline_control_tokens(
     monkeypatch,
 ):
     """The classic TTS sentinel is neither speakable nor valid in realtime."""
-    from jarvis.brain import persona_loader
-    from jarvis.realtime import session as session_mod
-    from jarvis.speech.hangup import END_CALL_SIGNAL
+    from nexus.brain import persona_loader
+    from nexus.realtime import session as session_mod
+    from nexus.speech.hangup import END_CALL_SIGNAL
 
     monkeypatch.setattr(
         persona_loader,
@@ -6996,8 +6996,8 @@ def test_session_instructions_anchor_clock_and_stale_knowledge_guard(monkeypatch
     'planned for 2025' presented as the current state in July 2026)."""
     from datetime import datetime
 
-    from jarvis.brain import persona_loader
-    from jarvis.realtime import session as session_mod
+    from nexus.brain import persona_loader
+    from nexus.realtime import session as session_mod
 
     monkeypatch.setattr(
         persona_loader,
@@ -7019,8 +7019,8 @@ def test_session_instructions_carry_the_precision_guard(monkeypatch):
     exact and resting categorical feasibility verdicts on them (live
     2026-07-21 11:36: an invented runway length produced a confident,
     wrong 'cannot land there')."""
-    from jarvis.brain import persona_loader
-    from jarvis.realtime import session as session_mod
+    from nexus.brain import persona_loader
+    from nexus.realtime import session as session_mod
 
     monkeypatch.setattr(
         persona_loader,
@@ -7038,8 +7038,8 @@ def test_session_instructions_carry_the_precision_guard(monkeypatch):
 
 
 def test_preferences_block_renders_the_user_file_with_the_realtime_cap(monkeypatch):
-    from jarvis.brain import agent_instructions
-    from jarvis.realtime import session as session_mod
+    from nexus.brain import agent_instructions
+    from nexus.realtime import session as session_mod
 
     seen = {}
 
@@ -7056,8 +7056,8 @@ def test_preferences_block_renders_the_user_file_with_the_realtime_cap(monkeypat
 
 
 def test_preferences_block_degrades_to_empty_on_a_read_fault(monkeypatch):
-    from jarvis.brain import agent_instructions
-    from jarvis.realtime import session as session_mod
+    from nexus.brain import agent_instructions
+    from nexus.realtime import session as session_mod
 
     def broken_render(config, *, max_chars=None):
         raise RuntimeError("disk on fire")
@@ -7075,8 +7075,8 @@ async def test_open_carries_user_agent_instructions_into_session_instructions(
     instructions. It previously reached only the classic deep brain, so voice
     preferences (tone, dialect, address) applied on delegated turns but were
     silently ignored on every direct realtime reply."""
-    from jarvis.brain import agent_instructions
-    from jarvis.core import config as core_config
+    from nexus.brain import agent_instructions
+    from nexus.core import config as core_config
 
     monkeypatch.setattr(core_config, "DATA_DIR", tmp_path)
     cfg = _cfg()
@@ -7113,7 +7113,7 @@ async def test_open_carries_user_agent_instructions_into_session_instructions(
 
 @pytest.mark.asyncio
 async def test_presence_check_vocabulary_matches_probes_only():
-    from jarvis.realtime.session import _is_presence_check
+    from nexus.realtime.session import _is_presence_check
 
     # i18n-allow: German/Spanish speech-input fixtures (matching data)
     assert _is_presence_check("Ja, hallo.")
@@ -7147,7 +7147,7 @@ async def test_presence_check_during_pending_action_gets_status_line_not_provide
     computed. The orchestrator must own that turn: progress line through the
     surface TTS, no provider response, no second brain dispatch.
     """
-    from jarvis.realtime.session import _DELEGATE_BRIDGE_TEXTS
+    from nexus.realtime.session import _DELEGATE_BRIDGE_TEXTS
 
     gate = asyncio.Event()  # never set: the delegated action outlives the test
     brain = FakeBrain(gate=gate)
@@ -7159,7 +7159,7 @@ async def test_presence_check_during_pending_action_gets_status_line_not_provide
     # under test is the PROBE during a pending action, not which sentence
     # started it.
     # The live shape (2026-07-17 09:23): the provider itself called
-    # jarvis_action, the user barged into the silent wait, and only then did
+    # nexus_action, the user barged into the silent wait, and only then did
     # the probe's final transcript arrive on a fresh turn.
     provider = FakeProvider(
         [
@@ -7171,7 +7171,7 @@ async def test_presence_check_during_pending_action_gets_status_line_not_provide
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Open the calculator."},
             ),
             RealtimeEvent(type="interrupted"),
@@ -7244,7 +7244,7 @@ async def test_session_end_names_the_delegated_request_it_retains(caplog):
 
     await sess.handle_control({"type": "audio_start", "sample_rate": 16_000})
     await sess.wait_finished()
-    with caplog.at_level(_logging.INFO, logger="jarvis.realtime.session"):
+    with caplog.at_level(_logging.INFO, logger="nexus.realtime.session"):
         await sess.end(reason="hotkey")
 
     lost = [
@@ -7277,7 +7277,7 @@ async def test_hangup_abandons_a_coding_brief_that_is_still_being_written(
     abandoning it leaves the pane untouched — unlike a sent mail or a spawned
     mission, which is why the retention above stays the rule for everything else.
     """
-    from jarvis.agentic_ide import fanout as ide_fanout
+    from nexus.agentic_ide import fanout as ide_fanout
 
     reasons: list[str] = []
     monkeypatch.setattr(
@@ -7295,7 +7295,7 @@ async def test_hangup_abandons_a_coding_brief_that_is_still_being_written(
 
 async def test_a_handover_keeps_the_coding_brief_alive(monkeypatch):
     """desktop_fallback is not a hangup: the same call continues elsewhere."""
-    from jarvis.agentic_ide import fanout as ide_fanout
+    from nexus.agentic_ide import fanout as ide_fanout
 
     called: list[str] = []
     monkeypatch.setattr(
@@ -7710,7 +7710,7 @@ async def test_live_resource_exhausted_crosses_family_without_retrying():
 @pytest.mark.asyncio
 async def test_audio_send_timeout_rebuilds_without_ending_the_call(monkeypatch):
     """A write-only stall and a later stale timeout preserve the live call."""
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     class _ObservedWriteStalledSession(WriteStalledSession):
         def __init__(self):
@@ -7815,7 +7815,7 @@ async def test_transport_death_without_capability_keeps_terminal_semantics():
 async def test_transport_rebuild_storm_fails_honestly():
     """A flapping transport must not reconnect-storm: after the rolling
     budget is spent, the session fails terminally with one honest error."""
-    from jarvis.realtime import session as session_mod
+    from nexus.realtime import session as session_mod
 
     provider = RebuildingProvider([lambda: DyingSession([])])
     jsons = []
@@ -7846,7 +7846,7 @@ async def test_second_rapid_rebuild_drops_the_poisoned_history_seed():
     died again, three rebuilds burned the whole recovery budget in ~1.5 s,
     and the call hung up with reason=error mid-sentence. The second rapid
     death in the window must retry WITHOUT the seed: amnesiac but alive."""
-    from jarvis.core.protocols import BrainMessage
+    from nexus.core.protocols import BrainMessage
 
     provider = RebuildingProvider(
         [
@@ -8249,8 +8249,8 @@ def test_the_socket_courtesy_never_outlasts_what_waits_for_the_microphone():
     not. Pinned as a RELATIONSHIP, because the bug was the two numbers being
     equal, not either number itself.
     """
-    from jarvis.realtime.session import _PROVIDER_CLOSE_BOUND_S
-    from jarvis.speech.pipeline import _DICTATION_HANDOVER_TIMEOUT_S
+    from nexus.realtime.session import _PROVIDER_CLOSE_BOUND_S
+    from nexus.speech.pipeline import _DICTATION_HANDOVER_TIMEOUT_S
 
     assert _PROVIDER_CLOSE_BOUND_S * 2 <= _DICTATION_HANDOVER_TIMEOUT_S
 
@@ -8308,7 +8308,7 @@ async def test_provider_cannot_re_run_the_order_already_being_executed():
     Live 2026-07-27 20:12: the orchestrator dispatched the user's order
     deterministically (the shared planner wanted an action), the provider then
     finished its own pass over the same audio, opened a FRESH turn and called
-    ``jarvis_action`` for the same order — so one Agentic-IDE pane was briefed
+    ``nexus_action`` for the same order — so one Agentic-IDE pane was briefed
     with two different tasks 42 s apart while two idle panes got nothing. The
     per-turn de-duplication cannot see it: the repeat arrives one turn late.
     """
@@ -8343,7 +8343,7 @@ async def test_provider_cannot_re_run_the_order_already_being_executed():
             yield RealtimeEvent(
                 type="tool_call",
                 call_id="repeat-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write that to the wiki."},
             )
 
@@ -8366,7 +8366,7 @@ async def test_provider_cannot_re_run_the_order_already_being_executed():
     )
     assert provider.session.tool_results, "the provider must hear a verdict"
     _call_id, name, result = provider.session.tool_results[-1]
-    assert name == "jarvis_action"
+    assert name == "nexus_action"
     assert result["success"] is False
     assert "already being executed" in result["error"]
     # Refusing must not trade the duplicate for silence: provider output is
@@ -8413,7 +8413,7 @@ async def test_a_new_order_still_reaches_the_orchestrator_while_one_runs():
             yield RealtimeEvent(
                 type="tool_call",
                 call_id="second-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Open the settings view."},
             )
 
@@ -8723,7 +8723,7 @@ async def test_a_silent_provider_turn_is_closed_locally_and_said_out_loud(
     microphone shut until the user kills it. The watchdog is the independent
     backstop: it never trusts the transport to report its own death.
     """
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_TURN_STALL_TIMEOUT_S", 0.2)
     monkeypatch.setattr(session_module, "_TURN_STALL_POLL_S", 0.02)
@@ -8763,7 +8763,7 @@ async def test_the_stall_watchdog_never_fires_between_turns(monkeypatch):
     """AP-19 / BUG-032: a watchdog that outlives its unit of work aborts the
     NEXT one. This one is armed per turn and cancelled at every boundary, so
     an idle session between turns must stay completely quiet."""
-    import jarvis.realtime.session as session_module
+    import nexus.realtime.session as session_module
 
     monkeypatch.setattr(session_module, "_TURN_STALL_TIMEOUT_S", 0.15)
     monkeypatch.setattr(session_module, "_TURN_STALL_POLL_S", 0.02)
@@ -8976,7 +8976,7 @@ async def test_the_surface_is_told_the_call_language_and_the_start_budget():
 
 @pytest.mark.asyncio
 async def test_a_self_initiated_interruption_is_not_read_as_user_speech():
-    """Jarvis's own interrupt() echoing back must not arm the user-speech state.
+    """Nexus's own interrupt() echoing back must not arm the user-speech state.
 
     Every site that issues one already drained the gate and armed its own
     withhold; treating the echo as a barge-in blocked announcements, late
@@ -9308,7 +9308,7 @@ async def test_session_instructions_carry_the_one_speaker_discipline():
     while rules delivered via the session/developer-context channel (the ack
     ban, the language pin) were honored.
     """
-    from jarvis.realtime.session import _session_instructions
+    from nexus.realtime.session import _session_instructions
 
     text = _session_instructions("de")
     assert "ONE voice" in text

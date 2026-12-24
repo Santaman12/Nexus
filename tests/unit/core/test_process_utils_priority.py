@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from jarvis.core import process_utils
+from nexus.core import process_utils
 
 
 class _FakeKernel32:

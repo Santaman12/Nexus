@@ -27,16 +27,16 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.events import DictationRefused, PermissionNeeded, PermissionResolved
-from jarvis.platform.permission_service import (
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.bus import EventBus
+from nexus.core.events import DictationRefused, PermissionNeeded, PermissionResolved
+from nexus.platform.permission_service import (
     PermissionOutcome,
     get_permission_service,
 )
-from jarvis.platform.permissions import PermissionId
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
-from jarvis.ui.desktop_app import _local_voice_permission_granted, _local_voice_permission_usable
+from nexus.platform.permissions import PermissionId
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.ui.desktop_app import _local_voice_permission_granted, _local_voice_permission_usable
 from tests.fakes.fake_permission_service import FakePermissionService, make_result
 from tests.fakes.fake_tcc import (
     DialogPolicy,
@@ -451,7 +451,7 @@ class _Boot:
         self.audio = FakeAudioInput(tcc, caller="boot")
         _Capture.constructed = []
         monkeypatch.setattr(pipeline_mod, "MicrophoneCapture", _Capture)
-        import jarvis.audio.capture as capture
+        import nexus.audio.capture as capture
 
         monkeypatch.setattr(capture, "sd", SimpleNamespace(InputStream=self.audio))
         monkeypatch.setattr(
@@ -485,7 +485,7 @@ class _Boot:
         pipe._muted = False
         pipe._dictation_task = None
         pipe._dictation_wake_block_until = 0.0
-        pipe._wake_phrase_label = "Hey Jarvis"
+        pipe._wake_phrase_label = "Hey Nexus"
         # The gates are the desktop app's own: silent reads of the real service.
         pipe._activation_gate = lambda: _local_voice_permission_granted(platform_name="darwin")
         pipe._user_activation_gate = lambda: _local_voice_permission_usable(platform_name="darwin")

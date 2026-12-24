@@ -20,10 +20,10 @@ pytest.importorskip(
 )
 from board_backend.config import Settings
 from board_backend.main import create_app
-from jarvis.board.aggregator import BoardAggregator
-from jarvis.board.evaluator import AchievementEvaluator
-from jarvis.board.sync import SyncClient
-from jarvis.core.events import ActionExecuted
+from nexus.board.aggregator import BoardAggregator
+from nexus.board.evaluator import AchievementEvaluator
+from nexus.board.sync import SyncClient
+from nexus.core.events import ActionExecuted
 
 
 class _MemKeyring:
@@ -112,7 +112,7 @@ async def asgi_client(backend) -> httpx.AsyncClient:
 async def test_first_tick_registers_and_pushes(board, asgi_client) -> None:
     agg, db = board
     keyring = _MemKeyring(initial={
-        ("jarvis-board", "admin_token"): "test-admin",
+        ("nexus-board", "admin_token"): "test-admin",
     })
     client = SyncClient(
         backend_url="http://backend",
@@ -128,7 +128,7 @@ async def test_first_tick_registers_and_pushes(board, asgi_client) -> None:
         # Generate via stub-keyring path
         __import__("board_backend.crypto", fromlist=["generate_keypair"]).generate_keypair()
     )
-    keyring.set_password("jarvis-board", "sync_privkey_hex", client._privkey_hex)
+    keyring.set_password("nexus-board", "sync_privkey_hex", client._privkey_hex)
 
     ok = await client.tick()
     assert ok is True
@@ -145,7 +145,7 @@ async def test_payload_filters_extra_fields(board, asgi_client) -> None:
     SyncClient filters the whitelist down to daily keys."""
     agg, db = board
     keyring = _MemKeyring(initial={
-        ("jarvis-board", "admin_token"): "test-admin",
+        ("nexus-board", "admin_token"): "test-admin",
     })
     client = SyncClient(
         backend_url="http://backend",
@@ -204,7 +204,7 @@ async def test_unknown_admin_token_skips_register(board) -> None:
 async def test_push_includes_unlocked_achievements(board, asgi_client) -> None:
     agg, db = board
     keyring = _MemKeyring(initial={
-        ("jarvis-board", "admin_token"): "test-admin",
+        ("nexus-board", "admin_token"): "test-admin",
     })
     client = SyncClient(
         backend_url="http://backend",
@@ -228,7 +228,7 @@ async def test_push_includes_unlocked_achievements(board, asgi_client) -> None:
 async def test_payload_does_not_carry_pii(board, asgi_client) -> None:
     agg, db = board
     keyring = _MemKeyring(initial={
-        ("jarvis-board", "admin_token"): "test-admin",
+        ("nexus-board", "admin_token"): "test-admin",
     })
     client = SyncClient(
         backend_url="http://backend",

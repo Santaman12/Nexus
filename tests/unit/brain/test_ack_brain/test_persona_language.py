@@ -6,7 +6,7 @@ no em dashes (which render as hard TTS pauses).
 """
 from __future__ import annotations
 
-from jarvis.brain.ack_brain.persona_prompt import (
+from nexus.brain.ack_brain.persona_prompt import (
     PERSONA_PROMPT_DE,
     PERSONA_PROMPT_EN,
     PERSONA_PROMPT_ES,
@@ -34,8 +34,8 @@ def test_preamble_personas_are_name_neutral() -> None:
     # No baked-in product name: the assistant's name is runtime-derived from the
     # wake word and owned by the deep brain.
     for prompt in (PERSONA_PROMPT_DE, PERSONA_PROMPT_EN, PERSONA_PROMPT_ES):
-        assert "JARVIS" not in prompt
-        assert "Jarvis" not in prompt
+        assert "NEXUS" not in prompt
+        assert "Nexus" not in prompt
 
 
 def test_preamble_personas_have_no_em_dash() -> None:

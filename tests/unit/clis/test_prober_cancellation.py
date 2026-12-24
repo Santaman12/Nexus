@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.clis import prober as module
-from jarvis.clis.prober import CliStatusProber
+from nexus.clis import prober as module
+from nexus.clis.prober import CliStatusProber
 
 
 @pytest.mark.asyncio

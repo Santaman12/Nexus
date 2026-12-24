@@ -56,7 +56,7 @@ class FakeVisionEngine:
         self.calls = 0
 
     async def observe(self, *, mode: str = "screenshot", **_: Any):
-        from jarvis.core.protocols import Observation
+        from nexus.core.protocols import Observation
         self.calls += 1
         return Observation(
             trace_id=uuid4(),
@@ -72,13 +72,13 @@ class FakeVisionEngine:
 
 
 async def _build_router(vision_provider: Any | None = None):
-    from jarvis.brain.router import RouterBrain
-    from jarvis.brain.streaming import StreamingAggregate
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import (
-        BrainProviderConfig, BrainTierConfig, JarvisConfig,
+    from nexus.brain.router import RouterBrain
+    from nexus.brain.streaming import StreamingAggregate
+    from nexus.core.bus import EventBus
+    from nexus.core.config import (
+        BrainProviderConfig, BrainTierConfig, NexusConfig,
     )
-    from jarvis.core.protocols import BrainDelta, BrainRequest, ToolResult
+    from nexus.core.protocols import BrainDelta, BrainRequest, ToolResult
 
     class _FakeTool:
         name = "bash"; description = ""; risk_tier = "monitor"
@@ -107,13 +107,13 @@ async def _build_router(vision_provider: Any | None = None):
             agg = StreamingAggregate(); agg.text = "ok"; agg.finish_reason = "stop"
             return agg
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.providers["fake"] = BrainProviderConfig(model="fake", deep_model="fake")
     cfg.brain.router = BrainTierConfig(
         provider="fake", model="fake",
         fallback_provider="fake", fallback_model="fake",
     )
-    cfg.brain.sub_jarvis = BrainTierConfig(provider="fake", model="fake")
+    cfg.brain.sub_nexus = BrainTierConfig(provider="fake", model="fake")
     bus = EventBus()
 
     router = RouterBrain(
@@ -130,7 +130,7 @@ async def _build_router(vision_provider: Any | None = None):
 
 async def phase_smoke(png_path: str) -> dict[str, Any]:
     """Happy-path smoke: 1 Brain call with vision active."""
-    from jarvis.vision.context_provider import VisionContextProvider
+    from nexus.vision.context_provider import VisionContextProvider
 
     engine = FakeVisionEngine(png_path, png_hash="smoke-hash-abc")
     provider = VisionContextProvider(engine, refresh_interval_s=0.05)
@@ -162,7 +162,7 @@ async def phase_smoke(png_path: str) -> dict[str, Any]:
 
 async def phase_benchmark(png_path: str, n: int = 20) -> dict[str, Any]:
     """N calls with vision, N without. Measurement: mean + p95 inject overhead."""
-    from jarvis.vision.context_provider import VisionContextProvider
+    from nexus.vision.context_provider import VisionContextProvider
 
     # With vision
     engine = FakeVisionEngine(png_path)

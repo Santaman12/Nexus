@@ -4,7 +4,7 @@
 
 ## Context
 
-Personal Jarvis is cloud-first (CLAUDE.md §3, `docs/SINGLE-SOURCE-OF-TRUTH.md`
+Personal Nexus is cloud-first (CLAUDE.md §3, `docs/SINGLE-SOURCE-OF-TRUTH.md`
 §2): the baseline user is on a headless `python:3.11-slim` VPS with 1 vCPU, no
 GPU, no CUDA, no audio hardware. The maintainer's RTX-5070-Ti workstation is a
 power-user profile representing <0.1 % of the intended install base. A fresh
@@ -43,7 +43,7 @@ device-posture documents instead.)
 
 ## Decision
 
-### 1. One central policy: `jarvis/core/device.py::resolve_device`
+### 1. One central policy: `nexus/core/device.py::resolve_device`
 
 A new pure module owns the **policy** — "which requested device becomes which
 safe device" — and nothing else. It never imports `torch` / `ctranslate2`, so it
@@ -86,7 +86,7 @@ the load-bearing design choice: the correct capability probe differs per consume
   classes.
 - The **utterance** STT factory (`_build_local_fallback`) routes its config
   device through `resolve_device(..., cuda_usable=None, purpose="stt-utterance")`.
-  With `None`, an explicit `device = "cuda"` in `jarvis.toml` is honored (the
+  With `None`, an explicit `device = "cuda"` in `nexus.toml` is honored (the
   opt-in), everything else lands on CPU, and the decision is logged. The
   construction-time self-heal in `fwhisper.py` (`WhisperModel` build failure →
   retry on `cpu`/`int8`) remains the runtime safety net.
@@ -143,12 +143,12 @@ the default flip would not change what a fresh clone actually does.
 
 ## Cross-References
 
-- Policy: `jarvis/core/device.py` (new)
-- Consumers: `jarvis/plugins/stt/__init__.py` (`_build_local_fallback`),
-  `jarvis/plugins/stt/fwhisper.py` (default flip)
-- Wake gate (canonical strict instance, unchanged): `jarvis/plugins/stt/__init__.py`
+- Policy: `nexus/core/device.py` (new)
+- Consumers: `nexus/plugins/stt/__init__.py` (`_build_local_fallback`),
+  `nexus/plugins/stt/fwhisper.py` (default flip)
+- Wake gate (canonical strict instance, unchanged): `nexus/plugins/stt/__init__.py`
   (`build_wake_whisper`, `_wake_gpu_inference_verified`)
-- Recommendation gate: `jarvis/hardware/detection.py::recommend_whisper`
+- Recommendation gate: `nexus/hardware/detection.py::recommend_whisper`
 - Tests: `tests/unit/core/test_device.py`
 - Anti-patterns: AP-21 (gate on capability, not provider), AP-24/AP-25 (native
   inference + GPU wake), AP-26 (no heavy init on the critical path)

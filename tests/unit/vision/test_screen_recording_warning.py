@@ -16,11 +16,11 @@ import types
 
 import pytest
 
-from jarvis.platform import screen_access
-from jarvis.platform.permission_service import get_permission_service
-from jarvis.platform.permissions import PermissionId, PermissionState
-from jarvis.platform.screen_access import ScreenCaptureRefused
-from jarvis.vision import screenshot
+from nexus.platform import screen_access
+from nexus.platform.permission_service import get_permission_service
+from nexus.platform.permissions import PermissionId, PermissionState
+from nexus.platform.screen_access import ScreenCaptureRefused
+from nexus.vision import screenshot
 from tests.fakes.fake_screen_pixels import textured_pixels, wallpaper_pixels
 from tests.fakes.fake_tcc import FakeTCC, TccService, install_port, make_non_darwin_port
 
@@ -71,7 +71,7 @@ def test_permission_recovery_is_observed_without_restart(monkeypatch, caplog):
 
     with caplog.at_level(logging.INFO):
         assert screenshot.warn_if_screen_recording_denied() is True
-        # The user flips the switch in System Settings while Jarvis runs: the
+        # The user flips the switch in System Settings while Nexus runs: the
         # frozen preflight stays negative, the window-title oracle sees the grant.
         tcc.grant(TccService.SCREEN_RECORDING)
         assert screenshot.warn_if_screen_recording_denied() is False

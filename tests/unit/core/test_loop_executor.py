@@ -14,7 +14,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from jarvis.core.loop_executor import (
+from nexus.core.loop_executor import (
     MAX_WORKERS,
     MIN_WORKERS,
     default_worker_count,
@@ -113,7 +113,7 @@ class TestInstall:
             name = loop.run_until_complete(
                 asyncio.to_thread(lambda: threading.current_thread().name)
             )
-            assert name.startswith("jarvis-io")
+            assert name.startswith("nexus-io")
             pool.shutdown(wait=False)
         finally:
             loop.close()

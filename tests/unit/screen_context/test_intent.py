@@ -4,7 +4,7 @@ The cases below are the behaviour contract, not a sample. Two of them are
 regressions waiting to happen and are pinned deliberately:
 
 * a look-verb inside an idiom ("looks like", "mal sehen", "a ver si") must not
-  capture — this is the failure mode ``jarvis/brain/cu_gate.py`` hit in
+  capture — this is the failure mode ``nexus/brain/cu_gate.py`` hit in
   production with product names, and the same masking approach is used here;
 * a plain content question must produce neither a capture nor a question,
   because a feature that interrupts to ask "shall I look?" on every third turn
@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.screen_context.intent import (
+from nexus.screen_context.intent import (
     SUPPORTED_CLARIFY_LOCALES,
     clarifying_question,
     classify,
     requests_screen_operation,
 )
-from jarvis.screen_context.models import VisualIntent
+from nexus.screen_context.models import VisualIntent
 
 
 @pytest.mark.parametrize(
@@ -134,7 +134,7 @@ def test_german_separable_verbs_are_desktop_operations(utterance: str) -> None:
 
     Anchoring action verbs on the clause-initial token saw only the bare stem
     ("mach"), so an unambiguous command read as a pure look while
-    ``jarvis/brain/cu_gate.py`` already read the same sentence as an action.
+    ``nexus/brain/cu_gate.py`` already read the same sentence as an action.
     """
     assert requests_screen_operation(utterance)
     assert classify(utterance).intent is VisualIntent.NONE
@@ -253,7 +253,7 @@ def test_weak_signals_ask_instead_of_capturing(utterance: str) -> None:
         # A deictic followed by a content word is a DETERMINER: the sentence
         # is about that word, not the screen. "Was ist das  # i18n-allow: quoted DE input
         # Beliebteste?" continued a boxing conversation and  # i18n-allow: quoted DE input
-        # Jarvis derailed it twice with its clarifying question
+        # Nexus derailed it twice with its clarifying question
         # (voice session 2026-08-06 18:33).
         "Was ist das Beliebteste?",  # i18n-allow: DE input — the live nag
         "Was waren die zehn besten Boxer der Geschichte?",  # i18n-allow

@@ -1,8 +1,8 @@
 """Pipeline-level continuation recombine + arm (Unit A/C wiring)."""
 from __future__ import annotations
 
-from jarvis.speech.continuation_window import ContinuationWindow
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.continuation_window import ContinuationWindow
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class FakeBrain:

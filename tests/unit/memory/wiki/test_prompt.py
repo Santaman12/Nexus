@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.memory.wiki.prompt`` (Instance D)."""
+"""Unit tests for ``nexus.memory.wiki.prompt`` (Instance D)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.memory.wiki.prompt import (
+from nexus.memory.wiki.prompt import (
     build_consolidator_prompt,
     build_system_prompt,
     build_user_prompt,
@@ -61,17 +61,17 @@ def test_select_top_slugs_zero_overlap_returns_empty() -> None:
 def test_select_top_slugs_ranks_by_overlap_then_alpha() -> None:
     """Higher overlap wins; ties break alphabetically for deterministic output."""
 
-    source = "ruben pushes the awareness layer for the jarvis-agent bridge"
+    source = "ruben pushes the awareness layer for the nexus-agent bridge"
     candidates = [
         "ruben-luetke",
         "awareness-layer",
-        "jarvis-agent-bridge",
+        "nexus-agent-bridge",
         "phase-6",
         "kontrollierer",
     ]
     ranked = select_top_slugs(source, candidates)
     assert "awareness-layer" in ranked
-    assert "jarvis-agent-bridge" in ranked
+    assert "nexus-agent-bridge" in ranked
     assert "ruben-luetke" in ranked
     assert "kontrollierer" not in ranked
 
@@ -88,10 +88,10 @@ def test_select_top_slugs_respects_limit() -> None:
 def test_select_top_slugs_ignores_stopwords() -> None:
     """Common DE/EN function words don't dominate the ranking."""
 
-    source = "der und die das the and the jarvis-agent bridge"  # i18n-allow: German/English stopword mix, content under test
-    candidates = ["der-thing", "jarvis-agent-bridge"]
+    source = "der und die das the and the nexus-agent bridge"  # i18n-allow: German/English stopword mix, content under test
+    candidates = ["der-thing", "nexus-agent-bridge"]
     result = select_top_slugs(source, candidates)
-    assert result and result[0] == "jarvis-agent-bridge"
+    assert result and result[0] == "nexus-agent-bridge"
 
 
 # ---------------------------------------------------------------------
@@ -193,7 +193,7 @@ def test_build_system_prompt_includes_vault_summary_when_provided() -> None:
     vault_summary = {
         "counts": {"entity": 2, "concept": 1, "project": 0, "session": 0},
         "latest": {
-            "entity": ["ruben-luetke", "personal-jarvis"],
+            "entity": ["ruben-luetke", "personal-nexus"],
             "concept": ["awareness-layer"],
             "project": [],
             "session": [],
@@ -238,10 +238,10 @@ def test_build_user_prompt_includes_top_slugs() -> None:
     """The keyword-overlap shortlist is rendered as bullet hints."""
 
     prompt = build_user_prompt(
-        "source-label", "some content", top_slugs=["ruben-luetke", "jarvis-agent-bridge"],
+        "source-label", "some content", top_slugs=["ruben-luetke", "nexus-agent-bridge"],
     )
     assert "- ruben-luetke" in prompt
-    assert "- jarvis-agent-bridge" in prompt
+    assert "- nexus-agent-bridge" in prompt
 
 
 def test_build_user_prompt_handles_no_top_slugs() -> None:
@@ -487,13 +487,13 @@ def test_build_full_prompt_roundtrip_smoke() -> None:
     """One full pipeline: vault → summary → system prompt + user prompt."""
 
     vault = _FakeVault({
-        "entity": [_Page("ruben-luetke", "entity"), _Page("personal-jarvis", "entity")],
+        "entity": [_Page("ruben-luetke", "entity"), _Page("personal-nexus", "entity")],
         "concept": [_Page("awareness-layer", "concept")],
     })
     summary = compute_vault_summary(vault)
     system_prompt = build_system_prompt("BINDING SCHEMA TEXT", summary)
     top_slugs = select_top_slugs("Ruben pushed the awareness layer", [
-        "ruben-luetke", "awareness-layer", "personal-jarvis",
+        "ruben-luetke", "awareness-layer", "personal-nexus",
     ])
     user_prompt = build_user_prompt(
         "BrainTurnCompleted", "Ruben pushed the awareness layer", top_slugs,

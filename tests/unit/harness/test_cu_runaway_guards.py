@@ -1,6 +1,6 @@
 """Runaway/visibility fixes for the CU loop (live failure 2026-06-10 20:46).
 
-Live evidence (data/jarvis_desktop.log): a "open Chrome -> find news on X"
+Live evidence (data/nexus_desktop.log): a "open Chrome -> find news on X"
 mission got stuck circling the taskbar — open_app 'chrome' was SUPPRESSED
 eight times and the repeated-click toggle-stop fired three times, yet the
 loop kept grinding for ~2 minutes until the mission budget killed it with
@@ -25,11 +25,11 @@ from uuid import uuid4
 
 import pytest
 
-import jarvis.harness.screenshot_only_loop as loop_mod
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import HarnessResult, HarnessTask, Observation
-from jarvis.harness.computer_use_context import ComputerUseContext
-from jarvis.harness.screenshot_only_loop import _run_screenshot_loop
+import nexus.harness.screenshot_only_loop as loop_mod
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import HarnessResult, HarnessTask, Observation
+from nexus.harness.computer_use_context import ComputerUseContext
+from nexus.harness.screenshot_only_loop import _run_screenshot_loop
 
 # ---------------------------------------------------------------------------
 # Fakes (mirroring tests/unit/harness/test_cu_loop_robustness.py)

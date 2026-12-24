@@ -30,20 +30,20 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.brain.wiki_context import WikiContextInjector
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig, SessionRollupConfig
-from jarvis.core.events import IdleEntered
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.recall import RecallStore
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.fts_index import rebuild_index
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.search import VaultSearch
-from jarvis.memory.wiki.session_rollup import SessionRollupWorker
-from jarvis.memory.wiki.telemetry import telemetry
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.brain.wiki_context import WikiContextInjector
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig, SessionRollupConfig
+from nexus.core.events import IdleEntered
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.recall import RecallStore
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.fts_index import rebuild_index
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.search import VaultSearch
+from nexus.memory.wiki.session_rollup import SessionRollupWorker
+from nexus.memory.wiki.telemetry import telemetry
+from nexus.memory.wiki.vault_index import VaultIndex
 
 NS_PER_MIN = 60 * 1_000_000_000
 
@@ -134,7 +134,7 @@ async def stack(tmp_path: Path):
     writer = AtomicWriter(vault_root=vault_root, backup_dir=tmp_path / "backups")
     log_writer = LogWriter(log_path=vault_root / "log.md")
 
-    full_config = JarvisConfig()
+    full_config = NexusConfig()
     full_config.memory.wiki.session_rollup = SessionRollupConfig(
         enabled=True,
         session_idle_threshold_minutes=2,
@@ -233,7 +233,7 @@ async def test_rollup_produces_session_page_visible_to_injector(stack) -> None:
     rebuild_index(s["vault_root"], s["fts_conn"])  # the boot/watcher index step
     augmented = await s["injector"].maybe_inject(
         user_text="Was haben wir letzte Session am Wiki gemacht?",
-        system_prompt="You are Personal Jarvis.",
+        system_prompt="You are Personal Nexus.",
     )
     assert "Wiki context" in augmented, (
         "the freshly-written session page should be retrievable via the injector"

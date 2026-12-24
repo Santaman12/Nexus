@@ -6,9 +6,9 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
 
-from jarvis.brain.loop_control import LoopControl
-from jarvis.brain.tool_use_loop import ToolUseLoop
-from jarvis.core.protocols import BrainDelta, BrainMessage, BrainRequest, ToolResult
+from nexus.brain.loop_control import LoopControl
+from nexus.brain.tool_use_loop import ToolUseLoop
+from nexus.core.protocols import BrainDelta, BrainMessage, BrainRequest, ToolResult
 
 
 class _Tool:

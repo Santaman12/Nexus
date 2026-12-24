@@ -8,7 +8,7 @@ score scales with the input frame's peak — so the normalization stage is what
 decides whether the score actually clears the pinned 0.15 activation threshold.
 
 Without normalization the quiet wake stays below threshold (the bug); with it
-(the default), the same quiet "Hey Jarvis" wakes — without shouting.
+(the default), the same quiet "Hey Nexus" wakes — without shouting.
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from collections.abc import AsyncIterator
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.wake.openwakeword_provider import (
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.wake.openwakeword_provider import (
     OWW_FRAME_SAMPLES,
     OpenWakeWordProvider,
 )

@@ -17,7 +17,7 @@ import sys
 
 import pytest
 
-from jarvis.plugins.tool.run_shell import RunShellTool, _windows_subprocess_env
+from nexus.plugins.tool.run_shell import RunShellTool, _windows_subprocess_env
 
 windows_only = pytest.mark.skipif(
     sys.platform != "win32", reason="Windows PowerShell semantics"
@@ -115,7 +115,7 @@ def test_windows_subprocess_env_compacts_semantic_path_duplicates(
             r"C:\Windows\System32;C:\Other"
         ),
     )
-    monkeypatch.setenv("JARVIS_TEST_SENTINEL", "preserved")
+    monkeypatch.setenv("NEXUS_TEST_SENTINEL", "preserved")
 
     env = _windows_subprocess_env()
 
@@ -124,7 +124,7 @@ def test_windows_subprocess_env_compacts_semantic_path_duplicates(
         r"%SystemRoot%\System32",
         r"C:\Other",
     ]
-    assert env["JARVIS_TEST_SENTINEL"] == "preserved"
+    assert env["NEXUS_TEST_SENTINEL"] == "preserved"
 
 
 @posix_only

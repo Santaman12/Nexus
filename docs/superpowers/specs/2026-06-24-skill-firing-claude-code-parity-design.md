@@ -9,7 +9,7 @@ area: brain / skills
 
 ## Problem
 
-Jarvis rarely invokes installed skills. The skill subsystem is fully wired
+Nexus rarely invokes installed skills. The skill subsystem is fully wired
 into the live voice/chat path (registry, `## AVAILABLE SKILLS` listing,
 deterministic `TriggerMatcher`, inline injection, `run-skill` tool), and the
 builtin skills already carry rich `when_to_use` fields with concrete trigger
@@ -42,7 +42,7 @@ already carries the skill listing; we only make that same call act on it.
 Three levers, in priority order:
 
 1. **Router prompt stance (primary).** Rewrite and reposition the SKILLS
-   section in `jarvis/brain/router.py::SYSTEM_PROMPT` so a plausibly-matching
+   section in `nexus/brain/router.py::SYSTEM_PROMPT` so a plausibly-matching
    skill is the brain's *first* move, and add a carve-out so the
    `MACH ES SELBST` rule no longer reads as "skip the skill". Framing mirrors
    Claude Code: a skill is the user's saved preference for *how* a recurring
@@ -54,7 +54,7 @@ Three levers, in priority order:
    which still stand a skill down.
 
 2. **Renderer framing (reinforcing).** Strengthen the intro/outro in
-   `jarvis/skills/prompt_injection.py::render_available_skills_section` from a
+   `nexus/skills/prompt_injection.py::render_available_skills_section` from a
    passive "when a request matches … call run-skill" to an imperative,
    skill-first instruction that names these as the user's installed
    preferences and tells the brain to check the list *before* answering or
@@ -84,7 +84,7 @@ model-judged fallback that fires when no regex hits.
   skill is for, not a topic mention") and by keeping the existing
   router-discipline regression suite (`tests/unit/brain/test_routing.py`)
   green.
-- **Language gate**: `router.py` and `jarvis/skills/builtin/*/SKILL.md` are on
+- **Language gate**: `router.py` and `nexus/skills/builtin/*/SKILL.md` are on
   the CI German allowlist, so bilingual trigger phrasing is permitted.
 
 ## Verification

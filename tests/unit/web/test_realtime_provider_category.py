@@ -10,11 +10,11 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import config_writer
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.provider_routes import router
-from jarvis.ui.web.provider_spec import get_spec
+from nexus.core import config as cfg_mod
+from nexus.core import config_writer
+from nexus.core.config import NexusConfig
+from nexus.ui.web.provider_routes import router
+from nexus.ui.web.provider_spec import get_spec
 
 
 def _only_openai_key(key: str, *_a, **_kw) -> str | None:
@@ -60,7 +60,7 @@ def test_grok_realtime_spec_stays_removed() -> None:
 def _app() -> FastAPI:
     app = FastAPI()
     app.include_router(router)
-    app.state.config = JarvisConfig()
+    app.state.config = NexusConfig()
     return app
 
 
@@ -211,14 +211,14 @@ def test_realtime_switch_unknown_provider_is_404(monkeypatch):
 
 
 def test_section_health_includes_realtime_key(monkeypatch):
-    from jarvis.brain import provider_test as _pt
+    from nexus.brain import provider_test as _pt
 
     async def _fake_run(spec, cfg, **kwargs):
         from types import SimpleNamespace
 
         return SimpleNamespace(status="ok", detail="")
 
-    from jarvis.brain import provider_health_ledger as ledger
+    from nexus.brain import provider_health_ledger as ledger
 
     monkeypatch.setattr(_pt, "run_provider_test", _fake_run)
     monkeypatch.setattr(cfg_mod, "get_secret", _only_openai_key)
@@ -240,7 +240,7 @@ def test_section_health_includes_realtime_key(monkeypatch):
 
 
 def test_section_health_realtime_needs_setup_without_key(monkeypatch):
-    from jarvis.brain import provider_test as _pt
+    from nexus.brain import provider_test as _pt
 
     async def _fake_run(spec, cfg, **kwargs):
         from types import SimpleNamespace
@@ -261,7 +261,7 @@ def test_section_health_realtime_needs_setup_without_key(monkeypatch):
 
 
 def test_set_realtime_provider_writes_nested_table(tmp_path: Path):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("", encoding="utf-8")
     config_writer.set_realtime_provider("openai-realtime", path=toml)
     content = toml.read_text(encoding="utf-8")
@@ -270,7 +270,7 @@ def test_set_realtime_provider_writes_nested_table(tmp_path: Path):
 
 
 def test_set_realtime_provider_preserves_sibling_worker_table(tmp_path: Path):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[brain.worker]\nprovider = "claude-api"\n',
         encoding="utf-8",
@@ -284,7 +284,7 @@ def test_set_realtime_provider_preserves_sibling_worker_table(tmp_path: Path):
 
 
 def test_set_realtime_fallback_provider_keeps_primary(tmp_path: Path):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[brain.realtime]\nprovider = "codex-subscription-realtime"\n',
         encoding="utf-8",
@@ -362,7 +362,7 @@ def test_get_realtime_options_removed_grok_is_unknown(monkeypatch) -> None:
 def test_get_realtime_options_reflects_pinned_selection(monkeypatch):
     monkeypatch.setattr(cfg_mod, "get_secret", _only_openai_key)
     app = _app()
-    from jarvis.core.config import BrainProviderConfig
+    from nexus.core.config import BrainProviderConfig
 
     app.state.config.brain.providers["openai-realtime"] = BrainProviderConfig(
         model="gpt-realtime-2.1", voice="echo"

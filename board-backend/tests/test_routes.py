@@ -34,7 +34,7 @@ def _signed_post(client: TestClient, path: str, *, priv: str, pub: str,
         content=body,
         headers={
             "X-Pubkey": pub,
-            "X-Jarvis-Sig": sig,
+            "X-Nexus-Sig": sig,
             "Content-Type": "application/json",
         },
     )
@@ -50,7 +50,7 @@ def _signed_get(client: TestClient, path: str, *, priv: str, pub: str,
         content=body,
         headers={
             "X-Pubkey": pub,
-            "X-Jarvis-Sig": sig,
+            "X-Nexus-Sig": sig,
             "Content-Type": "application/json",
         },
     )
@@ -172,7 +172,7 @@ def test_signed_sync_rejects_tampered_payload(client: TestClient) -> None:
         content=body,
         headers={
             "X-Pubkey": pub,
-            "X-Jarvis-Sig": sig,
+            "X-Nexus-Sig": sig,
             "Content-Type": "application/json",
         },
     )
@@ -342,7 +342,7 @@ def test_signature_replay_with_changed_body_rejected(client: TestClient) -> None
         content=body,
         headers={
             "X-Pubkey": pub,
-            "X-Jarvis-Sig": sig,
+            "X-Nexus-Sig": sig,
             "Content-Type": "application/json",
         },
     )

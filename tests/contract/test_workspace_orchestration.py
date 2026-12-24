@@ -9,15 +9,15 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.agentic_ide import library, resume_store
-from jarvis.agentic_ide.folders import probe_project
-from jarvis.agentic_ide.orchestration import WorkspaceOrchestrator
-from jarvis.agentic_ide.session import Registry, Session, SessionError, Terminal
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.brain.workspace_tool import WorkspaceOrchestrationTool
-from jarvis.core.protocols import ExecutionContext, SupervisorToolRequest
-from jarvis.live.state import LiveLedger
-from jarvis.live.tools import LiveTools
+from nexus.agentic_ide import library, resume_store
+from nexus.agentic_ide.folders import probe_project
+from nexus.agentic_ide.orchestration import WorkspaceOrchestrator
+from nexus.agentic_ide.session import Registry, Session, SessionError, Terminal
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.brain.workspace_tool import WorkspaceOrchestrationTool
+from nexus.core.protocols import ExecutionContext, SupervisorToolRequest
+from nexus.live.state import LiveLedger
+from nexus.live.tools import LiveTools
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -44,7 +44,7 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(library, "_root", lambda: tmp_path / "library")
     monkeypatch.setattr(resume_store, "_store_path", lambda: tmp_path / "snapshot.json")
     registry = Registry(pty_manager=FakePtyManager())
-    for name in ("Personal Jarvis", "Other project"):
+    for name in ("Personal Nexus", "Other project"):
         path = tmp_path / name
         path.mkdir()
         project = library.ensure_project(path)
@@ -84,7 +84,7 @@ async def target(rig, **refs):
 
 async def test_named_background_workspace_wins_without_ui_switch(rig):
     before = rig[1].active_id
-    resolved = await target(rig, workspace="Personal Jarvis")
+    resolved = await target(rig, workspace="Personal Nexus")
     receipt = await rig[0].run(
         {
             "action": "send",
@@ -122,7 +122,7 @@ async def test_duplicate_workspace_names_require_clarification(rig):
     assert result["status"] == "needs_clarification"
     assert len(result["candidates"]) == 2
     assert not rig[2].calls
-    resolved = await target(rig, workspace="Installer", project="Personal Jarvis")
+    resolved = await target(rig, workspace="Installer", project="Personal Nexus")
     assert resolved["project_id"] == rig[1].sessions[0].project_id
 
 
@@ -136,7 +136,7 @@ async def test_duplicate_agent_names_fail_closed_but_idle_choice_is_stable(rig):
 
 
 async def test_rename_and_workspace_switch_cannot_retarget_send(rig):
-    resolved = await target(rig, project="Personal Jarvis")
+    resolved = await target(rig, project="Personal Nexus")
     owner = rig[1].get(resolved["workspace_id"])
     owner.name = "Renamed workspace"
     owner.terminals[0].name = "Renamed agent"
@@ -181,7 +181,7 @@ async def test_uncertain_delivery_stays_uncertain_and_is_not_replayed(rig):
 
 @pytest.mark.parametrize("available", [True, False])
 async def test_capability_probe_is_provider_and_os_independent(rig, monkeypatch, available):
-    from jarvis.workspace import agents
+    from nexus.workspace import agents
 
     monkeypatch.setattr(agents, "pty_available", lambda: available)
     graph = await rig[0].run({"action": "inspect"})
@@ -213,13 +213,13 @@ async def test_live_roundtrip_uses_gateway_executor_and_durable_addressed_receip
     ledger = LiveLedger(tmp_path / "live.db")
     try:
         live = LiveTools(gateway, ledger, "voice", language="en", backend_model="")
-        live.user_text = "Fix the Linux installer in the Personal Jarvis workspace"
+        live.user_text = "Fix the Linux installer in the Personal Nexus workspace"
         resolved = await live.execute(
             "resolve",
             tool.name,
             {
                 "action": "resolve",
-                "workspace": "Personal Jarvis",
+                "workspace": "Personal Nexus",
             },
             0,
         )
@@ -348,21 +348,21 @@ async def test_context_ignores_a_broken_request_id(rig):
 
 
 async def test_spoken_workspace_name_with_filler_words_resolves(rig):
-    resolved = await target(rig, project="Jarvis-Works", workspace="Personal-Jarvis-Workspace")
-    assert resolved["workspace"] == "Personal Jarvis"
+    resolved = await target(rig, project="Nexus-Works", workspace="Personal-Nexus-Workspace")
+    assert resolved["workspace"] == "Personal Nexus"
 
 
 async def test_an_unmatched_reference_lists_every_open_workspace(rig):
     result = await rig[0].run({"action": "resolve", "workspace": "Something else entirely"})
     assert result["status"] == "needs_clarification"
     names = {c["workspace"] for c in result["candidates"]}
-    assert names == {"Personal Jarvis", "Other project"}
+    assert names == {"Personal Nexus", "Other project"}
     assert "Something else entirely" in result["reason"]
 
 
 @pytest.fixture
 def runnable(monkeypatch):
-    from jarvis.agentic_ide import session as session_mod
+    from nexus.agentic_ide import session as session_mod
 
     monkeypatch.setattr(session_mod, "agent_argv", lambda name: (f"/usr/bin/{name}",))
 
@@ -400,7 +400,7 @@ async def test_a_new_agent_with_a_task_is_briefed_through_a_receipted_send(rig, 
     result = await orchestrator.run(
         {
             "action": "create",
-            "workspace": "Personal Jarvis",
+            "workspace": "Personal Nexus",
             "cli": "Claude Code",
             "prompt": "Deep-dive the update path",
         }
@@ -416,7 +416,7 @@ async def test_an_unknown_cli_asks_instead_of_opening_a_substitute(rig, runnable
     owner = rig[1].sessions[0]
     count = len(owner.terminals)
     result = await rig[0].run(
-        {"action": "create", "workspace": "Personal Jarvis", "cli": "Banana"}
+        {"action": "create", "workspace": "Personal Nexus", "cli": "Banana"}
     )
     assert result["status"] == "needs_clarification" and result["kind"] == "cli"
     assert len(owner.terminals) == count
@@ -448,7 +448,7 @@ async def test_mixed_clis_open_in_one_call(rig, runnable):
     result = await orchestrator.run(
         {
             "action": "create",
-            "workspace": "Personal Jarvis",
+            "workspace": "Personal Nexus",
             "agents": [{"cli": "Claude Code", "count": 5}, {"cli": "Codex", "count": 3}],
         }
     )
@@ -483,14 +483,14 @@ async def test_open_workspace_creates_a_new_workspace_with_mixed_agents(rig, run
 async def test_open_workspace_without_a_folder_lists_known_projects(rig):
     result = await rig[0].run({"action": "open_workspace"})
     assert result["status"] == "needs_clarification" and result["kind"] == "folder"
-    assert {c["project"] for c in result["candidates"]} == {"Personal Jarvis", "Other project"}
+    assert {c["project"] for c in result["candidates"]} == {"Personal Nexus", "Other project"}
 
 
 async def test_respond_answers_the_question_a_pane_shows(rig):
     orchestrator, registry, sessions = rig
     name = registry.sessions[0].terminals[0].name
     result = await orchestrator.run(
-        {"action": "respond", "workspace": "Personal Jarvis", "agent": name, "prompt": "1"}
+        {"action": "respond", "workspace": "Personal Nexus", "agent": name, "prompt": "1"}
     )
     assert result["status"] == "accepted", result
     respond = sessions.calls[-1]
@@ -505,7 +505,7 @@ async def test_keys_and_interrupt_press_only_whitelisted_keys(rig, monkeypatch):
         registry, "write", lambda key, data, workspace_id=None: pressed.append(data) or True
     )
     owner = registry.sessions[0]
-    args = {"workspace": "Personal Jarvis", "agent": owner.terminals[0].name}
+    args = {"workspace": "Personal Nexus", "agent": owner.terminals[0].name}
     assert (await orchestrator.run({"action": "keys", **args, "keys": ["down", "enter"]}))[
         "status"
     ] == "pressed"
@@ -521,7 +521,7 @@ async def test_close_removes_one_named_pane(rig):
     owner = registry.sessions[0]
     owner.terminals.append(Terminal("t2", "Nova", "codex", "Codex", 1, status="live"))
     result = await orchestrator.run(
-        {"action": "close", "workspace": "Personal Jarvis", "agent": "Nova"}
+        {"action": "close", "workspace": "Personal Nexus", "agent": "Nova"}
     )
     assert result["status"] == "closed", result
     assert [t.name for t in owner.terminals] == ["Alex"]
@@ -536,7 +536,7 @@ async def test_show_brings_a_background_workspace_on_screen(rig):
 
 
 async def test_the_same_words_later_are_a_new_instruction(rig):
-    from jarvis.agentic_ide import orchestration
+    from nexus.agentic_ide import orchestration
 
     resolved = await target(rig)
     args = {"action": "send", **resolved, "prompt": "continue"}

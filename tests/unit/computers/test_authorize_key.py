@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.computers.ssh import authorize_key_command
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.computers.ssh import authorize_key_command
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
 SH = shutil.which("sh")
 pytestmark = pytest.mark.skipif(SH is None, reason="needs a POSIX shell")
 
-NEW_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAInew personal-jarvis@test"
+NEW_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAInew personal-nexus@test"
 OLD_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIold"
 
 

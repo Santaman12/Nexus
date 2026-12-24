@@ -1,8 +1,8 @@
 # Desktop pets
 
 A desktop pet is an animated pixel-art companion that floats on the desktop
-while Jarvis runs. It is the overlay style `pet`, an alternative to the slim
-Jarvis bar (`jarvis_bar`), the Gigi mascot (`mascot`) and the voice orb
+while Nexus runs. It is the overlay style `pet`, an alternative to the slim
+Nexus bar (`nexus_bar`), the Gigi mascot (`mascot`) and the voice orb
 (`voice_orb`). Users pick the style and the pet under
 **Settings → My Pets**.
 
@@ -15,11 +15,11 @@ one click.
 
 ## What the user sees
 
-- **The figure.** It reacts to Jarvis in real time (see *States*). It can be
+- **The figure.** It reacts to Nexus in real time (see *States*). It can be
   dragged anywhere, and its position is remembered per monitor
   (`[overlay.mascot] position_*`, shared with the mascot).
 - **The control strip** under the figure. At rest only the figure shows; the
-  strip appears while Jarvis listens, thinks or talks, while notification cards
+  strip appears while Nexus listens, thinks or talks, while notification cards
   are up, and while the pointer is on the pet. With the pet "None", or with
   **Always show the buttons** on (My Pets → Customize, `[ui] pet_strip_always`),
   it always shows. From left to right:
@@ -27,29 +27,29 @@ one click.
     shows a red, struck-through bell and sends the cards on screen away; on
     rings the bell. Like the speaker mute it never survives a restart, so a
     bell forgotten off cannot hide tomorrow's "your agent is done";
-  - microphone: mute Jarvis's microphone (`VoiceMuteToggleRequested`, mirrored
+  - microphone: mute Nexus's microphone (`VoiceMuteToggleRequested`, mirrored
     from `VoiceMuteChanged`);
-  - talk indicator (three strokes, the Jarvis bar's equalizer cut down to
+  - talk indicator (three strokes, the Nexus bar's equalizer cut down to
     three, each a light-blue sky with soft white clouds in it): start a conversation, or hang up the running one. The
     strokes stand still and dimmed at rest, follow the live audio level while
     listening, dictating or talking, and carry a travelling highlight while
     thinking or transcribing;
   - speaker: silence the assistant's voice for this session (TTS volume 0,
     mirrored from `VoiceSpeakerMuteChanged`).
-- **The thought bubble** above the pet's head while Jarvis thinks, drawn in
+- **The thought bubble** above the pet's head while Nexus thinks, drawn in
   the pets' pixel art: a white pixel cloud with a dark outline and two small
-  puffs trailing down to the head. Bobbing dots while Jarvis just thinks, the
+  puffs trailing down to the head. Bobbing dots while Nexus just thinks, the
   current step ("Search the web") while it works. Never the live transcript,
   never the reply. It can be switched off (`[ui] pet_bubble`). See *The
   thought bubble*.
 - **Done cards** under the strip (above the pet when there is no room below):
-  little pixel-art letters — the pet gets mail — when Jarvis answered a typed
-  chat or a job Jarvis started came back: a pixel envelope with a check badge,
+  little pixel-art letters — the pet gets mail — when Nexus answered a typed
+  chat or a job Nexus started came back: a pixel envelope with a check badge,
   what was asked, the start of the answer (see *Cards*).
 - **The pet "None"** (`pet_id = "none"`) shows the control strip and the
   cards without a figure.
 
-The pet stays on screen while Jarvis is idle. The global shortcut
+The pet stays on screen while Nexus is idle. The global shortcut
 (`[trigger] hotkey_pet_toggle`, default `alt+win+p`) hides it or brings it
 back and to the front; hiding lasts until the next app start. The shortcut is
 changed on the My Pets page (Customize); an empty value switches it off. On
@@ -65,17 +65,17 @@ hard one-pixel drop shadow; a pixel envelope that drops in, then a green check
 badge (a red cross when it failed) that pops onto its corner; the text in the
 pets' dark ink. Both windows show their frames through
 `ui/orb/layered_surface.py`: on Windows with real per-pixel alpha
-(`jarvis/platform/layered_window.py`, `UpdateLayeredWindow`), so cards fade in
+(`nexus/platform/layered_window.py`, `UpdateLayeredWindow`), so cards fade in
 and out; elsewhere, or when Windows refuses a frame, flattened onto the colour
 key with hard edges.
 
-Done cards are about Jarvis and nothing else (`jarvis/ui/pets/notices.py`):
+Done cards are about Nexus and nothing else (`nexus/ui/pets/notices.py`):
 
 | Source | Card |
 | --- | --- |
-| `JarvisChatTurnFinished` — a turn of a typed chat with Jarvis (surface `jarvis`), published by `AgentChatService` | ✓ what was asked / the start of the answer; ✕ when the turn failed (a cancel stays quiet) |
-| `JarvisAgentBackgroundCompleted` | ✓ / ✕ the task as asked / its result |
-| `DelegationResultReady` — a coding job Jarvis delegated | ✓ / ✕ `<agent> is done` / its report |
+| `NexusChatTurnFinished` — a turn of a typed chat with Nexus (surface `nexus`), published by `AgentChatService` | ✓ what was asked / the start of the answer; ✕ when the turn failed (a cancel stays quiet) |
+| `NexusAgentBackgroundCompleted` | ✓ / ✕ the task as asked / its result |
+| `DelegationResultReady` — a coding job Nexus delegated | ✓ / ✕ `<agent> is done` / its report |
 
 A coding agent the user runs on their own, a mission, a routine or an app
 error gets no card; neither does a spoken turn (the answer was heard).
@@ -103,24 +103,24 @@ reverse. The bare "Thinking …" label shows as three dots bobbing in turn; any
 other line is the cloud's text (ellipsized at 230 px). It repaints at ~16 fps
 while up and not at all otherwise.
 
-What it says mirrors Jarvis's real thinking, fed by bus events in
-`ui/orb/bus_bridge.py` and condensed by `jarvis/ui/pets/status_line.py`:
+What it says mirrors Nexus's real thinking, fed by bus events in
+`ui/orb/bus_bridge.py` and condensed by `nexus/ui/pets/status_line.py`:
 
 The bubble shows ONE line: the detail when there is one, else the title.
 
 | Source | Title | Detail |
 |---|---|---|
-| `ReasoningSummaryUpdated` — the thinking model behind GPT-Live (`jarvis/live/session.py`, streamed as cumulative snapshots a few times per second) | the newest section heading of the summary (`**Heading**`) | the last complete sentence of that section |
+| `ReasoningSummaryUpdated` — the thinking model behind GPT-Live (`nexus/live/session.py`, streamed as cumulative snapshots a few times per second) | the newest section heading of the summary (`**Heading**`) | the last complete sentence of that section |
 | `ActionProposed` / `ToolCallStarted` — a tool step | the current thought's heading, else the running agent task, else "Working" | the step's rationale, else the humanized tool name |
 | `ActionExecuted` while a card is up | unchanged | "Step done" / "Step failed" |
-| `JarvisAgentTaskStarted` / `JarvisAgentTaskCompleted` — an agent task | the task (the user's request, condensed) | "Working …", then "Done" / "Failed" |
+| `NexusAgentTaskStarted` / `NexusAgentTaskCompleted` — an agent task | the task (the user's request, condensed) | "Working …", then "Done" / "Failed" |
 | `SystemStateChanged(THINKING)` with no thought after 1.5 s | "Thinking …" | empty |
 
 When it goes away (a 1.5 s linger, then it fades out):
 
-- Jarvis starts talking out loud (`AudioOutFirst`), the turn ends (`IDLE`,
+- Nexus starts talking out loud (`AudioOutFirst`), the turn ends (`IDLE`,
   `ERROR`, `PAUSED`), a fresh turn starts listening, or the session ends;
-- a thought that arrives while Jarvis is already talking (the thinking model
+- a thought that arrives while Nexus is already talking (the thinking model
   working on behind the voice model) clears itself after four quiet seconds;
 - a finished agent task shows Done / Failed for three seconds.
 
@@ -135,7 +135,7 @@ paths and JSON dumps are stripped.
 
 ## States
 
-The vocabulary lives in `jarvis/ui/pets/states.py` (a module with no imports)
+The vocabulary lives in `nexus/ui/pets/states.py` (a module with no imports)
 and is mirrored in `frontend/src/lib/petStates.ts`; a parity test keeps them
 equal.
 
@@ -145,14 +145,14 @@ equal.
 | `listening` | wake word, `VoiceSessionStarted`, `SystemStateChanged(LISTENING)`, dictation |
 | `thinking` | `SystemStateChanged(THINKING)` |
 | `talking` | `AudioOutFirst`, `SystemStateChanged(SPEAKING)` with audible output |
-| `success` (one-shot, 1.5 s) | `SpeechSpoken.spoken_kind` in `action_done`/`completion`, `JarvisAgentBackgroundCompleted(success=True)`, `ActionExecuted(success=True)` while no turn is running |
+| `success` (one-shot, 1.5 s) | `SpeechSpoken.spoken_kind` in `action_done`/`completion`, `NexusAgentBackgroundCompleted(success=True)`, `ActionExecuted(success=True)` while no turn is running |
 | `error` (one-shot, 2 s) | `ErrorOccurred(recoverable=False)`, `SpeechSpoken.spoken_kind` in `timeout`/`unavailable`/`stt_unavailable`, `VoiceSessionEnded(hangup_reason="error")`, `ActionExecuted(success=False)` while no turn is running |
-| `sleeping` | five minutes without any Jarvis event; any event wakes it |
-| `working` | a tool step that changes, sends or runs something (`ActionProposed` / `ToolCallStarted`) while thinking; also an agent task running in the background while Jarvis is otherwise idle (`JarvisAgentTaskStarted` until `JarvisAgentTaskCompleted`) |
-| `searching` | a tool step that looks something up: its name contains a word like search, find, read, fetch, browse, query, list or wiki (`jarvis/ui/pets/actions.py`) |
+| `sleeping` | five minutes without any Nexus event; any event wakes it |
+| `working` | a tool step that changes, sends or runs something (`ActionProposed` / `ToolCallStarted`) while thinking; also an agent task running in the background while Nexus is otherwise idle (`NexusAgentTaskStarted` until `NexusAgentTaskCompleted`) |
+| `searching` | a tool step that looks something up: its name contains a word like search, find, read, fetch, browse, query, list or wiki (`nexus/ui/pets/actions.py`) |
 | `held` | the user drags the pet with the mouse (from the first real movement until the release) |
 
-Precedence, highest first: `held`, a one-shot, `listening` / `talking`, an action state, background work, `thinking` / `idle`, `sleeping`. An action ends with the tool's `ActionExecuted`, when Jarvis starts talking or the turn ends, and at the latest after 12 seconds without a newer tool call. A pet whose sheet has no row for a new state borrows one: `working` -> `thinking`, `searching` -> `working`, `held` -> `listening`.
+Precedence, highest first: `held`, a one-shot, `listening` / `talking`, an action state, background work, `thinking` / `idle`, `sleeping`. An action ends with the tool's `ActionExecuted`, when Nexus starts talking or the turn ends, and at the latest after 12 seconds without a newer tool call. A pet whose sheet has no row for a new state borrows one: `working` -> `thinking`, `searching` -> `working`, `held` -> `listening`.
 
 States come only from real bus events (`ui/orb/bus_bridge.py`); nothing is
 simulated. The classic voice pipeline does not publish `ErrorOccurred`, so on
@@ -168,7 +168,7 @@ The one-shots report what the user experiences, not every internal step:
 - at most one one-shot plays per three seconds. The only exception is an error
   right after a success, because the failure is the news.
 
-## Sprite format `jarvis-pet/1`
+## Sprite format `nexus-pet/1`
 
 A pet is a folder with two files:
 
@@ -187,10 +187,10 @@ rows); the missing ones fall back as described under *States*.
 
 ```json
 {
-  "format": "jarvis-pet/1",
+  "format": "nexus-pet/1",
   "id": "gigi",
   "name": "Gigi",
-  "description": "The Jarvis ghost, eight bits tall.",
+  "description": "The Nexus ghost, eight bits tall.",
   "frame_size": 48,
   "sheet": "sheet.png",
   "animations": {
@@ -227,9 +227,9 @@ Two row conventions make the pet feel alive:
   timer covers the wait, so idling costs nothing extra. A user upload is a
   single sheet, so the store drops `acts` from an uploaded `pet.json`.
 
-Rules the loader enforces (`jarvis/ui/pets/manifest.py`):
+Rules the loader enforces (`nexus/ui/pets/manifest.py`):
 
-- `format` must be `jarvis-pet/1`; `id` matches `^[a-z0-9][a-z0-9-]{0,31}$`
+- `format` must be `nexus-pet/1`; `id` matches `^[a-z0-9][a-z0-9-]{0,31}$`
   (built-in) or `^u[0-9a-f]{16}$` (user-created).
 - `name` is 1–40 characters, `description` at most 140.
 - `idle` is required. A missing state borrows another row through
@@ -241,7 +241,7 @@ Rules the loader enforces (`jarvis/ui/pets/manifest.py`):
   (`#FF00FF`), so the loader nudges any exact-magenta sprite pixel to
   `#FE00FE`.
 
-Built-in pets live in `jarvis/ui/pets/builtin/<id>/` and are generated from
+Built-in pets live in `nexus/ui/pets/builtin/<id>/` and are generated from
 pixel data by `scripts/pets/build_pets.py` (deterministic; a test checks the
 committed PNGs match the script). User-created pets live in
 `<data dir>/pets/<u…id>/`.
@@ -250,7 +250,7 @@ committed PNGs match the script). User-created pets live in
 
 | Id | Name | Idea |
 |---|---|---|
-| `gigi` | Gigi | The Jarvis ghost in brand black and white: it floats, cups its hands to listen, scans while it thinks, its bands light up as it talks, its bits burst on success, it glitches on errors and its tail fades out asleep (default) |
+| `gigi` | Gigi | The Nexus ghost in brand black and white: it floats, cups its hands to listen, scans while it thinks, its bands light up as it talks, its bits burst on success, it glitches on errors and its tail fades out asleep (default) |
 | `miso` | Miso | A cat: ears up while listening, curls up to sleep |
 | `brew` | Brew | A teapot: steams while thinking, whistles while talking |
 | `bolt` | Bolt | A battery: charges while thinking, sparks on success, runs flat asleep |
@@ -275,7 +275,7 @@ committed PNGs match the script). User-created pets live in
 
 `OrbOverlay` gains these methods. The bridge calls them through `getattr`, so
 the bar and `NullOverlay` stay untouched. The macOS companion process
-(`jarvis/ui/jarvisbar/host.py`) forwards each one as a command of the same
+(`nexus/ui/nexusbar/host.py`) forwards each one as a command of the same
 name.
 
 | Method | Meaning |
@@ -300,7 +300,7 @@ Control-strip actions: `bell` (handled in the surface, reported through
 `set_on_notifications_toggle`; the macOS host sends it up as `notify_toggle`),
 `mic_mute`, `talk`/`hangup` (the orb) and `speaker`.
 
-### Events (`jarvis/core/events.py`)
+### Events (`nexus/core/events.py`)
 
 - `VoiceSpeakerMuteChanged(muted, source)`: published by
   `SpeechPipeline.set_tts_volume` when the muted-ness flips.
@@ -315,14 +315,14 @@ Control-strip actions: `bell` (handled in the surface, reported through
 
 | Key | Default | Meaning |
 |---|---|---|
-| `[ui] orb_style` | `jarvis_bar` | `pet` selects the pet |
+| `[ui] orb_style` | `nexus_bar` | `pet` selects the pet |
 | `[ui] pet_id` | `gigi` | Active pet (built-in id, `u…` id or `none`) |
 | `[ui] pet_scale` | `1.0` | Size multiplier, 0.5–2.0 |
 | `[ui] pet_bubble` | `true` | Show the thought bubble |
 | `[ui] pet_strip_always` | `false` | Keep the control strip up even at rest |
 | `[trigger] hotkey_pet_toggle` | `alt+win+p` | Hide / show the pet; empty disables it |
 
-### REST (`jarvis/ui/web/pets_routes.py`)
+### REST (`nexus/ui/web/pets_routes.py`)
 
 | Method and path | Body / result |
 |---|---|

@@ -8,7 +8,7 @@
 Status: **binding for M3 (world), decided with the maintainer on 2026-09-01/02.**
 Subordinate to [`MASTERPLAN.md`](MASTERPLAN.md) §4.1/§4.3; this is the art-direction pass the
 master plan requires before environment assets are built. Figures are governed by
-[`character-pipeline.md`](character-pipeline.md). Code: `jarvis/ui/web/frontend/src/components/society/world/`
+[`character-pipeline.md`](character-pipeline.md). Code: `nexus/ui/web/frontend/src/components/society/world/`
 (model in `islandLayout.ts`, colours in `worldPalette.ts`).
 
 ## 1. The picture in one paragraph
@@ -172,7 +172,7 @@ tile-art flicker under the pixel pass.
 | glass | `#8ed2f0` (unlit — it glows) |
 | solar | `#26375a`, seams `#3e5f95` |
 | wood | `#b57f45` / `#8c5e2f`, doors `#e0893b` |
-| lead accent | `#2f6f8f` (the Jarvis palette of the roster), beacon `#ffe08a` |
+| lead accent | `#2f6f8f` (the Nexus palette of the roster), beacon `#ffe08a` |
 | trees | trunk `#7a5230`, canopies `#4faf49` / `#6cc35e` / `#93da7c`; pines `#2f7f45` / `#3b9452` / `#5aae64`; palms `#4fb254` / `#7ccf6c`; boulders `#a19fab` / `#7e7c8a` |
 | in-world type | Pixelify Sans (OFL, bundled via fontsource), ink `#1f2a3a` on cream chips |
 
@@ -200,7 +200,7 @@ lamps and beacons — never PBR.
 
 V1 (this pass): terrain + sea, the market village, the four quarters' landmarks, trees,
 navigation (drag / keys / 3 zoom steps / minimap), stand-in walkers with wander + checkpoints +
-nameplates + click-to-select, place signs, the World / Ledger switch in the Jarvis Agents section.
+nameplates + click-to-select, place signs, the World / Ledger switch in the Nexus Agents section.
 
 Next, in order: the model card opening on a figure click (the card session's overlay); real
 figures from the character pipeline replacing `WalkerFigure` (F3); speech bubbles and the

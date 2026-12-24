@@ -10,8 +10,8 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.friends.registry import FriendRegistry
-from jarvis.ui.web.friends_routes import router as friends_router
+from nexus.friends.registry import FriendRegistry
+from nexus.ui.web.friends_routes import router as friends_router
 
 
 @pytest_asyncio.fixture
@@ -240,31 +240,31 @@ def test_send_message_without_channel_400(app_with_registry: FastAPI) -> None:
 
 
 def test_send_message_pubkey_persists_outbound(app_with_registry: FastAPI) -> None:
-    """F3: the jarvis_pubkey branch is no longer 501 — outbound lands in the DB."""
+    """F3: the nexus_pubkey branch is no longer 501 — outbound lands in the DB."""
     with TestClient(app_with_registry) as client:
-        r = client.post("/api/friends", json={"display_name": "JarvisFriend"})
+        r = client.post("/api/friends", json={"display_name": "NexusFriend"})
         fid = r.json()["id"]
         client.post(
             f"/api/friends/{fid}/channels",
-            json={"channel": "jarvis_pubkey", "handle": "abc123", "is_primary": True},
+            json={"channel": "nexus_pubkey", "handle": "abc123", "is_primary": True},
         )
         r2 = client.post(f"/api/friends/{fid}/messages", json={"text": "hi"})
     assert r2.status_code == 201
     body = r2.json()
     assert body["direction"] == "outbound"
     assert body["text"] == "hi"
-    assert body["channel"] == "jarvis_pubkey"
+    assert body["channel"] == "nexus_pubkey"
     assert isinstance(body["timestamp_ns"], int)
 
 
 def test_list_messages_after_send_returns_items(app_with_registry: FastAPI) -> None:
     """GET /messages reads back the outbound items persisted via POST."""
     with TestClient(app_with_registry) as client:
-        r = client.post("/api/friends", json={"display_name": "JarvisFriend"})
+        r = client.post("/api/friends", json={"display_name": "NexusFriend"})
         fid = r.json()["id"]
         client.post(
             f"/api/friends/{fid}/channels",
-            json={"channel": "jarvis_pubkey", "handle": "abc123", "is_primary": True},
+            json={"channel": "nexus_pubkey", "handle": "abc123", "is_primary": True},
         )
         client.post(f"/api/friends/{fid}/messages", json={"text": "erste"})
         client.post(f"/api/friends/{fid}/messages", json={"text": "zweite"})
@@ -277,7 +277,7 @@ def test_list_messages_after_send_returns_items(app_with_registry: FastAPI) -> N
     assert items[0]["text"] == "erste"
     assert items[1]["text"] == "zweite"
     assert all(it["direction"] == "outbound" for it in items)
-    assert all(it["channel"] == "jarvis_pubkey" for it in items)
+    assert all(it["channel"] == "nexus_pubkey" for it in items)
 
 
 def test_send_message_telegram_no_manager_503(app_with_registry: FastAPI) -> None:

@@ -5,7 +5,7 @@ Three things have to hold, and each one has bitten a terminal product before:
 1. A plain terminal launches the SHELL, not a shell wrapped around an agent.
 2. It is a first-class pane — its own process, its own call-sign, closable and
    countable like any other.
-3. Jarvis never types into it. A plain terminal is a live shell prompt, so an
+3. Nexus never types into it. A plain terminal is a live shell prompt, so an
    injected line would not be read, it would RUN — which would turn the one
    keystroke channel voice can reach into arbitrary command execution.
 """
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import PLAIN_TERMINAL, Registry, SessionError
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import PLAIN_TERMINAL, Registry, SessionError
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -48,7 +48,7 @@ def test_it_is_offered_as_a_runnable_that_takes_no_prompts() -> None:
 
 
 def test_argv_is_the_host_shell_with_no_agent_wrapped_around_it() -> None:
-    from jarvis.terminal.shells import default_shell
+    from nexus.terminal.shells import default_shell
 
     shell = default_shell()
     assert shell is not None, "the test host has no shell"
@@ -109,7 +109,7 @@ async def test_a_workspace_can_be_opened_with_one_from_the_start(
 
 # -------------------------------------------------------- the injection guard
 @pytest.mark.asyncio
-async def test_jarvis_refuses_to_type_into_a_shell(
+async def test_nexus_refuses_to_type_into_a_shell(
     registry: Registry, tmp_path: Path
 ) -> None:
     await registry.start(str(tmp_path), [{"agent": "claude", "name": "Alex"}])
@@ -146,7 +146,7 @@ async def test_a_fleet_order_skips_it_with_an_honest_reason(
     registry: Registry, tmp_path: Path
 ) -> None:
     """Naming one in "everyone, do X" costs neither a composition nor a crash."""
-    from jarvis.agentic_ide import fanout
+    from nexus.agentic_ide import fanout
 
     session = await registry.start(
         str(tmp_path),

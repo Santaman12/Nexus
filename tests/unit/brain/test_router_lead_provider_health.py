@@ -14,9 +14,9 @@ provider's answer as final instead of falling through correctly.
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _ToolIncapableBrain:
@@ -28,7 +28,7 @@ class _ToolCapableBrain:
 
 
 def _manager() -> BrainManager:
-    mgr = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    mgr = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     # Not among the gemini/claude-api/openai candidates below, so none of
     # them get skipped for being "the active talker".
     mgr._active_name = "codex"  # type: ignore[attr-defined]

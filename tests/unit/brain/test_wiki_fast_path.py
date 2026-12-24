@@ -18,11 +18,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainMessage, ToolResult
-from jarvis.sessions.store import SessionStore
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainMessage, ToolResult
+from nexus.sessions.store import SessionStore
 
 
 class FakeWikiIngestTool:
@@ -82,7 +82,7 @@ def manager_factory():
     """Build a minimal BrainManager wired for the wiki fast path.
 
     Follows the ``tests/unit/brain/test_routing.py`` construction style: the
-    real ``BrainManager(config=JarvisConfig(), bus=..., tools=..., tool_executor=...)``
+    real ``BrainManager(config=NexusConfig(), bus=..., tools=..., tool_executor=...)``
     constructor, no real providers (``readback_composer`` stays unset, so
     ``render_readback`` always returns the deterministic canned phrase — no
     LLM call, no network).
@@ -102,7 +102,7 @@ def manager_factory():
         bus = RecordingBus(timeline)
         executor = RecordingExecutor(timeline)
         mgr = BrainManager(
-            config=JarvisConfig(),
+            config=NexusConfig(),
             bus=bus,
             tools=tools,
             tool_executor=executor,  # type: ignore[arg-type]
@@ -234,12 +234,12 @@ async def test_latest_transcript_falls_back_to_active_persisted_session(
     tmp_path,
 ):
     """An empty Realtime-owned history uses only its active persisted session."""
-    from jarvis.core import runtime_refs
+    from nexus.core import runtime_refs
 
     store = SessionStore(tmp_path / "sessions.db")
     store.open()
     try:
-        for session_id, turn_id, started_ms, user_text, jarvis_text in (
+        for session_id, turn_id, started_ms, user_text, nexus_text in (
             (
                 "active-session",
                 "active-turn",
@@ -271,8 +271,8 @@ async def test_latest_transcript_falls_back_to_active_persisted_session(
                 ended_ms=started_ms + 100,
                 user_text=user_text,
                 user_lang="en",
-                jarvis_text=jarvis_text,
-                jarvis_lang="en",
+                nexus_text=nexus_text,
+                nexus_lang="en",
                 tier="realtime",
                 provider="fake",
                 model="fake-model",
@@ -315,7 +315,7 @@ async def test_latest_transcript_never_uses_unscoped_persisted_history(
     tmp_path,
 ):
     """Without a reliable active session id, persisted fallback stays closed."""
-    from jarvis.core import runtime_refs
+    from nexus.core import runtime_refs
 
     store = SessionStore(tmp_path / "sessions.db")
     store.open()
@@ -332,8 +332,8 @@ async def test_latest_transcript_never_uses_unscoped_persisted_history(
             ended_ms=1_100,
             user_text="Never copy this unrelated transcript.",
             user_lang="en",
-            jarvis_text="Unrelated answer.",
-            jarvis_lang="en",
+            nexus_text="Unrelated answer.",
+            nexus_lang="en",
             tier="realtime",
             provider="fake",
             model="fake-model",

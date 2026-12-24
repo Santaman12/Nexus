@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from jarvis.ui.jarvisbar.modes import MODES
+from nexus.ui.nexusbar.modes import MODES
 from ui.orb.voice_orb import MOTIONS, VoiceOrbRenderer
 
 KEY = (255, 0, 255)
@@ -78,7 +78,7 @@ def test_modes_look_different() -> None:
 def test_only_modes_with_a_live_feed_react_to_the_level() -> None:
     assert VoiceOrbRenderer._input_level("listen", 0.7) == pytest.approx(0.7)
     # Speaking rides the REAL TTS loudness the bridge forwards, so the sphere
-    # swells on Jarvis's actual voice instead of a synthetic cadence.
+    # swells on Nexus's actual voice instead of a synthetic cadence.
     assert VoiceOrbRenderer._input_level("speak", 0.7) == pytest.approx(0.7)
     # Recording keeps a floor so a quiet moment never reads as a dead orb.
     assert VoiceOrbRenderer._input_level("dictate", 0.0) > 0.0

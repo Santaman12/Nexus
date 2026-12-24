@@ -1,19 +1,19 @@
 """W1a: resolve_provider_endpoint — explicit base_url override vs vendor default."""
 from __future__ import annotations
 
-import jarvis.core.config as cfg
-from jarvis.core.config import (
+import nexus.core.config as cfg
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     ResolvedEndpoint,
     resolve_provider_endpoint,
 )
 
 
-def _cfg_with(provider_id: str, base_url: str | None) -> JarvisConfig:
+def _cfg_with(provider_id: str, base_url: str | None) -> NexusConfig:
     providers = {provider_id: BrainProviderConfig(base_url=base_url)}
-    return JarvisConfig(brain=BrainConfig(providers=providers))
+    return NexusConfig(brain=BrainConfig(providers=providers))
 
 
 def test_returns_vendor_default_when_no_override(monkeypatch):
@@ -21,7 +21,7 @@ def test_returns_vendor_default_when_no_override(monkeypatch):
     res = resolve_provider_endpoint(
         "gemini",
         vendor_default_base_url="https://generativelanguage.googleapis.com/v1beta",
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
     assert isinstance(res, ResolvedEndpoint)
     assert res.base_url == "https://generativelanguage.googleapis.com/v1beta"
@@ -42,13 +42,13 @@ def test_explicit_override_wins(monkeypatch):
 
 def test_none_default_stays_none(monkeypatch):
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-real")
-    res = resolve_provider_endpoint("openai", vendor_default_base_url=None, config=JarvisConfig())
+    res = resolve_provider_endpoint("openai", vendor_default_base_url=None, config=NexusConfig())
     assert res.base_url is None
 
 
 def test_loads_config_when_not_injected(monkeypatch, tmp_path):
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-real")
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(
         '[brain.providers.openai]\nbase_url = "https://p/v1"\n',
         encoding="utf-8",
@@ -60,11 +60,11 @@ def test_loads_config_when_not_injected(monkeypatch, tmp_path):
 
 
 # ── W2: team-mode flip ──────────────────────────────────────────────────────
-from jarvis.core.config import TeamProxyConfig  # noqa: E402
+from nexus.core.config import TeamProxyConfig  # noqa: E402
 
 
-def _team_cfg(url: str, *, enabled: bool = True, local: list[str] | None = None) -> JarvisConfig:
-    return JarvisConfig(
+def _team_cfg(url: str, *, enabled: bool = True, local: list[str] | None = None) -> NexusConfig:
+    return NexusConfig(
         team_proxy=TeamProxyConfig(enabled=enabled, url=url, local_providers=local or [])
     )
 

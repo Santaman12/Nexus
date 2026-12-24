@@ -9,7 +9,7 @@ OpenRouter account had hit its per-key spend limit, so PAID models 403'd
 ("Key limit exceeded (total limit)") while the chosen FREE model kept working.
 But the fallback chain never tried the free model for the deep slot:
 ``_deep_model("openrouter")`` returned the hardcoded ``anthropic/claude-opus-4.8``
-default (no ``deep_model`` in jarvis.toml) — a PAID model blocked by the same
+default (no ``deep_model`` in nexus.toml) — a PAID model blocked by the same
 limit — so the turn bricked despite a healthy, user-selected model.
 
 A universal gateway (OpenRouter) selected by the user must run the model the user
@@ -22,15 +22,15 @@ import logging
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
 
 _FREE = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
 
 def _manager_with_openrouter_free() -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "openrouter"
     # The user picked a single free model and set NO separate deep_model — the
     # common case for an OpenRouter-only downloader.
@@ -73,7 +73,7 @@ def test_get_brain_keeps_chosen_model_when_base_url_kwarg_rejected() -> None:
     correctly choosing nemotron:free, the brain that actually ran sent
     anthropic/claude-opus-4.8 on the wire.
 
-    ``jarvis.toml`` sets ``[brain.providers.openrouter] base_url=...``, so
+    ``nexus.toml`` sets ``[brain.providers.openrouter] base_url=...``, so
     ``_get_brain`` passes ``base_url`` to ``instantiate``. But
     ``OpenRouterBrain.__init__`` accepts only ``model`` → ``TypeError`` → the old
     fallback re-instantiated with NO kwargs at all, dropping ``model`` too, so the
@@ -83,7 +83,7 @@ def test_get_brain_keeps_chosen_model_when_base_url_kwarg_rejected() -> None:
     OpenAI-compatible brain (openai/grok/openrouter) with a base_url in config
     would otherwise silently run its hardcoded default model.
     """
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "openrouter"
     config.brain.providers["openrouter"] = BrainProviderConfig(
         model=_FREE,
@@ -99,7 +99,7 @@ def test_get_brain_keeps_chosen_model_when_base_url_kwarg_rejected() -> None:
 
 def test_explicit_deep_model_still_wins() -> None:
     """Guard: providers that DO set deep_model keep it (claude-api/gemini/openai)."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-api"
     config.brain.providers["claude-api"] = BrainProviderConfig(
         model="claude-haiku-4-5-20251001",
@@ -119,7 +119,7 @@ def test_explicit_deep_model_still_wins() -> None:
 # ----------------------------------------------------------------------
 
 # (provider, chosen_model, has_base_url): each pairing a downloader might pick.
-# openrouter carries base_url in jarvis.toml — the kwarg that triggered the
+# openrouter carries base_url in nexus.toml — the kwarg that triggered the
 # TypeError → DEFAULT_MODEL collapse — so both an openrouter-namespaced model
 # AND a cross-vendor model picked THROUGH openrouter (the user's GPT-5.5 example)
 # are covered.
@@ -139,7 +139,7 @@ def test_get_brain_runs_exactly_the_selected_model(
     provider: str, model: str, has_base_url: bool
 ) -> None:
     """The constructed brain must run the SELECTED model — never a DEFAULT_MODEL."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = provider
     kwargs: dict[str, str] = {"model": model}
     if has_base_url:
@@ -161,7 +161,7 @@ def test_model_drift_is_logged_loudly_not_silent(caplog: pytest.LogCaptureFixtur
 
     Simulated by a registry whose instantiate ignores the model kwarg, so the
     built brain reports a different _model than requested."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "openrouter"
     config.brain.providers["openrouter"] = BrainProviderConfig(model="openai/gpt-5.5")
     mgr = BrainManager(config=config, bus=EventBus(), tools={})

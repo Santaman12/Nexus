@@ -14,9 +14,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-import jarvis.dictation.local_preview as local_preview_mod
-from jarvis.dictation.local_preview import LocalPreviewTranscriber, _WorkerModel
-from jarvis.dictation.preview_worker import read_message, serve, write_message
+import nexus.dictation.local_preview as local_preview_mod
+from nexus.dictation.local_preview import LocalPreviewTranscriber, _WorkerModel
+from nexus.dictation.preview_worker import read_message, serve, write_message
 
 
 def _messages_from(buffer: bytes) -> list[dict[str, Any]]:
@@ -160,7 +160,7 @@ def test_worker_failure_never_loads_native_code_in_the_parent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A failed decorative preview must not import inference into the parent."""
-    from jarvis.plugins.stt import fwhisper
+    from nexus.plugins.stt import fwhisper
 
     built: list[tuple[str, str]] = []
 
@@ -185,7 +185,7 @@ def test_worker_failure_never_loads_native_code_in_the_parent(
 
 def test_the_factory_defaults_to_the_worker_hosting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(local_preview_mod, "faster_whisper_available", lambda: True)
-    monkeypatch.delenv("JARVIS_DICTATION_PREVIEW_IN_PROCESS", raising=False)
+    monkeypatch.delenv("NEXUS_DICTATION_PREVIEW_IN_PROCESS", raising=False)
     local_preview_mod.reset_local_preview_for_tests()
     try:
         engine = local_preview_mod.local_preview()

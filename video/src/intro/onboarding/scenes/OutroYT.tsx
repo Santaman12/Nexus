@@ -15,7 +15,7 @@ export const OutroYT: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
         <Mascot size={156} />
         <Title delay={6} size={72}>
-          Personal Jarvis
+          Personal Nexus
         </Title>
         <Subtitle delay={14} size={28}>
           Your voice. Your computer. Your own AI agent.
@@ -68,7 +68,7 @@ const Link: React.FC<{ delay: number }> = ({ delay }) => {
         letterSpacing: 0.3,
       }}
     >
-      github.com/<span style={{ color: COLORS.primary }}>PersonalJarvis</span>/PersonalJarvis
+      github.com/<span style={{ color: COLORS.primary }}>PersonalNexus</span>/PersonalNexus
     </div>
   );
 };

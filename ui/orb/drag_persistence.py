@@ -1,4 +1,4 @@
-"""Drag-and-pin persistence helpers for the Tk Jarvis orb.
+"""Drag-and-pin persistence helpers for the Tk Nexus orb.
 
 These are vendored from OS-Level/src/overlay/mascot_position.py to avoid
 cross-package sys.path manipulation at runtime. The dormant PySide6
@@ -123,7 +123,7 @@ def resolve_placement(
         the orb from spawning invisibly on a secondary screen the user is
         not currently looking at. Power users can override this by passing
         False via ``[overlay.mascot] allow_secondary_monitor_pin = true``
-        in jarvis.toml.
+        in nexus.toml.
 
     Returns ``ResolvedPlacement``. ``recovered=True`` means the persisted
     pin was discarded for any of the recovery reasons (missing monitor,
@@ -197,7 +197,7 @@ def resolve_placement(
 
 
 def load_position_from_toml(path: Path) -> MascotPosition | None:
-    """Read [overlay.mascot] from jarvis.toml. None if file is missing."""
+    """Read [overlay.mascot] from nexus.toml. None if file is missing."""
     if not path.is_file():
         return None
     try:

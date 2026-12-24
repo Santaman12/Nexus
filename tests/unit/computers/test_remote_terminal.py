@@ -12,9 +12,9 @@ import asyncio
 
 import pytest
 
-from jarvis.computers import identity, remote_os, remote_terminal
-from jarvis.computers.remote_terminal import SshPtyPool, tmux_session_name
-from jarvis.computers.service import ComputerService
+from nexus.computers import identity, remote_os, remote_terminal
+from nexus.computers.remote_terminal import SshPtyPool, tmux_session_name
+from nexus.computers.service import ComputerService
 from tests.fakes.fake_tmux_server import FakeTmuxServer
 
 
@@ -67,7 +67,7 @@ async def _spawn(pool: SshPtyPool, screen: Screen, identity_id: str = "abc123") 
     spawned = await pool.spawn(
         shell_argv=("claude", "--resume", "id-1"),
         shell_id="agentic-ide:t1",
-        cwd="/home/test/jarvis-workspaces/app",
+        cwd="/home/test/nexus-workspaces/app",
         cols=100,
         rows=30,
         on_output=screen.output,
@@ -91,7 +91,7 @@ async def test_spawn_streams_both_ways_inside_a_named_tmux_session(
     assert tmux_server.tmux.sizes[name] == (100, 30)
     command = next(c for c in tmux_server.state.commands if "new-session" in c)
     assert "claude --resume id-1" in command
-    assert "jarvis-workspaces/app" in command
+    assert "nexus-workspaces/app" in command
 
 
 async def test_resize_reaches_the_server(pool: SshPtyPool, tmux_server: FakeTmuxServer) -> None:
@@ -165,7 +165,7 @@ def test_pane_launcher_is_create_or_attach_quiet_and_runs_the_agent_itself() -> 
     script = remote_os.pane_launcher_script(
         host,
         name="jv-x",
-        self_path="jarvis-agents/.launch/jv-x.sh",
+        self_path="nexus-agents/.launch/jv-x.sh",
         cwd="/srv/my app",
         argv=("claude", "--resume", "a b"),
         cols=80,

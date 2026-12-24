@@ -2,7 +2,7 @@
 
 One runner = many concurrent runs. Each run is started as its own
 ``asyncio.Task``; the store gets the terminal-state updates. Observers
-are informed via the ``on_event`` callback — so Jarvis (or any other
+are informed via the ``on_event`` callback — so Nexus (or any other
 embed situation) can render live updates in the frontend without
 depending on the Conductor package.
 

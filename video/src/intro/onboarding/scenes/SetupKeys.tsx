@@ -9,7 +9,7 @@ import { line, TimelineScene } from "../timeline";
 /**
  * Step 1 of setup: paste your provider keys — shown on the REAL API Keys view.
  *
- * Jarvis takes four *kinds* of keys, not one: a brain that thinks, background
+ * Nexus takes four *kinds* of keys, not one: a brain that thinks, background
  * workers for the big jobs, a voice that speaks, and ears that listen — and for
  * each you pick any provider. The four category chips under the screenshot make
  * that "four sets, not one" point visually: they light up in signal-yellow one
@@ -54,7 +54,7 @@ const CHIPS = [
 ] as const;
 
 /** Four key-category chips that appear in sequence as the narration names them,
- *  each lighting up in signal-yellow — the visual proof that Jarvis takes four
+ *  each lighting up in signal-yellow — the visual proof that Nexus takes four
  *  sets of keys, not just one for the brain. */
 const CategoryChips: React.FC<{ litAt: number }> = ({ litAt }) => {
   const frame = useCurrentFrame();

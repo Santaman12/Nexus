@@ -1,4 +1,4 @@
-"""Cross-layer parity guard for the Jarvis-Agent Board status vocabulary.
+"""Cross-layer parity guard for the Nexus-Agent Board status vocabulary.
 
 Agent nodes are in-memory dataclasses serialized directly by the REST snapshot,
 so the persistence and Pydantic layers collapse here. This guard keeps the
@@ -10,22 +10,22 @@ import re
 from pathlib import Path
 from typing import get_args
 
-from jarvis.agents.registry import NodeStatus
+from nexus.agents.registry import NodeStatus
 
 _REPO = Path(__file__).resolve().parents[3]
 _STORE = (
     _REPO
-    / "jarvis"
+    / "nexus"
     / "ui"
     / "web"
     / "frontend"
     / "src"
     / "store"
-    / "jarvisAgents.ts"
+    / "nexusAgents.ts"
 )
 _BOARD = (
     _REPO
-    / "jarvis"
+    / "nexus"
     / "ui"
     / "web"
     / "frontend"

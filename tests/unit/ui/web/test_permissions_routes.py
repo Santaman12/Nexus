@@ -22,11 +22,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.platform.permission_service import get_permission_service
-from jarvis.platform.permissions import PermissionId
-from jarvis.ui.web import permissions_routes as routes
-from jarvis.ui.web.control_auth import require_control_key_or_session
-from jarvis.ui.web.permissions_routes import router
+from nexus.platform.permission_service import get_permission_service
+from nexus.platform.permissions import PermissionId
+from nexus.ui.web import permissions_routes as routes
+from nexus.ui.web.control_auth import require_control_key_or_session
+from nexus.ui.web.permissions_routes import router
 from tests.fakes.fake_permission_service import FakePermissionService
 from tests.fakes.fake_tcc import DialogPolicy, FakeTCC, install_port
 
@@ -660,9 +660,9 @@ def test_mutating_routes_are_marked_dangerous_in_openapi() -> None:
 
     for action in ("request", "open-settings", "reset"):
         route = paths[f"/api/permissions/{{permission_id}}/{action}"]["post"]
-        assert route["x-jarvis-dangerous"] is True, action
+        assert route["x-nexus-dangerous"] is True, action
     for read in ("/api/permissions/status", "/api/permissions/{permission_id}"):
-        assert "x-jarvis-dangerous" not in paths[read]["get"]  # reads are never gated
+        assert "x-nexus-dangerous" not in paths[read]["get"]  # reads are never gated
 
 
 def test_every_handler_is_a_sync_def() -> None:
@@ -675,7 +675,7 @@ def test_every_handler_is_a_sync_def() -> None:
 
 def test_no_route_reaches_the_old_readiness_aggregation(make_env) -> None:
     """The routes stopped using ``port.snapshot()`` (the feature/``wanted`` aggregation)."""
-    from jarvis.platform.permissions import SystemPermissionPort
+    from nexus.platform.permissions import SystemPermissionPort
 
     env = make_env(granted=["microphone"])
 
@@ -719,7 +719,7 @@ def test_open_settings_works_outside_the_installed_app_because_it_is_not_a_promp
 
 
 # ----------------------------------------------------------------------
-# Who may confirm a grant for the app that started Jarvis, and who may skip the cooldown
+# Who may confirm a grant for the app that started Nexus, and who may skip the cooldown
 # ----------------------------------------------------------------------
 
 
@@ -750,7 +750,7 @@ def test_an_agent_with_only_the_control_key_cannot_confirm_a_grant_for_another_a
     assert plain["outside_installed_app"] is True and plain["asked"] is False
 
 
-def test_the_ui_may_confirm_a_grant_for_the_app_that_started_jarvis(make_env) -> None:
+def test_the_ui_may_confirm_a_grant_for_the_app_that_started_nexus(make_env) -> None:
     env = make_env(bundle_id=None, bundle_path=None, default_policy=DialogPolicy.NEVER_ANSWERED)
 
     body = env.post("microphone/request", json={"allow_outside_app": True}).json()
@@ -764,7 +764,7 @@ def test_only_an_explicit_ui_click_skips_the_reask_cooldown(
     gate = FakePermissionService({PermissionId.ACCESSIBILITY: "pending"})
     env = make_env(service=gate)
 
-    env.post("accessibility/request")  # the person clicked "Allow" in the Jarvis window
+    env.post("accessibility/request")  # the person clicked "Allow" in the Nexus window
     env.clock.advance(6)
     env.client.cookies.clear()  # an agent has no browser session, only the control key
     env.post("accessibility/request", headers=control_key)
@@ -913,7 +913,7 @@ class _RecordingService:
     """A real service whose ``note_app_activated`` / ``refresh_episodes`` order is logged."""
 
     def __init__(self) -> None:
-        from jarvis.platform.permission_service import PermissionService
+        from nexus.platform.permission_service import PermissionService
 
         self.inner = PermissionService()
         self.log: list[str] = []

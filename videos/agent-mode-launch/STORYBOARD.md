@@ -67,7 +67,7 @@ Source 15.16–20.98s. 0–5.25s: native composer close-up. 5.25–6.3s: pan to 
 - transition_in: cut
 - status: animated
 - src: compositions/frames/06-result.html
-- scene: Jarvis returns the launch briefing with an explicit next step
+- scene: Nexus returns the launch briefing with an explicit next step
 - asset_candidates: assets/agents-source.mp4
 
 Source 21.16–25.98s. Arrive on the native briefing with a 610px-high result crop. Hold the full result: Issues, Checklist, Next step and shared notes. Heading: A briefing you can act on. The crop omits the fixture's completion-duration line. Source execution timing remains illustrative throughout the video.
@@ -80,4 +80,4 @@ Source 21.16–25.98s. Arrive on the native briefing with a 610px-high result cr
 - scene: Keep the final call; official brand lockup
 - asset_candidates: assets/gigi.png
 
-0–1.5s: Your agents move the work forward. 1.5–3.6s: You keep the final call. 3.6–4.55s: crossfade into the official ghost mark and Personal Jarvis / Agent Mode lockup, with a 0.25s overlap to avoid an empty frame. 5.8–9.8s: readable close with project URL. Music fades over final 2.2s. No fake download button.
+0–1.5s: Your agents move the work forward. 1.5–3.6s: You keep the final call. 3.6–4.55s: crossfade into the official ghost mark and Personal Nexus / Agent Mode lockup, with a 0.25s overlap to avoid an empty frame. 5.8–9.8s: readable close with project URL. Music fades over final 2.2s. No fake download button.

@@ -14,9 +14,9 @@ import asyncio
 
 import pytest
 
-from jarvis.core import bus as bus_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.events import Event
+from nexus.core import bus as bus_mod
+from nexus.core.bus import EventBus
+from nexus.core.events import Event
 
 
 @pytest.mark.asyncio

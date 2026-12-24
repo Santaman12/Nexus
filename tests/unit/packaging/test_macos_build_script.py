@@ -58,12 +58,12 @@ def layout(tmp_path: Path) -> Path:
         REPO_ROOT / "packaging" / "macos" / "entitlements.plist",
         root / "packaging" / "macos" / "entitlements.plist",
     )
-    (root / "jarvis" / "ui" / "web" / "dist").mkdir(parents=True)
-    (root / "jarvis" / "ui" / "web" / "dist" / "index.html").write_text("<html></html>")
-    (root / "jarvis.toml.example").write_text("# defaults\n", encoding="utf-8")
-    (root / "jarvis.toml").write_text("# defaults\n", encoding="utf-8")
+    (root / "nexus" / "ui" / "web" / "dist").mkdir(parents=True)
+    (root / "nexus" / "ui" / "web" / "dist" / "index.html").write_text("<html></html>")
+    (root / "nexus.toml.example").write_text("# defaults\n", encoding="utf-8")
+    (root / "nexus.toml").write_text("# defaults\n", encoding="utf-8")
     (root / "assets" / "icons").mkdir(parents=True)
-    (root / "assets" / "icons" / "jarvis.icns").write_bytes(b"icns")
+    (root / "assets" / "icons" / "nexus.icns").write_bytes(b"icns")
     return root
 
 
@@ -315,7 +315,7 @@ def test_the_real_import_runs_the_right_calls_in_order_and_cleans_up(
         "list-keychains",  # on exit: restore the search list ...
         "delete-keychain",  # ... and drop the temporary keychain
     ]
-    keychain = str(tmp_path / "scratch" / "jarvis-signing.keychain-db")
+    keychain = str(tmp_path / "scratch" / "nexus-signing.keychain-db")
     originals = [
         "/Users/runner/Library/Keychains/login.keychain-db",
         "/Library/Keychains/System.keychain",

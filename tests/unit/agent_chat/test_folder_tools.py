@@ -1,13 +1,13 @@
-"""The folder tools as Jarvis tools: tiers, plan mode, and the executor path."""
+"""The folder tools as Nexus tools: tiers, plan mode, and the executor path."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from uuid import uuid4
 
-from jarvis.agent_chat import folder_tools as ft
-from jarvis.agent_chat.tools import READ_ONLY_TOOLS, TOOL_SPECS
-from jarvis.core.protocols import ExecutionContext, ToolResult
+from nexus.agent_chat import folder_tools as ft
+from nexus.agent_chat.tools import READ_ONLY_TOOLS, TOOL_SPECS
+from nexus.core.protocols import ExecutionContext, ToolResult
 
 
 def _ctx() -> ExecutionContext:
@@ -64,16 +64,16 @@ def test_plan_stance_offers_only_the_reading_hands(tmp_path: Path):
 
 
 def test_plan_filter_keeps_safe_tools_only(tmp_path: Path):
-    class _Jarvis:
+    class _Nexus:
         def __init__(self, name: str, tier: str) -> None:
             self.name = name
             self.risk_tier = tier
 
     surface = {
         **ft.folder_tools(tmp_path),
-        "wiki-recall": _Jarvis("wiki-recall", "safe"),
-        "run-shell": _Jarvis("run-shell", "ask"),
-        "open-app": _Jarvis("open-app", "monitor"),
+        "wiki-recall": _Nexus("wiki-recall", "safe"),
+        "run-shell": _Nexus("run-shell", "ask"),
+        "open-app": _Nexus("open-app", "monitor"),
         "no-tier": object(),
     }
     kept = ft.plan_filter(surface)  # type: ignore[arg-type]

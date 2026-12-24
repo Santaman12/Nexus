@@ -7,7 +7,7 @@ background process). The probe was run against that very image by hand and
 reports exactly those two problems; these tests pin its decisions.
 
 It also asserts the privacy declarations of the bundle: the single table of
-usage-description strings (``jarvis/core/macos_privacy_strings.py``) and, on a
+usage-description strings (``nexus/core/macos_privacy_strings.py``) and, on a
 signed build, the entitlements ``codesign`` reports. No test here runs
 ``codesign`` (it exists on macOS only): a stand-in runner returns recorded
 output shapes, and what a real ``codesign`` prints on a real Mac is unverified.
@@ -24,17 +24,17 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import macos_privacy_strings
-from jarvis.core.branding import MACOS_DMG_BUNDLE_ID
+from nexus.core import macos_privacy_strings
+from nexus.core.branding import MACOS_DMG_BUNDLE_ID
 from scripts.ci import check_frozen_macos_app as probe
 
-ALL_MODULES = set(probe.REQUIRED_FROZEN_MODULES) | {"jarvis", "jarvis.platform.permissions"}
+ALL_MODULES = set(probe.REQUIRED_FROZEN_MODULES) | {"nexus", "nexus.platform.permissions"}
 
 
 def _info(**overrides: object) -> dict:
     info: dict = {
         "CFBundleIdentifier": MACOS_DMG_BUNDLE_ID,
-        "CFBundleExecutable": "PersonalJarvis",
+        "CFBundleExecutable": "PersonalNexus",
         "LSBackgroundOnly": False,
         **macos_privacy_strings.usage_descriptions(),
         **macos_privacy_strings.localization_plist_keys(),
@@ -44,9 +44,9 @@ def _info(**overrides: object) -> dict:
 
 
 def _bundle(tmp_path: Path, **overrides: object) -> Path:
-    app = tmp_path / "Personal Jarvis.app"
+    app = tmp_path / "Personal Nexus.app"
     (app / "Contents" / "MacOS").mkdir(parents=True)
-    (app / "Contents" / "MacOS" / "PersonalJarvis").write_bytes(b"\xcf\xfa\xed\xfe")
+    (app / "Contents" / "MacOS" / "PersonalNexus").write_bytes(b"\xcf\xfa\xed\xfe")
     with (app / "Contents" / "Info.plist").open("wb") as stream:
         plistlib.dump(_info(**overrides), stream)
     macos_privacy_strings.write_localizations(app / "Contents" / "Resources")
@@ -57,7 +57,7 @@ def _bundle(tmp_path: Path, **overrides: object) -> Path:
 # shapes follow Apple's tool as documented and as seen in public logs; none was
 # captured from this project's app on a Mac (unverified).
 ADHOC_REPORT = (
-    "Executable=/Applications/Personal Jarvis.app/Contents/MacOS/PersonalJarvis\n"
+    "Executable=/Applications/Personal Nexus.app/Contents/MacOS/PersonalNexus\n"
     "Identifier=ai.personaljarvis.desktop\n"
     "Format=app bundle with Mach-O thin (arm64)\n"
     "CodeDirectory v=20400 size=1234 flags=0x2(adhoc) hashes=30+7 location=embedded\n"
@@ -65,7 +65,7 @@ ADHOC_REPORT = (
     "TeamIdentifier=not set\n"
 )
 IDENTITY_REPORT = (
-    "Executable=/Applications/Personal Jarvis.app/Contents/MacOS/PersonalJarvis\n"
+    "Executable=/Applications/Personal Nexus.app/Contents/MacOS/PersonalNexus\n"
     "Identifier=ai.personaljarvis.desktop\n"
     "CodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=30+7 location=embedded\n"
     "Authority=Developer ID Application: Example GmbH (ABCDE12345)\n"
@@ -73,7 +73,7 @@ IDENTITY_REPORT = (
     "Authority=Apple Root CA\n"
     "TeamIdentifier=ABCDE12345\n"
 )
-UNSIGNED_REPORT = "/Applications/Personal Jarvis.app: code object is not signed at all\n"
+UNSIGNED_REPORT = "/Applications/Personal Nexus.app: code object is not signed at all\n"
 
 
 def _entitlements_xml(entitlements: dict) -> bytes:
@@ -89,7 +89,7 @@ def _codesign(report: str, *, entitlements: bytes = b"", header: bytes = b"", re
                 ["codesign", *args],
                 returncode,
                 stdout=header + entitlements,
-                stderr=b"Executable=/Applications/Personal Jarvis.app/Contents/MacOS/X\n",
+                stderr=b"Executable=/Applications/Personal Nexus.app/Contents/MacOS/X\n",
             )
         return subprocess.CompletedProcess(
             ["codesign", *args], returncode, stdout=b"", stderr=report.encode("utf-8")
@@ -267,7 +267,7 @@ def test_a_string_that_differs_from_the_table_means_the_spec_kept_its_own_copy()
 
 @pytest.mark.parametrize("key", macos_privacy_strings.REMOVED_USAGE_KEYS)
 def test_a_removed_key_that_comes_back_is_refused(key: str) -> None:
-    problems = probe.check_usage_strings(_info(**{key: "A string for an API Jarvis never calls."}))
+    problems = probe.check_usage_strings(_info(**{key: "A string for an API Nexus never calls."}))
 
     assert len(problems) == 1
     assert key in problems[0] and "least privilege" in problems[0]

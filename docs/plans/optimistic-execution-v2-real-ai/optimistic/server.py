@@ -1,7 +1,7 @@
 """FastAPI server — wires the optimistic-execution pieces into a real service.
 
 Endpoints:
-    POST /api/utterance          -> instant ACK (Main Jarvis) in the HTTP response
+    POST /api/utterance          -> instant ACK (Main Nexus) in the HTTP response
     GET  /api/stream             -> SSE stream (async worker answers + corrections)
     POST /api/vad/speech_started -> mark the session as speaking
     POST /api/vad/speech_ended   -> turn boundary: flush Oops corrections to SSE
@@ -12,7 +12,7 @@ only the client transport. The LLM provider is fully configured via .env
 (config.py) — local Ollama or any OpenAI-compatible cloud endpoint.
 
 Run:
-    python -m optimistic.server          # uvicorn on JARVIS_HOST:JARVIS_PORT
+    python -m optimistic.server          # uvicorn on NEXUS_HOST:NEXUS_PORT
     uvicorn optimistic.server:app        # equivalent
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def create_app(settings: LLMSettings | None = None) -> FastAPI:
 
     @app.post("/api/utterance")
     async def utterance(req: _UtteranceRequest) -> dict:
-        """Main Jarvis: classify + emit the instant optimistic ACK. The heavy work
+        """Main Nexus: classify + emit the instant optimistic ACK. The heavy work
         runs in the background worker and is delivered later over the SSE stream."""
         ack = await talker.handle_utterance(req.text, session_id=req.session_id)
         return {"ack": ack, "session_id": req.session_id}
@@ -96,8 +96,8 @@ app = create_app()
 def main() -> None:
     import uvicorn
 
-    host = os.environ.get("JARVIS_HOST", "127.0.0.1")
-    port = int(os.environ.get("JARVIS_PORT", "8008"))
+    host = os.environ.get("NEXUS_HOST", "127.0.0.1")
+    port = int(os.environ.get("NEXUS_PORT", "8008"))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(name)s | %(message)s")
     _log.info("Optimistic Execution v2 server on http://%s:%s", host, port)
     uvicorn.run(app, host=host, port=port, log_level="warning")

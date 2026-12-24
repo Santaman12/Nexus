@@ -1,6 +1,6 @@
 # `install/` — Quick-install bootstrap
 
-This directory ships the one-liner installer for Personal Jarvis. Users
+This directory ships the one-liner installer for Personal Nexus. Users
 never read these files; they just paste the URL into their shell.
 
 ## End-user one-liner
@@ -29,7 +29,7 @@ app as its last action. Re-running the one-liner updates in place and never
 re-runs setup. `--headless` keeps the minimal torch-free base (the tiny-VPS /
 advanced path).
 
-GUI installs also register Personal Jarvis with the current desktop shell:
+GUI installs also register Personal Nexus with the current desktop shell:
 Windows Search and Installed Apps, Spotlight via a per-user macOS app bundle,
 or the Linux application menu. The in-app updater and first desktop launch
 repair these artifacts, and uninstall removes them again. Developer checkouts
@@ -37,8 +37,8 @@ and headless Linux hosts are deliberately not registered.
 
 On macOS, every launch path enters through the same app bundle so privacy
 grants stay attached to one identity. The source installer compiles a small
-native launcher (`jarvis/setup/macos_stub_launcher.c`) into
-`Personal Jarvis.app`, signs it with a per-user code-signing certificate it
+native launcher (`nexus/setup/macos_stub_launcher.c`) into
+`Personal Nexus.app`, signs it with a per-user code-signing certificate it
 creates on the first run (macOS asks for the login password once to trust
 it; grants then survive every rebuild and update), verifies the identity from
 inside a LaunchServices process, and preserves the bundle unchanged across
@@ -50,12 +50,12 @@ claiming success if the full profile or app-bundle registration fails.
 Apple does not permit an installer to silently grant Microphone, Screen
 Recording, Accessibility, Input Monitoring or input-control access, so the
 installer asks for none of them and neither does the first launch. Personal
-Jarvis asks at the moment a feature you start needs a permission: the first
+Nexus asks at the moment a feature you start needs a permission: the first
 dictation asks for the microphone, the first screen capture asks for Screen
 Recording, and so on, each through Apple's own dialog or System Settings pane.
 If you decline, only that one feature is unavailable, with one click to the
 right System Settings pane (one short toast offers it), and everything else (typed
-chat included) keeps working. `jarvis permissions reset <permission>` makes macOS ask
+chat included) keeps working. `nexus permissions reset <permission>` makes macOS ask
 again. This is how the app is built to behave; it has not been exercised on a real
 Mac yet (unverified).
 
@@ -97,8 +97,8 @@ uv pip compile --universal --generate-hashes --emit-find-links \
   --find-links https://personaljarvis.github.io/PersonalJarvis/native-crypto/50.0.2-1/simple/cryptography/ \
   --config-file packaging/native-crypto-uv.toml \
   --default-index https://pypi.org/simple --keyring-provider disabled --no-progress --color never
-uv pip compile jarvis/assets/browser/pyproject.toml --universal --generate-hashes --emit-find-links \
-  --python-version 3.12 --no-header --output-file=jarvis/assets/browser/requirements.lock \
+uv pip compile nexus/assets/browser/pyproject.toml --universal --generate-hashes --emit-find-links \
+  --python-version 3.12 --no-header --output-file=nexus/assets/browser/requirements.lock \
   --config-file packaging/native-crypto-uv.toml \
   --find-links https://personaljarvis.github.io/PersonalJarvis/native-crypto/50.0.2-1/simple/cryptography/ \
   --default-index https://pypi.org/simple --keyring-provider disabled
@@ -146,8 +146,8 @@ shell and PowerShell version. The safest pattern for ad-hoc testing is to
 clone manually and call `installer.py` directly:
 
 ```bash
-git clone https://github.com/PersonalJarvis/PersonalJarvis ~/.personal-jarvis
-cd ~/.personal-jarvis && python -m venv .venv
+git clone https://github.com/PersonalJarvis/PersonalNexus ~/.personal-nexus
+cd ~/.personal-nexus && python -m venv .venv
 . .venv/bin/activate           # Windows: .\.venv\Scripts\Activate.ps1
 pip install rich packaging
 python install/installer.py --dry-run
@@ -161,12 +161,12 @@ previews, `--yes` skips the confirmation:
 
 ```powershell
 # Windows (PowerShell)
-& "$env:USERPROFILE\.personal-jarvis\install\uninstall.ps1"
+& "$env:USERPROFILE\.personal-nexus\install\uninstall.ps1"
 ```
 
 ```bash
 # macOS / Linux
-bash ~/.personal-jarvis/install/uninstall.sh
+bash ~/.personal-nexus/install/uninstall.sh
 ```
 
 If that script is missing or refuses to start, the app uninstalls itself. This
@@ -176,24 +176,24 @@ on macOS at all:
 
 ```bash
 # macOS / Linux
-~/.personal-jarvis/.venv/bin/python -m jarvis --uninstall
+~/.personal-nexus/.venv/bin/python -m nexus --uninstall
 ```
 
 ```powershell
 # Windows (PowerShell)
-& "$env:USERPROFILE\.personal-jarvis\.venv\Scripts\python.exe" -m jarvis --uninstall
+& "$env:USERPROFILE\.personal-nexus\.venv\Scripts\python.exe" -m nexus --uninstall
 ```
 
 ## Environment overrides
 
 | Variable                  | Effect |
 |---------------------------|--------|
-| `JARVIS_INSTALL_REPO`     | Clone from a fork instead of the upstream repo. |
-| `JARVIS_INSTALL_REF`      | Use a branch/tag/SHA other than `main`. |
-| `JARVIS_INSTALL_DIR`      | Install to a directory other than `~/.personal-jarvis`. |
-| `JARVIS_INSTALL_PREREQS`  | `ask` (default), `auto` (explicit unattended consent), or `never`. |
-| `JARVIS_PYTHON`           | Use one explicit Python interpreter; the pin is authoritative. |
-| `JARVIS_INSTALL_NO_PIP`   | Skip the pip steps (re-run only prefetch / launch). |
+| `NEXUS_INSTALL_REPO`     | Clone from a fork instead of the upstream repo. |
+| `NEXUS_INSTALL_REF`      | Use a branch/tag/SHA other than `main`. |
+| `NEXUS_INSTALL_DIR`      | Install to a directory other than `~/.personal-nexus`. |
+| `NEXUS_INSTALL_PREREQS`  | `ask` (default), `auto` (explicit unattended consent), or `never`. |
+| `NEXUS_PYTHON`           | Use one explicit Python interpreter; the pin is authoritative. |
+| `NEXUS_INSTALL_NO_PIP`   | Skip the pip steps (re-run only prefetch / launch). |
 
 ## Local development of the installer
 
@@ -224,5 +224,5 @@ Before that flip:
 ## Future work (not in this PR)
 
 - CI smoke workflow `.github/workflows/install-test.yml` — fresh runner per platform, fakes API keys, asserts exit code 0.
-- `personal-jarvis update` console script — opencode parity.
-- Vercel shortener `jarvis-install.vercel.app` → raw.githubusercontent.com.
+- `personal-nexus update` console script — opencode parity.
+- Vercel shortener `nexus-install.vercel.app` → raw.githubusercontent.com.

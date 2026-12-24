@@ -8,16 +8,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain import app_control
-from jarvis.core import config_writer
+from nexus.brain import app_control
+from nexus.core import config_writer
 
 
 @pytest.fixture(autouse=True)
 def isolated_worker_environment(monkeypatch):
-    for tier in ("WORKER", "SUB_JARVIS"):
+    for tier in ("WORKER", "SUB_NEXUS"):
         for key in ("PROVIDER", "MODEL"):
-            monkeypatch.setenv(f"JARVIS__BRAIN__{tier}__{key}", "")
-            monkeypatch.delenv(f"JARVIS__BRAIN__{tier}__{key}")
+            monkeypatch.setenv(f"NEXUS__BRAIN__{tier}__{key}", "")
+            monkeypatch.delenv(f"NEXUS__BRAIN__{tier}__{key}")
 
 
 @pytest.mark.parametrize(
@@ -32,7 +32,7 @@ def isolated_worker_environment(monkeypatch):
     ],
 )
 def test_switch_persists_matching_model(tmp_path, monkeypatch, previous, selected, reset):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     config.write_text(
         f'[brain.worker]\nprovider = "{previous}"\nmodel = "pinned-model"\n'
         'fallback_provider = "gemini"\n',
@@ -57,15 +57,15 @@ def test_switch_persists_matching_model(tmp_path, monkeypatch, previous, selecte
     assert writes == [{"provider": selected, "model": expected, "fallback_provider": "gemini"}]
     assert tomllib.loads(config.read_text())["brain"]["worker"]["model"] == expected
     assert json.loads(drift.read_text())["brain.worker"]["model"] == expected
-    assert environment["JARVIS__BRAIN__WORKER__PROVIDER"] == selected
+    assert environment["NEXUS__BRAIN__WORKER__PROVIDER"] == selected
     if reset:
-        assert environment["JARVIS__BRAIN__WORKER__MODEL"] == ""
+        assert environment["NEXUS__BRAIN__WORKER__MODEL"] == ""
     else:
-        assert environment["JARVIS__BRAIN__WORKER__MODEL"] == expected
+        assert environment["NEXUS__BRAIN__WORKER__MODEL"] == expected
 
 
 def test_failed_atomic_write_preserves_selection(tmp_path, monkeypatch):
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     original = '[brain.worker]\nprovider = "gemini"\nmodel = "gemini-model"\n'
     config.write_text(original)
     synchronized = []
@@ -121,17 +121,17 @@ def test_failed_switch_preserves_memory(monkeypatch):
 @pytest.mark.parametrize("legacy", [False, True])
 @pytest.mark.parametrize("selected", ["openai-codex", "gemini"])
 def test_divergent_environment_reload(tmp_path, monkeypatch, legacy, selected):
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     config.write_text('[brain.worker]\nprovider = "openai-codex"\nmodel = "gpt-model"\n')
     drift = tmp_path / "drift.json"
     drift.write_text('{"brain.worker": {"provider": "openai-codex", "model": "gpt-model"}}')
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: drift)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda *args: None)
-    tier = "SUB_JARVIS" if legacy else "WORKER"
-    monkeypatch.setenv(f"JARVIS__BRAIN__{tier}__PROVIDER", "gemini")
-    monkeypatch.setenv(f"JARVIS__BRAIN__{tier}__MODEL", "gemini-model")
+    tier = "SUB_NEXUS" if legacy else "WORKER"
+    monkeypatch.setenv(f"NEXUS__BRAIN__{tier}__PROVIDER", "gemini")
+    monkeypatch.setenv(f"NEXUS__BRAIN__{tier}__MODEL", "gemini-model")
     expected = "" if selected == "openai-codex" else "gemini-model"
     assert config_writer.set_worker_provider(selected, path=config) == expected
     reloaded = load_config(config_file=config, profile="default")

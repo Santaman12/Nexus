@@ -1,7 +1,7 @@
 """Stale-generation guard after a delivered readback (BUG-143 / BUG-149).
 
 Live forensic 2026-08-18 14:25 (session 7b20e182, turns 4/5 and 6/7): on a
-server-VAD transport one Jarvis turn carried TWO turn-ending inputs on the
+server-VAD transport one Nexus turn carried TWO turn-ending inputs on the
 server — the injected trusted result and the end of the user's trailing
 speech — and the provider answered both, back to back. Every answer after
 the injected result re-rendered that same result, so the user heard "Ich
@@ -29,11 +29,11 @@ from typing import Any
 
 import pytest
 
-import jarvis.realtime.session as session_module
-from jarvis.brain.turn_planner import TurnPath, TurnPlan, TurnReason
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+import nexus.realtime.session as session_module
+from nexus.brain.turn_planner import TurnPath, TurnPlan, TurnReason
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 REPLY = "I opened work: T1."
 FOLLOW_UP_QUESTION = "And what time is it?"
@@ -96,7 +96,7 @@ class _ServerVadWire:
       the answer must play.
     * ``after-window`` — the second generation starts only after the guard's
       window ran out; it plays (fail-open bound).
-    * ``late-result`` — Jarvis itself injects a late action result after the
+    * ``late-result`` — Nexus itself injects a late action result after the
       readback; the provider's rendering of THAT text must play.
     * ``stale-tool-call`` — the second generation asks for a tool (here the
       hang-up) instead of speaking; it must be refused, not executed.
@@ -443,7 +443,7 @@ async def test_generation_after_the_window_plays(
 
 
 @pytest.mark.asyncio
-async def test_late_result_injected_by_jarvis_plays(
+async def test_late_result_injected_by_nexus_plays(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A deliberate injection opens its own turn first, so its rendering is

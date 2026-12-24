@@ -1,4 +1,4 @@
-# Personal Jarvis - Windows quick-install bootstrap (Stage 1)
+# Personal Nexus - Windows quick-install bootstrap (Stage 1)
 #
 # Usage (from PowerShell):
 #   irm https://raw.githubusercontent.com/PersonalJarvis/PersonalJarvis/main/install/install.ps1 | iex
@@ -7,7 +7,7 @@
 #   1. Verifies Python 3.11+ and git are available.
 #   2. Offers to install either missing prerequisite, then re-checks in place.
 #   3. Checks for Node.js 18+ (optional - a missing Node never blocks the install).
-#   4. Clones (or updates) personal-jarvis into ~\.personal-jarvis.
+#   4. Clones (or updates) personal-nexus into ~\.personal-nexus.
 #   5. Creates a Python venv, installs `rich` + `packaging`.
 #   6. Hands control to install/installer.py (the Stage 2 orchestrator).
 #
@@ -58,7 +58,7 @@ $Gut = "$Dim$([char]0x2502)$Rst"   # dim gutter bar
 
 # ----------------------------------------------------------------- helpers
 function Write-Banner {
-    # The mascot is the REAL Jarvis logo (the gold-eyed ghost), machine-
+    # The mascot is the REAL Nexus logo (the gold-eyed ghost), machine-
     # generated as xterm-256 half-block pixel art from the brand PNG and
     # stored base64-encoded (the decoded UTF-8 carries real ESC bytes) so
     # this source file stays ASCII. Regenerate from a new logo file rather
@@ -158,7 +158,7 @@ OzU7NTht4paA4paAG1swbSAgICAgG1swbRtbMzg7NTsxMDBt4paAG1swbSAgICAbWzBt
         }
     }
     # Wordmark glyphs are machine-generated (figlet ANSI Shadow, the full
-    # PERSONAL JARVIS - maintainer request 2026-07-16) and live inside this
+    # PERSONAL NEXUS - maintainer request 2026-07-16) and live inside this
     # here-string, where non-ASCII is syntactically inert. Do not hand-edit --
     # that is how the historical Harvis typo crept in. The 12 rows carry ONE
     # continuous vertical gradient (hi -> brand -> deep) so both words read
@@ -180,7 +180,7 @@ $GoldDeep            ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═╝
 
 $Dim     talk to your computer · installs the full profile · launches when done$Rst
 
-$Dim┌$Rst  ${Gold}Personal Jarvis installer$Rst
+$Dim┌$Rst  ${Gold}Personal Nexus installer$Rst
 "@
     Write-Host $art
 }
@@ -195,18 +195,18 @@ function Write-Err([string]$Text)    { Write-Host "$Gut  $Red$Crs $Text$Rst" }
 Write-Banner
 
 # ----------------------------------------------------------------- config
-# Standalone bootstrap projections of jarvis/core/branding.py. The branding
+# Standalone bootstrap projections of nexus/core/branding.py. The branding
 # contract test rejects drift because this script runs before Python is installed.
-$OfficialRepoSlug = "$env:JARVIS_OFFICIAL_REPO_SLUG"
+$OfficialRepoSlug = "$env:NEXUS_OFFICIAL_REPO_SLUG"
 if (-not $OfficialRepoSlug) { $OfficialRepoSlug = 'PersonalJarvis/PersonalJarvis' }
 if ($OfficialRepoSlug -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
-    throw 'JARVIS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug'
+    throw 'NEXUS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug'
 }
-$RepoUrl    = if ($env:JARVIS_INSTALL_REPO) { $env:JARVIS_INSTALL_REPO } else { "https://github.com/$OfficialRepoSlug.git" }
-$ConfigFileName = 'jarvis.toml'
-$Branch     = if ($env:JARVIS_INSTALL_REF)  { $env:JARVIS_INSTALL_REF }  else { 'main' }
-$InstallDir = if ($env:JARVIS_INSTALL_DIR)  { $env:JARVIS_INSTALL_DIR }  else { Join-Path $env:USERPROFILE '.personal-jarvis' }
-$PrerequisiteMode = if ($env:JARVIS_INSTALL_PREREQS) { $env:JARVIS_INSTALL_PREREQS.ToLowerInvariant() } else { 'ask' }
+$RepoUrl    = if ($env:NEXUS_INSTALL_REPO) { $env:NEXUS_INSTALL_REPO } else { "https://github.com/$OfficialRepoSlug.git" }
+$ConfigFileName = 'nexus.toml'
+$Branch     = if ($env:NEXUS_INSTALL_REF)  { $env:NEXUS_INSTALL_REF }  else { 'main' }
+$InstallDir = if ($env:NEXUS_INSTALL_DIR)  { $env:NEXUS_INSTALL_DIR }  else { Join-Path $env:USERPROFILE '.personal-nexus' }
+$PrerequisiteMode = if ($env:NEXUS_INSTALL_PREREQS) { $env:NEXUS_INSTALL_PREREQS.ToLowerInvariant() } else { 'ask' }
 $InitialPath = $env:Path
 
 # Forward any extra args to installer.py (e.g. --no-launch, --dry-run, --with-voice-local)
@@ -256,10 +256,10 @@ function Test-PythonCandidate {
 
 function Find-CompatiblePython {
     $candidates = @()
-    if ($env:JARVIS_PYTHON) {
+    if ($env:NEXUS_PYTHON) {
         # An explicit pin is authoritative: never silently substitute another
         # interpreter for the one the user selected.
-        $candidates += $env:JARVIS_PYTHON
+        $candidates += $env:NEXUS_PYTHON
     } else {
         $candidates += @('python', 'python3', 'py')
         $patterns = @()
@@ -344,7 +344,7 @@ function Test-InstallPromptAvailable {
     try {
         # `irm ... | iex` is a PowerShell object pipeline, not redirected
         # console input, so it remains prompt-capable. CI/stdin pipelines do
-        # not, and must opt in explicitly with JARVIS_INSTALL_PREREQS=auto.
+        # not, and must opt in explicitly with NEXUS_INSTALL_PREREQS=auto.
         return (-not [Console]::IsInputRedirected)
     } catch {
         # Hosts such as PowerShell ISE have no console but provide Read-Host.
@@ -356,23 +356,23 @@ function Request-PrerequisiteConsent {
     param([string[]]$Missing)
     switch ($PrerequisiteMode) {
         'auto' {
-            Write-Note 'Automatic prerequisite installation was enabled by JARVIS_INSTALL_PREREQS=auto.'
+            Write-Note 'Automatic prerequisite installation was enabled by NEXUS_INSTALL_PREREQS=auto.'
             return $true
         }
         'never' { return $false }
         'ask' { }
         default {
-            Write-Err "Invalid JARVIS_INSTALL_PREREQS value '$PrerequisiteMode'. Use ask, auto, or never."
+            Write-Err "Invalid NEXUS_INSTALL_PREREQS value '$PrerequisiteMode'. Use ask, auto, or never."
             return $false
         }
     }
 
     if (-not (Test-InstallPromptAvailable)) {
-        Write-Note 'This shell cannot ask for consent. Re-run interactively or set JARVIS_INSTALL_PREREQS=auto.'
+        Write-Note 'This shell cannot ask for consent. Re-run interactively or set NEXUS_INSTALL_PREREQS=auto.'
         return $false
     }
     Write-Note "Missing required software: $($Missing -join ', ')."
-    Write-Note 'Jarvis can install it with WinGet, wait for completion, and continue this same run.'
+    Write-Note 'Nexus can install it with WinGet, wait for completion, and continue this same run.'
     Write-Note 'Continuing also accepts the package and WinGet source agreements for these packages.'
     try {
         $answer = Read-Host '  Install the missing prerequisites now? [Y/n]'
@@ -416,7 +416,7 @@ function Invoke-MissingPrerequisiteInstall {
     param($State)
     $wingetCheck = Test-Tool 'winget'
     if (-not $wingetCheck.Found) {
-        Write-Err 'WinGet is not available, so Jarvis cannot install the prerequisites automatically.'
+        Write-Err 'WinGet is not available, so Nexus cannot install the prerequisites automatically.'
         return $false
     }
     $installOk = $true
@@ -461,8 +461,8 @@ function Ensure-Prerequisites {
     $state = Get-PrerequisiteState
     Write-PrerequisiteState $state -ShowMissing
     if ($state.Ready) { return $state }
-    if ($env:JARVIS_PYTHON -and -not $state.Python.Found) {
-        Write-Note "JARVIS_PYTHON is pinned to '$($env:JARVIS_PYTHON)' and is not a compatible interpreter."
+    if ($env:NEXUS_PYTHON -and -not $state.Python.Found) {
+        Write-Note "NEXUS_PYTHON is pinned to '$($env:NEXUS_PYTHON)' and is not a compatible interpreter."
         Write-Note 'Update or unset that pin before prerequisite installation.'
         return $null
     }
@@ -511,9 +511,9 @@ if ($null -eq $prerequisites) {
 $pythonExe = $prerequisites.Python.Exe
 $pythonVer = "Python $($prerequisites.Python.Version)"
 
-# Node.js 18+ -- powers only the OPTIONAL Jarvis-Agent worker CLIs (Claude
+# Node.js 18+ -- powers only the OPTIONAL Nexus-Agent worker CLIs (Claude
 # Code / Codex) that heavy missions delegate to, plus the Node-based
-# marketplace integrations. Everything else in Jarvis runs without it, so a
+# marketplace integrations. Everything else in Nexus runs without it, so a
 # missing Node must NEVER turn a new user away at the door: we note it and
 # continue -- the worker CLI can be added later in-app once Node is installed.
 # Skipped entirely on the headless / tiny-VPS path (--headless): a cloud-only
@@ -529,7 +529,7 @@ if ($ExtraArgs -contains '--headless') {
     if ($nodeOk) {
         Write-Ok "Node.js $($nodeCheck.Version)"
     } else {
-        Write-Note 'Node.js 18+ not found - continuing, Jarvis runs fine without it.'
+        Write-Note 'Node.js 18+ not found - continuing, Nexus runs fine without it.'
         Write-Note 'It only powers the optional coding-agent worker (Claude Code / Codex).'
         Write-Note 'Install the LTS build any time from https://nodejs.org/ and add the'
         Write-Note 'worker later in-app.'
@@ -537,7 +537,7 @@ if ($ExtraArgs -contains '--headless') {
 }
 
 # ----------------------------------------------------------------- clone / update
-Write-Phase '2/6' 'Fetching Personal Jarvis'
+Write-Phase '2/6' 'Fetching Personal Nexus'
 Write-Note $InstallDir
 
 # On an interactive console, git paints its own "Receiving objects: NN%"
@@ -591,14 +591,14 @@ function Invoke-TarballFallback {
     if (-not (Get-Command tar.exe -ErrorAction SilentlyContinue)) { return $false }
     if ($RepoUrl -notmatch 'github\.com/') { return $false }
     $RepoPath = ($RepoUrl -split 'github\.com/', 2)[1] -replace '\.git$', ''
-    $AssetUrl = "https://github.com/$RepoPath/releases/latest/download/personal-jarvis-src.tar.gz"
+    $AssetUrl = "https://github.com/$RepoPath/releases/latest/download/personal-nexus-src.tar.gz"
     $SnapshotUrl = "https://codeload.github.com/$RepoPath/tar.gz/refs/heads/$Branch"
-    if ($env:JARVIS_PAYLOAD_COMMIT) {
+    if ($env:NEXUS_PAYLOAD_COMMIT) {
         # A verified install is pinned to ONE signed commit; the "latest"
         # release asset cannot honor that pin, so go straight to the
         # commit-addressed snapshot - the URL itself names the exact tree.
         $AssetUrl = ''
-        $SnapshotUrl = "https://codeload.github.com/$RepoPath/tar.gz/$($env:JARVIS_PAYLOAD_COMMIT)"
+        $SnapshotUrl = "https://codeload.github.com/$RepoPath/tar.gz/$($env:NEXUS_PAYLOAD_COMMIT)"
     }
     $Tmp = "$InstallDir.payload.tar.gz"
     Write-Note 'git transfer keeps stalling on this network - switching to a resumable archive download'
@@ -643,7 +643,7 @@ function Invoke-FetchPayload {
 # Self-heal a broken install dir (leftover non-git folder from an earlier or
 # aborted install, or a checkout whose git state no longer updates): keep the
 # old tree as a timestamped sibling backup - never delete - clone fresh, then
-# carry the user's local state (data/, jarvis.toml, .env) into the new
+# carry the user's local state (data/, nexus.toml, .env) into the new
 # checkout. A stale folder must never require manual cleanup to install.
 function Invoke-SalvageReclone {
     $StaleBackup = "$InstallDir.stale-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
@@ -722,15 +722,15 @@ if (Test-Path (Join-Path $InstallDir '.git')) {
 
 # WAVE 5 - payload-commit pin (axis E, Wave-5 audit Finding 2).
 #
-# install-verify.ps1 sets $env:JARVIS_PAYLOAD_COMMIT containing the
+# install-verify.ps1 sets $env:NEXUS_PAYLOAD_COMMIT containing the
 # signed payload commit SHA (Wave 1+2+4-authenticated). If set, bind the
 # cloned tree to that exact commit so an attacker who flips `main` post-
 # release cannot influence what we install. The signed SHA may be 40-char
 # (git SHA-1) or 64-char (git SHA-256 repos).
-if ($env:JARVIS_PAYLOAD_COMMIT) {
-    $PayloadCommit = $env:JARVIS_PAYLOAD_COMMIT
+if ($env:NEXUS_PAYLOAD_COMMIT) {
+    $PayloadCommit = $env:NEXUS_PAYLOAD_COMMIT
     if ($PayloadCommit -notmatch '^[0-9a-f]{40}([0-9a-f]{24})?$') {
-        Write-Err "JARVIS_PAYLOAD_COMMIT is not a well-formed git SHA: '$PayloadCommit' - refusing."
+        Write-Err "NEXUS_PAYLOAD_COMMIT is not a well-formed git SHA: '$PayloadCommit' - refusing."
         exit 1
     }
     if (-not (Test-Path (Join-Path $InstallDir '.git'))) {
@@ -779,7 +779,7 @@ Write-Phase '3/6' 'Python environment'
 $VenvPath = Join-Path $InstallDir '.venv'
 $VenvPython = Join-Path $VenvPath 'Scripts\python.exe'
 
-# Update runs: stop any Jarvis still running out of THIS install before we
+# Update runs: stop any Nexus still running out of THIS install before we
 # touch its environment. A live app (often revived by the login autostart)
 # keeps serving stale, half-updated features while pip rewrites the venv
 # under it - the "app is already open but nothing works yet" field report
@@ -803,10 +803,10 @@ if (Test-Path $VenvPython) {
             }
             # Give the OS a beat to release file handles before pip writes.
             Start-Sleep -Milliseconds 500
-            Write-Note 'stopped the running Jarvis app for the update'
+            Write-Note 'stopped the running Nexus app for the update'
         }
     } catch {
-        Write-Note 'could not check for a running Jarvis app - continuing'
+        Write-Note 'could not check for a running Nexus app - continuing'
     }
 }
 

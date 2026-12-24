@@ -6,7 +6,7 @@ after the wake word. On its way out the realtime session published
 ``VoiceSessionEnded(desktop_fallback)`` for a call that was still running under
 the SAME ``session_id``. The orb bridge armed its post-hangup suppression latch
 and dropped every later LISTENING/THINKING/SPEAKING of that call as a stray
-("stray THINKING outside live session suppressed"), so the JarvisBar froze the
+("stray THINKING outside live session suppressed"), so the NexusBar froze the
 instant the handover happened and only came back on the next wake word. The
 session recorder closed the row with ``turns=0`` for the same reason.
 
@@ -23,10 +23,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import VoiceSessionEnded
-from jarvis.realtime.session import RealtimeVoiceSession
-from jarvis.sessions.constants import (
+from nexus.core.bus import EventBus
+from nexus.core.events import VoiceSessionEnded
+from nexus.realtime.session import RealtimeVoiceSession
+from nexus.sessions.constants import (
     HANGUP_DESKTOP_FALLBACK,
     HANGUP_REALTIME_FALLBACK,
     HANGUP_VOICE_PATTERN,

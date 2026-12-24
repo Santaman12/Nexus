@@ -2,19 +2,19 @@
 
 **Date:** 2026-06-28
 **Status:** implemented (engine + computer-use surface + mission readbacks)
-**Mandate:** the maintainer's standing requirement that Jarvis must NOT speak fixed
+**Mandate:** the maintainer's standing requirement that Nexus must NOT speak fixed
 "stock" phrases out of a lookup table for its status / outcome / acknowledgement
-replies. Those replies should sound like Jarvis reacting to *this* situation.
+replies. Those replies should sound like Nexus reacting to *this* situation.
 
 ## Context
 
 The deterministic spoken paths read fixed strings out of de/en/es lookup tables
-(`jarvis/voice/action_phrases.py` + ~13 siblings). The maintainer flagged
+(`nexus/voice/action_phrases.py` + ~13 siblings). The maintainer flagged
 `action_phrases.py` (the computer-use readbacks) as exactly the kind of canned
 phrasing they do not want, and asked for all spoken status sentences to be
 intelligent and context-fitting. The system already had the right machinery for
 this — the Ack-Brain (a bounded, breaker-guarded flash-LLM call with an instant
-deterministic fallback, see `jarvis/brain/ack_brain/`). This design generalizes
+deterministic fallback, see `nexus/brain/ack_brain/`). This design generalizes
 that proven pattern into one reusable readback engine and routes the canned call
 sites through it.
 
@@ -31,7 +31,7 @@ Three hard constraints govern the design (they are *why* the tables were static)
 3. **Language.** The turn's resolved language (de/en/es) is passed in; a de/en
    mismatch is rejected to canned, and the canned fallback covers all three.
 
-## The engine — `jarvis/voice/contextual_readback.py`
+## The engine — `nexus/voice/contextual_readback.py`
 
 `ReadbackComposer` mirrors `SpawnAnnouncementComposer` (brain candidate → flash
 compose → validate → deterministic fallback, one failover level, never-raise).
@@ -63,7 +63,7 @@ safety net) + ≥3 alnum. The persona is an English meta-prompt instructing the
 model to answer in the user's language, so de/en/es all generate natively (it is
 a NEW prompt, not the locked 2026-05-11 flash-brain persona).
 
-Wiring: `jarvis/brain/factory.build_readback_composer()` builds it from the
+Wiring: `nexus/brain/factory.build_readback_composer()` builds it from the
 ack-brain provider stack (own provider + breaker + separate-provider failover),
 fallback-only when `[ack_brain]` is off.
 

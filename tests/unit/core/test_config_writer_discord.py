@@ -9,7 +9,7 @@ import tomllib
 
 import pytest
 
-from jarvis.core.config_writer import (
+from nexus.core.config_writer import (
     add_discord_allowed_user_id,
     set_discord_enabled,
     set_discord_pairing,
@@ -17,7 +17,7 @@ from jarvis.core.config_writer import (
 
 
 def test_add_allowed_user_id_creates_nested_table_and_list(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
 
     add_discord_allowed_user_id(12345, path=cfg)
@@ -29,7 +29,7 @@ def test_add_allowed_user_id_creates_nested_table_and_list(tmp_path):
 
 
 def test_add_allowed_user_id_is_idempotent_and_appends(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text(
         "[integrations.discord]\nallowed_user_ids = [12345]\n",
         encoding="utf-8",
@@ -50,7 +50,7 @@ def test_creates_config_when_missing(tmp_path):
 
 
 def test_set_discord_enabled_creates_nested_table(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
 
     set_discord_enabled(True, path=cfg)
@@ -61,7 +61,7 @@ def test_set_discord_enabled_creates_nested_table(tmp_path):
 
 
 def test_set_discord_enabled_toggles_and_preserves_siblings(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text(
         "[integrations.discord]\nenabled = true\nallowed_user_ids = [42]\n",
         encoding="utf-8",
@@ -75,7 +75,7 @@ def test_set_discord_enabled_toggles_and_preserves_siblings(tmp_path):
 
 
 def test_set_discord_pairing_writes_flag(tmp_path):
-    cfg = tmp_path / "jarvis.toml"
+    cfg = tmp_path / "nexus.toml"
     cfg.write_text("[integrations.discord]\nenabled = true\n", encoding="utf-8")
 
     set_discord_pairing(False, path=cfg)

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.audio import capture
+from nexus.audio import capture
 
 
 @pytest.fixture(autouse=True)

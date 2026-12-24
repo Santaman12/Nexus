@@ -22,7 +22,7 @@ def test_dry_run_order_launch_last(monkeypatch, capsys) -> None:
     assert rc == 0
     # The launch line must come after every prepare phase AND after the summary.
     assert out.rindex("Launching") > out.rindex("Voice models")
-    assert out.rindex("Launching") > out.rindex("Personal Jarvis is ready")
+    assert out.rindex("Launching") > out.rindex("Personal Nexus is ready")
 
 
 def test_dry_run_prints_the_numbered_journey(monkeypatch, capsys) -> None:
@@ -85,7 +85,7 @@ def test_installer_prompts_only_inside_missing_prerequisite_flow() -> None:
 def test_update_run_is_detected(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(installer, "repo_root", lambda: tmp_path)
     assert installer.is_update_run() is False
-    (tmp_path / ".jarvis-managed-install").write_text("{}", encoding="utf-8")
+    (tmp_path / ".nexus-managed-install").write_text("{}", encoding="utf-8")
     assert installer.is_update_run() is True
 
 
@@ -163,16 +163,16 @@ def test_full_profile_failure_stops_desktop_install(monkeypatch) -> None:
 
 def test_macos_launch_enters_through_application_bundle(monkeypatch, tmp_path, capsys) -> None:
     launched: dict[str, object] = {}
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
     monkeypatch.setattr(installer.sys, "platform", "darwin")
     monkeypatch.setattr(
-        "jarvis.setup.macos_app_bundle.macos_app_bundle_path", lambda: bundle
+        "nexus.setup.macos_app_bundle.macos_app_bundle_path", lambda: bundle
     )
     monkeypatch.setattr(
-        "jarvis.setup.macos_app_bundle.macos_app_bundle_is_launchable", lambda _p: True
+        "nexus.setup.macos_app_bundle.macos_app_bundle_is_launchable", lambda _p: True
     )
     monkeypatch.setattr(
-        "jarvis.setup.macos_app_bundle.macos_launch_services_command",
+        "nexus.setup.macos_app_bundle.macos_launch_services_command",
         lambda _p: ["/usr/bin/open", "-a", str(bundle)],
     )
     monkeypatch.setattr(
@@ -189,7 +189,7 @@ def test_macos_launch_enters_through_application_bundle(monkeypatch, tmp_path, c
     # hit: outro said "Launching…" but nothing opened, with no recovery path).
     out = capsys.readouterr().out
     assert "If it doesn't open, run:" in out
-    assert 'open -a "Personal Jarvis"' in out
+    assert 'open -a "Personal Nexus"' in out
 
 
 def test_launch_fallback_hint_is_shown_on_every_desktop_os(monkeypatch, capsys) -> None:
@@ -207,7 +207,7 @@ def test_launch_fallback_hint_is_shown_on_every_desktop_os(monkeypatch, capsys) 
     installer.step_launch(headless=False, dry_run=False)
     linux_out = capsys.readouterr().out
     assert "If it doesn't open, run:" in linux_out
-    assert "jarvis.ui.web.launcher" in linux_out
+    assert "nexus.ui.web.launcher" in linux_out
 
 
 def test_linux_gui_gets_full_profile_and_app_menu_registration(
@@ -223,11 +223,11 @@ def test_linux_gui_gets_full_profile_and_app_menu_registration(
     assert rc == 0
     assert ".[full]" in out
     assert "repair desktop-shell registration" in out
-    assert 'app menu -> "Personal Jarvis"' in out
+    assert 'app menu -> "Personal Nexus"' in out
 
 
 def test_update_summary_promises_no_reonboarding(monkeypatch, capsys, tmp_path) -> None:
-    (tmp_path / ".jarvis-managed-install").write_text("{}", encoding="utf-8")
+    (tmp_path / ".nexus-managed-install").write_text("{}", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
     monkeypatch.setattr(installer, "repo_root", lambda: tmp_path)
     monkeypatch.setattr(installer, "write_managed_marker", lambda: None)

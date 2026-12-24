@@ -2,8 +2,8 @@
 
 A PyInstaller build has no ``python -m``: its executable IS the app, and its
 argument parser rejects ``-m``. Before these paths existed, every Restart and
-every update restart of a native install spawned ``PersonalJarvis -m
-jarvis.ui.relauncher …``, which exited at once with a usage error — the app
+every update restart of a native install spawned ``PersonalNexus -m
+nexus.ui.relauncher …``, which exited at once with a usage error — the app
 quit and never came back, on every OS.
 
 Everything here injects the platform, so the Windows, macOS and Linux shapes
@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.ui.relauncher as relauncher
-from jarvis.ui.relauncher import (
+import nexus.ui.relauncher as relauncher
+from nexus.ui.relauncher import (
     RELAUNCHER_FLAG,
     build_launch_command,
     frozen_self_command,
@@ -40,7 +40,7 @@ def test_source_install_runs_the_helper_through_python_m() -> None:
     assert argv == [
         "/usr/bin/python3",
         "-m",
-        "jarvis.ui.relauncher",
+        "nexus.ui.relauncher",
         "42",
         "/repo",
         "--port",
@@ -49,17 +49,17 @@ def test_source_install_runs_the_helper_through_python_m() -> None:
 
 
 def test_frozen_windows_re_enters_its_own_exe_with_the_helper_flag() -> None:
-    exe = r"C:\Program Files\Personal Jarvis\PersonalJarvis.exe"
+    exe = r"C:\Program Files\Personal Nexus\PersonalJarvis.exe"
     argv = relauncher_command(
         42,
-        r"C:\Program Files\Personal Jarvis\_internal",
+        r"C:\Program Files\Personal Nexus\_internal",
         ("--port", "8000"),
         executable=exe,
         frozen=True,
         platform_name="win32",
         environ={},
     )
-    assert argv == [exe, RELAUNCHER_FLAG, "42", r"C:\Program Files\Personal Jarvis\_internal"]
+    assert argv == [exe, RELAUNCHER_FLAG, "42", r"C:\Program Files\Personal Nexus\_internal"]
     # ``-m`` is exactly what the frozen parser rejects.
     assert "-m" not in argv
 
@@ -70,7 +70,7 @@ def test_frozen_linux_runs_the_helper_through_the_appimage() -> None:
     argv = relauncher_command(
         7,
         "/run/appimage/.mount_abc/_internal",
-        executable="/run/appimage/.mount_abc/PersonalJarvis",
+        executable="/run/appimage/.mount_abc/PersonalNexus",
         frozen=True,
         platform_name="linux",
         environ={"APPIMAGE": "/home/me/Apps/PersonalJarvis.AppImage"},
@@ -84,7 +84,7 @@ def test_frozen_linux_runs_the_helper_through_the_appimage() -> None:
 
 
 def test_frozen_macos_runs_the_helper_binary_not_a_second_app(tmp_path: Path) -> None:
-    exe = tmp_path / "Personal Jarvis.app" / "Contents" / "MacOS" / "PersonalJarvis"
+    exe = tmp_path / "Personal Nexus.app" / "Contents" / "MacOS" / "PersonalNexus"
     exe.parent.mkdir(parents=True)
     exe.write_text("", encoding="utf-8")
     argv = relauncher_command(
@@ -104,7 +104,7 @@ def test_frozen_windows_relaunches_the_exe_itself() -> None:
 
 def test_frozen_linux_relaunches_the_appimage_file() -> None:
     assert frozen_self_command(
-        "/run/appimage/.mount_x/PersonalJarvis",
+        "/run/appimage/.mount_x/PersonalNexus",
         platform_name="linux",
         environ={"APPIMAGE": "/opt/PersonalJarvis.AppImage"},
     ) == ["/opt/PersonalJarvis.AppImage"]
@@ -113,13 +113,13 @@ def test_frozen_linux_relaunches_the_appimage_file() -> None:
 def test_frozen_linux_without_an_appimage_relaunches_the_binary() -> None:
     """An unpacked tarball or .deb build has no $APPIMAGE; the binary is stable."""
     assert frozen_self_command(
-        "/opt/jarvis/PersonalJarvis", platform_name="linux", environ={"APPIMAGE": "  "}
-    ) == ["/opt/jarvis/PersonalJarvis"]
+        "/opt/nexus/PersonalNexus", platform_name="linux", environ={"APPIMAGE": "  "}
+    ) == ["/opt/nexus/PersonalNexus"]
 
 
 def test_frozen_macos_relaunches_through_launch_services(tmp_path: Path) -> None:
-    app = tmp_path / "Personal Jarvis.app"
-    exe = app / "Contents" / "MacOS" / "PersonalJarvis"
+    app = tmp_path / "Personal Nexus.app"
+    exe = app / "Contents" / "MacOS" / "PersonalNexus"
     exe.parent.mkdir(parents=True)
     exe.write_text("", encoding="utf-8")
     command = frozen_self_command(str(exe), platform_name="darwin", environ={})
@@ -129,7 +129,7 @@ def test_frozen_macos_relaunches_through_launch_services(tmp_path: Path) -> None
 
 
 def test_frozen_macos_outside_a_bundle_falls_back_to_the_binary(tmp_path: Path) -> None:
-    exe = tmp_path / "PersonalJarvis"
+    exe = tmp_path / "PersonalNexus"
     exe.write_text("", encoding="utf-8")
     assert frozen_self_command(str(exe), platform_name="darwin", environ={}) == [str(exe)]
 
@@ -145,7 +145,7 @@ def test_build_launch_command_never_uses_python_m_when_frozen(
 
 def test_desktop_restart_builds_its_helper_through_relauncher_command() -> None:
     """The one place that spawns the helper must not hand-roll ``-m`` again."""
-    from jarvis.ui.desktop_app import DesktopApp
+    from nexus.ui.desktop_app import DesktopApp
 
     source = inspect.getsource(DesktopApp._schedule_restart)
     assert "relauncher_command(" in source
@@ -156,13 +156,13 @@ def test_desktop_restart_builds_its_helper_through_relauncher_command() -> None:
 # The entry point really dispatches the helper flag
 # --------------------------------------------------------------------------- #
 def test_entry_point_dispatches_the_relauncher_flag() -> None:
-    """``jarvis --relauncher`` must reach relauncher.main, not argparse.
+    """``nexus --relauncher`` must reach relauncher.main, not argparse.
 
     With a non-numeric PID relauncher.main returns 2 without spawning anything;
     argparse would ALSO exit 2, but only argparse prints a usage line.
     """
     result = subprocess.run(
-        [sys.executable, "-m", "jarvis", RELAUNCHER_FLAG, "not-a-pid", str(REPO_ROOT)],
+        [sys.executable, "-m", "nexus", RELAUNCHER_FLAG, "not-a-pid", str(REPO_ROOT)],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -176,7 +176,7 @@ def test_entry_point_dispatches_the_relauncher_flag() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# restart_workdir — where the helper runs and reads jarvis.toml from
+# restart_workdir — where the helper runs and reads nexus.toml from
 # --------------------------------------------------------------------------- #
 def test_source_install_restarts_from_its_checkout() -> None:
     assert relauncher.restart_workdir("/repo", frozen=False, environ={}) == "/repo"
@@ -184,10 +184,10 @@ def test_source_install_restarts_from_its_checkout() -> None:
 
 def test_frozen_build_restarts_from_the_config_directory(tmp_path: Path) -> None:
     """An AppImage bundle is a mount that dies with the old process."""
-    config = tmp_path / "jarvis.toml"
+    config = tmp_path / "nexus.toml"
     config.write_text("", encoding="utf-8")
     assert relauncher.restart_workdir(
-        "/run/appimage/.mount_abc", frozen=True, environ={"JARVIS_CONFIG": str(config)}
+        "/run/appimage/.mount_abc", frozen=True, environ={"NEXUS_CONFIG": str(config)}
     ) == str(tmp_path)
 
 

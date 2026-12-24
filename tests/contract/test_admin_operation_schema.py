@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from jarvis.admin import (
+from nexus.admin import (
     ADMIN_OPERATION_TYPES,
     DESTRUCTIVE_OPS,
     AdminOperation,
@@ -125,7 +125,7 @@ def test_write_protected_path_size_limit():
     with pytest.raises(ValidationError):
         _ADAPTER.validate_python({
             "type": "write_protected_path",
-            "path": "C:\\ProgramData\\jarvis\\test.txt",
+            "path": "C:\\ProgramData\\nexus\\test.txt",
             "content_b64": huge,
         })
 

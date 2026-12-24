@@ -3,7 +3,7 @@
 Pattern:
 - The client canonicalizes ``payload_dict`` to bytes via ``canonical_json``.
 - The client signs the bytes with its privkey, sends ``X-Pubkey`` (hex)
-  + ``X-Jarvis-Sig`` (hex) as headers and the **raw** JSON as the body.
+  + ``X-Nexus-Sig`` (hex) as headers and the **raw** JSON as the body.
 - The server reads the raw body, re-canonicalizes it (protection against
   whitespace differences), and checks the signature.
 

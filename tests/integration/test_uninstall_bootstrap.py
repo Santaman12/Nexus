@@ -1,6 +1,6 @@
 """End-to-end tests for the uninstall bootstraps (install/uninstall.ps1 + .sh).
 
-Regression for the locked-folder uninstall failure: with the Jarvis app still
+Regression for the locked-folder uninstall failure: with the Nexus app still
 running, its process kept venv files locked on Windows and the bootstrap's
 final recursive delete died with a red PermissionDenied stacktrace. The
 bootstraps now stop every process running out of the install dir, retry the
@@ -11,7 +11,7 @@ on a developer machine: the bootstraps' no-venv fallback path removes the real
 per-user desktop registration (Start-menu shortcut + registry keys on Windows,
 the app bundle / .desktop entry on POSIX), which must never happen to a live
 personal install. Everything else is sandboxed: the "install" being removed is
-a throwaway fake directory injected via ``JARVIS_INSTALL_DIR``, populated with
+a throwaway fake directory injected via ``NEXUS_INSTALL_DIR``, populated with
 a copied system long-runner (ping/sleep) so a process is genuinely executing
 out of the tree when the bootstrap runs.
 """
@@ -45,11 +45,11 @@ def _make_fake_install(tmp_path: Path) -> Path:
 
     The missing venv python routes the bootstrap through its fallback branch,
     so the script's own process-stop + retry-delete logic is what does the
-    work — nothing here depends on `python -m jarvis --uninstall`.
+    work — nothing here depends on `python -m nexus --uninstall`.
     """
-    fake = tmp_path / "fake-jarvis-install"
-    (fake / "jarvis").mkdir(parents=True)
-    (fake / "pyproject.toml").write_text("[project]\nname='personal-jarvis'\n", encoding="utf-8")
+    fake = tmp_path / "fake-nexus-install"
+    (fake / "nexus").mkdir(parents=True)
+    (fake / "pyproject.toml").write_text("[project]\nname='personal-nexus'\n", encoding="utf-8")
     return fake
 
 
@@ -62,7 +62,7 @@ def _start_process_from(fake: Path) -> subprocess.Popen[bytes]:
     if sys.platform == "win32":
         bin_dir = fake / ".venv" / "Scripts"
         bin_dir.mkdir(parents=True, exist_ok=True)
-        target = bin_dir / "jarvis-fake.exe"
+        target = bin_dir / "nexus-fake.exe"
         source = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "ping.exe"
         shutil.copy2(source, target)
         return subprocess.Popen(  # noqa: S603 — self-copied system binary
@@ -73,7 +73,7 @@ def _start_process_from(fake: Path) -> subprocess.Popen[bytes]:
         )
     bin_dir = fake / ".venv" / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
-    target = bin_dir / "jarvis-fake"
+    target = bin_dir / "nexus-fake"
     sleep_bin = shutil.which("sleep")
     assert sleep_bin, "CI runner without a sleep binary"
     shutil.copy2(sleep_bin, target)
@@ -86,7 +86,7 @@ def _start_process_from(fake: Path) -> subprocess.Popen[bytes]:
 
 
 def _run_bootstrap(fake: Path) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "JARVIS_INSTALL_DIR": str(fake)}
+    env = {**os.environ, "NEXUS_INSTALL_DIR": str(fake)}
     if sys.platform == "win32":
         shell = shutil.which("powershell") or shutil.which("pwsh")
         assert shell, "CI runner without PowerShell"
@@ -134,7 +134,7 @@ def test_bootstrap_removes_fake_install_despite_running_process(tmp_path: Path) 
 def test_bootstrap_dry_run_touches_nothing(tmp_path: Path) -> None:
     fake = _make_fake_install(tmp_path)
 
-    env = {**os.environ, "JARVIS_INSTALL_DIR": str(fake)}
+    env = {**os.environ, "NEXUS_INSTALL_DIR": str(fake)}
     if sys.platform == "win32":
         shell = shutil.which("powershell") or shutil.which("pwsh")
         assert shell

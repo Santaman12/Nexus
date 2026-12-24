@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.sessions import chat_titles
-from jarvis.sessions.chat_titles import (
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.sessions import chat_titles
+from nexus.sessions.chat_titles import (
     ChatTitler,
     TitleBook,
     TitleRequest,
@@ -45,8 +45,8 @@ def test_greetings_and_fragments_have_no_topic(utterances: list[str]) -> None:
     [
         (["Hallo was geht ab Kannst du bitte meine gmail Analysieren"],
          "Meine gmail Analysieren"),
-        (["Ich verspre... Was ist Personal Jarvis? Was ist es überhaupt"],
-         "Was ist Personal Jarvis"),
+        (["Ich verspre... Was ist Personal Nexus? Was ist es überhaupt"],
+         "Was ist Personal Nexus"),
         (["Weißt du noch worum es ging"], "Weißt du noch worum es ging"),
         (["Browser acceptance"], "Browser acceptance"),
         (["Hey George, hallo", "Can you please summarize my inbox"], "Summarize my inbox"),
@@ -76,10 +76,10 @@ def test_transcription_annotations_are_dropped() -> None:
 
 def test_long_titles_end_at_a_clause_or_say_they_were_cut() -> None:
     clause = tidy_title([
-        "Kannst du für mich bitte einen neuen Jarvis-Agent erstellen namens Trendfinder, "
+        "Kannst du für mich bitte einen neuen Nexus-Agent erstellen namens Trendfinder, "
         "und ich möchte, dass er jeden Tag die besten Projekte analysiert"
     ])
-    assert clause == "Einen neuen Jarvis-Agent erstellen namens Trendfinder"
+    assert clause == "Einen neuen Nexus-Agent erstellen namens Trendfinder"
     cut = tidy_title(["Research " + " ".join(f"topic{n}" for n in range(30))])
     assert cut.endswith("…") and len(cut) <= chat_titles.TITLE_MAX_CHARS
 

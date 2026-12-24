@@ -40,7 +40,7 @@
         {
           "id": "concept_1",
           "kind": "narration",
-          "text": "Personal Jarvis is an AI agent that lives on your computer.",
+          "text": "Personal Nexus is an AI agent that lives on your computer.",
           "file": "vo/concept_1.mp3",
           "localStart": 9,
           "dur": 112
@@ -132,7 +132,7 @@
         {
           "id": "keys_2",
           "kind": "narration",
-          "text": "Jarvis actually uses four kinds of keys.",
+          "text": "Nexus actually uses four kinds of keys.",
           "file": "vo/keys_2.mp3",
           "localStart": 109,
           "dur": 85
@@ -170,7 +170,7 @@
         {
           "id": "wake_1",
           "kind": "narration",
-          "text": "Next, pick your wake word — the phrase that wakes Jarvis up.",
+          "text": "Next, pick your wake word — the phrase that wakes Nexus up.",
           "file": "vo/wake_1.mp3",
           "localStart": 9,
           "dur": 108
@@ -270,7 +270,7 @@
         {
           "id": "cu_4",
           "kind": "narration",
-          "text": "Jarvis looks at the screen, reads the interface, moves the mouse, and clicks — exactly like a person would.",
+          "text": "Nexus looks at the screen, reads the interface, moves the mouse, and clicks — exactly like a person would.",
           "file": "vo/cu_4.mp3",
           "localStart": 290,
           "dur": 191
@@ -354,7 +354,7 @@
         {
           "id": "plug_1",
           "kind": "narration",
-          "text": "And Jarvis plugs into the tools you already use.",
+          "text": "And Nexus plugs into the tools you already use.",
           "file": "vo/plug_1.mp3",
           "localStart": 9,
           "dur": 85
@@ -384,7 +384,7 @@
         {
           "id": "outro_1",
           "kind": "narration",
-          "text": "So that's Personal Jarvis — your voice, your computer, your own AI agent.",
+          "text": "So that's Personal Nexus — your voice, your computer, your own AI agent.",
           "file": "vo/outro_1.mp3",
           "localStart": 9,
           "dur": 143

@@ -8,14 +8,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat import runner_brain
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core.protocols import ChatTurn, current_chat_turn
-from jarvis.society.agent_tools import ProposeChangeTool
-from jarvis.society.conversation import ConversationArchive, prepare_history
-from jarvis.society.conversation_tool import ConversationRecallTool
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat import runner_brain
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core.protocols import ChatTurn, current_chat_turn
+from nexus.society.agent_tools import ProposeChangeTool
+from nexus.society.conversation import ConversationArchive, prepare_history
+from nexus.society.conversation_tool import ConversationRecallTool
+from nexus.society.runtime import SocietyRuntime
 from tests.fakes.fake_brain_manager import FakeBrainManager
 from tests.fakes.fake_society_review import MemoryExecutor, SummaryProvider
 
@@ -32,7 +32,7 @@ async def world(tmp_path, monkeypatch):
     await rt.roster.create(
         name="Mailbox", title="Gmail agent", description="Prepare drafts only.", provider="openai"
     )
-    from jarvis.society.chat_binding import ensure_session
+    from nexus.society.chat_binding import ensure_session
 
     session = ensure_session(svc, cfg, await rt.roster.get("mailbox"))
     fake = FakeBrainManager()
@@ -67,7 +67,7 @@ async def test_new_memory_and_correction_survive_reopening(world):
     )
     head = rt.memory.head(agent)
     assert "Prepare drafts in plain text." in head and "prepare drafts only" not in head
-    from jarvis.society.memory import SocietyMemory
+    from nexus.society.memory import SocietyMemory
 
     reopened = SocietyMemory(rt)
     assert "Prepare drafts in plain text." in reopened.head(agent)
@@ -227,8 +227,8 @@ async def test_review_memory_requires_grounded_evidence_and_executor(world):
 
 
 async def test_routine_uses_current_rules_and_memory(world):
-    from jarvis.society.routine_runner import run_owned_routine
-    from jarvis.society.routines import build_task_spec
+    from nexus.society.routine_runner import run_owned_routine
+    from nexus.society.routines import build_task_spec
 
     rt, svc, session, brain = world
     agent = await rt.roster.get("mailbox")
@@ -264,11 +264,11 @@ async def test_routine_uses_current_rules_and_memory(world):
 
 
 async def test_routine_update_preserves_id_and_pause_state(tmp_path):
-    from jarvis.core.bus import EventBus
-    from jarvis.tasks.runner import TaskRunner
-    from jarvis.tasks.scheduler import TaskScheduler
-    from jarvis.tasks.schema import AgentAction, TaskSpec, TriggerEvery
-    from jarvis.tasks.store import TaskStore
+    from nexus.core.bus import EventBus
+    from nexus.tasks.runner import TaskRunner
+    from nexus.tasks.scheduler import TaskScheduler
+    from nexus.tasks.schema import AgentAction, TaskSpec, TriggerEvery
+    from nexus.tasks.store import TaskStore
 
     store = TaskStore(tmp_path / "tasks.db")
     await store.init()
@@ -297,7 +297,7 @@ async def test_routine_update_preserves_id_and_pause_state(tmp_path):
 
 
 async def test_learned_skill_is_revised_in_place_with_backup(world):
-    from jarvis.society.learning import LearningPass
+    from nexus.society.learning import LearningPass
     from tests.unit.society.test_learning import DIGEST, FakeCreator
 
     rt, _, _, _ = world
@@ -354,8 +354,8 @@ def test_routine_creation_uses_the_configuration_tool_not_a_github_read_mandate(
 
 
 def test_live_capabilities_include_filtered_turn_tools():
-    from jarvis.brain.manager import _TURN_OVERRIDE, BrainManager
-    from jarvis.brain.turn_override import TurnOverride
+    from nexus.brain.manager import _TURN_OVERRIDE, BrainManager
+    from nexus.brain.turn_override import TurnOverride
 
     manager = BrainManager.__new__(BrainManager)
     manager._tools = {"gmail": SimpleNamespace(name="gmail")}

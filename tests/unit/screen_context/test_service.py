@@ -18,19 +18,19 @@ import io
 import secrets
 import threading
 
-from jarvis.screen_context.models import (
+from nexus.screen_context.models import (
     DegradationCode,
     RedactionRule,
     TargetKind,
     TargetReason,
     WindowFacts,
 )
-from jarvis.screen_context.ports import (
+from nexus.screen_context.ports import (
     CapturePermissionIssue,
     CaptureUnavailable,
     WindowSnapshot,
 )
-from jarvis.screen_context.service import (
+from nexus.screen_context.service import (
     ScreenContextService,
     ScreenContextSettings,
     _encode,
@@ -548,7 +548,7 @@ async def test_sensitive_text_is_scrubbed_from_the_context() -> None:
 async def test_ocr_sensitive_line_is_burned_out_of_delivered_pixels(monkeypatch) -> None:
     from PIL import Image
 
-    from jarvis.screen_context import uitext
+    from nexus.screen_context import uitext
 
     monkeypatch.setattr(
         uitext,
@@ -618,7 +618,7 @@ async def test_absent_accessibility_layer_is_reported_not_faked() -> None:
 
 
 async def test_accessibility_timeout_degrades_to_image_only(monkeypatch) -> None:
-    from jarvis.screen_context import service as service_module
+    from nexus.screen_context import service as service_module
 
     class HangingTextReader:
         name = "hanging-text"
@@ -890,7 +890,7 @@ async def test_the_deck_mirror_is_filled_before_the_receipt_goes_out() -> None:
     AFTER the receipt let the front page ask for a frame that was not there
     yet — or get the previous capture under the new receipt's number.
     """
-    from jarvis.screen_context.last_frame import LastFrameMirror
+    from nexus.screen_context.last_frame import LastFrameMirror
 
     mirror = LastFrameMirror(ttl_s=120)
     seen_at_receipt: list[int | None] = []
@@ -982,8 +982,8 @@ async def test_failed_capture_always_dismisses_the_indicator() -> None:
 async def test_event_publish_without_indicator_ack_is_not_claimed_as_visible(
     monkeypatch,
 ) -> None:
-    from jarvis.core.bus import EventBus
-    from jarvis.screen_context import service as service_module
+    from nexus.core.bus import EventBus
+    from nexus.screen_context import service as service_module
 
     monkeypatch.setattr(service_module, "_ANNOUNCE_TIMEOUT_S", 0.01)
     service = make_service(bus=EventBus())
@@ -1028,7 +1028,7 @@ async def test_force_captures_without_any_utterance() -> None:
 
 
 def test_settings_from_a_config_without_the_block_are_defaults() -> None:
-    """An older jarvis.toml has no [screen_context]; that must not explode."""
+    """An older nexus.toml has no [screen_context]; that must not explode."""
 
     class OldConfig:
         pass
@@ -1039,9 +1039,9 @@ def test_settings_from_a_config_without_the_block_are_defaults() -> None:
 
 
 def test_settings_are_read_from_the_config_block() -> None:
-    from jarvis.core.config import JarvisConfig
+    from nexus.core.config import NexusConfig
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.screen_context.denylist = ["1password"]
     cfg.screen_context.ttl_s = 30.0
     cfg.screen_context.ocr_enabled = True
@@ -1055,7 +1055,7 @@ def test_settings_are_read_from_the_config_block() -> None:
 
 def test_describe_names_what_was_captured() -> None:
     """The receipt is what the user is told; it must be concrete."""
-    from jarvis.screen_context.models import CaptureTarget, ScreenContext
+    from nexus.screen_context.models import CaptureTarget, ScreenContext
 
     context = ScreenContext(
         image=b"x",

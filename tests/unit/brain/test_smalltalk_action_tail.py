@@ -1,7 +1,7 @@
 """Regression: a smalltalk / greeting HEAD must not demote a turn that carries a
 real action request to a tool-less smalltalk turn.
 
-Live incident 2026-06-19 11:43 (voice session, ``data/jarvis_desktop.log``):
+Live incident 2026-06-19 11:43 (voice session, ``data/nexus_desktop.log``):
 the already-answered "Was geht ab?" turn was recombined onto a brand-new action
 request ("... ich möchte, dass du mir den ältesten Post von Bill Gates
 aufmachst"). The merged text led with the smalltalk phrase "Was geht ab?", so
@@ -16,14 +16,14 @@ guards the pure-smalltalk cases against over-reach.
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.config import NexusConfig
 
 
 def _mgr(*, extra_smalltalk: list[str] | None = None) -> BrainManager:
     """A BrainManager stub that only carries what ``_is_smalltalk`` reads."""
     m = BrainManager.__new__(BrainManager)  # bypass heavy __init__
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     if extra_smalltalk:
         cfg.brain.routing.smalltalk_allowlist = [
             *cfg.brain.routing.smalltalk_allowlist,
@@ -34,7 +34,7 @@ def _mgr(*, extra_smalltalk: list[str] | None = None) -> BrainManager:
     return m
 
 
-# The live jarvis.toml augments the allowlist with these (2026-05-01 fix for
+# The live nexus.toml augments the allowlist with these (2026-05-01 fix for
 # the "es geht ab" → hallucinated spawn). Mirror it so the test reproduces the
 # real config the incident ran under.
 _LIVE_EXTRA = ["was geht", "es geht ab", "geht ab"]

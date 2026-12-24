@@ -1,4 +1,4 @@
-"""``jarvis.core.redact`` — the redact-and-cap gate for decision-log previews.
+"""``nexus.core.redact`` — the redact-and-cap gate for decision-log previews.
 
 Every persisted telemetry preview (a tool's ``output_preview``, the brain's
 ``rationale``) passes through ``safe_preview`` before it reaches the bus / the
@@ -8,7 +8,7 @@ is capped so a tool cannot smuggle a large blob into the log.
 """
 from __future__ import annotations
 
-from jarvis.core.redact import DEFAULT_PREVIEW_CHARS, redact_secrets, safe_preview
+from nexus.core.redact import DEFAULT_PREVIEW_CHARS, redact_secrets, safe_preview
 
 
 def test_plain_text_passes_through_untouched() -> None:

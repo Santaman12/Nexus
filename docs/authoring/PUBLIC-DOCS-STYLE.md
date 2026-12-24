@@ -17,10 +17,10 @@ tags: [docs, writing, accessibility, privacy]
 This is the binding writing standard for reader-facing pages in
 `docs/product/`. It is inspired by the progressive, task-focused structure of
 the [Claude Platform documentation](https://platform.claude.com/docs/en/home),
-but it uses Personal Jarvis terminology, behavior, and renderer capabilities.
+but it uses Personal Nexus terminology, behavior, and renderer capabilities.
 
 The reader should understand what a feature does, why it matters, how to use
-it, how it connects to the rest of Jarvis, and what to do when it does not
+it, how it connects to the rest of Nexus, and what to do when it does not
 work. Technical accuracy stays intact; unnecessary implementation detail does
 not.
 
@@ -40,17 +40,17 @@ list to understand the page.
 
 ## Frontmatter contract
 
-Every page must start with the existing Jarvis frontmatter plus the four
+Every page must start with the existing Nexus frontmatter plus the four
 navigation fields proposed below. Until all index consumers support the new
 fields, they remain additive metadata and must not replace `diataxis`, `tags`,
 or `related`.
 
 ```yaml
 ---
-title: "Use voice with Jarvis"
+title: "Use voice with Nexus"
 slug: use-voice
-summary: "Talk to Jarvis, choose a voice, and fix common microphone issues."
-section: "Use Jarvis"
+summary: "Talk to Nexus, choose a voice, and fix common microphone issues."
+section: "Use Nexus"
 section_order: 3
 order: 2
 diataxis: howto
@@ -109,7 +109,7 @@ Cover the relevant parts of this flow:
 
 1. What starts the feature: a click, spoken request, scheduled action, or
    incoming message.
-2. What Jarvis does next in plain language.
+2. What Nexus does next in plain language.
 3. Which adjacent feature supplies input or receives the result.
 4. Where permissions, safety confirmation, or a connected service applies.
 5. What happens when a preferred provider or local capability is unavailable.
@@ -133,14 +133,14 @@ inline code.
 - Define jargon on first use: "a provider - the service that answers your
   request." Do not send readers to a glossary for the first explanation.
 - Expand acronyms on first use. Avoid acronyms that appear only once.
-- Use `Jarvis-Agents` and `Jarvis-Agent` for the internal feature; do not
+- Use `Nexus-Agents` and `Nexus-Agent` for the internal feature; do not
   revive historical internal names. When quoting a visible label, explain that
   the app derives it from the configured assistant name, for example
   **Nova-Agents**, with **Assistant-Agents** as the neutral fallback. Never
-  present **Jarvis-Agents** as a fixed label every reader will see.
+  present **Nexus-Agents** as a fixed label every reader will see.
 - Address limitations directly. Do not use marketing claims such as
   "seamless," "magic," or "always works."
-- Distinguish what Jarvis does automatically from what the reader must do.
+- Distinguish what Nexus does automatically from what the reader must do.
 - Keep implementation history, phase names, test architecture, and design
   debates out of product pages unless they change the reader's decision.
 
@@ -159,8 +159,8 @@ Most pages should contain zero to three code blocks. A code block must:
 - exclude unrelated setup, generated output, stack traces, and repeated
   alternatives.
 
-Prefer the app or `jarvis` CLI for user actions. Do not teach readers to edit
-`jarvis.toml`, export credentials, or call private REST routes when the product
+Prefer the app or `nexus` CLI for user actions. Do not teach readers to edit
+`nexus.toml`, export credentials, or call private REST routes when the product
 provides an in-app path. Put long schemas, complete command catalogs, and
 implementation samples in a linked reference page instead of a task page.
 
@@ -225,7 +225,7 @@ must match the current product when quoted.
 
 `Next Steps` must link to two to four pages that continue the reader's journey.
 Do not write a bare link list. Add a short reason, for example: "Read
-[Computer Use](computer-use) to let Jarvis work with desktop apps."
+[Computer Use](computer-use) to let Nexus work with desktop apps."
 
 ## Accessibility
 
@@ -259,7 +259,7 @@ or frontmatter:
 Do not invent key-shaped sample values. When a credential is required, say:
 "Open **Settings > API Keys**, choose your provider, and enter the credential
 in the app." Never instruct readers to paste a secret into chat, voice input,
-`jarvis.toml`, a command, or a screenshot.
+`nexus.toml`, a command, or a screenshot.
 
 Use neutral paths such as `<project-folder>` only when a path is necessary.
 Use reserved example domains such as `example.com` and clearly fictional,

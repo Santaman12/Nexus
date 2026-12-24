@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.core.config as cfg_mod
-from jarvis.brain import resolver
-from jarvis.core.config import BrainConfig, BrainProviderConfig, JarvisConfig
+import nexus.core.config as cfg_mod
+from nexus.brain import resolver
+from nexus.core.config import BrainConfig, BrainProviderConfig, NexusConfig
 
 
 @pytest.fixture(autouse=True)
@@ -20,7 +20,7 @@ def _hermetic(monkeypatch):
     """No real keys, no OAuth rescue, fresh resolver cache."""
     resolver._reset_for_tests()
     monkeypatch.setattr(cfg_mod, "get_provider_secret", lambda pid: None)
-    import jarvis.brain.manager as manager
+    import nexus.brain.manager as manager
 
     monkeypatch.setattr(manager, "_keyless_provider_is_rescued_by_oauth", lambda pid: False)
     yield
@@ -37,7 +37,7 @@ def _keys(monkeypatch, *providers: str) -> None:
 
 def test_local_tail_closes_the_chain_after_keyed_families(monkeypatch) -> None:
     _keys(monkeypatch, "gemini", "openrouter")
-    config = JarvisConfig(brain=BrainConfig(primary="gemini"))
+    config = NexusConfig(brain=BrainConfig(primary="gemini"))
 
     chain = resolver._resolve_chain(config)
     providers = [p for p, _ in chain]
@@ -50,7 +50,7 @@ def test_local_tail_closes_the_chain_after_keyed_families(monkeypatch) -> None:
 
 
 def test_local_provider_as_primary_is_not_duplicated_by_the_tail(monkeypatch) -> None:
-    config = JarvisConfig(brain=BrainConfig(primary="ollama"))
+    config = NexusConfig(brain=BrainConfig(primary="ollama"))
 
     chain = resolver._resolve_chain(config)
     providers = [p for p, _ in chain]
@@ -63,7 +63,7 @@ def test_local_provider_as_primary_is_not_duplicated_by_the_tail(monkeypatch) ->
 def test_zero_key_install_still_resolves_onto_local(monkeypatch) -> None:
     """The AP-22 acceptance shape: no key anywhere → the chain still ends on
     reachable local providers instead of only a dead keyless claude-api."""
-    config = JarvisConfig()
+    config = NexusConfig()
 
     chain = resolver._resolve_chain(config)
     providers = [p for p, _ in chain]
@@ -75,7 +75,7 @@ def test_zero_key_install_still_resolves_onto_local(monkeypatch) -> None:
 def test_local_tail_honors_user_picked_model(monkeypatch) -> None:
     """The user's [brain.providers.ollama].model pick rides into the tail —
     never overridden by a hardcoded default (AP-21)."""
-    config = JarvisConfig(
+    config = NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"ollama": BrainProviderConfig(model="qwen3.5:9b")},
@@ -92,4 +92,4 @@ def test_local_tail_honors_user_picked_model(monkeypatch) -> None:
 def test_local_fallback_default_is_unchanged() -> None:
     """Existing installs keep their configured local_fallback default — the
     local tail is ADDITIVE, never a silent default flip."""
-    assert JarvisConfig().brain.local_fallback == "claude-api"
+    assert NexusConfig().brain.local_fallback == "claude-api"

@@ -1,4 +1,4 @@
-"""Unit tests for jarvis.claude_auth.ClaudeAuthService.
+"""Unit tests for nexus.claude_auth.ClaudeAuthService.
 
 Exercises the real credential parsing (subscription OAuth vs API key vs not
 connected) and the display-safe account/subscription surfacing against temp
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import claude_auth, claude_credentials
-from jarvis.claude_auth import (
+from nexus import claude_auth, claude_credentials
+from nexus.claude_auth import (
     ClaudeAuthService,
     ClaudeCliAuthSnapshot,
     _account_from_claude_json,
@@ -272,7 +272,7 @@ def test_status_connected_via_fresh_profile_when_default_is_stale(
     """2026-07-10 incident: ~/.claude held a login that expired in place while
     the profile manager's config dir (where every interactive session actually
     runs) held a freshly-refreshed one. The card said "subscription login has
-    expired" and the Jarvis-Agents banner diverted missions to codex although
+    expired" and the Nexus-Agents banner diverted missions to codex although
     a live login sat on disk. The freshest login must win — including reading
     the account identity from the WINNING dir, not the stale default's."""
     default_dir = tmp_path / "dot-claude"

@@ -5,8 +5,8 @@ import asyncio
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk, Transcript
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.core.protocols import AudioChunk, Transcript
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
 
 
 class _CountingSTT:

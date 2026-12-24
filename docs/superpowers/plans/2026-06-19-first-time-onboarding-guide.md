@@ -13,7 +13,7 @@
 - **Artifacts are English.** All code, comments, docstrings, route descriptions, and i18n **source** strings are English. German/Spanish only as i18n translation values. CI `language-policy` gate blocks new German source lines.
 - **i18n:** new UI strings get an English source key in `en.json` plus translations in `de.json` and `es.json`. Resolve via `useT()` (`@/i18n`), dotted keys.
 - **No new hard dependency.** Nothing Windows-only or GPU-only in the importable path. Base install must still boot on `python:3.11-slim`.
-- **Atomic state writes** reuse the existing tempfile + `os.replace` pattern in `jarvis/setup/state.py`. Never raise from the state layer — best-effort UX.
+- **Atomic state writes** reuse the existing tempfile + `os.replace` pattern in `nexus/setup/state.py`. Never raise from the state layer — best-effort UX.
 - **Routes never 5xx on read.** `GET /api/onboarding/state` fails open (reports a safe default) — same posture as `setup_routes.py`.
 - **Fail-open gate.** If the state fetch errors, the gate renders nothing (never trap the user). There is **no** server-side wake-word trademark rejection.
 - **Canonical step keys (single source of truth, exact strings):** `welcome`, `terms`, `language`, `wake-word`, `api-keys`, `mic-test`, `persona-theme`, `finish`.
@@ -25,15 +25,15 @@
 ## File Structure
 
 **Backend (create):**
-- `jarvis/setup/onboarding_meta.py` — constants: `CURRENT_TERMS_VERSION`, `WAKE_WORD_LEGAL_REFERENCES`, `ONBOARDING_STEPS`.
-- `jarvis/ui/web/onboarding_routes.py` — `/api/onboarding/*` router (state, step, accept-terms, acknowledge-wake-word, complete).
+- `nexus/setup/onboarding_meta.py` — constants: `CURRENT_TERMS_VERSION`, `WAKE_WORD_LEGAL_REFERENCES`, `ONBOARDING_STEPS`.
+- `nexus/ui/web/onboarding_routes.py` — `/api/onboarding/*` router (state, step, accept-terms, acknowledge-wake-word, complete).
 - `docs/legal/TERMS.md` — canonical English Terms & Disclaimer (v1.0).
 - `tests/unit/setup/test_onboarding_state.py`, `tests/unit/ui/test_onboarding_routes.py`.
 
 **Backend (modify):**
-- `jarvis/setup/state.py` — add onboarding getters/setters; extract a shared `_merge_state` atomic writer.
-- `jarvis/ui/web/server.py` — register the onboarding router.
-- `jarvis/__main__.py` — add `--reset-onboarding`.
+- `nexus/setup/state.py` — add onboarding getters/setters; extract a shared `_merge_state` atomic writer.
+- `nexus/ui/web/server.py` — register the onboarding router.
+- `nexus/__main__.py` — add `--reset-onboarding`.
 
 **Frontend (create):**
 - `src/hooks/useOnboarding.ts` — state + actions hook.
@@ -56,7 +56,7 @@
 ### Task 1: Onboarding state functions
 
 **Files:**
-- Modify: `jarvis/setup/state.py`
+- Modify: `nexus/setup/state.py`
 - Test: `tests/unit/setup/test_onboarding_state.py` (create)
 
 **Interfaces:**
@@ -75,7 +75,7 @@
 
 ```python
 # tests/unit/setup/test_onboarding_state.py
-from jarvis.setup import state as st
+from nexus.setup import state as st
 
 
 def test_onboarding_roundtrip(tmp_path):
@@ -121,11 +121,11 @@ def test_onboarding_roundtrip(tmp_path):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/setup/test_onboarding_state.py -v`
-Expected: FAIL — `AttributeError: module 'jarvis.setup.state' has no attribute 'is_onboarding_complete'`.
+Expected: FAIL — `AttributeError: module 'nexus.setup.state' has no attribute 'is_onboarding_complete'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Add to `jarvis/setup/state.py` (after `mark_obsidian_seen`, before `__all__`). First extract the shared atomic writer, then build the onboarding helpers on top of it:
+Add to `nexus/setup/state.py` (after `mark_obsidian_seen`, before `__all__`). First extract the shared atomic writer, then build the onboarding helpers on top of it:
 
 ```python
 # ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/setup/state.py tests/unit/setup/test_onboarding_state.py
+git add nexus/setup/state.py tests/unit/setup/test_onboarding_state.py
 git commit -m "feat(setup): onboarding state flags (step/terms/wake-word ack/complete)"
 ```
 
@@ -259,7 +259,7 @@ git commit -m "feat(setup): onboarding state flags (step/terms/wake-word ack/com
 ### Task 2: Onboarding metadata constants + Terms doc
 
 **Files:**
-- Create: `jarvis/setup/onboarding_meta.py`
+- Create: `nexus/setup/onboarding_meta.py`
 - Create: `docs/legal/TERMS.md`
 - Test: `tests/unit/setup/test_onboarding_meta.py` (create)
 
@@ -270,7 +270,7 @@ git commit -m "feat(setup): onboarding state flags (step/terms/wake-word ack/com
 
 ```python
 # tests/unit/setup/test_onboarding_meta.py
-from jarvis.setup import onboarding_meta as m
+from nexus.setup import onboarding_meta as m
 
 
 def test_meta_constants():
@@ -286,12 +286,12 @@ def test_meta_constants():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/setup/test_onboarding_meta.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'jarvis.setup.onboarding_meta'`.
+Expected: FAIL — `ModuleNotFoundError: No module named 'nexus.setup.onboarding_meta'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# jarvis/setup/onboarding_meta.py
+# nexus/setup/onboarding_meta.py
 """Static metadata for the first-time onboarding guide.
 
 Single source of truth for the shipped Terms version, the canonical step
@@ -326,7 +326,7 @@ WAKE_WORD_LEGAL_REFERENCES: list[dict[str, str]] = [
 __all__ = ["CURRENT_TERMS_VERSION", "ONBOARDING_STEPS", "WAKE_WORD_LEGAL_REFERENCES"]
 ```
 
-Create `docs/legal/TERMS.md` with the canonical text from the spec §6.1 (verbatim — heading `# Personal Jarvis — Terms of Use & Disclaimer (v1.0)` followed by the 8 numbered clauses).
+Create `docs/legal/TERMS.md` with the canonical text from the spec §6.1 (verbatim — heading `# Personal Nexus — Terms of Use & Disclaimer (v1.0)` followed by the 8 numbered clauses).
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -336,7 +336,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/setup/onboarding_meta.py docs/legal/TERMS.md tests/unit/setup/test_onboarding_meta.py
+git add nexus/setup/onboarding_meta.py docs/legal/TERMS.md tests/unit/setup/test_onboarding_meta.py
 git commit -m "feat(setup): onboarding metadata constants + canonical Terms doc"
 ```
 
@@ -345,19 +345,19 @@ git commit -m "feat(setup): onboarding metadata constants + canonical Terms doc"
 ### Task 3: Onboarding routes + server registration
 
 **Files:**
-- Create: `jarvis/ui/web/onboarding_routes.py`
-- Modify: `jarvis/ui/web/server.py` (import at line ~244, include at line ~319)
+- Create: `nexus/ui/web/onboarding_routes.py`
+- Modify: `nexus/ui/web/server.py` (import at line ~244, include at line ~319)
 - Test: `tests/unit/ui/test_onboarding_routes.py` (create)
 
 **Interfaces:**
-- Consumes: Task 1 state functions, Task 2 constants, `jarvis.core.config.is_first_run`.
+- Consumes: Task 1 state functions, Task 2 constants, `nexus.core.config.is_first_run`.
 - Produces (endpoints):
   - `GET /api/onboarding/state` → `{completed, current_step, skipped_steps, terms: {accepted, accepted_version, current_version}, wake_word_acknowledged, legal_references, steps}`
   - `POST /api/onboarding/step` body `{step: str, skipped?: list[str]}` → `{ok: true}`
   - `POST /api/onboarding/accept-terms` → `{ok: true, version: str}`
   - `POST /api/onboarding/acknowledge-wake-word` → `{ok: true}`
   - `POST /api/onboarding/complete` → `{ok: true}`
-- **Migration + force rule:** `completed = False if JARVIS_FORCE_ONBOARDING set, else (state.completed_at is not None) or (not is_first_run())`.
+- **Migration + force rule:** `completed = False if NEXUS_FORCE_ONBOARDING set, else (state.completed_at is not None) or (not is_first_run())`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -370,7 +370,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web import onboarding_routes
+from nexus.ui.web import onboarding_routes
 
 
 @pytest.fixture
@@ -379,7 +379,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(onboarding_routes, "_STATE_PATH_OVERRIDE", tmp_path / "s.json")
     # Pretend this is a first run (no legacy .setup-complete).
     monkeypatch.setattr(onboarding_routes, "is_first_run", lambda: True)
-    monkeypatch.delenv("JARVIS_FORCE_ONBOARDING", raising=False)
+    monkeypatch.delenv("NEXUS_FORCE_ONBOARDING", raising=False)
     app = FastAPI()
     app.include_router(onboarding_routes.router)
     return TestClient(app)
@@ -416,19 +416,19 @@ def test_legacy_install_is_migrated(client, monkeypatch):
 
 def test_force_env_overrides(client, monkeypatch):
     monkeypatch.setattr(onboarding_routes, "is_first_run", lambda: False)
-    monkeypatch.setenv("JARVIS_FORCE_ONBOARDING", "1")
+    monkeypatch.setenv("NEXUS_FORCE_ONBOARDING", "1")
     assert client.get("/api/onboarding/state").json()["completed"] is False
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/ui/test_onboarding_routes.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'jarvis.ui.web.onboarding_routes'`.
+Expected: FAIL — `ModuleNotFoundError: No module named 'nexus.ui.web.onboarding_routes'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# jarvis/ui/web/onboarding_routes.py
+# nexus/ui/web/onboarding_routes.py
 """FastAPI routes for the first-time onboarding guide.
 
 All reads fail open (never 5xx): a missing/corrupt state file reports a safe
@@ -445,9 +445,9 @@ from pathlib import Path
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from jarvis.core.config import is_first_run
-from jarvis.setup import state as st
-from jarvis.setup.onboarding_meta import (
+from nexus.core.config import is_first_run
+from nexus.setup import state as st
+from nexus.setup.onboarding_meta import (
     CURRENT_TERMS_VERSION,
     ONBOARDING_STEPS,
     WAKE_WORD_LEGAL_REFERENCES,
@@ -472,7 +472,7 @@ class StepBody(BaseModel):
 
 
 def _force_onboarding() -> bool:
-    return bool(os.environ.get("JARVIS_FORCE_ONBOARDING"))
+    return bool(os.environ.get("NEXUS_FORCE_ONBOARDING"))
 
 
 @router.get("/state")
@@ -540,7 +540,7 @@ async def post_complete() -> dict:
 __all__ = ["router"]
 ```
 
-Register in `jarvis/ui/web/server.py`: add near line 244 `from .onboarding_routes import router as onboarding_router` and near line 319 (next to `app.include_router(setup_router)`) `app.include_router(onboarding_router)`.
+Register in `nexus/ui/web/server.py`: add near line 244 `from .onboarding_routes import router as onboarding_router` and near line 319 (next to `app.include_router(setup_router)`) `app.include_router(onboarding_router)`.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -550,7 +550,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/onboarding_routes.py jarvis/ui/web/server.py tests/unit/ui/test_onboarding_routes.py
+git add nexus/ui/web/onboarding_routes.py nexus/ui/web/server.py tests/unit/ui/test_onboarding_routes.py
 git commit -m "feat(onboarding): /api/onboarding/* routes with migration + force-env"
 ```
 
@@ -559,19 +559,19 @@ git commit -m "feat(onboarding): /api/onboarding/* routes with migration + force
 ### Task 4: `--reset-onboarding` CLI
 
 **Files:**
-- Modify: `jarvis/__main__.py` (`_parse_args` ~line 38, `main` dispatch ~line 311)
+- Modify: `nexus/__main__.py` (`_parse_args` ~line 38, `main` dispatch ~line 311)
 - Test: `tests/unit/setup/test_reset_onboarding_cli.py` (create)
 
 **Interfaces:**
-- Consumes: Task 1 `state.reset_onboarding`, `jarvis.core.config.DATA_DIR`.
+- Consumes: Task 1 `state.reset_onboarding`, `nexus.core.config.DATA_DIR`.
 - Produces: `_cmd_reset_onboarding() -> int` and the `--reset-onboarding` flag. Clears onboarding state keys AND removes `data/.setup-complete` so the next launch shows the guide.
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/setup/test_reset_onboarding_cli.py
-from jarvis import __main__ as m
-from jarvis.setup import state as st
+from nexus import __main__ as m
+from nexus.setup import state as st
 
 
 def test_reset_onboarding_clears_markers(tmp_path, monkeypatch, capsys):
@@ -592,11 +592,11 @@ def test_reset_onboarding_clears_markers(tmp_path, monkeypatch, capsys):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/setup/test_reset_onboarding_cli.py -v`
-Expected: FAIL — `AttributeError: module 'jarvis.__main__' has no attribute '_cmd_reset_onboarding'`.
+Expected: FAIL — `AttributeError: module 'nexus.__main__' has no attribute '_cmd_reset_onboarding'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `jarvis/__main__.py`, add the flag in `_parse_args`:
+In `nexus/__main__.py`, add the flag in `_parse_args`:
 
 ```python
     parser.add_argument(
@@ -610,8 +610,8 @@ In `jarvis/__main__.py`, add the flag in `_parse_args`:
 Add the command function and a test-overridable state path near the other `_cmd_*`:
 
 ```python
-from jarvis.core import config as cfg  # if not already imported
-from jarvis.setup import state as _onb_state
+from nexus.core import config as cfg  # if not already imported
+from nexus.setup import state as _onb_state
 
 _ONBOARDING_STATE_PATH = None  # tests override; None => state.py default
 
@@ -644,7 +644,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/__main__.py tests/unit/setup/test_reset_onboarding_cli.py
+git add nexus/__main__.py tests/unit/setup/test_reset_onboarding_cli.py
 git commit -m "feat(cli): --reset-onboarding clears guide markers for a fresh run"
 ```
 
@@ -675,7 +675,7 @@ onboarding.persona.title / name_label / theme_label / skip
 onboarding.finish.title / body / start_cta / skipped_title
 ```
 
-- [ ] **Step 1: Add the English source keys** to `en.json` under a new top-level `"onboarding"` object (real copy, not placeholders), e.g. `"welcome": {"title": "Welcome to Personal Jarvis", "subtitle": "Your local, private voice assistant.", "cta": "Get started", "skip_setup": "Skip setup"}`, the full Terms body string under `onboarding.terms.body`, etc.
+- [ ] **Step 1: Add the English source keys** to `en.json` under a new top-level `"onboarding"` object (real copy, not placeholders), e.g. `"welcome": {"title": "Welcome to Personal Nexus", "subtitle": "Your local, private voice assistant.", "cta": "Get started", "skip_setup": "Skip setup"}`, the full Terms body string under `onboarding.terms.body`, etc.
 
 - [ ] **Step 2: Add German translations** to `de.json` at the identical key paths.
 
@@ -683,13 +683,13 @@ onboarding.finish.title / body / start_cta / skipped_title
 
 - [ ] **Step 4: Run the i18n parity test**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- i18n`
+Run: `cd nexus/ui/web/frontend && npm run test -- i18n`
 Expected: PASS (all three locales have matching key sets).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "i18n(onboarding): add onboarding.* key tree (en/de/es)"
 ```
 
@@ -704,7 +704,7 @@ git commit -m "i18n(onboarding): add onboarding.* key tree (en/de/es)"
 **Interfaces:**
 - Produces:
   - `interface OnboardingState { completed: boolean; current_step: string | null; skipped_steps: string[]; terms: { accepted: boolean; accepted_version: string | null; current_version: string }; wake_word_acknowledged: boolean; legal_references: { label: string; url: string }[]; steps: string[]; }`
-  - `useOnboarding()` → `{ state, loading, error, refetch, saveStep, acceptTerms, acknowledgeWakeWord, complete }` where `saveStep(step: string, skipped?: string[]) => Promise<void>`, the rest `() => Promise<void>`. `complete()` dispatches `window` event `jarvis:onboarding-changed`.
+  - `useOnboarding()` → `{ state, loading, error, refetch, saveStep, acceptTerms, acknowledgeWakeWord, complete }` where `saveStep(step: string, skipped?: string[]) => Promise<void>`, the rest `() => Promise<void>`. `complete()` dispatches `window` event `nexus:onboarding-changed`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -750,7 +750,7 @@ it("loads state and posts step", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- useOnboarding`
+Run: `cd nexus/ui/web/frontend && npm run test -- useOnboarding`
 Expected: FAIL — cannot resolve `./useOnboarding`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -816,7 +816,7 @@ export function useOnboarding() {
   );
   const complete = useCallback(async () => {
     await post("/api/onboarding/complete");
-    window.dispatchEvent(new CustomEvent("jarvis:onboarding-changed"));
+    window.dispatchEvent(new CustomEvent("nexus:onboarding-changed"));
   }, []);
 
   return { state, loading, error, refetch, saveStep, acceptTerms, acknowledgeWakeWord, complete };
@@ -825,13 +825,13 @@ export function useOnboarding() {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- useOnboarding`
+Run: `cd nexus/ui/web/frontend && npm run test -- useOnboarding`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useOnboarding.ts jarvis/ui/web/frontend/src/hooks/useOnboarding.test.ts
+git add nexus/ui/web/frontend/src/hooks/useOnboarding.ts nexus/ui/web/frontend/src/hooks/useOnboarding.test.ts
 git commit -m "feat(onboarding): useOnboarding hook (state + step/terms/ack/complete)"
 ```
 
@@ -847,7 +847,7 @@ git commit -m "feat(onboarding): useOnboarding hook (state + step/terms/ack/comp
 
 **Interfaces:**
 - Consumes: `useOnboarding` (Task 6), `OnboardingFlow` (Task 8 — for this task render a placeholder div with `role="dialog"` so the test is meaningful; Task 8 swaps in the real flow).
-- Produces: `<OnboardingGate />` — renders nothing while loading, on error (fail open), or when `state.completed`; otherwise the overlay. Re-fetches on `jarvis:onboarding-changed`.
+- Produces: `<OnboardingGate />` — renders nothing while loading, on error (fail open), or when `state.completed`; otherwise the overlay. Re-fetches on `nexus:onboarding-changed`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -903,7 +903,7 @@ it("fails open on error", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- OnboardingGate`
+Run: `cd nexus/ui/web/frontend && npm run test -- OnboardingGate`
 Expected: FAIL — cannot resolve `./OnboardingGate`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -919,8 +919,8 @@ export function OnboardingGate() {
 
   useEffect(() => {
     const onChanged = () => void onb.refetch();
-    window.addEventListener("jarvis:onboarding-changed", onChanged);
-    return () => window.removeEventListener("jarvis:onboarding-changed", onChanged);
+    window.addEventListener("nexus:onboarding-changed", onChanged);
+    return () => window.removeEventListener("nexus:onboarding-changed", onChanged);
   }, [onb]);
 
   if (onb.loading) return null;
@@ -943,14 +943,14 @@ Update `src/App.tsx`: change the import on line 10 to `import { OnboardingGate }
 
 - [ ] **Step 4: Run tests + typecheck**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- OnboardingGate && npx tsc --noEmit`
+Run: `cd nexus/ui/web/frontend && npm run test -- OnboardingGate && npx tsc --noEmit`
 Expected: PASS; no type errors (Task 8 must define `OnboardingFlow`'s `onb` prop — until then the mocked import keeps the test green; do Task 8 before the build).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx jarvis/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx jarvis/ui/web/frontend/src/App.tsx
-git rm jarvis/ui/web/frontend/src/components/onboarding/WakeWordOnboardingGate.tsx jarvis/ui/web/frontend/src/components/onboarding/WakeWordOnboardingGate.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.tsx nexus/ui/web/frontend/src/components/onboarding/OnboardingGate.test.tsx nexus/ui/web/frontend/src/App.tsx
+git rm nexus/ui/web/frontend/src/components/onboarding/WakeWordOnboardingGate.tsx nexus/ui/web/frontend/src/components/onboarding/WakeWordOnboardingGate.test.tsx
 git commit -m "feat(onboarding): OnboardingGate overlay replaces WakeWordOnboardingGate"
 ```
 
@@ -1014,7 +1014,7 @@ it("advancing persists the step", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- OnboardingFlow`
+Run: `cd nexus/ui/web/frontend && npm run test -- OnboardingFlow`
 Expected: FAIL — cannot resolve `./OnboardingFlow`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1108,13 +1108,13 @@ export function OnboardingFlow({ onb }: { onb: ReturnType<typeof useOnboarding> 
 
 - [ ] **Step 4: Run test + typecheck**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- OnboardingFlow`
+Run: `cd nexus/ui/web/frontend && npm run test -- OnboardingFlow`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/OnboardingFlow.tsx jarvis/ui/web/frontend/src/components/onboarding/OnboardingFlow.test.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/
+git add nexus/ui/web/frontend/src/components/onboarding/OnboardingFlow.tsx nexus/ui/web/frontend/src/components/onboarding/OnboardingFlow.test.tsx nexus/ui/web/frontend/src/components/onboarding/steps/
 git commit -m "feat(onboarding): OnboardingFlow stepper shell + StepProps + step stubs"
 ```
 
@@ -1154,7 +1154,7 @@ it("renders a video when src is given", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- IntroClip`
+Run: `cd nexus/ui/web/frontend && npm run test -- IntroClip`
 Expected: FAIL — cannot resolve `./IntroClip`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1185,13 +1185,13 @@ export function IntroClip({ src }: { src?: string }) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- IntroClip`
+Run: `cd nexus/ui/web/frontend && npm run test -- IntroClip`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/IntroClip.tsx jarvis/ui/web/frontend/src/components/onboarding/IntroClip.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/IntroClip.tsx nexus/ui/web/frontend/src/components/onboarding/IntroClip.test.tsx
 git commit -m "feat(onboarding): IntroClip media slot (video or Gigi fallback)"
 ```
 
@@ -1227,7 +1227,7 @@ it("renders the clip and advances on CTA", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- WelcomeStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- WelcomeStep`
 Expected: FAIL (stub returns wrong content / no button).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1257,13 +1257,13 @@ export function WelcomeStep({ goNext, skip }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- WelcomeStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- WelcomeStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/WelcomeStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/WelcomeStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/WelcomeStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/WelcomeStep.test.tsx
 git commit -m "feat(onboarding): WelcomeStep hero + intro clip"
 ```
 
@@ -1308,7 +1308,7 @@ it("blocks continue until accepted, then accepts + advances", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- TermsStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- TermsStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1340,7 +1340,7 @@ export function TermsStep({ onb, goNext }: StepProps) {
     <div className="flex flex-col gap-4">
       <h2 className="font-display text-lg font-semibold">{t("onboarding.terms.title")}</h2>
       <p className="text-sm text-muted-foreground">{t("onboarding.terms.intro")}</p>
-      <div className="max-h-56 min-h-0 overflow-y-auto scrollbar-jarvis whitespace-pre-line rounded-md border border-border bg-background p-3 text-xs text-muted-foreground">
+      <div className="max-h-56 min-h-0 overflow-y-auto scrollbar-nexus whitespace-pre-line rounded-md border border-border bg-background p-3 text-xs text-muted-foreground">
         {t("onboarding.terms.body")}
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -1357,13 +1357,13 @@ export function TermsStep({ onb, goNext }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- TermsStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- TermsStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/TermsStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/TermsStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/TermsStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/TermsStep.test.tsx
 git commit -m "feat(onboarding): TermsStep acceptance gate (checkbox-gated, records version)"
 ```
 
@@ -1406,7 +1406,7 @@ it("changes UI language and advances", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- LanguageStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- LanguageStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1452,13 +1452,13 @@ export function LanguageStep({ goNext }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- LanguageStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- LanguageStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/LanguageStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/LanguageStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/LanguageStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/LanguageStep.test.tsx
 git commit -m "feat(onboarding): LanguageStep (UI + reply language)"
 ```
 
@@ -1514,7 +1514,7 @@ it("requires word + acknowledgment, then saves 'Hey <word>'", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- WakeWordStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- WakeWordStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1600,13 +1600,13 @@ export function WakeWordStep({ onb, goNext }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- WakeWordStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- WakeWordStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.test.tsx
 git commit -m "feat(onboarding): WakeWordStep (Hey-composer + refs + responsibility ack)"
 ```
 
@@ -1651,7 +1651,7 @@ it("saves a key on blur and can skip", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- ApiKeysStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- ApiKeysStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1708,17 +1708,17 @@ export function ApiKeysStep({ goNext, skip }: StepProps) {
 }
 ```
 
-> Confirm the secret-save endpoint shape against `jarvis/ui/web/provider_routes.py` (`POST /api/secrets/{key}`); adjust the body field name if it differs from `{value}`.
+> Confirm the secret-save endpoint shape against `nexus/ui/web/provider_routes.py` (`POST /api/secrets/{key}`); adjust the body field name if it differs from `{value}`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- ApiKeysStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- ApiKeysStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/ApiKeysStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/ApiKeysStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/ApiKeysStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/ApiKeysStep.test.tsx
 git commit -m "feat(onboarding): ApiKeysStep (masked keys, skippable, works-now hint)"
 ```
 
@@ -1751,7 +1751,7 @@ it("shows the no-mic message when getUserMedia is unavailable", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- MicTestStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- MicTestStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1800,13 +1800,13 @@ export function MicTestStep({ goNext, skip }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- MicTestStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- MicTestStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/MicTestStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/MicTestStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/MicTestStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/MicTestStep.test.tsx
 git commit -m "feat(onboarding): MicTestStep with graceful no-mic fallback"
 ```
 
@@ -1845,7 +1845,7 @@ it("saves the assistant name on blur", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- PersonaThemeStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- PersonaThemeStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1893,13 +1893,13 @@ export function PersonaThemeStep({ goNext, skip }: StepProps) {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- PersonaThemeStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- PersonaThemeStep`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx
 git commit -m "feat(onboarding): PersonaThemeStep (assistant name, skippable)"
 ```
 
@@ -1933,7 +1933,7 @@ it("calls goNext (=complete) on the start CTA", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npm run test -- FinishStep`
+Run: `cd nexus/ui/web/frontend && npm run test -- FinishStep`
 Expected: FAIL.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1965,13 +1965,13 @@ export function FinishStep({ onb, goNext }: StepProps) {
 
 - [ ] **Step 4: Run the full frontend suite + typecheck + build**
 
-Run: `cd jarvis/ui/web/frontend && npm run test && npx tsc --noEmit && npm run build`
+Run: `cd nexus/ui/web/frontend && npm run test && npx tsc --noEmit && npm run build`
 Expected: all green (every step component now exists, the flow registry resolves, the gate mounts).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx jarvis/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx
+git add nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.tsx nexus/ui/web/frontend/src/components/onboarding/steps/FinishStep.test.tsx
 git commit -m "feat(onboarding): FinishStep + flow integration green"
 ```
 
@@ -1980,12 +1980,12 @@ git commit -m "feat(onboarding): FinishStep + flow integration green"
 ## Final verification (after Task 17)
 
 - [ ] **Backend:** `pytest tests/unit/setup/ tests/unit/ui/test_onboarding_routes.py -v` → all green.
-- [ ] **Frontend:** `cd jarvis/ui/web/frontend && npm run test` → all green; `npx tsc --noEmit` clean; `npm run build` succeeds.
-- [ ] **Lint:** `ruff check jarvis/setup/ jarvis/ui/web/onboarding_routes.py jarvis/__main__.py` clean.
-- [ ] **Manual fresh-run:** `python -m jarvis --reset-onboarding`, restart the desktop app (`POST /api/settings/restart-app`), confirm the guide appears; or for a non-destructive UI loop run the dev server with `JARVIS_FORCE_ONBOARDING=1` (backend) / append `?onboarding=force` once Task supports it.
+- [ ] **Frontend:** `cd nexus/ui/web/frontend && npm run test` → all green; `npx tsc --noEmit` clean; `npm run build` succeeds.
+- [ ] **Lint:** `ruff check nexus/setup/ nexus/ui/web/onboarding_routes.py nexus/__main__.py` clean.
+- [ ] **Manual fresh-run:** `python -m nexus --reset-onboarding`, restart the desktop app (`POST /api/settings/restart-app`), confirm the guide appears; or for a non-destructive UI loop run the dev server with `NEXUS_FORCE_ONBOARDING=1` (backend) / append `?onboarding=force` once Task supports it.
 - [ ] **Editable install note:** after backend changes, `pip install -e . --no-deps` is NOT required (pure-Python edits load live), but the app must be restarted via `POST /api/settings/restart-app` to pick them up.
 
-> **`?onboarding=force` (dev convenience):** the spec lists a query-param force for the fastest UI loop. If you want it, add to `OnboardingGate`: `const forced = new URLSearchParams(window.location.search).get("onboarding") === "force";` and treat `forced` like `!completed`. This is optional polish, not required for the flow to work — `JARVIS_FORCE_ONBOARDING=1` already covers the backend path.
+> **`?onboarding=force` (dev convenience):** the spec lists a query-param force for the fastest UI loop. If you want it, add to `OnboardingGate`: `const forced = new URLSearchParams(window.location.search).get("onboarding") === "force";` and treat `forced` like `!completed`. This is optional polish, not required for the flow to work — `NEXUS_FORCE_ONBOARDING=1` already covers the backend path.
 
 ---
 

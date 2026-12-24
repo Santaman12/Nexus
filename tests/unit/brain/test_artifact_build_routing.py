@@ -7,7 +7,7 @@ maintainer mandate 2026-07-21 SUPERSEDES that implicit spawn: a background
 agent starts ONLY on an explicit ask (``force_spawn_phrases``: "spawn",
 "Subagent", "deep dive", the depth markers, …). A build command without
 delegation wording is handled by the router LLM, which answers inline or
-OFFERS a background agent (jarvis.brain.spawn_gate) — the user's confirming
+OFFERS a background agent (nexus.brain.spawn_gate) — the user's confirming
 yes unlocks exactly one spawn.
 
 The artifact DISCRIMINATOR (``_research_wants_artifact``) stays intact — it
@@ -22,9 +22,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeTool:
@@ -42,7 +42,7 @@ def _manager(mode: str = "strict") -> BrainManager:
     # It stopped being the shipped default on 2026-08-18 (that is "balanced"
     # now) but it is unchanged and still selectable, so every assertion below
     # keeps its meaning — see test_spawn_effort_route.py for balanced mode.
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = mode
     return BrainManager(
         config=config,

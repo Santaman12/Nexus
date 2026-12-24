@@ -13,16 +13,16 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.audio import mic_level
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import ErrorOccurred, SystemStarted
-from jarvis.ui.web.server import WebServer
+from nexus.audio import mic_level
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import ErrorOccurred, SystemStarted
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture
 def web_server() -> WebServer:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     return WebServer(cfg, bus=bus)

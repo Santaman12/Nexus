@@ -4,7 +4,7 @@ Plan-§7.6's four plan acceptance criteria (test_setting_mutation,
 test_skill_authoring, test_pre_validation_reject,
 test_rollback_on_reload_failure) plus prompt extensions T1..T9.
 
-Pattern: all LLM calls are mocked; jarvis.toml lives in tmp_path.
+Pattern: all LLM calls are mocked; nexus.toml lives in tmp_path.
 The brain-manager mock returns PendingMutation output, the voice-layer
 mock returns confirm/veto/timeout answers.
 
@@ -26,10 +26,10 @@ import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.brain.tools import build_self_mod_tools
-from jarvis.core.config import JarvisConfig, SecurityConfig
-from jarvis.core.protocols import ExecutionContext
-from jarvis.core.self_mod import (
+from nexus.brain.tools import build_self_mod_tools
+from nexus.core.config import NexusConfig, SecurityConfig
+from nexus.core.protocols import ExecutionContext
+from nexus.core.self_mod import (
     AtomicConfigWriter,
     AuditActor,
     AuditSource,
@@ -38,16 +38,16 @@ from jarvis.core.self_mod import (
     PendingMutationStore,
     SelfModAudit,
 )
-from jarvis.skills.authoring import (
+from nexus.skills.authoring import (
     AuthoringSuccess,
     SkillAuthoringRunner,
     write_draft,
 )
-from jarvis.skills.authoring.schema import SkillDraft
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.schema import SkillLifecycleState
-from jarvis.ui.web.self_mod_routes import router as self_mod_router
-from jarvis.voice import (
+from nexus.skills.authoring.schema import SkillDraft
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.schema import SkillLifecycleState
+from nexus.ui.web.self_mod_routes import router as self_mod_router
+from nexus.voice import (
     FlowState,
     SelfModFlowController,
 )
@@ -59,7 +59,7 @@ FIXTURE = (
     / "unit"
     / "self_mod"
     / "fixtures"
-    / "minimal_jarvis.toml"
+    / "minimal_nexus.toml"
 )
 
 
@@ -68,16 +68,16 @@ FIXTURE = (
 # ----------------------------------------------------------------------
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
+def _isolated_loader(path: Path) -> NexusConfig:
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 @pytest.fixture
 def fixture_path(tmp_path: Path) -> Path:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return target
 
@@ -160,11 +160,11 @@ class TestT1VoiceConfirm:
         """Plan-§EK-1: a voice command changes the TTS provider, persists it,
         the audit trail documents the operation.
 
-        Main-Jarvis calls the set_config_value tool, the voice layer takes
-        over, the user confirms — in the end jarvis.toml is mutated + audit
+        Main-Nexus calls the set_config_value tool, the voice layer takes
+        over, the user confirms — in the end nexus.toml is mutated + audit
         has both trails (voice_confirmed pre + write success).
         """
-        # 1. Hauptjarvis-Tool-Call
+        # 1. Hauptnexus-Tool-Call
         tool_result = asyncio.run(
             tools["set_config_value"].execute(
                 {
@@ -230,7 +230,7 @@ class TestT2VoiceVeto:
         entries = _read_audit(audit)
         assert any(e.get("error") == "voice_vetoed" for e in entries)
         # NO backup entry (veto happens before the pre-validate stage)
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert backups == []
 
 
@@ -302,7 +302,7 @@ class TestT4ValidateFailRollback:
         """
         original_bytes = fixture_path.read_bytes()
 
-        def crashing_loader(_path: Path) -> JarvisConfig:
+        def crashing_loader(_path: Path) -> NexusConfig:
             raise RuntimeError("simulated post-validate failure")
 
         writer = AtomicConfigWriter(
@@ -311,12 +311,12 @@ class TestT4ValidateFailRollback:
             audit=audit,
             config_loader=crashing_loader,
         )
-        from jarvis.core.self_mod.errors import ReloadError
+        from nexus.core.self_mod.errors import ReloadError
 
         request = MutationRequest(
             path="tts.provider",
             new_value="elevenlabs",
-            actor=AuditActor.HAUPTJARVIS,
+            actor=AuditActor.HAUPTNEXUS,
             source=AuditSource.VOICE,
         )
         with pytest.raises(ReloadError):
@@ -551,7 +551,7 @@ class TestT8BackupFifo:
                 source=AuditSource.UI,
             )
             writer.mutate(request)
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert len(backups) == 50
 
 
@@ -615,7 +615,7 @@ def api_app(
     app.state.self_mod_audit = audit
     app.state.self_mod_writer = writer
     # Admin password "secret", stored as a salted scrypt hash.
-    from jarvis.core.admin_password import hash_admin_password
+    from nexus.core.admin_password import hash_admin_password
 
     expected_hash = hash_admin_password("secret")
     app.state.config = type(
@@ -649,7 +649,7 @@ class TestRestApi:
         assert body["total_returned"] >= 1
 
     def test_get_mutable_returns_schema_derived_specs(self, api_app: FastAPI) -> None:
-        # The mutable set is now derived automatically from the full JarvisConfig
+        # The mutable set is now derived automatically from the full NexusConfig
         # schema (schema_introspect.py), so the count grows with the schema.
         # The hard-coded 8 was the old hand-maintained list; the floor here is a
         # meaningful regression guard (schema shrinking would be a bug).
@@ -682,7 +682,7 @@ class TestRestApi:
         audit: SelfModAudit,
     ) -> None:
         # Manually write a sensitive-path audit entry
-        from jarvis.core.self_mod.schema import AuditEvent
+        from nexus.core.self_mod.schema import AuditEvent
 
         audit.record(
             AuditEvent(

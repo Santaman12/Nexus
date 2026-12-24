@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.overlay import drop_bridge
-from jarvis.ui.jarvisbar import renderer
-from jarvis.ui.jarvisbar.overlay import JarvisBarOverlay
+from nexus.overlay import drop_bridge
+from nexus.ui.nexusbar import renderer
+from nexus.ui.nexusbar.overlay import NexusBarOverlay
 
 
 @pytest.fixture(autouse=True)
@@ -60,10 +60,10 @@ def test_a_broken_sink_never_propagates_into_the_backend_turn() -> None:
 # --------------------------------------------------------------------- #
 # The bar's own drop state machine                                      #
 # --------------------------------------------------------------------- #
-def _bar() -> JarvisBarOverlay:
+def _bar() -> NexusBarOverlay:
     """An unstarted bar: the drop state machine is plain attributes, so it is
     exercisable without a Tk root or a display."""
-    return JarvisBarOverlay()
+    return NexusBarOverlay()
 
 
 def test_a_hovering_payload_arms_the_bar() -> None:
@@ -137,7 +137,7 @@ def test_the_drop_state_is_part_of_the_static_frame_key() -> None:
     assert bar._static_tick_key is None  # 4-tuple shape, seeded by the loop
 
     # The renderer's own contract: a frame with a drop differs from one without.
-    r = renderer.JarvisBarRenderer()
+    r = renderer.NexusBarRenderer()
     for _ in range(12):
         r.render(0.0, "idle", 0.0)
     plain = r.render(0.0, "idle", 0.0)

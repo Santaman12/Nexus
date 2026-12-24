@@ -7,7 +7,7 @@ import { TimelineScene, line } from "../timeline";
 
 /**
  * Step 03 — pick my name. The REAL wake-word setting, then the exchange that
- * proves it: you say the word, Jarvis answers.
+ * proves it: you say the word, Nexus answers.
  */
 export const Wake: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
   const w2 = line(scene, "w2").localStart;
@@ -36,11 +36,11 @@ export const Wake: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
           highlightDelay={w2}
         />
         <div style={{ display: "flex", alignItems: "center", gap: 34 }}>
-          <SpokenCommand text="Hey Jarvis." speaker="user" delay={w3} size={30} compact />
+          <SpokenCommand text="Hey Nexus." speaker="user" delay={w3} size={30} compact />
           <SpokenCommand
             text="Yes? I'm listening."
-            speaker="jarvis"
-            jarvisSrc="jarvis-logo.png"
+            speaker="nexus"
+            nexusSrc="nexus-logo.png"
             delay={w4}
             size={30}
             compact

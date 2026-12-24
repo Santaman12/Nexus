@@ -6,7 +6,7 @@
 
 ## 1. Problem
 
-The user wants Personal Jarvis (the brain, via voice/chat) to have a **complete
+The user wants Personal Nexus (the brain, via voice/chat) to have a **complete
 overview of the Desktop App** and be able to **change its configuration across
 all surfaces** by speaking — concretely:
 
@@ -23,10 +23,10 @@ brain-callable tool:
 
 | Surface | Existing plumbing | Brain access today |
 |---|---|---|
-| Provider switching | `jarvis/ui/web/provider_routes.py` — `/api/brain/switch` (live, no restart), `/api/tts/switch`, `/api/stt/switch`, `/api/secrets/{key}` POST/DELETE, `/api/providers` GET | **None** (UI only) |
-| MCP servers | `jarvis/mcp/state.py` (`load_config`, `save_config`, `upsert_server`, `remove_server`, `set_enabled`, `get_enabled_names`), `mcp.json`, `mcp_routes.py`, `McpsView.tsx` | **None** (UI only) |
-| Settings | `jarvis/ui/web/settings_routes.py` — wake-word, ptt-hotkey, autostart, assistant-name, reply-language | **None** (UI only) |
-| Self-mod config | `jarvis/core/self_mod/` + `set_config_value` tool (9-path allowlist incl. `brain.primary`) | **Partial** — but `mcp_server.*` and `*_api_key`/`*_token`/`*_secret` are in `FORBIDDEN_PATTERNS` (registry.py:21-31) and stay forbidden |
+| Provider switching | `nexus/ui/web/provider_routes.py` — `/api/brain/switch` (live, no restart), `/api/tts/switch`, `/api/stt/switch`, `/api/secrets/{key}` POST/DELETE, `/api/providers` GET | **None** (UI only) |
+| MCP servers | `nexus/mcp/state.py` (`load_config`, `save_config`, `upsert_server`, `remove_server`, `set_enabled`, `get_enabled_names`), `mcp.json`, `mcp_routes.py`, `McpsView.tsx` | **None** (UI only) |
+| Settings | `nexus/ui/web/settings_routes.py` — wake-word, ptt-hotkey, autostart, assistant-name, reply-language | **None** (UI only) |
+| Self-mod config | `nexus/core/self_mod/` + `set_config_value` tool (9-path allowlist incl. `brain.primary`) | **Partial** — but `mcp_server.*` and `*_api_key`/`*_token`/`*_secret` are in `FORBIDDEN_PATTERNS` (registry.py:21-31) and stay forbidden |
 
 So the work is **not** a new subsystem. It is three thin **router-tier tools**
 that expose the already-secured logic to the brain.
@@ -36,8 +36,8 @@ that expose the already-secured logic to the brain.
 The user said "a skill that triggers". In this codebase the established pattern
 for "a brain-callable capability that fires when the user expresses an intent"
 is a **router-tier tool** registered in `ROUTER_TOOLS`
-(`jarvis/brain/factory.py:40`). The `SKILL.md` system
-(`jarvis/skills/`) is for *user-authored automations* (Jinja2 + YAML steps,
+(`nexus/brain/factory.py:40`). The `SKILL.md` system
+(`nexus/skills/`) is for *user-authored automations* (Jinja2 + YAML steps,
 draft→activate lifecycle). Config mutation is a first-class capability, not a
 user automation — so it follows the `set_config_value` / `wiki-ingest` /
 `update-profile` precedent: a deterministic router tool, never a spawn, never in
@@ -139,9 +139,9 @@ execution, so it is `ask` tier and the added server starts **disabled**.
 ## 5. Wiring
 
 - Add `describe-app-settings`, `switch-provider`, `manage-mcp-server` to the
-  `ROUTER_TOOLS` frozenset (`jarvis/brain/factory.py:40`).
+  `ROUTER_TOOLS` frozenset (`nexus/brain/factory.py:40`).
 - Register entry-points in `pyproject.toml` under
-  `[project.entry-points."jarvis.tool"]`, then `pip install -e . --no-deps`.
+  `[project.entry-points."nexus.tool"]`, then `pip install -e . --no-deps`.
 - The three tools need DI (config path, mcp state module, a provider-switch
   service). Like the self-mod tools and `spawn-worker`, they resolve their
   dependencies lazily / via the shared `cfg` so a brain built before the server

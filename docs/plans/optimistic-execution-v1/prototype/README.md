@@ -1,7 +1,7 @@
 # Optimistic Execution — runnable prototype
 
 A **self-contained, dependency-free** demonstrator of the four pillars from the
-seed `Architektur-Spezifikation: Personal Jarvis (v1.0)`:
+seed `Architektur-Spezifikation: Personal Nexus (v1.0)`:
 
 1. **Optimistic Execution** — the Talker acknowledges instantly ("Geht klar") and
    never blocks on a tool round-trip.
@@ -41,7 +41,7 @@ correction.
 
 ```
 [you]    Trag mir morgen 15 Uhr einen Termin mit dem Steuerberater ein <!-- i18n-allow: test content — user voice utterance DE -->
-[jarvis] (instant, 0.05 ms)  Geht klar, ich kümmere mich drum. <!-- i18n-allow: product voice output DE -->
+[nexus] (instant, 0.05 ms)  Geht klar, ich kümmere mich drum. <!-- i18n-allow: product voice output DE -->
         |bg| optimistic.worker: Heavy-Duty-Worker processing task 025a99eb: Trag mir ...
 [result] background mission done -> [calendar] '...' gesendet
 ```

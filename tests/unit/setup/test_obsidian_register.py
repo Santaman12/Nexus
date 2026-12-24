@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.setup.obsidian.register_vault`` (Phase B9.3).
+"""Unit tests for ``nexus.setup.obsidian.register_vault`` (Phase B9.3).
 
 Pure-Python tests that NEVER touch the real ``%APPDATA%``; every JSON
 write happens under pytest's ``tmp_path``. Each test simulates a single
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.setup import obsidian as mod
-from jarvis.setup.obsidian import (
+from nexus.setup import obsidian as mod
+from nexus.setup.obsidian import (
     RegisterResult,
     register_vault,
 )
@@ -100,7 +100,7 @@ def test_register_vault_bootstrap_failure_rolls_back(
 def test_register_vault_already_registered(tmp_path: Path) -> None:
     """Vault path already in obsidian.json → status=already_registered."""
     cfg = tmp_path / "obsidian.json"
-    vault = tmp_path / "Jarvis Vault"
+    vault = tmp_path / "Nexus Vault"
     vault.mkdir()
     _write_cfg(
         cfg,

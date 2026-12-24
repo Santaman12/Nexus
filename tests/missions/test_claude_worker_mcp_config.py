@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from jarvis.missions.workers.claude_direct_worker import _build_mcp_config_args
+from nexus.missions.workers.claude_direct_worker import _build_mcp_config_args
 
 
 def test_no_servers_still_produces_a_strict_empty_config(tmp_path: Path) -> None:
@@ -41,5 +41,5 @@ def test_servers_write_config_and_emit_flag(tmp_path: Path) -> None:
     assert "--strict-mcp-config" in args
     # SECURITY: the resolved token must NOT land in the git worktree (it would
     # leak into _capture_diff / safety scan / archived diff.patch).
-    assert not (worktree / ".jarvis-mcp.json").exists()
+    assert not (worktree / ".nexus-mcp.json").exists()
     assert cfg_path.parent == log_dir

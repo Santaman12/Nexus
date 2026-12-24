@@ -1,4 +1,4 @@
-"""Unit tests for jarvis/mcp/client.py — MCPClient lifecycle.
+"""Unit tests for nexus/mcp/client.py — MCPClient lifecycle.
 
 AP-23 wave-2 finding 10: a stdio MCP server whose launcher binary (typically
 ``npx``/``node``) is absent from PATH must fail with an actionable message
@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.mcp.client import MCPClient, _stdio_launcher_missing_message
-from jarvis.mcp.registry import MCPServerSpec
+from nexus.mcp.client import MCPClient, _stdio_launcher_missing_message
+from nexus.mcp.registry import MCPServerSpec
 
 
 def _stdio_spec(command: str = "npx", name: str = "some-plugin") -> MCPServerSpec:
@@ -123,10 +123,10 @@ async def test_stop_times_out_instead_of_hanging_on_a_stalled_transport(
     ``AsyncExitStack.aclose()`` stall for ~20 s before it even errors. ``stop()``
     MUST bound that so a load-bearing teardown (a realtime voice-session end, app
     shutdown) can never hang on it — the live 2026-07-23 bug where a bar-X hangup
-    of a realtime session froze the JarvisBar on "listening" and deafened wake
+    of a realtime session froze the NexusBar on "listening" and deafened wake
     until the stalled close gave up.
     """
-    import jarvis.mcp.client as client_mod
+    import nexus.mcp.client as client_mod
 
     monkeypatch.setattr(client_mod, "_STOP_TIMEOUT_S", 0.05)
 

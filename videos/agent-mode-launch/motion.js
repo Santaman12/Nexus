@@ -70,7 +70,7 @@
  from('#closing-line',80,{duration:.55});from('#brand-lockup',80.8,{y:55,scale:.9,duration:.65});from('#url',82,{y:18,duration:.45});
  tl.fromTo('#music',{volume:0},{volume:.92,duration:.16,ease:'none'},0);tl.to('#music',{volume:0,duration:1.5,ease:'power2.in'},83.5);
 
- const clickEvents=[{at:8.8,target:'agent-jarvis'},{at:9.6,target:'composer'},{at:12.8,target:'send'},{at:37.8,target:'close'},{at:48.6,target:'agent-scout'},{at:49.3,target:'composer'},{at:52.7,target:'send'},{at:74.4,target:'agent-jarvis'}];
+ const clickEvents=[{at:8.8,target:'agent-nexus'},{at:9.6,target:'composer'},{at:12.8,target:'send'},{at:37.8,target:'close'},{at:48.6,target:'agent-scout'},{at:49.3,target:'composer'},{at:52.7,target:'send'},{at:74.4,target:'agent-nexus'}];
  const cubic=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;};
  function cursorAt(t){
   const e=travel.find(e=>t>=e.at-.72&&t<=e.at+.28);if(!e)return null;
@@ -87,7 +87,7 @@
   world.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
   const cursor=nativeVisible?cursorAt(t):null;pointer.style.opacity=cursor?'1':'0';ring.style.opacity='0';
   if(cursor){const age=t-cursor.at,press=age>=0&&age<.14?.84:1;pointer.style.transform=`translate(${cursor.screenX}px,${cursor.screenY}px) scale(${press})`;if(age>=0&&age<.3){ring.style.transform=`translate(${cursor.screenX-20}px,${cursor.screenY-20}px) scale(${.6+age*3})`;ring.style.opacity=String(.65*(1-age/.3));}}
-  const caption=document.getElementById('native-caption'),label=t<21?'Give Jarvis the brief.':t<48?'Watch the agents exchange context.':t<62?'Go directly to the specialist.':'A briefing you can act on.';
+  const caption=document.getElementById('native-caption'),label=t<21?'Give Nexus the brief.':t<48?'Watch the agents exchange context.':t<62?'Go directly to the specialist.':'A briefing you can act on.';
   if(caption.textContent!==label)caption.textContent=label;
   window.__motionProof={time:t,sourceTime:sourceAt(t),cursor,camera:{x:cam.x,y:cam.y,s:cam.s},nativeVisible,selected:state?.selected??null};
  }
@@ -95,8 +95,8 @@
  tl.eventCallback('onUpdate',()=>draw());
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin)return;
-  if(event.data?.type==='jarvis-demo-error')throw new Error(event.data.message);
-  if(event.data?.type!=='jarvis-demo-ready')return;
+  if(event.data?.type==='nexus-demo-error')throw new Error(event.data.message);
+  if(event.data?.type!=='nexus-demo-ready')return;
   const actual=product.contentWindow.demoClickLog;let last={x:960,y:830},index=0;
   for(const e of clickEvents){const recorded=actual[index++];if(!recorded||recorded.target!==e.target)throw new Error('Measured click sequence drift: '+e.target);travel.push({...e,x:recorded.x,y:recorded.y,fromX:last.x,fromY:last.y,bounds:recorded.bounds});last=recorded;}
   const doc=product.contentDocument;

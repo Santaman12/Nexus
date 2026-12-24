@@ -21,9 +21,9 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
-from jarvis.setup import dependencies as deps
+from nexus.setup import dependencies as deps
 
-_NO_PIP_STDERR = "/opt/jarvis/.venv/bin/python: No module named pip"
+_NO_PIP_STDERR = "/opt/nexus/.venv/bin/python: No module named pip"
 
 
 def _scripted_run(outcomes: list[tuple[int, str, str]], calls: list[list[str]]):

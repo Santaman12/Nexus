@@ -5,13 +5,13 @@
 
 ## Problem
 
-The desktop app window becomes visible quickly, but the voice feature ("Hey Jarvis")
+The desktop app window becomes visible quickly, but the voice feature ("Hey Nexus")
 takes ~20 s afterward to become ready. During that window the user has no signal that
 voice is still booting, and the delay itself is dominated by avoidable sequential work.
 
 ### Root cause (from boot-sequence analysis)
 
-`SpeechPipeline.run()` → `_warmup()` (`jarvis/speech/pipeline.py`) runs heavy steps
+`SpeechPipeline.run()` → `_warmup()` (`nexus/speech/pipeline.py`) runs heavy steps
 **sequentially** before voice is declared ready:
 
 1. Audio device stabilization (PortAudio polling, BUG-014 guard) — 2–4 s
@@ -33,7 +33,7 @@ cache finishes. "Voice ready" is artificially coupled to the slowest, least-crit
 
 ## Architecture
 
-### Two-phase warmup (`jarvis/speech/pipeline.py`)
+### Two-phase warmup (`nexus/speech/pipeline.py`)
 
 **Phase A — critical, parallelized.** Run these concurrently via `asyncio.gather` instead of
 in series (they are mutually independent):
@@ -54,7 +54,7 @@ concurrently (not in the critical path):
 
 ### Contract (the seam between the two agents — FROZEN)
 
-**Event** (`jarvis/core/events.py`):
+**Event** (`nexus/core/events.py`):
 ```python
 @dataclass(frozen=True, slots=True)
 class VoiceBootStatus(Event):
@@ -62,12 +62,12 @@ class VoiceBootStatus(Event):
     detail: str = ""   # optional human-readable note, not a UI enum
 ```
 Flows to the browser automatically via the existing wildcard `_forward` subscriber
-(`jarvis/ui/web/server.py`) → `event_to_ws_envelope` → WS `event_name: "VoiceBootStatus"`,
+(`nexus/ui/web/server.py`) → `event_to_ws_envelope` → WS `event_name: "VoiceBootStatus"`,
 `payload: { ready, detail }`.
 
 Deliberately a **bool**, not a string enum — avoids the multi-layer enum-drift trap (AP-4/BUG-008).
 
-**REST** (`jarvis/ui/web/server.py`): `GET /api/voice/status` → `{ "ready": <bool> }`.
+**REST** (`nexus/ui/web/server.py`): `GET /api/voice/status` → `{ "ready": <bool> }`.
 Required because WS events are not persistent: a frontend that connects *after* the ready event
 must still learn the current state on mount. Server subscribes to `VoiceBootStatus` and stores
 `app.state.voice_ready` (default `False`); the endpoint returns it.

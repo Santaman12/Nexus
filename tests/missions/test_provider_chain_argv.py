@@ -1,6 +1,6 @@
 """Unit tests for the worker harness argv-prefix resolver (BUG-ALT-03).
 
-Goal: prove that the Jarvis-Agent worker invokes `node openclaw.mjs` directly
+Goal: prove that the Nexus-Agent worker invokes `node openclaw.mjs` directly
 when possible (sidestepping the cmd.exe metacharacter trap that mangles
 apostrophes and newlines in `--message` arguments), and that the
 argv-builder accepts either the legacy single-string `binary` arg or
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.workers import provider_chain as sjw
+from nexus.missions.workers import provider_chain as sjw
 
 
 # --- _resolve_worker_argv_prefix -----------------------------------------

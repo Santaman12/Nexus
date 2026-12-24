@@ -1,7 +1,7 @@
 """Live proof for the codex-worker web-search fix (2026-06-15).
 
 Dispatches a REAL research mission that REQUIRES live web data through the real
-worker -> critic pipeline (isolated short-path DB, live [brain.sub_jarvis]
+worker -> critic pipeline (isolated short-path DB, live [brain.sub_nexus]
 provider). Before the fix the codex worker had no web access, fabricated current
 events, and the critic rejected the hallucinations 3x -> critic_loop_exhausted
 (live mission 019ecb56). With `-c tools.web_search=true` the worker can search
@@ -24,8 +24,8 @@ if sys.stdout.encoding != "utf-8":
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jarvis.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
-from jarvis.missions.state_machine import MissionState  # noqa: E402
+from nexus.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
+from nexus.missions.state_machine import MissionState  # noqa: E402
 
 PROMPT = (
     "Use web search to research two or three major, real AI developments from "
@@ -60,11 +60,11 @@ async def main() -> int:
     kontrollierer = res["kontrollierer"]
     exit_code = 1
     try:
-        from jarvis.core.config import load_config
+        from nexus.core.config import load_config
 
         cfg = load_config()
-        prov = getattr(getattr(cfg.brain, "sub_jarvis", None), "provider", None)
-        print(f"[..] sub_jarvis.provider={prov!r}; dispatching research mission…")
+        prov = getattr(getattr(cfg.brain, "sub_nexus", None), "provider", None)
+        print(f"[..] sub_nexus.provider={prov!r}; dispatching research mission…")
         mission_id = await manager.dispatch(prompt=PROMPT, language="en")
         final: MissionState = await kontrollierer.run_mission(mission_id)
         searched = _saw_web_search(outputs_root)

@@ -1,6 +1,6 @@
 """The wedged-model self-heal must fire FAST so the wake is not deaf for long.
 
-Live-log evidence (2026-06-30, data/jarvis_desktop.log): the base/cpu wake model
+Live-log evidence (2026-06-30, data/nexus_desktop.log): the base/cpu wake model
 wedged (``model.transcribe`` hung) dozens of times a day. Each wedge left the
 wake totally deaf until a run of consecutive transcribe failures triggered a
 model rebuild — at the old threshold of 5 that dead window ran long enough to
@@ -16,8 +16,8 @@ import re
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.rolling_whisper_wake import (
+from nexus.core.protocols import AudioChunk
+from nexus.speech.rolling_whisper_wake import (
     _WEDGE_RECOVER_AFTER_FAILS,
     RollingWhisperWake,
 )

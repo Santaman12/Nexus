@@ -89,7 +89,7 @@ class TestTargetIsPublic:
             "origin", "git@github.com:PERSONALJARVIS/PERSONALJARVIS.git"
         )
         assert gate.target_is_public(
-            "origin", "https://github.com/personaljarvis/personaljarvis"
+            "origin", "https://github.com/personaljarvis/personalnexus"
         )
 
     def test_empty_inputs_are_not_public(self):
@@ -164,8 +164,8 @@ class TestForbiddenFile:
     def test_env_is_forbidden(self):
         assert gate.forbidden_file(".env", FORBIDDEN_BASENAMES)
 
-    def test_jarvis_toml_is_forbidden(self):
-        assert gate.forbidden_file("jarvis.toml", FORBIDDEN_BASENAMES)
+    def test_nexus_toml_is_forbidden(self):
+        assert gate.forbidden_file("nexus.toml", FORBIDDEN_BASENAMES)
 
     def test_mcp_json_is_forbidden(self):
         assert gate.forbidden_file("mcp.json", FORBIDDEN_BASENAMES)
@@ -176,7 +176,7 @@ class TestForbiddenFile:
 
 class TestPublicCatalogMcp:
     def test_shopify_catalog_manifest_is_credential_free(self):
-        path = "jarvis/marketplace/plugins/shopify/mcp.json"
+        path = "nexus/marketplace/plugins/shopify/mcp.json"
         manifest = (
             '{"$schema":"https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",'
             '"mcpServers":{"shopify":{"type":"streamable-http",'
@@ -185,7 +185,7 @@ class TestPublicCatalogMcp:
         assert gate.is_public_catalog_mcp(path, manifest)
 
     def test_shopify_manifest_with_query_is_rejected(self):
-        path = "jarvis/marketplace/plugins/shopify/mcp.json"
+        path = "nexus/marketplace/plugins/shopify/mcp.json"
         manifest = (
             '{"$schema":"https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",'
             '"mcpServers":{"shopify":{"type":"streamable-http",'

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.kontrollierer.deliverable import (
+from nexus.missions.kontrollierer.deliverable import (
     build_delivered_summary,
     deliver_to_user_folder,
     resolve_deliverables_dir,
@@ -86,14 +86,14 @@ def test_collision_different_bytes_gets_suffix(tmp_path: Path) -> None:
 
 
 def test_build_delivered_summary_single(tmp_path: Path) -> None:
-    folder = tmp_path / "Jarvis-Outputs"
+    folder = tmp_path / "Nexus-Outputs"
     folder.mkdir()
     f = folder / "report.html"
     f.write_text("x", encoding="utf-8")
     out = build_delivered_summary([f])
     assert "report.html" in out
     # The folder is never spoken (maintainer 2026-08-23): the file is "an artifact".
-    assert "Jarvis-Outputs" not in out
+    assert "Nexus-Outputs" not in out
     assert "Artefakt" in out  # i18n-allow: asserts the German TTS readback text
     assert out.startswith("Fertig.")  # i18n-allow: asserts the German TTS readback text
 

@@ -16,22 +16,22 @@ import importlib.metadata as _md
 
 import pytest
 
-from jarvis.control import (
+from nexus.control import (
     CancelScope,
     CostMeter,
     KillSwitch,
 )
-from jarvis.control.cost import BudgetConfig, ModelPrice
-from jarvis.control.wiring import voice_matches_kill_intent
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.control.cost import BudgetConfig, ModelPrice
+from nexus.control.wiring import voice_matches_kill_intent
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     BudgetExceeded,
     KillRequested,
     ObservationCaptured,
     TranscriptFinal,
 )
-from jarvis.core.protocols import CostRecord, Transcript
-from jarvis.telemetry import FlightRecorder
+from nexus.core.protocols import CostRecord, Transcript
+from nexus.telemetry import FlightRecorder
 
 pytestmark = pytest.mark.phase5
 
@@ -49,8 +49,8 @@ pytestmark = pytest.mark.phase5
 
 def test_entry_points_registered_for_phase5():
     """pyproject.toml hat screenshot + dispatch-to-admin eingetragen."""
-    harness_eps = {ep.name for ep in _md.entry_points(group="jarvis.harness")}
-    tool_eps = {ep.name for ep in _md.entry_points(group="jarvis.tool")}
+    harness_eps = {ep.name for ep in _md.entry_points(group="nexus.harness")}
+    tool_eps = {ep.name for ep in _md.entry_points(group="nexus.tool")}
     assert "screenshot" in harness_eps
     assert "dispatch-to-admin" in tool_eps
 
@@ -66,14 +66,14 @@ async def test_kill_switch_via_voice_cancels_cu_token_under_2s():
     ks = KillSwitch()
     ks.bind(bus)
     # Voice-Wiring
-    from jarvis.control.wiring import wire_voice_kill_switch
+    from nexus.control.wiring import wire_voice_kill_switch
     wire_voice_kill_switch(bus)
 
     import time
     async with CancelScope(ks, holder="cu_loop") as token:
         start = time.monotonic()
         await bus.publish(TranscriptFinal(
-            transcript=Transcript(text="Jarvis, stopp!",
+            transcript=Transcript(text="Nexus, stopp!",
                                   language="de", confidence=0.95),
         ))
         # Event-Dispatch durchlaufen lassen
@@ -87,7 +87,7 @@ async def test_kill_switch_via_voice_cancels_cu_token_under_2s():
 def test_voice_intent_regex_covers_mandate_phrases():
     """All mandate phrases are caught by the regex."""
     for phrase in [
-        "Notfall-Stopp", "Jarvis, stopp", "kill switch", "emergency stop",
+        "Notfall-Stopp", "Nexus, stopp", "kill switch", "emergency stop",
         "alles stoppen",
     ]:
         assert voice_matches_kill_intent(phrase), f"Failed: {phrase!r}"
@@ -107,7 +107,7 @@ async def test_cost_circuit_trips_and_cancels_token(tmp_path):
         enabled=True, per_task_eur=0.5, per_day_eur=100.0, eur_per_usd=1.0,
         prices={"test": ModelPrice(usd_per_1m_input=1.0, usd_per_1m_output=1.0)},
     )
-    meter = CostMeter(config, tmp_path / "jarvis.db", tmp_path / "cooldown.json",
+    meter = CostMeter(config, tmp_path / "nexus.db", tmp_path / "cooldown.json",
                       bus=bus, kill_switch=ks)
 
     events: list = []
@@ -142,7 +142,7 @@ async def test_cost_daily_overrun_starts_cooldown_persistent(tmp_path):
         cooldown_minutes=60, eur_per_usd=1.0,
         prices={"x": ModelPrice(usd_per_1m_input=1.0, usd_per_1m_output=1.0)},
     )
-    meter1 = CostMeter(config, tmp_path / "jarvis.db", tmp_path / "cooldown.json")
+    meter1 = CostMeter(config, tmp_path / "nexus.db", tmp_path / "cooldown.json")
 
     from uuid import uuid4
     tid = uuid4()
@@ -153,7 +153,7 @@ async def test_cost_daily_overrun_starts_cooldown_persistent(tmp_path):
     assert meter1.is_in_cooldown()
 
     # Neuer Meter auf gleichen Pfaden -> Cooldown bleibt aktiv
-    meter2 = CostMeter(config, tmp_path / "jarvis.db", tmp_path / "cooldown.json")
+    meter2 = CostMeter(config, tmp_path / "nexus.db", tmp_path / "cooldown.json")
     assert meter2.is_in_cooldown()
 
 
@@ -170,8 +170,8 @@ async def test_flight_recorder_roundtrip_for_cu_task(tmp_path):
 
     from uuid import uuid4
     trace_id = uuid4()
-    from jarvis.core.events import HarnessDispatched
-    from jarvis.core.protocols import HarnessTask
+    from nexus.core.events import HarnessDispatched
+    from nexus.core.protocols import HarnessTask
     await bus.publish(HarnessDispatched(
         trace_id=trace_id, harness="computer-use",
         task=HarnessTask(prompt="test"),
@@ -189,7 +189,7 @@ async def test_flight_recorder_roundtrip_for_cu_task(tmp_path):
     assert kinds == ["HarnessDispatched", "ObservationCaptured", "KillRequested"]
 
     # Replay-CLI liefert Exit-Code 0
-    from jarvis.telemetry.replay import main as replay_main
+    from nexus.telemetry.replay import main as replay_main
     rc = replay_main([trace_id.hex, "--data-dir", str(tmp_path)])
     assert rc == 0
 
@@ -201,9 +201,9 @@ async def test_flight_recorder_roundtrip_for_cu_task(tmp_path):
 @pytest.mark.asyncio
 async def test_task_queue_startup_cleanup_marks_running_as_interrupted(tmp_path):
     """Simuliert App-Crash waehrend laufender Task."""
-    from jarvis.tasks import SpeakAction, TaskSpec, TriggerAfterDelay
-    from jarvis.tasks.store import TaskStore
-    store = TaskStore(tmp_path / "jarvis.db")
+    from nexus.tasks import SpeakAction, TaskSpec, TriggerAfterDelay
+    from nexus.tasks.store import TaskStore
+    store = TaskStore(tmp_path / "nexus.db")
     await store.init()
     try:
         spec = TaskSpec(
@@ -224,12 +224,12 @@ async def test_task_queue_startup_cleanup_marks_running_as_interrupted(tmp_path)
 
 
 # ======================================================================
-# DoD 8 — Fresh-Install: leeres jarvis.toml startet ohne Phase-5-Features
+# DoD 8 — Fresh-Install: leeres nexus.toml startet ohne Phase-5-Features
 # ======================================================================
 
 def test_phase5_sections_are_disabled_by_default():
-    """Ohne User-Eingriff sind alle Phase-5-Sections in jarvis.toml enabled=false."""
-    from jarvis.core import config as cfg
+    """Ohne User-Eingriff sind alle Phase-5-Sections in nexus.toml enabled=false."""
+    from nexus.core import config as cfg
     raw = cfg._RAW_CONFIG if hasattr(cfg, "_RAW_CONFIG") else {}
 
     phase5_sections = ["vision", "computer_use", "admin_helper",
@@ -238,6 +238,6 @@ def test_phase5_sections_are_disabled_by_default():
         data = raw.get(section, {}) if isinstance(raw, dict) else {}
         if isinstance(data, dict) and "enabled" in data:
             assert data["enabled"] is False, (
-                f"jarvis.toml:[{section}] default MUST be enabled=false, "
+                f"nexus.toml:[{section}] default MUST be enabled=false, "
                 f"found: {data.get('enabled')!r}"
             )

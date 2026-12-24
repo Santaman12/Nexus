@@ -21,7 +21,7 @@ import asyncio
 
 import pytest
 
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 
 class _StubSTT:

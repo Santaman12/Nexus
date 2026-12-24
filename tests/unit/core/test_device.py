@@ -1,4 +1,4 @@
-"""CPU-first device-selection policy (``jarvis.core.device``).
+"""CPU-first device-selection policy (``nexus.core.device``).
 
 Pins the cloud-first contract of ADR-0024: the default is always CPU, a GPU is
 adopted only on an EXPLICIT request with a VERIFIED capability, and a known-bad
@@ -11,7 +11,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from jarvis.core.device import CPU, DeviceResolution, resolve_device
+from nexus.core.device import CPU, DeviceResolution, resolve_device
 
 
 @pytest.mark.parametrize("value", ["cpu", "CPU", " cpu "])
@@ -49,7 +49,7 @@ def test_explicit_gpu_falls_back_when_known_unusable() -> None:
 
 def test_explicit_gpu_honored_when_capability_unknown() -> None:
     # None = not pre-verified: honor the explicit opt-in, let the backend
-    # self-heal. This preserves a power user's `device = "cuda"` in jarvis.toml.
+    # self-heal. This preserves a power user's `device = "cuda"` in nexus.toml.
     res = resolve_device("cuda", cuda_usable=None)
     assert res.device == "cuda"
     assert res.fell_back is False

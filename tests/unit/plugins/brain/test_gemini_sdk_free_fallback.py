@@ -8,11 +8,11 @@ from typing import Any
 import openai
 import pytest
 
-import jarvis.core.config as cfg
-from jarvis.core.config import ResolvedEndpoint
-from jarvis.core.protocols import BrainMessage, BrainRequest, ImageBlock
-from jarvis.plugins.brain import gemini as gemini_mod
-from jarvis.plugins.brain.gemini import GeminiBrain
+import nexus.core.config as cfg
+from nexus.core.config import ResolvedEndpoint
+from nexus.core.protocols import BrainMessage, BrainRequest, ImageBlock
+from nexus.plugins.brain import gemini as gemini_mod
+from nexus.plugins.brain.gemini import GeminiBrain
 
 _MISSING_NATIVE_MODULES = (
     "google.genai",

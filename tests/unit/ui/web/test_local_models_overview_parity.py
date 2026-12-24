@@ -16,16 +16,16 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.brain import ollama_inventory, ollama_overview, ollama_pull, ollama_runtime
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.ui.web import local_models_routes
-from jarvis.ui.web.local_models_routes import OverviewResponse
-from jarvis.ui.web.server import WebServer
+from nexus.brain import ollama_inventory, ollama_overview, ollama_pull, ollama_runtime
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.ui.web import local_models_routes
+from nexus.ui.web.local_models_routes import OverviewResponse
+from nexus.ui.web.server import WebServer
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-TS_FILE = REPO_ROOT / "jarvis/ui/web/frontend/src/hooks/useLocalModels.ts"
+TS_FILE = REPO_ROOT / "nexus/ui/web/frontend/src/hooks/useLocalModels.ts"
 ROOT = "http://localhost:11434"
 BASE = "/api/providers/ollama/local-models"
 
@@ -58,7 +58,7 @@ def test_typescript_mirror_matches_the_pydantic_model() -> None:
 def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeOllamaServer:
     ollama_inventory._reset_for_tests()
     ollama_overview._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     server = FakeOllamaServer()
     server.add("qwen3.5:4b", size=3_400_000_000, capabilities=("completion", "tools", "vision"))
 
@@ -93,8 +93,8 @@ def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeOllamaServer:
 
 @pytest.fixture
 def server(tmp_path, monkeypatch: pytest.MonkeyPatch) -> WebServer:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    cfg = JarvisConfig()
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     cfg.brain.providers["ollama"] = BrainProviderConfig(model="qwen3.5:4b")
     srv = WebServer(cfg, bus=EventBus())

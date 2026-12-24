@@ -1,7 +1,7 @@
-# Jarvis Board — Federation Backend
+# Nexus Board — Federation Backend
 
 Standalone FastAPI service that accepts signed Board aggregates from a
-Jarvis instance. Phase C of the Board plan.
+Nexus instance. Phase C of the Board plan.
 
 > **Privacy is mandatory:** The server **never** stores
 > voice transcripts, tool inputs/outputs, or raw event content.
@@ -30,19 +30,19 @@ reverse proxy + DNS.
   ```sh
   python -c "import secrets; print(secrets.token_hex(32))"
   ```
-- Your Jarvis instance — it then registers itself once with the backend
+- Your Nexus instance — it then registers itself once with the backend
   using the admin token.
 
 ---
 
 ## Scenario A — Localhost
 
-Fastest start on the machine on which Jarvis itself runs.
+Fastest start on the machine on which Nexus itself runs.
 
 ```sh
 cd board-backend
 cp .env.example .env
-# edit .env: JARVIS_BOARD_ADMIN_TOKEN=<your-hex>
+# edit .env: NEXUS_BOARD_ADMIN_TOKEN=<your-hex>
 docker compose up -d --build
 
 # Smoke test
@@ -50,14 +50,14 @@ curl http://localhost:8765/healthz
 # -> {"ok":true,"version":"0.1.0","schema_ok":true}
 ```
 
-Then, in the local Jarvis:
+Then, in the local Nexus:
 
 ```sh
 # Write the admin token into the Credential Manager
-python -c "import keyring; keyring.set_password('jarvis-board', 'admin_token', '<your-hex>')"
+python -c "import keyring; keyring.set_password('nexus-board', 'admin_token', '<your-hex>')"
 ```
 
-Plus in `jarvis.toml`:
+Plus in `nexus.toml`:
 
 ```toml
 [board.federation]
@@ -67,7 +67,7 @@ sync_interval_s = 60
 display_name = "Mein Desktop"
 ```
 
-Restart Jarvis — the `SyncClient` registers on the first tick and
+Restart Nexus — the `SyncClient` registers on the first tick and
 pushes every 60 s.
 
 ---
@@ -79,8 +79,8 @@ same image runs directly.
 
 ```sh
 # On the Pi:
-git clone <your-jarvis-repo> jarvis
-cd jarvis/board-backend
+git clone <your-nexus-repo> nexus
+cd nexus/board-backend
 cp .env.example .env
 # set token + port, port 8765 is also OK on the LAN
 docker compose up -d --build
@@ -92,7 +92,7 @@ Test from the desktop (same LAN):
 curl http://raspi.local:8765/healthz
 ```
 
-And in the Jarvis `jarvis.toml`:
+And in the Nexus `nexus.toml`:
 
 ```toml
 [board.federation]
@@ -110,7 +110,7 @@ If you want to push the image to your own registry:
 ```sh
 docker buildx create --use   # one-time
 docker buildx build --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/jarvis-board-backend:0.1.0 . --push
+  -t ghcr.io/<your-user>/nexus-board-backend:0.1.0 . --push
 ```
 
 ---
@@ -125,7 +125,7 @@ that without manual cert renewal.
 Create on the VPS:
 
 ```
-/opt/jarvis-board/
+/opt/nexus-board/
   docker-compose.yml
   .env
   Caddyfile
@@ -136,11 +136,11 @@ Create on the VPS:
 ```yaml
 services:
   backend:
-    image: ghcr.io/<your-user>/jarvis-board-backend:0.1.0
+    image: ghcr.io/<your-user>/nexus-board-backend:0.1.0
     restart: unless-stopped
     environment:
-      JARVIS_BOARD_ADMIN_TOKEN: ${JARVIS_BOARD_ADMIN_TOKEN:?}
-      JARVIS_BOARD_DB_PATH: /data/board.db
+      NEXUS_BOARD_ADMIN_TOKEN: ${NEXUS_BOARD_ADMIN_TOKEN:?}
+      NEXUS_BOARD_DB_PATH: /data/board.db
     volumes:
       - db_data:/data
     expose:
@@ -183,8 +183,8 @@ Setup:
 ```sh
 # Point a DNS A record for board.deine-domain.tld at the VPS,
 # then:
-cd /opt/jarvis-board
-echo "JARVIS_BOARD_ADMIN_TOKEN=$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > .env
+cd /opt/nexus-board
+echo "NEXUS_BOARD_ADMIN_TOKEN=$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > .env
 docker compose up -d
 ```
 
@@ -195,7 +195,7 @@ curl https://board.deine-domain.tld/healthz
 # -> {"ok":true,"version":"0.1.0","schema_ok":true}
 ```
 
-In the local Jarvis `jarvis.toml`:
+In the local Nexus `nexus.toml`:
 
 ```toml
 [board.federation]
@@ -220,7 +220,7 @@ docker compose logs -f backend
 The DB is `db_data:/data/board.db` (named volume). Snapshot:
 
 ```sh
-docker run --rm -v jarvis-board_db_data:/src -v "$PWD":/dst \
+docker run --rm -v nexus-board_db_data:/src -v "$PWD":/dst \
   alpine sh -c 'cp /src/board.db /dst/board.db.$(date +%Y-%m-%d)'
 ```
 

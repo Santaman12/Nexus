@@ -8,7 +8,7 @@ Two mission-2026-06-30 defects on the default openWakeWord path:
    the pinned 0.15 threshold. The floor must ADAPT to the mic's real ambient
    level so a quiet mic is no longer deaf.
 2. Cold-start latency — ``start()`` loaded the ONNX model but ran no inference,
-   so the FIRST real "Hey Jarvis" frame paid the onnxruntime graph-init cost.
+   so the FIRST real "Hey Nexus" frame paid the onnxruntime graph-init cost.
    ``start()`` must prime the model with one throwaway inference.
 
 The pinned 0.15 threshold and the amplify-only + sub-floor guards are unchanged,
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from jarvis.plugins.wake.openwakeword_provider import (
+from nexus.plugins.wake.openwakeword_provider import (
     OWW_FRAME_SAMPLES,
     OpenWakeWordProvider,
     WakeGainNormalizer,

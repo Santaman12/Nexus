@@ -3,24 +3,24 @@
 Plan acceptance criteria §7.1:
 - Unit tests for the registry (list, lookup, reject `security.*`)
 - Public API: `is_mutable(path)`, `get_spec(path)`, `list_all()`
-- No file I/O on `jarvis.toml` in this phase
+- No file I/O on `nexus.toml` in this phase
 """
 from __future__ import annotations
 
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from jarvis.core.self_mod import (
+from nexus.core.self_mod import (
     FORBIDDEN_PATTERNS,
     AllowlistViolationError,
     MutableSpec,
     SecretAccessError,
     SelfModRegistry,
 )
-from jarvis.core.self_mod.schema_introspect import resolve_model_for_path
+from nexus.core.self_mod.schema_introspect import resolve_model_for_path
 
 # The 13 CURATED paths — since Wave 1.1 the mutable set is derived from the
-# whole JarvisConfig schema, but these keep their human-judgement overrides
+# whole NexusConfig schema, but these keep their human-judgement overrides
 # (risk_tier / needs_restart / description). They must remain present and keep
 # those attributes; the rest of the schema is now mutable too with safe defaults.
 CURATED_PATHS = {
@@ -265,20 +265,20 @@ class TestMutableSpecValidation:
             )
 
 
-# --- Plan-AC: no file I/O on jarvis.toml ---
+# --- Plan-AC: no file I/O on nexus.toml ---
 
 
 class TestNoConfigFileIO:
-    def test_registry_works_without_jarvis_toml(
+    def test_registry_works_without_nexus_toml(
         self, tmp_path, monkeypatch
     ) -> None:
         """Plan-AC §7.1: the registry must not read any file in this phase.
 
-        Proof: in an empty CWD without `jarvis.toml`, the registry still
+        Proof: in an empty CWD without `nexus.toml`, the registry still
         works correctly because it reads exclusively from the ClassVar.
         """
         monkeypatch.chdir(tmp_path)
-        assert not (tmp_path / "jarvis.toml").exists()
+        assert not (tmp_path / "nexus.toml").exists()
 
         # All three public-API calls must work.
         assert len(SelfModRegistry.list_all()) > 50
@@ -294,7 +294,7 @@ class TestNoConfigFileIO:
 class TestAllowlistFieldParity:
     """Every allowlist entry must point at a real Pydantic field.
 
-    Self-mod resolves ``pydantic_model_name`` via ``getattr(jarvis.core.config,
+    Self-mod resolves ``pydantic_model_name`` via ``getattr(nexus.core.config,
     name)`` and writes ``field_name``. A typo in either (e.g. ``reply_lang``
     instead of ``reply_language``) makes pre-validate fail at runtime for a
     write the user explicitly asked for. This guard catches the drift at test
@@ -303,7 +303,7 @@ class TestAllowlistFieldParity:
 
     @pytest.mark.parametrize("spec", SelfModRegistry.list_all(), ids=lambda s: s.path)
     def test_model_and_field_exist(self, spec: MutableSpec) -> None:
-        # Resolve the owning model by navigating JarvisConfig along the path,
+        # Resolve the owning model by navigating NexusConfig along the path,
         # not getattr(config, name): a submodule section model is never
         # re-exported into config, but it is
         # still the real owner. This is the stronger anti-drift check.
@@ -327,7 +327,7 @@ class TestAllowlistFieldParity:
         )
 
 
-# --- Language keys (Jarvis Control API, 2026-06-08) ---
+# --- Language keys (Nexus Control API, 2026-06-08) ---
 
 
 class TestLanguageKeys:

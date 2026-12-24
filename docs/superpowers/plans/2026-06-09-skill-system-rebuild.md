@@ -6,7 +6,7 @@
 
 **Architecture:** Spec: `docs/superpowers/specs/2026-06-09-skill-system-rebuild-design.md` (AD-S1..S8). Skill bodies become instructions the brain loads via `run-skill` and follows with its own tools; a deterministic guard makes matching skills win over force-spawn; the voice direct-trigger path routes through the brain instead of the macro runner.
 
-**Tech Stack:** Python 3.11, Pydantic v2, pytest (asyncio_mode=auto), existing `jarvis/skills/` package.
+**Tech Stack:** Python 3.11, Pydantic v2, pytest (asyncio_mode=auto), existing `nexus/skills/` package.
 
 **Conventions:** All new strings/comments English (CI language gate). TDD per task. Run `powershell -ExecutionPolicy Bypass -File scripts/preflight.ps1` once before starting (done: GREEN 2026-06-09).
 
@@ -15,14 +15,14 @@
 ### Task 1: Schema extensions (`when_to_use`, `execution`)
 
 **Files:**
-- Modify: `jarvis/skills/schema.py` (SkillFrontmatter, ~line 76-117)
+- Modify: `nexus/skills/schema.py` (SkillFrontmatter, ~line 76-117)
 - Test: `tests/unit/skills/test_schema_v2_fields.py` (new)
 
 - [ ] **Step 1: Write failing tests**
 
 ```python
 """New optional frontmatter fields: when_to_use + execution (AD-S5/S7)."""
-from jarvis.skills.schema import SkillFrontmatter
+from nexus.skills.schema import SkillFrontmatter
 
 
 def _minimal(**kw):
@@ -82,14 +82,14 @@ def test_execution_invalid_rejected():
 ### Task 2: `SkillInvoked` event + runner instruction rendering + honesty fix
 
 **Files:**
-- Modify: `jarvis/skills/schema.py` (events block ~line 203-285), `jarvis/skills/runner.py`
+- Modify: `nexus/skills/schema.py` (events block ~line 203-285), `nexus/skills/runner.py`
 - Test: `tests/unit/skills/test_runner_instructions.py` (new), extend `tests/unit/skills/` runner tests
 
 - [ ] **Step 1: Failing tests**
 
 ```python
 import pytest
-from jarvis.skills.schema import SkillInvoked
+from nexus.skills.schema import SkillInvoked
 
 
 def test_skill_invoked_event_frozen():
@@ -128,7 +128,7 @@ async def test_macro_run_with_unresolvable_tools_fails(make_skill, runner_empty_
 ### Task 3: `run-skill` becomes the instruction loader (AD-S1/S2/S5)
 
 **Files:**
-- Modify: `jarvis/plugins/tool/run_skill.py`
+- Modify: `nexus/plugins/tool/run_skill.py`
 - Test: `tests/unit/brain/test_run_skill_tool.py` (extend)
 
 - [ ] **Step 1: Failing tests** (extend the existing test module's fixtures — it already fakes a SkillContext):
@@ -226,7 +226,7 @@ async def test_skill_invoked_event_published(tool, ctx_with_skill, fake_bus):
 ### Task 4: Prompt listing upgrade (AD-S2 L1)
 
 **Files:**
-- Modify: `jarvis/skills/prompt_injection.py`
+- Modify: `nexus/skills/prompt_injection.py`
 - Test: `tests/unit/skills/test_prompt_injection.py` (extend)
 
 - [ ] **Step 1: Failing tests**
@@ -274,7 +274,7 @@ def test_framing_mentions_instruction_loading(registry_with):
 ### Task 5: Skill-aware routing guard in BrainManager (AD-S3) — the RC1 fix
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (`_should_force_spawn` ~1890, `generate()` ~2780-3010, smalltalk override ~1786)
+- Modify: `nexus/brain/manager.py` (`_should_force_spawn` ~1890, `generate()` ~2780-3010, smalltalk override ~1786)
 - Test: `tests/unit/brain/test_skill_routing_guard.py` (new), `tests/unit/brain/test_routing.py` (append cases)
 
 - [ ] **Step 1: Failing tests** (follow the fixture style of `tests/unit/brain/test_routing.py` — it builds a BrainManager with fake tools/config):
@@ -288,7 +288,7 @@ def test_skill_match_blocks_force_spawn(manager_with_skill_ctx):
 # 2. Hard negatives keep spawning (no skill match)
 def test_non_skill_action_still_spawns(manager_with_skill_ctx):
     m = manager_with_skill_ctx(trigger=r"morgenroutine")
-    assert m._should_force_spawn("mach einen deep dive ins Repo via Jarvis-Agent") is True
+    assert m._should_force_spawn("mach einen deep dive ins Repo via Nexus-Agent") is True
 
 # 3. Matched turn guarantees run-skill in the tool set even on smalltalk
 def test_smalltalk_override_keeps_run_skill_on_skill_turn(manager_with_skill_ctx):
@@ -316,8 +316,8 @@ def test_turn_context_contains_steering_hint(manager_with_skill_ctx):
         when the skill subsystem is absent (headless/mock boots).
         """
         try:
-            from jarvis.skills.skill_context import try_get_skill_context
-            from jarvis.skills.trigger_matcher import TriggerMatcher
+            from nexus.skills.skill_context import try_get_skill_context
+            from nexus.skills.trigger_matcher import TriggerMatcher
 
             ctx = try_get_skill_context()
             if ctx is None:
@@ -342,7 +342,7 @@ def test_turn_context_contains_steering_hint(manager_with_skill_ctx):
 ### Task 6: Direct triggers route through the brain (AD-S4) + mission dispatch (AD-S5) — the RC3 fix
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py` (`_try_skill_direct_trigger` ~1664-1715), `jarvis/ui/desktop_app.py` (chat hook ~699-731), `jarvis/brain/manager.py` (forced-skill injection + mission dispatch)
+- Modify: `nexus/speech/pipeline.py` (`_try_skill_direct_trigger` ~1664-1715), `nexus/ui/desktop_app.py` (chat hook ~699-731), `nexus/brain/manager.py` (forced-skill injection + mission dispatch)
 - Test: `tests/unit/speech/test_pipeline_skill_hook.py` (rewrite), `tests/unit/brain/test_skill_forced_turn.py` (new)
 
 - [ ] **Step 1: Failing tests**
@@ -384,14 +384,14 @@ async def test_mission_skill_dispatches_worker(manager_with_mission_skill):
 ### Task 7: Boot-race fix + omit warning (AD-S6) — the RC2 fix
 
 **Files:**
-- Modify: `jarvis/brain/factory.py` (inside `build_default_brain`, near the capability seed ~1254), `jarvis/brain/manager.py` (`_build_system_prompt` skills block ~1268-1280), `jarvis/ui/desktop_app.py` (~1459-1521)
+- Modify: `nexus/brain/factory.py` (inside `build_default_brain`, near the capability seed ~1254), `nexus/brain/manager.py` (`_build_system_prompt` skills block ~1268-1280), `nexus/ui/desktop_app.py` (~1459-1521)
 - Test: `tests/unit/brain/test_skill_context_boot.py` (new)
 
 - [ ] **Step 1: Failing tests**
 
 ```python
 def test_factory_sets_skill_context(monkeypatch, tmp_path):
-    from jarvis.skills.skill_context import try_get_skill_context, set_skill_context
+    from nexus.skills.skill_context import try_get_skill_context, set_skill_context
     set_skill_context(None)
     build_default_brain(...minimal fake config/fixtures as in existing factory tests...)
     assert try_get_skill_context() is not None
@@ -416,7 +416,7 @@ def test_prompt_build_warns_once_when_ctx_missing(caplog, manager_no_skill_ctx):
 ### Task 8: Bootstrap v3 refresh (AD-S8)
 
 **Files:**
-- Modify: `jarvis/skills/bootstrap.py`
+- Modify: `nexus/skills/bootstrap.py`
 - Test: `tests/unit/skills/test_bootstrap_refresh.py` (new)
 
 - [ ] **Step 1: Failing tests**
@@ -442,7 +442,7 @@ def test_manifest_written(tmp_user_dir):
 ### Task 9: Builtin content migration (AD-S7)
 
 **Files:**
-- Modify: all 18 `jarvis/skills/builtin/*/SKILL.md`
+- Modify: all 18 `nexus/skills/builtin/*/SKILL.md`
 - Test: `tests/unit/skills/test_builtin_skills.py` (extend with the lint suite)
 
 - [ ] **Step 1: Failing lint tests**
@@ -450,9 +450,9 @@ def test_manifest_written(tmp_user_dir):
 ```python
 import re
 from pathlib import Path
-from jarvis.skills.loader import parse_skill
+from nexus.skills.loader import parse_skill
 
-BUILTIN_ROOT = Path("jarvis/skills/builtin")
+BUILTIN_ROOT = Path("nexus/skills/builtin")
 SKILLS = sorted(p for p in BUILTIN_ROOT.iterdir() if (p / "SKILL.md").exists())
 
 
@@ -511,7 +511,7 @@ integration is not connected.
    no markdown) and answer with it.
 ```
 
-  Per-skill notes: `morning-routine`, `deep-work-mode`, `control-api`, `jarvis-doc-author`, `skill-creator` → full instruction bodies referencing only real router tools (`navigate`, `screenshot`, plugin tools by their real namespaced names, `wiki-ingest`, `set_config_value`, …). `memory-save` keeps `state: disabled` + gets the format update. The 12 `plugin-*` skills: keep `plugin_id`/`intent_verbs`/`intent_objects`/voice patterns verbatim (capability pairing contract — DO NOT touch, see `tests/unit/skills/test_skill_context_paired_caps.py`); body becomes 5-15 lines: "Use the connected <X> plugin's tools (namespaced `<id>/...`) to fulfill the request; if the plugin is not connected, tell the user to connect it in Settings → Plugins." Unanchored trigger patterns: relax remaining `^...$` anchors to substring patterns while keeping them specific (the R10 anti-hijack rule: compound terms like `fokusmodus`, never bare `fokus`).
+  Per-skill notes: `morning-routine`, `deep-work-mode`, `control-api`, `nexus-doc-author`, `skill-creator` → full instruction bodies referencing only real router tools (`navigate`, `screenshot`, plugin tools by their real namespaced names, `wiki-ingest`, `set_config_value`, …). `memory-save` keeps `state: disabled` + gets the format update. The 12 `plugin-*` skills: keep `plugin_id`/`intent_verbs`/`intent_objects`/voice patterns verbatim (capability pairing contract — DO NOT touch, see `tests/unit/skills/test_skill_context_paired_caps.py`); body becomes 5-15 lines: "Use the connected <X> plugin's tools (namespaced `<id>/...`) to fulfill the request; if the plugin is not connected, tell the user to connect it in Settings → Plugins." Unanchored trigger patterns: relax remaining `^...$` anchors to substring patterns while keeping them specific (the R10 anti-hijack rule: compound terms like `fokusmodus`, never bare `fokus`).
 - [ ] **Step 4: Run** `pytest tests/unit/skills/test_builtin_skills.py tests/unit/skills/test_skill_context_paired_caps.py -v` → PASS
 - [ ] **Step 5: Commit** `feat(skills): migrate all builtin skills to the instruction-skill format`
 
@@ -521,6 +521,6 @@ integration is not connected.
 
 - [ ] **Step 1:** `pytest tests/unit/skills/ tests/unit/brain/ tests/unit/speech/test_pipeline_skill_hook.py tests/integration/test_skill_listing_in_prompt.py tests/integration/test_skill_trigger_e2e.py -q` → all green; fix regressions.
 - [ ] **Step 2:** `pytest tests/ -q -m "not slow and not openclaw_live and not skip_ci"` (or the closest passing baseline — record pre-existing failures first via `git stash` discipline if needed).
-- [ ] **Step 3:** `ruff check jarvis/ && ruff format --check jarvis/`
-- [ ] **Step 4:** `pip install -e . --no-deps` (entry-point hygiene) + `python -c "import jarvis; print(jarvis.__file__)"`
+- [ ] **Step 3:** `ruff check nexus/ && ruff format --check nexus/`
+- [ ] **Step 4:** `pip install -e . --no-deps` (entry-point hygiene) + `python -c "import nexus; print(nexus.__file__)"`
 - [ ] **Step 5:** Commit any fixes; write the live verification checklist (spec §10) into the final user summary.

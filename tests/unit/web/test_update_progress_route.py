@@ -16,9 +16,9 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from jarvis.core.installer_update import InstallerAsset, download_and_verify
-from jarvis.ui.web import update_routes
-from jarvis.ui.web.update_routes import (
+from nexus.core.installer_update import InstallerAsset, download_and_verify
+from nexus.ui.web import update_routes
+from nexus.ui.web.update_routes import (
     INSTALL_KIND_FROZEN,
     PHASE_DOWNLOADING,
     PHASE_FAILED,
@@ -166,10 +166,10 @@ def test_the_downloader_reports_a_ramp_not_one_jump(tmp_path: Path) -> None:
     payload = b"installer-bytes" * 4096
     digest = hashlib.sha256(payload).hexdigest()
     fetcher = FakeAssetFetcher(
-        manifest=f"{digest}  PersonalJarvis-Setup-x64.exe\n", payload=payload
+        manifest=f"{digest}  PersonalNexus-Setup-x64.exe\n", payload=payload
     )
     asset = InstallerAsset(
-        name="PersonalJarvis-Setup-x64.exe", url="https://x/i.exe", size=len(payload)
+        name="PersonalNexus-Setup-x64.exe", url="https://x/i.exe", size=len(payload)
     )
     checksums = InstallerAsset(name="installers-SHA256SUMS.txt", url="https://x/s.txt", size=64)
 

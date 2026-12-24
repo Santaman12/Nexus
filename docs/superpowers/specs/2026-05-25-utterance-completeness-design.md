@@ -3,7 +3,7 @@
 **Date:** 2026-05-25
 **Branch:** `feat/semantic-hangup-detection`
 **Status:** Approved (design), implementation in progress
-**Author:** Jarvis / Alex (brainstorming session)
+**Author:** Nexus / Alex (brainstorming session)
 
 ---
 
@@ -12,7 +12,7 @@
 When the user trails off or aborts mid-dictation ("Open the… uh", "Send a mail
 to…", "no, never mind"), the voice pipeline currently risks **executing half a
 command**. The existing fragment guard (`_complete_or_buffer_context` +
-`_looks_context_incomplete` in `jarvis/speech/pipeline.py`) buffers a dangling
+`_looks_context_incomplete` in `nexus/speech/pipeline.py`) buffers a dangling
 fragment but then **auto-flushes it to the brain after `pending_context_flush_s`
 (4 s)** — which *is* the "half command gets executed" failure the user wants to
 eliminate.
@@ -35,10 +35,10 @@ without ever shipping a half-command to the brain.
 
 ## 3. Architecture
 
-A new **stdlib-only shared module** `jarvis/speech/completeness.py`, built exactly
-like `jarvis/speech/hangup.py`: no heavy imports, so both the microphone pipeline
-(`jarvis/speech/pipeline.py`) and the telephony path
-(`jarvis/telephony/session.py`) can import it. It is a **pure, stateless
+A new **stdlib-only shared module** `nexus/speech/completeness.py`, built exactly
+like `nexus/speech/hangup.py`: no heavy imports, so both the microphone pipeline
+(`nexus/speech/pipeline.py`) and the telephony path
+(`nexus/telephony/session.py`) can import it. It is a **pure, stateless
 classifier function** — no LLM, no I/O.
 
 The **classifier is shared**; the **reaction (signal) is surface-specific**
@@ -62,7 +62,7 @@ The pending buffer **expires only by silent discard** (`pending_discard_s`),
 **never by flushing to the brain**. The only way a buffered fragment reaches the
 brain is if a subsequent utterance completes it.
 
-## 4. The Classifier (`jarvis/speech/completeness.py`)
+## 4. The Classifier (`nexus/speech/completeness.py`)
 
 ```python
 class Completeness(str, Enum):        # Python-internal — NOT a wire-format enum
@@ -163,8 +163,8 @@ buffered partial in the UI (already wire-compatible) — no new wire-format enum
 
 ## 6. Configuration
 
-New block `[speech.completeness]` in `jarvis.toml`, modelled in
-`jarvis/core/config.py` (mind `extra="allow"`, AP-16). All writes go through
+New block `[speech.completeness]` in `nexus.toml`, modelled in
+`nexus/core/config.py` (mind `extra="allow"`, AP-16). All writes go through
 `config_writer` (AP-7).
 
 ```toml
@@ -210,7 +210,7 @@ trap. If the verdict ever needs to reach SQL/TS, apply the five-layer pattern
     any text ending in `.` / `!` / `?`.
 - **INCOMPLETE**:
   - "Öffne mal eine", "Ich brauche einen", "Kauf Milch und",  <!-- i18n-allow: German test-fixture utterances -->
-    "Ich glaube dass", "Jarvis wenn", "wenn", "falls",  <!-- i18n-allow: German test-fixture utterances -->
+    "Ich glaube dass", "Nexus wenn", "wenn", "falls",  <!-- i18n-allow: German test-fixture utterances -->
     "Send a mail to", "I want to", "Open the".
 - **ABRUPT_ABORT**:
   - "nein, egal", "vergiss es", "ach, lass gut sein", "schon gut",
@@ -237,12 +237,12 @@ trap. If the verdict ever needs to reach SQL/TS, apply the five-layer pattern
 
 ## 10. Affected files
 
-1. `jarvis/speech/completeness.py` — **new** (classifier). *(this milestone)*
+1. `nexus/speech/completeness.py` — **new** (classifier). *(this milestone)*
 2. `tests/unit/speech/test_completeness.py` — **new** (TDD). *(this milestone)*
-3. `jarvis/speech/pipeline.py` — rework `_complete_or_buffer_context`, remove
+3. `nexus/speech/pipeline.py` — rework `_complete_or_buffer_context`, remove
    auto-flush-to-brain, add signal emission, thread VAD signals. *(follow-up)*
-4. `jarvis/telephony/session.py` — use classifier + spoken cue. *(follow-up)*
-5. `jarvis/core/config.py` — `[speech.completeness]` model. *(follow-up)*
+4. `nexus/telephony/session.py` — use classifier + spoken cue. *(follow-up)*
+5. `nexus/core/config.py` — `[speech.completeness]` model. *(follow-up)*
 
 ## 11. Out of scope (v1)
 

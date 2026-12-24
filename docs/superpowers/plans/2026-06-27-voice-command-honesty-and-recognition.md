@@ -6,7 +6,7 @@
 
 **Architecture:** The `voice_command_gate` recognises 6 deterministic command kinds (provider_switch, subagent_switch, language_switch, cancel, depth_deep, depth_fast); `BrainManager.generate()` intercepts each BEFORE the LLM and executes it. An audit (2026-06-27) found two failure classes: (a) HONESTY — provider_switch/cancel/depth return `""` (silent, even on failure) and language_switch speaks success even when persist fails; (b) RECOGNITION — natural phrasings ("ändere den Anbieter", "halt") are not matched. We route the provider switch through the already-validated `app_control.apply_provider_switch("brain", …)` (exact mirror of the subagent fix already shipped), give cancel/depth honest readbacks, make language persist honest, fill the recognition gaps, and add a data-driven recognition checklist + an anti-drift completeness guard so a new command kind cannot be added without an honesty test. <!-- i18n-allow: quoted German voice-command examples -->
 
-**Tech Stack:** Python 3.11, pytest (`asyncio_mode=auto`), the existing `jarvis/brain/voice_command_gate.py` + `jarvis/brain/manager.py` + `jarvis/brain/app_control.py`. Tests run with `C:\Program Files\Python311\python.exe -m pytest`.
+**Tech Stack:** Python 3.11, pytest (`asyncio_mode=auto`), the existing `nexus/brain/voice_command_gate.py` + `nexus/brain/manager.py` + `nexus/brain/app_control.py`. Tests run with `C:\Program Files\Python311\python.exe -m pytest`.
 
 ## Global Constraints
 
@@ -24,27 +24,27 @@
 
 | File | Responsibility | Change |
 |---|---|---|
-| `jarvis/brain/manager.py` | Spoken phrase tables + the 6 intercept handlers in `generate()` | Modify: add provider/cancel/depth/session-persist phrase tables + `_apply_main_provider_switch` + `_provider_switch_failure_phrase`; rewrite the cancel/switch/depth intercepts to speak; make language persist honest |
-| `jarvis/brain/voice_command_gate.py` | Deterministic recognition regexes | Modify: add `ändere/setze/stell` provider verbs; add `halt` cancel verb | <!-- i18n-allow: German input-vocabulary table row -->
+| `nexus/brain/manager.py` | Spoken phrase tables + the 6 intercept handlers in `generate()` | Modify: add provider/cancel/depth/session-persist phrase tables + `_apply_main_provider_switch` + `_provider_switch_failure_phrase`; rewrite the cancel/switch/depth intercepts to speak; make language persist honest |
+| `nexus/brain/voice_command_gate.py` | Deterministic recognition regexes | Modify: add `ändere/setze/stell` provider verbs; add `halt` cancel verb | <!-- i18n-allow: German input-vocabulary table row -->
 | `tests/unit/brain/test_voice_command_honesty.py` | NEW — the honesty regression net (success speaks real result; failure is honest; never silent) per command kind | Create |
 | `tests/unit/brain/voice_command_cases.py` | NEW — the growing recognition checklist: real utterances → expected (kind, target) | Create |
 | `tests/unit/brain/test_voice_command_checklist.py` | NEW — runs every checklist case + the anti-drift completeness guard | Create |
 | `tests/unit/brain/test_voice_command_gate.py` | Existing recognition unit tests | Modify: add the new-verb recognition tests |
 
-**Out of scope (documented, not fixed):** `jarvis/plugins/tool/open_app.py` speaks "Gestartet: X" from a fire-and-forget `subprocess.Popen` without a launch proof. <!-- i18n-allow: quoted German voice-output example --> The common failure (app not found) IS already honest (`FileNotFoundError` → error result, open_app.py:333); verifying a GUI window actually appeared would add latency without a reliable signal. Tracked as a known low-risk limitation, not addressed here (YAGNI). `_apply_reply_language_switch`'s persist honesty IS in scope (Task 4) because it is a one-line truthfulness fix.
+**Out of scope (documented, not fixed):** `nexus/plugins/tool/open_app.py` speaks "Gestartet: X" from a fire-and-forget `subprocess.Popen` without a launch proof. <!-- i18n-allow: quoted German voice-output example --> The common failure (app not found) IS already honest (`FileNotFoundError` → error result, open_app.py:333); verifying a GUI window actually appeared would add latency without a reliable signal. Tracked as a known low-risk limitation, not addressed here (YAGNI). `_apply_reply_language_switch`'s persist honesty IS in scope (Task 4) because it is a one-line truthfulness fix.
 
 ---
 
 ## Task 1: Main-brain voice switch speaks an honest result
 
-The HIGH-risk finding. `generate()` runs `await self.switch(target); return ""` (manager.py:5103-5106) — completely silent, even when `switch()` swallows an unknown / Jarvis-Agent-only / unloadable provider (manager.py:2555-2576). The Jarvis-Agent path already routes through the validated `apply_provider_switch` with an honest readback; this makes the main brain do the same.
+The HIGH-risk finding. `generate()` runs `await self.switch(target); return ""` (manager.py:5103-5106) — completely silent, even when `switch()` swallows an unknown / Nexus-Agent-only / unloadable provider (manager.py:2555-2576). The Nexus-Agent path already routes through the validated `apply_provider_switch` with an honest readback; this makes the main brain do the same.
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (phrase tables near line 1279; new method near `_apply_subagent_provider_switch` ~2777; intercept at 5103-5106)
+- Modify: `nexus/brain/manager.py` (phrase tables near line 1279; new method near `_apply_subagent_provider_switch` ~2777; intercept at 5103-5106)
 - Test: `tests/unit/brain/test_voice_command_honesty.py` (create)
 
 **Interfaces:**
-- Consumes: `apply_provider_switch(tier, provider, *, cfg, persist=True) -> dict` and `resolve_running_cfg()` from `jarvis.brain.app_control`; `PROVIDER_ALIASES` (manager.py:135); `self._resolve_turn_lang() -> str` (de/en/es).
+- Consumes: `apply_provider_switch(tier, provider, *, cfg, persist=True) -> dict` and `resolve_running_cfg()` from `nexus.brain.app_control`; `PROVIDER_ALIASES` (manager.py:135); `self._resolve_turn_lang() -> str` (de/en/es).
 - Produces: `BrainManager._apply_main_provider_switch(self, word: str) -> str` (async) — returns a non-empty spoken readback for a recognised provider word (honest on success AND failure), or `""` for an unmappable word so the caller falls through to the brain.
 
 - [ ] **Step 1: Write the failing honesty tests**
@@ -64,9 +64,9 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeExecutor:
@@ -78,7 +78,7 @@ class _FakeExecutor:
 
 
 def _manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     return BrainManager(config=cfg, bus=EventBus(), tools={}, tool_executor=_FakeExecutor())
 
@@ -92,8 +92,8 @@ async def test_main_switch_success_speaks_real_target(monkeypatch) -> None:
         assert provider == "gemini"
         return {"ok": True, "new_provider": "gemini", "applied_live": True}
 
-    monkeypatch.setattr("jarvis.brain.app_control.apply_provider_switch", _ok)
-    monkeypatch.setattr("jarvis.brain.app_control.resolve_running_cfg", lambda: mgr._config)
+    monkeypatch.setattr("nexus.brain.app_control.apply_provider_switch", _ok)
+    monkeypatch.setattr("nexus.brain.app_control.resolve_running_cfg", lambda: mgr._config)
 
     out = await mgr._apply_main_provider_switch("gemini")
     assert out
@@ -110,8 +110,8 @@ async def test_main_switch_failure_is_honest(monkeypatch) -> None:
             "error": "Gemini is not configured — its API key is missing.",
         }
 
-    monkeypatch.setattr("jarvis.brain.app_control.apply_provider_switch", _fail)
-    monkeypatch.setattr("jarvis.brain.app_control.resolve_running_cfg", lambda: mgr._config)
+    monkeypatch.setattr("nexus.brain.app_control.apply_provider_switch", _fail)
+    monkeypatch.setattr("nexus.brain.app_control.resolve_running_cfg", lambda: mgr._config)
 
     out = await mgr._apply_main_provider_switch("gemini")
     assert out
@@ -127,8 +127,8 @@ async def test_main_switch_subagent_only_is_honest(monkeypatch) -> None:
     async def _fail(tier, provider, *, cfg, persist=True):
         return {"ok": False, "error_kind": "subagent_only", "error": "subagent only"}
 
-    monkeypatch.setattr("jarvis.brain.app_control.apply_provider_switch", _fail)
-    monkeypatch.setattr("jarvis.brain.app_control.resolve_running_cfg", lambda: mgr._config)
+    monkeypatch.setattr("nexus.brain.app_control.apply_provider_switch", _fail)
+    monkeypatch.setattr("nexus.brain.app_control.resolve_running_cfg", lambda: mgr._config)
 
     out = await mgr._apply_main_provider_switch("antigravity")
     assert out
@@ -148,7 +148,7 @@ Expected: FAIL — `AttributeError: 'BrainManager' object has no attribute '_app
 
 - [ ] **Step 3: Add the provider phrase tables**
 
-In `jarvis/brain/manager.py`, after the `_subagent_switch_failure_phrase` function (ends ~line 1279), add:
+In `nexus/brain/manager.py`, after the `_subagent_switch_failure_phrase` function (ends ~line 1279), add:
 
 ```python
 # Main-brain provider switch — the voice_command_gate "provider_switch" path.
@@ -187,7 +187,7 @@ def _provider_switch_failure_phrase(result: dict, display: str, lang: str) -> st
 
 - [ ] **Step 4: Add the `_apply_main_provider_switch` method**
 
-In `jarvis/brain/manager.py`, immediately AFTER the `_apply_subagent_provider_switch` method (ends ~line 2810), add:
+In `nexus/brain/manager.py`, immediately AFTER the `_apply_subagent_provider_switch` method (ends ~line 2810), add:
 
 ```python
     async def _apply_main_provider_switch(self, word: str) -> str:
@@ -203,7 +203,7 @@ In `jarvis/brain/manager.py`, immediately AFTER the `_apply_subagent_provider_sw
         canonical = PROVIDER_ALIASES.get(word.strip().lower())
         if canonical is None:
             return ""
-        from jarvis.brain.app_control import (
+        from nexus.brain.app_control import (
             apply_provider_switch,
             get_spec,
             resolve_running_cfg,
@@ -225,7 +225,7 @@ In `jarvis/brain/manager.py`, immediately AFTER the `_apply_subagent_provider_sw
 
 - [ ] **Step 5: Rewrite the intercept to speak**
 
-In `jarvis/brain/manager.py`, replace the provider-switch intercept (currently 5103-5106):
+In `nexus/brain/manager.py`, replace the provider-switch intercept (currently 5103-5106):
 
 ```python
         switch_target = self._detect_switch_intent(user_text)
@@ -259,12 +259,12 @@ Expected: PASS (4 passed).
 
 Verify only your hunks are staged, then commit:
 ```bash
-git --no-pager diff jarvis/brain/manager.py | grep '^@@'   # confirm only YOUR hunks
-git commit -F <msgfile> -- jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py
+git --no-pager diff nexus/brain/manager.py | grep '^@@'   # confirm only YOUR hunks
+git commit -F <msgfile> -- nexus/brain/manager.py tests/unit/brain/test_voice_command_honesty.py
 ```
 Message subject: `fix(voice): main-brain voice switch speaks an honest result (no more silent switch)`
 
-If foreign hunks are interleaved in manager.py, use the stash-isolation dance: `git stash push -m bak -- jarvis/brain/manager.py`, re-apply ONLY your edits, verify the diff, commit, then `git checkout "stash@{0}" -- jarvis/brain/manager.py` and `git stash drop "stash@{0}"`.
+If foreign hunks are interleaved in manager.py, use the stash-isolation dance: `git stash push -m bak -- nexus/brain/manager.py`, re-apply ONLY your edits, verify the diff, commit, then `git checkout "stash@{0}" -- nexus/brain/manager.py` and `git stash drop "stash@{0}"`.
 
 ---
 
@@ -273,7 +273,7 @@ If foreign hunks are interleaved in manager.py, use the stash-isolation dance: `
 `generate()` runs `self._cancel_all_background_tasks(); return ""` (manager.py:5099-5101) — silent. The method already returns the count (manager.py:4807-4826, `-> int`); we just speak it.
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (phrase tables near 1279; intercept 5099-5101)
+- Modify: `nexus/brain/manager.py` (phrase tables near 1279; intercept 5099-5101)
 - Test: `tests/unit/brain/test_voice_command_honesty.py` (extend)
 
 **Interfaces:**
@@ -309,7 +309,7 @@ Expected: FAIL — `AttributeError: ... has no attribute '_cancel_readback'`.
 
 - [ ] **Step 3: Add the cancel phrase tables**
 
-In `jarvis/brain/manager.py`, after the `_PROVIDER_SWITCH_FAIL` block / `_provider_switch_failure_phrase` (from Task 1), add:
+In `nexus/brain/manager.py`, after the `_PROVIDER_SWITCH_FAIL` block / `_provider_switch_failure_phrase` (from Task 1), add:
 
 ```python
 # Background-task cancel — the voice_command_gate "cancel" path. Honest readback:
@@ -329,7 +329,7 @@ _CANCEL_NONE: dict[str, str] = {
 
 - [ ] **Step 4: Add the `_cancel_readback` method**
 
-In `jarvis/brain/manager.py`, immediately AFTER `_cancel_all_background_tasks` (ends ~line 4826), add:
+In `nexus/brain/manager.py`, immediately AFTER `_cancel_all_background_tasks` (ends ~line 4826), add:
 
 ```python
     def _cancel_readback(self, count: int) -> str:
@@ -373,7 +373,7 @@ Expected: PASS (6 passed).
 - [ ] **Step 7: Commit (hunk-isolated)**
 
 Message subject: `fix(voice): cancel command speaks how many tasks it stopped (no more silent cancel)`
-Paths: `jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
+Paths: `nexus/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
 
 ---
 
@@ -382,7 +382,7 @@ Paths: `jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
 `generate()` runs `self._force_level = "deep"/"fast"; return ""` (manager.py:5140-5146) — silent. Speak a confirmation.
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (phrase table near 1279; intercept 5140-5146)
+- Modify: `nexus/brain/manager.py` (phrase table near 1279; intercept 5140-5146)
 - Test: `tests/unit/brain/test_voice_command_honesty.py` (extend)
 
 **Interfaces:**
@@ -408,7 +408,7 @@ Expected: FAIL — `AttributeError: ... '_depth_readback'`.
 
 - [ ] **Step 3: Add the depth phrase table**
 
-In `jarvis/brain/manager.py`, after the `_CANCEL_NONE` block (Task 2), add:
+In `nexus/brain/manager.py`, after the `_CANCEL_NONE` block (Task 2), add:
 
 ```python
 # Thinking-depth override — the voice_command_gate "depth_deep"/"depth_fast"
@@ -429,7 +429,7 @@ _DEPTH_CONFIRM: dict[str, dict[str, str]] = {
 
 - [ ] **Step 4: Add the `_depth_readback` method**
 
-In `jarvis/brain/manager.py`, immediately AFTER `_cancel_readback` (Task 2), add:
+In `nexus/brain/manager.py`, immediately AFTER `_cancel_readback` (Task 2), add:
 
 ```python
     def _depth_readback(self, level: str) -> str:
@@ -477,7 +477,7 @@ Expected: PASS (8 passed).
 - [ ] **Step 7: Commit (hunk-isolated)**
 
 Message subject: `fix(voice): depth override confirms the new thinking depth (no more silent toggle)`
-Paths: `jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
+Paths: `nexus/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
 
 ---
 
@@ -486,7 +486,7 @@ Paths: `jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
 `_apply_reply_language_switch` (manager.py:2710-2742) speaks the permanent "from now on" confirmation even when the `config_writer.set_reply_language` persist fails (caught + logged at 2737-2740). The live switch DID apply, but it reverts after restart — so the readback overpromises. Track the persist result and say "for this session" honestly when persist failed.
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (phrase table near 1232; method 2710-2742)
+- Modify: `nexus/brain/manager.py` (phrase table near 1232; method 2710-2742)
 - Test: `tests/unit/brain/test_voice_command_honesty.py` (extend)
 
 **Interfaces:**
@@ -504,9 +504,9 @@ def test_reply_language_persist_failure_is_honest(monkeypatch) -> None:
     monkeypatch.setattr(mgr, "set_reply_language", lambda code: None)
 
     def _boom(_lang):
-        raise OSError("jarvis.toml is read-only")
+        raise OSError("nexus.toml is read-only")
 
-    import jarvis.core.config_writer as cw
+    import nexus.core.config_writer as cw
     monkeypatch.setattr(cw, "set_reply_language", _boom)
 
     out = mgr._apply_reply_language_switch("en")
@@ -522,11 +522,11 @@ Expected: FAIL — the current code returns the permanent `_LANG_SWITCH_CONFIRM`
 
 - [ ] **Step 3: Add the session-scoped phrase table**
 
-In `jarvis/brain/manager.py`, immediately AFTER `_LANG_SWITCH_CONFIRM` (ends ~line 1232), add:
+In `nexus/brain/manager.py`, immediately AFTER `_LANG_SWITCH_CONFIRM` (ends ~line 1232), add:
 
 ```python
 # Spoken when the live reply-language switch applied but PERSIST failed (read-only
-# / locked jarvis.toml). Honest: scoped to this session, not "from now on", because
+# / locked nexus.toml). Honest: scoped to this session, not "from now on", because
 # it reverts on restart (audit 2026-06-27). de/en/es.
 _LANG_SWITCH_CONFIRM_SESSION: dict[str, str] = {
     "de": "Für diese Sitzung antworte ich auf Deutsch — dauerhaft speichern hat nicht geklappt.", <!-- i18n-allow -->
@@ -539,11 +539,11 @@ Note: the language WORD inside the phrase is fixed per table entry and read for 
 
 - [ ] **Step 4: Make the persist result drive the readback**
 
-In `jarvis/brain/manager.py`, replace the persist block + return in `_apply_reply_language_switch` (currently 2733-2742):
+In `nexus/brain/manager.py`, replace the persist block + return in `_apply_reply_language_switch` (currently 2733-2742):
 
 ```python
         try:
-            from jarvis.core import config_writer
+            from nexus.core import config_writer
 
             config_writer.set_reply_language(lang)
         except Exception as exc:  # noqa: BLE001
@@ -559,7 +559,7 @@ with:
 ```python
         persisted = True
         try:
-            from jarvis.core import config_writer
+            from nexus.core import config_writer
 
             config_writer.set_reply_language(lang)
         except Exception as exc:  # noqa: BLE001
@@ -584,16 +584,16 @@ Expected: PASS (9 passed).
 - [ ] **Step 6: Commit (hunk-isolated)**
 
 Message subject: `fix(voice): reply-language switch is honest when persistence fails (session-scoped readback)`
-Paths: `jarvis/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
+Paths: `nexus/brain/manager.py tests/unit/brain/test_voice_command_honesty.py`.
 
 ---
 
 ## Task 5: Close the recognition gaps (provider verbs + cancel "halt")
 
-The audit found natural phrasings that don't match: "ändere/setze/stell den Anbieter auf X" (provider_switch) and "halt" (cancel). Add them — staying strict (provider still requires a trailing provider alias; cancel still requires sentence-start or "jarvis"). <!-- i18n-allow -->
+The audit found natural phrasings that don't match: "ändere/setze/stell den Anbieter auf X" (provider_switch) and "halt" (cancel). Add them — staying strict (provider still requires a trailing provider alias; cancel still requires sentence-start or "nexus"). <!-- i18n-allow -->
 
 **Files:**
-- Modify: `jarvis/brain/voice_command_gate.py` (`_PROVIDER_PATTERN` ~42; `_CANCEL_PATTERN` ~57)
+- Modify: `nexus/brain/voice_command_gate.py` (`_PROVIDER_PATTERN` ~42; `_CANCEL_PATTERN` ~57)
 - Test: `tests/unit/brain/test_voice_command_gate.py` (extend)
 
 **Interfaces:**
@@ -625,7 +625,7 @@ def test_cancel_recognizes_halt() -> None:
 
 
 def test_halt_midsentence_is_not_cancel() -> None:
-    # "das ist halt so" must NOT cancel — halt only at sentence start / after jarvis <!-- i18n-allow -->
+    # "das ist halt so" must NOT cancel — halt only at sentence start / after nexus <!-- i18n-allow -->
     m = match_voice_command("das ist halt so") <!-- i18n-allow -->
     assert m is None or m.kind != "cancel"
 ```
@@ -637,7 +637,7 @@ Expected: FAIL — extra verbs return None; "halt" not matched.
 
 - [ ] **Step 3: Add the provider verbs**
 
-In `jarvis/brain/voice_command_gate.py`, change the first line of `_PROVIDER_PATTERN` (line 43) from:
+In `nexus/brain/voice_command_gate.py`, change the first line of `_PROVIDER_PATTERN` (line 43) from:
 
 ```python
     r"\b(?:wechsel[n]?|wechsle|switch(?:\s+to)?|benutze?|nutze|use|nimm)"
@@ -654,11 +654,11 @@ to:
 
 - [ ] **Step 4: Add the cancel "halt" verb**
 
-In `jarvis/brain/voice_command_gate.py`, change `_CANCEL_PATTERN` (lines 57-60) from:
+In `nexus/brain/voice_command_gate.py`, change `_CANCEL_PATTERN` (lines 57-60) from:
 
 ```python
 _CANCEL_PATTERN = re.compile(
-    r"^(?:jarvis[,\s]+)?(?:stopp?|abbruch|abbrechen|cancel|stop\s+sub)\b",  # i18n-allow: German input vocabulary
+    r"^(?:nexus[,\s]+)?(?:stopp?|abbruch|abbrechen|cancel|stop\s+sub)\b",  # i18n-allow: German input vocabulary
     re.IGNORECASE,
 )
 ```
@@ -667,12 +667,12 @@ to:
 
 ```python
 _CANCEL_PATTERN = re.compile(
-    r"^(?:jarvis[,\s]+)?(?:stopp?|abbruch|abbrechen|cancel|stop\s+sub|halt)\b",  # i18n-allow: German input vocabulary
+    r"^(?:nexus[,\s]+)?(?:stopp?|abbruch|abbrechen|cancel|stop\s+sub|halt)\b",  # i18n-allow: German input vocabulary
     re.IGNORECASE,
 )
 ```
 
-(`halt` matches only at sentence start or after "jarvis" — the existing `^` anchor — so "das ist halt so" still falls through. `\b` keeps it from matching "halten"/"Haltung".) <!-- i18n-allow -->
+(`halt` matches only at sentence start or after "nexus" — the existing `^` anchor — so "das ist halt so" still falls through. `\b` keeps it from matching "halten"/"Haltung".) <!-- i18n-allow -->
 
 - [ ] **Step 5: Run to verify pass + no regressions**
 
@@ -683,7 +683,7 @@ Expected: PASS (all — new + existing, ~38 passed).
 
 The `_LANG_OUTPUT_VERB` block in this file may carry a parallel-session hunk — keep it neutralised at HEAD for the commit, then restore it (the established dance for this file).
 Message subject: `fix(voice): recognize "ändere/setze/stell <provider>" and "halt" to cancel` <!-- i18n-allow -->
-Paths: `jarvis/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py`.
+Paths: `nexus/brain/voice_command_gate.py tests/unit/brain/test_voice_command_gate.py`.
 
 ---
 
@@ -696,7 +696,7 @@ The structural insurance the user asked for. A growing data file of real utteran
 - Create: `tests/unit/brain/test_voice_command_checklist.py` (runs the checklist + the completeness guard)
 
 **Interfaces:**
-- Consumes: `match_voice_command` from `jarvis.brain.voice_command_gate`; `VoiceCommandMatch` (its `kind` Literal); the honesty test module.
+- Consumes: `match_voice_command` from `nexus.brain.voice_command_gate`; `VoiceCommandMatch` (its `kind` Literal); the honesty test module.
 - Produces: `RECOGNITION_CASES: list[tuple[str, str, str]]` (utterance, expected kind, expected target — `""` when the kind carries no target).
 
 - [ ] **Step 1: Create the checklist data file**
@@ -730,7 +730,7 @@ RECOGNITION_CASES: list[tuple[str, str, str]] = [
     ("antworte auf deutsch und englisch", "language_switch", "de"),   # i18n-allow: fixture
     ("respond in German", "language_switch", "de"),
     # cancel
-    ("jarvis stopp", "cancel", ""),
+    ("nexus stopp", "cancel", ""),
     ("halt", "cancel", ""),
     # depth
     ("denk gründlich", "depth_deep", ""),                             # i18n-allow: fixture
@@ -753,7 +753,7 @@ import typing
 
 import pytest
 
-from jarvis.brain.voice_command_gate import VoiceCommandMatch, match_voice_command
+from nexus.brain.voice_command_gate import VoiceCommandMatch, match_voice_command
 
 from tests.unit.brain.voice_command_cases import RECOGNITION_CASES
 

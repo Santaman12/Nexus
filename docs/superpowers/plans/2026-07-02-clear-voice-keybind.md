@@ -15,7 +15,7 @@
 ### Task 1: Config layer — `resolve_hotkeys()` drops blank entries
 
 **Files:**
-- Modify: `jarvis/core/config.py:202-215`
+- Modify: `nexus/core/config.py:202-215`
 - Test: `tests/unit/core/test_trigger_keybinds.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -51,7 +51,7 @@ Expected: the three new tests FAIL (current code returns `("",)` instead of `()`
 
 - [ ] **Step 3: Implement the blank-filtering**
 
-In `jarvis/core/config.py`, replace the `resolve_hotkeys` method (lines 202-215):
+In `nexus/core/config.py`, replace the `resolve_hotkeys` method (lines 202-215):
 
 ```python
     def resolve_hotkeys(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -87,7 +87,7 @@ Expected: all tests PASS (7 total — 4 existing + 3 new).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_trigger_keybinds.py
+git add nexus/core/config.py tests/unit/core/test_trigger_keybinds.py
 git commit -m "feat(voice): resolve_hotkeys drops blank (unbound) keybind entries"
 ```
 
@@ -96,9 +96,9 @@ git commit -m "feat(voice): resolve_hotkeys drops blank (unbound) keybind entrie
 ### Task 2: Wiring — blank-safe `hangup_hotkeys` at the three SpeechPipeline sites
 
 **Files:**
-- Modify: `jarvis/ui/desktop_app.py:2278`
-- Modify: `jarvis/speech/watchdog.py:128`
-- Modify: `jarvis/speech/pipeline.py:7879`
+- Modify: `nexus/ui/desktop_app.py:2278`
+- Modify: `nexus/speech/watchdog.py:128`
+- Modify: `nexus/speech/pipeline.py:7879`
 
 No dedicated unit test: these are inline kwargs inside three async app-bootstrap
 functions with no existing unit coverage of this line (the original 2026-06-02
@@ -107,7 +107,7 @@ already gets full unit coverage from Task 1, and the CLEAR flow itself is
 covered end-to-end by Task 6's manual Chrome pass). Skipped per YAGNI rather
 than mocking a full app bootstrap for a one-line ternary.
 
-- [ ] **Step 1: Fix `jarvis/ui/desktop_app.py:2278`**
+- [ ] **Step 1: Fix `nexus/ui/desktop_app.py:2278`**
 
 Change:
 
@@ -125,7 +125,7 @@ to:
                 ),
 ```
 
-- [ ] **Step 2: Fix `jarvis/speech/watchdog.py:128`**
+- [ ] **Step 2: Fix `nexus/speech/watchdog.py:128`**
 
 Change:
 
@@ -143,7 +143,7 @@ to:
         ),
 ```
 
-- [ ] **Step 3: Fix `jarvis/speech/pipeline.py:7879`**
+- [ ] **Step 3: Fix `nexus/speech/pipeline.py:7879`**
 
 Change:
 
@@ -163,20 +163,20 @@ to:
 
 - [ ] **Step 4: Verify all three sites are consistent**
 
-Run: `grep -n "hangup_hotkeys=" jarvis/ui/desktop_app.py jarvis/speech/watchdog.py jarvis/speech/pipeline.py`
+Run: `grep -n "hangup_hotkeys=" nexus/ui/desktop_app.py nexus/speech/watchdog.py nexus/speech/pipeline.py`
 Expected: all three show the new ternary form, none show the bare
 `(X.trigger.hotkey_hangup,)` 1-tuple form anymore.
 
 - [ ] **Step 5: Sanity-import check**
 
-Run: `python -c "import jarvis.ui.desktop_app, jarvis.speech.watchdog, jarvis.speech.pipeline"`
+Run: `python -c "import nexus.ui.desktop_app, nexus.speech.watchdog, nexus.speech.pipeline"`
 Expected: no `SyntaxError` / `ImportError` (catches a stray paren/indent typo
 before it reaches app boot).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/desktop_app.py jarvis/speech/watchdog.py jarvis/speech/pipeline.py
+git add nexus/ui/desktop_app.py nexus/speech/watchdog.py nexus/speech/pipeline.py
 git commit -m "fix(voice): never register a bogus empty-string hangup hotkey"
 ```
 
@@ -185,7 +185,7 @@ git commit -m "fix(voice): never register a bogus empty-string hangup hotkey"
 ### Task 3: API — `PUT /api/settings/keybinds` unbind branch + collision-check fix
 
 **Files:**
-- Modify: `jarvis/ui/web/settings_routes.py:577-686`
+- Modify: `nexus/ui/web/settings_routes.py:577-686`
 - Test: `tests/unit/ui/test_keybinds_route.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -268,7 +268,7 @@ one with `calls == [{"ptt": [""]}]` instead of `[{"ptt": []}]`.
 
 - [ ] **Step 3: Allow an empty `hotkey` through the request body**
 
-In `jarvis/ui/web/settings_routes.py`, change (line 579):
+In `nexus/ui/web/settings_routes.py`, change (line 579):
 
 ```python
     hotkey: str = Field(..., min_length=1, max_length=64)
@@ -282,13 +282,13 @@ to:
 
 - [ ] **Step 4: Add the unbind branch + collision-check guard in `put_keybind`**
 
-Replace the whole `put_keybind` function body (`jarvis/ui/web/settings_routes.py:603-686`):
+Replace the whole `put_keybind` function body (`nexus/ui/web/settings_routes.py:603-686`):
 
 ```python
 @router.put("/keybinds")
 async def put_keybind(body: KeybindBody, request: Request) -> dict[str, object]:
-    from jarvis.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
-    from jarvis.trigger.hotkey import validate_hotkey
+    from nexus.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
+    from nexus.trigger.hotkey import validate_hotkey
 
     action = body.action.strip().lower()
     if action not in KEYBIND_ACTIONS:
@@ -349,7 +349,7 @@ async def put_keybind(body: KeybindBody, request: Request) -> dict[str, object]:
     persisted = False
     if body.persist:
         try:
-            from jarvis.core import config_writer
+            from nexus.core import config_writer
 
             config_writer.set_keybind(action, hotkey)
             persisted = True
@@ -396,7 +396,7 @@ Expected: all PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/ui/web/settings_routes.py tests/unit/ui/test_keybinds_route.py
+git add nexus/ui/web/settings_routes.py tests/unit/ui/test_keybinds_route.py
 git commit -m "feat(voice): allow clearing a keybind via PUT /api/settings/keybinds"
 ```
 
@@ -405,9 +405,9 @@ git commit -m "feat(voice): allow clearing a keybind via PUT /api/settings/keybi
 ### Task 4: i18n strings — `clear` / `cleared` / `unbound`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/de.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/es.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/de.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/es.json`
 
 No test step — these are static locale-table additions consumed by Task 5's
 component test (which asserts on the real English strings, same pattern as
@@ -415,7 +415,7 @@ component test (which asserts on the real English strings, same pattern as
 
 - [ ] **Step 1: Add the three keys to `en.json`**
 
-In `jarvis/ui/web/frontend/src/i18n/locales/en.json`, inside the `keybinds`
+In `nexus/ui/web/frontend/src/i18n/locales/en.json`, inside the `keybinds`
 block, change:
 
 ```json
@@ -439,7 +439,7 @@ to:
 
 - [ ] **Step 2: Add the three keys to `de.json`**
 
-In `jarvis/ui/web/frontend/src/i18n/locales/de.json`, inside the `keybinds`
+In `nexus/ui/web/frontend/src/i18n/locales/de.json`, inside the `keybinds`
 block, change:
 
 ```json
@@ -463,7 +463,7 @@ to:
 
 - [ ] **Step 3: Add the three keys to `es.json`**
 
-In `jarvis/ui/web/frontend/src/i18n/locales/es.json`, inside the `keybinds`
+In `nexus/ui/web/frontend/src/i18n/locales/es.json`, inside the `keybinds`
 block, change:
 
 ```json
@@ -487,14 +487,14 @@ to:
 
 - [ ] **Step 4: Validate all three files are still well-formed JSON**
 
-Run: `node -e "['de','en','es'].forEach(l => JSON.parse(require('fs').readFileSync('jarvis/ui/web/frontend/src/i18n/locales/'+l+'.json','utf8')))"`
+Run: `node -e "['de','en','es'].forEach(l => JSON.parse(require('fs').readFileSync('nexus/ui/web/frontend/src/i18n/locales/'+l+'.json','utf8')))"`
 Expected: no output, exit code 0 (a syntax slip like a missing comma throws
 `SyntaxError` here).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(voice): add i18n strings for the keybind Clear button"
 ```
 
@@ -503,12 +503,12 @@ git commit -m "feat(voice): add i18n strings for the keybind Clear button"
 ### Task 5: Frontend — Clear button + unbound placeholder in `KeybindRow`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/SettingsView.tsx:1-6,613-732`
-- Test: Create `jarvis/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx`
+- Modify: `nexus/ui/web/frontend/src/views/SettingsView.tsx:1-6,613-732`
+- Test: Create `nexus/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx`.
+Create `nexus/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx`.
 This codebase does NOT use jest-dom (no `toBeInTheDocument`/`toBeDisabled`
 anywhere in the frontend suite — see `WakeWordPanel.test.tsx`), so assertions
 below stick to plain `expect(...).not.toBeNull()` / direct DOM property reads,
@@ -610,13 +610,13 @@ describe("KeybindsPanel — Clear button", () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/views/SettingsView.keybinds.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/views/SettingsView.keybinds.test.tsx`
 Expected: FAIL — `getByTestId("clear-keybind-hangup")` finds nothing (the
 button does not exist yet).
 
 - [ ] **Step 3: Add the `X` icon import**
 
-In `jarvis/ui/web/frontend/src/views/SettingsView.tsx`, change (lines 2-6):
+In `nexus/ui/web/frontend/src/views/SettingsView.tsx`, change (lines 2-6):
 
 ```tsx
 import {
@@ -639,7 +639,7 @@ import {
 
 - [ ] **Step 4: Add the `onClearClick` handler**
 
-In `jarvis/ui/web/frontend/src/views/SettingsView.tsx`, change:
+In `nexus/ui/web/frontend/src/views/SettingsView.tsx`, change:
 
 ```tsx
   async function onSaveClick() {
@@ -781,24 +781,24 @@ to:
 
 - [ ] **Step 7: Run the test to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/views/SettingsView.keybinds.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/views/SettingsView.keybinds.test.tsx`
 Expected: all 4 tests PASS.
 
 - [ ] **Step 8: Run the full frontend test suite (no regressions)**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run`
+Run: `cd nexus/ui/web/frontend && npx vitest run`
 Expected: all tests PASS, including `useKeybinds.test.ts` and
 `WakeWordPanel.test.tsx`.
 
 - [ ] **Step 9: Typecheck + lint**
 
-Run: `cd jarvis/ui/web/frontend && npx tsc --noEmit && npx eslint src/views/SettingsView.tsx src/views/SettingsView.keybinds.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx tsc --noEmit && npx eslint src/views/SettingsView.tsx src/views/SettingsView.keybinds.test.tsx`
 Expected: no errors.
 
 - [ ] **Step 10: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/SettingsView.tsx jarvis/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx
+git add nexus/ui/web/frontend/src/views/SettingsView.tsx nexus/ui/web/frontend/src/views/SettingsView.keybinds.test.tsx
 git commit -m "feat(voice): add a Clear button to each Voice Keybinds row"
 ```
 
@@ -810,8 +810,8 @@ git commit -m "feat(voice): add a Clear button to each Voice Keybinds row"
 
 - [ ] **Step 1: Rebuild the frontend and restart the app**
 
-Run: `cd jarvis/ui/web/frontend && npm run build`
-Then restart Jarvis via `POST /api/settings/restart-app` (or relaunch
+Run: `cd nexus/ui/web/frontend && npm run build`
+Then restart Nexus via `POST /api/settings/restart-app` (or relaunch
 `run.bat`) so the new bundle is served — per CLAUDE.md, `Stop-Process` is not
 the correct restart path for the tray `pythonw.exe`.
 

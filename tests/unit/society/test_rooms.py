@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.society.events import MsgType, RoomState
-from jarvis.society.failure_reasons import FailureReason
-from jarvis.society.rooms import MAX_MESSAGES, MAX_ROUNDS, RoomError, Rooms
-from jarvis.society.store import SocietyStore
+from nexus.society.events import MsgType, RoomState
+from nexus.society.failure_reasons import FailureReason
+from nexus.society.rooms import MAX_MESSAGES, MAX_ROUNDS, RoomError, Rooms
+from nexus.society.store import SocietyStore
 
 
 @pytest.fixture
@@ -25,11 +25,11 @@ async def rooms(tmp_path: Path):
 async def test_member_bounds(rooms):
     service, _ = rooms
     with pytest.raises(RoomError) as exc:
-        await service.open(opened_by="jarvis", members=["a"])
+        await service.open(opened_by="nexus", members=["a"])
     assert exc.value.reason is FailureReason.BLOCKED_BY_POLICY
     with pytest.raises(RoomError):
-        await service.open(opened_by="jarvis", members=list("abcdefg"))
-    room = await service.open(opened_by="jarvis", members=["a", "b", "a"], topic="plan")
+        await service.open(opened_by="nexus", members=list("abcdefg"))
+    room = await service.open(opened_by="nexus", members=["a", "b", "a"], topic="plan")
     assert room.members == ["a", "b"]
     assert room.state is RoomState.RUNNING
     assert room.next_speaker == "a"
@@ -37,7 +37,7 @@ async def test_member_bounds(rooms):
 
 async def test_open_writes_room_open_event(rooms):
     service, store = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"], topic="t")
+    room = await service.open(opened_by="nexus", members=["a", "b"], topic="t")
     events = await store.events_for_trace(room.trace_id)
     assert [e.msg_type for e in events] == [MsgType.ROOM_OPEN]
     assert events[0].payload["members"] == ["a", "b"]
@@ -45,7 +45,7 @@ async def test_open_writes_room_open_event(rooms):
 
 async def test_turn_order_is_enforced(rooms):
     service, _ = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"])
+    room = await service.open(opened_by="nexus", members=["a", "b"])
     with pytest.raises(RoomError):
         await service.say(room.room_id, "b", "me first")
     with pytest.raises(RoomError) as exc:
@@ -58,7 +58,7 @@ async def test_turn_order_is_enforced(rooms):
 
 async def test_round_cap_settles(rooms):
     service, store = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"])
+    room = await service.open(opened_by="nexus", members=["a", "b"])
     for _ in range(MAX_ROUNDS):
         room = await service.say(room.room_id, "a", "x")
         room = await service.say(room.room_id, "b", "y")
@@ -73,7 +73,7 @@ async def test_round_cap_settles(rooms):
 
 async def test_message_cap_settles(rooms):
     service, _ = rooms
-    room = await service.open(opened_by="jarvis", members=list("abcdef"))
+    room = await service.open(opened_by="nexus", members=list("abcdef"))
     speakers = room.members
     i = 0
     while room.state is RoomState.RUNNING:
@@ -85,7 +85,7 @@ async def test_message_cap_settles(rooms):
 
 async def test_silence_settles(rooms):
     service, _ = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"])
+    room = await service.open(opened_by="nexus", members=["a", "b"])
     room = await service.say(room.room_id, "a", "one thing")
     room = await service.pass_turn(room.room_id, "b")
     assert room.round == 2 and room.state is RoomState.RUNNING
@@ -97,7 +97,7 @@ async def test_silence_settles(rooms):
 
 async def test_room_survives_reopen(rooms, tmp_path: Path):
     service, store = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"])
+    room = await service.open(opened_by="nexus", members=["a", "b"])
     await service.say(room.room_id, "a", "hi")
     again = Rooms(store)
     loaded = await again.get(room.room_id)
@@ -109,11 +109,11 @@ async def test_room_survives_reopen(rooms, tmp_path: Path):
 
 async def test_manual_settle_and_fail(rooms):
     service, _ = rooms
-    room = await service.open(opened_by="jarvis", members=["a", "b"])
+    room = await service.open(opened_by="nexus", members=["a", "b"])
     settled = await service.settle(room.room_id, reason="kill_switch")
     assert settled.state is RoomState.SETTLED
     assert (await service.settle(room.room_id, reason="again")).settle_reason == "kill_switch"
-    other = await service.open(opened_by="jarvis", members=["c", "d"])
+    other = await service.open(opened_by="nexus", members=["c", "d"])
     failed = await service.fail(other.room_id, reason="boom")
     assert failed.state is RoomState.FAILED
     with pytest.raises(RoomError):

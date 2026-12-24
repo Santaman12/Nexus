@@ -1,4 +1,4 @@
-"""The ``pet.json`` rules of the ``jarvis-pet/1`` format (docs/pets.md)."""
+"""The ``pet.json`` rules of the ``nexus-pet/1`` format (docs/pets.md)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from jarvis.ui.pets.manifest import (
+from nexus.ui.pets.manifest import (
     MAX_DESCRIPTION_CHARS,
     MAX_NAME_CHARS,
     AnimationSpec,
@@ -16,7 +16,7 @@ from jarvis.ui.pets.manifest import (
     check_sheet_size,
     parse_manifest,
 )
-from jarvis.ui.pets.states import PET_FORMAT, PET_STATES, STATE_FALLBACKS
+from nexus.ui.pets.states import PET_FORMAT, PET_STATES, STATE_FALLBACKS
 
 USER_ID = "u0123456789abcdef"
 
@@ -77,7 +77,7 @@ def test_user_id_rules() -> None:
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"format": "jarvis-pet/2"},
+        {"format": "nexus-pet/2"},
         {"id": "none"},
         {"id": "Gigi"},
         {"id": "../evil"},

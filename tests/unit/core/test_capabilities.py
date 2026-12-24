@@ -1,17 +1,17 @@
-"""Unit tests for jarvis.core.capabilities and jarvis.core.capabilities_seed."""
+"""Unit tests for nexus.core.capabilities and nexus.core.capabilities_seed."""
 from __future__ import annotations
 
 import threading
 
 import pytest
 
-from jarvis.core.capabilities import (
+from nexus.core.capabilities import (
     Capability,
     CapabilityRegistry,
     _normalize,
     get_registry,
 )
-from jarvis.core.capabilities_seed import _SEED_CAPABILITIES, seed_registry
+from nexus.core.capabilities_seed import _SEED_CAPABILITIES, seed_registry
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -386,7 +386,7 @@ class TestSeedRegistry:
         """No seeded capability may advertise the phantom 'openclaw' vehicle.
 
         The legacy 'openclaw' internal name is unregistered (Welle-4 removal,
-        superseded by Jarvis-Agents). Advertising it in a router tool's
+        superseded by Nexus-Agents). Advertising it in a router tool's
         verbs/objects/description mis-routed "start a subagent" turns toward
         a vehicle that cannot run (forensic 2026-06-28). Heavy sub-agent work
         is tool.spawn-worker.

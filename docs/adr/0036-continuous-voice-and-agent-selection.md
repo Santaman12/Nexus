@@ -14,7 +14,7 @@ session and continuation semantics from the older Realtime API.
 
 ## Decision
 
-The continuous voice adapters use `jarvis/live` and a shared tool gateway.
+The continuous voice adapters use `nexus/live` and a shared tool gateway.
 OpenAI uses the explicitly chosen Responses thinking model for delegation and
 voice-triggered computer control, with the same OpenAI credential. Gemini and
 local providers use their own tool-capable protocol; capability failures are
@@ -29,7 +29,7 @@ the continuous OpenAI adapter. Cloud recording is disabled by default.
 Text chat and scheduled tasks use the selected `brain.worker` access. A task
 captures that selection at entry and carries it through nested operations;
 changing settings only affects later tasks. Subscription execution uses scoped
-Jarvis MCP grants and fails explicitly when runner isolation is unavailable.
+Nexus MCP grants and fails explicitly when runner isolation is unavailable.
 
 Speech termination leaves already-started work alive. Explicit task cancellation
 invalidates the current execution generation and its approvals. A new user

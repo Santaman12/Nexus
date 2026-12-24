@@ -14,29 +14,29 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     SchedulerConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.events import VoiceSessionEnded, VoiceTurnCompleted
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.consolidator import Consolidator
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.extractor import ConversationFactExtractor
-from jarvis.memory.wiki.journal import CandidateJournal
-from jarvis.memory.wiki.lock import VaultLock
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.scheduler import CuratorScheduler
-from jarvis.memory.wiki.vault_index import VaultIndex
-from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+from nexus.core.events import VoiceSessionEnded, VoiceTurnCompleted
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.consolidator import Consolidator
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.extractor import ConversationFactExtractor
+from nexus.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.lock import VaultLock
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.scheduler import CuratorScheduler
+from nexus.memory.wiki.vault_index import VaultIndex
+from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
 
 class _ReviewBrain:
@@ -150,7 +150,7 @@ def _turn(
         session_id=session_id,
         turn_id=turn_id,
         user_text=text,
-        jarvis_text=assistant_text,
+        nexus_text=assistant_text,
         tier="realtime",
         provider=provider,
         model="realtime-test-model",
@@ -185,7 +185,7 @@ async def _wait_for_idle(
 async def test_consecutive_realtime_reviews_write_to_selected_vault(
     tmp_path: Path,
 ) -> None:
-    vault_root = tmp_path / "selected-vault" / "Jarvis"
+    vault_root = tmp_path / "selected-vault" / "Nexus"
     for directory in ("entities", "concepts", "projects", "sessions", "_archive"):
         (vault_root / directory).mkdir(parents=True)
     (vault_root / "schema.md").write_text("# Schema\n", encoding="utf-8")
@@ -196,7 +196,7 @@ async def test_consecutive_realtime_reviews_write_to_selected_vault(
         encoding="utf-8",
     )
 
-    config = JarvisConfig(
+    config = NexusConfig(
         brain=BrainConfig(
             primary="test-provider",
             providers={"test-provider": BrainProviderConfig(model="test-model")},
@@ -339,7 +339,7 @@ async def test_consecutive_realtime_reviews_write_to_selected_vault(
         log_writer=LogWriter(log_path=vault_root / "log.md"),
         vault_root=vault_root,
     )
-    journal = CandidateJournal(tmp_path / "data" / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "data" / "nexus.db")
     extractor = ConversationFactExtractor(
         config=config,
         journal=journal,

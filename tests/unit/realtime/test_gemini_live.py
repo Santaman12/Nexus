@@ -6,13 +6,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.model_catalog import REALTIME_MODELS
-from jarvis.plugins.realtime.gemini_live import (
+from nexus.brain.model_catalog import REALTIME_MODELS
+from nexus.plugins.realtime.gemini_live import (
     GeminiLiveProvider,
     VertexLiveProvider,
     _GeminiLiveSession,
 )
-from jarvis.realtime.protocol import RealtimeSessionConfig
+from nexus.realtime.protocol import RealtimeSessionConfig
 
 
 def _fake_message(*, data=None, server_content=None, tool_call=None, go_away=None):
@@ -250,7 +250,7 @@ async def test_text_update_uses_realtime_input_for_gemini_31() -> None:
     assert calls == [{"text": "Deliver the completed mission update."}]
 
 
-_TURN_DIRECTIVE = "Delegate this turn: call jarvis_action before you answer."
+_TURN_DIRECTIVE = "Delegate this turn: call nexus_action before you answer."
 _STANDING_DIRECTIVE = "Live-call discipline: you are ONE voice."
 
 
@@ -367,7 +367,7 @@ async def test_directive_already_in_the_fixed_instructions_sends_nothing() -> No
     sent: list[dict[str, str]] = []
     session, queue = _steering_session(
         sent,
-        instructions=f"You are Jarvis.\n\n{_STANDING_DIRECTIVE}\n\n{_TURN_DIRECTIVE}",
+        instructions=f"You are Nexus.\n\n{_STANDING_DIRECTIVE}\n\n{_TURN_DIRECTIVE}",
     )
 
     await _drive(session, queue, [_user_speaking_message()])
@@ -624,7 +624,7 @@ async def test_thinking_pause_becomes_geminis_silence_window(
 ) -> None:
     """The user's Thinking pause is the ONE lever on a self-answering transport.
 
-    Gemini answers on its own activity boundary — Jarvis cannot hold a reply
+    Gemini answers on its own activity boundary — Nexus cannot hold a reply
     back once the turn is closed — so "wait for a clear pause before you take
     the turn" (maintainer 2026-08-18) can only be Gemini's own silence window.
     A user who resumes inside it continues the same activity: the words
@@ -783,7 +783,7 @@ async def test_explicit_reply_language_uses_the_session_instruction(
     prebuilt = config.speech_config.voice_config.prebuilt_voice_config
     assert prebuilt.voice_name == GeminiLiveProvider.default_voice
     # Gemini auto-responds; the required-tool hint remains a compatible no-op.
-    await session.request_response(required_tool="jarvis_action")
+    await session.request_response(required_tool="nexus_action")
     await session.close()
 
 
@@ -1249,7 +1249,7 @@ async def test_an_answer_spoken_in_the_tool_generation_closes_the_turn() -> None
     called search_web, took the result, and spoke 18.6 s of answer without a
     generation boundary in between — then sent one ``turn_complete``. The
     per-generation withhold read "this generation called a tool" and swallowed
-    it; the desktop pipeline never left JARVIS_SPEAKING, half-duplex kept the
+    it; the desktop pipeline never left NEXUS_SPEAKING, half-duplex kept the
     microphone shut, and the user was deaf until they closed the bar. Spoken
     output AFTER the tool call is what makes this boundary the turn's real end.
     """
@@ -1552,7 +1552,7 @@ async def test_blank_only_history_still_closes_the_declared_seed(
 
 
 def _sanitize(schema):
-    from jarvis.plugins.realtime.gemini_live import _sanitize_schema_for_gemini
+    from nexus.plugins.realtime.gemini_live import _sanitize_schema_for_gemini
 
     return _sanitize_schema_for_gemini(schema)
 
@@ -1658,7 +1658,7 @@ def test_sanitizer_renders_enum_members_as_strings() -> None:
 
 def test_declaration_the_sdk_rejects_is_dropped_not_raised() -> None:
     """One malformed tool must never cost the user their voice provider."""
-    from jarvis.plugins.realtime.gemini_live import _sanitize_declarations
+    from nexus.plugins.realtime.gemini_live import _sanitize_declarations
 
     class _Types:
         class FunctionDeclaration:
@@ -1678,7 +1678,7 @@ def test_declaration_the_sdk_rejects_is_dropped_not_raised() -> None:
 def test_declarations_pass_the_real_sdk_after_sanitizing() -> None:
     """The exact live failure, validated against the installed google-genai."""
     types = pytest.importorskip("google.genai.types")
-    from jarvis.plugins.realtime.gemini_live import _sanitize_declarations
+    from nexus.plugins.realtime.gemini_live import _sanitize_declarations
 
     declarations = _sanitize_declarations(
         (
@@ -1726,11 +1726,11 @@ def test_sanitizer_is_idempotent() -> None:
 @pytest.mark.parametrize(
     "module_name, class_name",
     [
-        ("jarvis.plugins.tool.describe_app_settings", "DescribeAppSettingsTool"),
-        ("jarvis.plugins.tool.dispatch_with_review", "DispatchWithReviewTool"),
-        ("jarvis.plugins.tool.manage_mcp_server", "ManageMcpServerTool"),
-        ("jarvis.plugins.tool.reveal_key_preview", "RevealKeyPreviewTool"),
-        ("jarvis.plugins.tool.switch_provider", "SwitchProviderTool"),
+        ("nexus.plugins.tool.describe_app_settings", "DescribeAppSettingsTool"),
+        ("nexus.plugins.tool.dispatch_with_review", "DispatchWithReviewTool"),
+        ("nexus.plugins.tool.manage_mcp_server", "ManageMcpServerTool"),
+        ("nexus.plugins.tool.reveal_key_preview", "RevealKeyPreviewTool"),
+        ("nexus.plugins.tool.switch_provider", "SwitchProviderTool"),
     ],
 )
 def test_real_router_tool_schemas_survive_sanitizing(
@@ -1917,7 +1917,7 @@ async def test_a_second_empty_boundary_after_a_supersede_is_not_withheld() -> No
 
     A server that closes the abandoned generation twice — or that never
     produces the replacement — must not leave the turn open forever: that is
-    the shape that froze the desktop pipeline in JARVIS_SPEAKING with the
+    the shape that froze the desktop pipeline in NEXUS_SPEAKING with the
     microphone shut (2026-08-23 09:25, the tool-boundary sibling).
     """
     session, _sent = _session_over_with_text_channel(
@@ -1953,7 +1953,7 @@ def test_provider_accepts_a_history_snapshot() -> None:
     in-protocol resume, so ``rebuild_on_transport_death`` reopens a fresh
     session mid-call. Without this method the reopened session could only be
     seeded with the history the CALL STARTED WITH — every turn since was
-    lost, which the maintainer experienced on 2026-08-24 10:24 as Jarvis
+    lost, which the maintainer experienced on 2026-08-24 10:24 as Nexus
     forgetting a task he had restated one turn earlier.
     """
     provider = GeminiLiveProvider(api_key="test-key")

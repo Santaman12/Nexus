@@ -1,7 +1,7 @@
 """Tests for the self-mod brain tools (Phase 7.3).
 
 Plan acceptance criteria §7.3:
-- Tool calls work via the Hauptjarvis brain manager (adapter testable
+- Tool calls work via the Hauptnexus brain manager (adapter testable
   without an LLM round-trip — defense-in-depth against "trust the model output").
 - `set_config_value` creates a pending mutation, does not write.
 - SAFE tier is auto-confirmed without user interaction.
@@ -19,16 +19,16 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.tools import (
+from nexus.brain.tools import (
     SELF_MOD_TOOL_NAMES,
     GetConfigValueTool,
     ListMutableSettingsTool,
     SetConfigValueTool,
     build_self_mod_tools,
 )
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ExecutionContext, ToolResult
-from jarvis.core.self_mod import (
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ExecutionContext, ToolResult
+from nexus.core.self_mod import (
     AtomicConfigWriter,
     PendingMutation,
     PendingMutationStore,
@@ -39,7 +39,7 @@ FIXTURE = (
     Path(__file__).parent.parent
     / "self_mod"
     / "fixtures"
-    / "minimal_jarvis.toml"
+    / "minimal_nexus.toml"
 )
 
 
@@ -48,16 +48,16 @@ FIXTURE = (
 # ----------------------------------------------------------------------
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
+def _isolated_loader(path: Path) -> NexusConfig:
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 @pytest.fixture
 def fixture_path(tmp_path: Path) -> Path:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return target
 
@@ -219,7 +219,7 @@ class TestListMutableSettings:
     def test_current_values_match_fixture(self, tools: dict[str, Any]) -> None:
         result = _exec(tools["list_mutable_settings"], {})
         by_path = {entry["path"]: entry for entry in result.output}
-        # From minimal_jarvis.toml:
+        # From minimal_nexus.toml:
         assert by_path["tts.provider"]["current_value"] == "gemini-flash-tts"
         assert by_path["tts.speed"]["current_value"] == 1.0
         assert by_path["profile.language"]["current_value"] == "de"
@@ -228,7 +228,7 @@ class TestListMutableSettings:
         """Defense-in-depth: even if a forbidden path accidentally
         ended up in ALLOWED, the current_value in the output would still be redacted."""
         # Synthetic test — direct _maybe_redact function call:
-        from jarvis.brain.tools.self_mod_tools import _maybe_redact
+        from nexus.brain.tools.self_mod_tools import _maybe_redact
 
         assert _maybe_redact("tts.provider", "elevenlabs") == "elevenlabs"
         assert _maybe_redact("openai_api_key", "sk-1234") == "***"
@@ -477,13 +477,13 @@ class TestSetConfigValuePreValidate:
         """
         # Pydantic accepts bool→float (`True` → 1.0). We take a
         # different route: a tool setup with a forced pre-validate failure
-        # via a patched JarvisConfig loader.
+        # via a patched NexusConfig loader.
         from unittest.mock import patch
 
-        from jarvis.core.self_mod import schema as sm_schema  # noqa: F401
+        from nexus.core.self_mod import schema as sm_schema  # noqa: F401
 
         with patch(
-            "jarvis.core.self_mod.writer.JarvisConfig.model_validate",
+            "nexus.core.self_mod.writer.NexusConfig.model_validate",
             side_effect=ValueError("forced pre-validate failure"),
         ):
             result = _exec(
@@ -548,7 +548,7 @@ class TestPendingStoreLifecycle:
 
         We set the TTL small and trigger cleanup.
         """
-        from jarvis.core.self_mod import MutationRequest
+        from nexus.core.self_mod import MutationRequest
 
         store = PendingMutationStore(writer=writer, ttl_seconds=0.05)
         request = MutationRequest(
@@ -595,14 +595,14 @@ class TestToolVisibility:
         """Plan-§AD-2: self-mod tools are wired exclusively in the router tier.
 
         Wave-4 migration: previously the test checked ``SUB_TOOLS`` (the
-        sub-Jarvis-tier tool set). The sub-Jarvis tier was replaced by the
-        Jarvis-Agent bridge (see docs/jarvis-agents-bridge.md §11) —
+        sub-Nexus-tier tool set). The sub-Nexus tier was replaced by the
+        Nexus-Agent bridge (see docs/nexus-agents-bridge.md §11) —
         ``SUB_TOOLS`` has been deleted. Self-mod tools are now registered
         directly in the router loader (``factory.py:_load_tools_for_tier``
-        with ``tier="router"``), and the Jarvis-Agent worker has no access
+        with ``tier="router"``), and the Nexus-Agent worker has no access
         to the router's tool set (subprocess boundary).
         """
-        from jarvis.brain.factory import ROUTER_TOOLS, SELF_MOD_TOOL_NAMES_ROUTER
+        from nexus.brain.factory import ROUTER_TOOLS, SELF_MOD_TOOL_NAMES_ROUTER
 
         # Self-mod tools are explicitly OUTSIDE the entry_points set,
         # which is why they are NOT in ROUTER_TOOLS — they come in via the
@@ -654,8 +654,8 @@ class TestFactory:
         SAFE-tier write dispatches ConfigReloaded -> the BrainManager language
         hot-reload. Without the bus, a voice "switch to English" only takes
         effect after a restart (the exact "self-mod doesn't work" symptom)."""
-        from jarvis.core.events import ConfigReloaded
-        from jarvis.core.self_mod import MutationRequest
+        from nexus.core.events import ConfigReloaded
+        from nexus.core.self_mod import MutationRequest
 
         captured: list[Any] = []
 

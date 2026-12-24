@@ -7,16 +7,16 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from jarvis.board.evaluator import AchievementEvaluator
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.board.evaluator import AchievementEvaluator
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     AchievementUnlocked,
     ActionExecuted,
     HarnessCompleted,
-    JarvisAgentTaskCompleted,
+    NexusAgentTaskCompleted,
     TaskCompleted,
 )
-from jarvis.core.protocols import HarnessResult
+from nexus.core.protocols import HarnessResult
 
 
 # ----------------------------------------------------------------------
@@ -39,8 +39,8 @@ def _mcp_ok() -> HarnessCompleted:
     )
 
 
-def _sub_ok(duration_s: float = 60.0) -> JarvisAgentTaskCompleted:
-    return JarvisAgentTaskCompleted(success=True, duration_s=duration_s)
+def _sub_ok(duration_s: float = 60.0) -> NexusAgentTaskCompleted:
+    return NexusAgentTaskCompleted(success=True, duration_s=duration_s)
 
 
 def _task() -> TaskCompleted:
@@ -182,7 +182,7 @@ def test_evaluator_does_not_block_on_evaluator_exception(tmp_path: Path) -> None
     ev = AchievementEvaluator(tmp_path / "personal.db")
 
     # Monkey-patch: a broken evaluator in the chain.
-    from jarvis.board import achievements
+    from nexus.board import achievements
 
     original = achievements.ACHIEVEMENTS
     try:

@@ -2,11 +2,11 @@
 
 **Date:** 2026-06-07
 **Status:** Approved (design), pending implementation
-**Area:** `jarvis/ui/web/frontend` (Board view) — 100% client-side, no server change
+**Area:** `nexus/ui/web/frontend` (Board view) — 100% client-side, no server change
 
 ## Goal
 
-Let a user share their Personal Jarvis usage as a polished image, in the spirit
+Let a user share their Personal Nexus usage as a polished image, in the spirit
 of Strava / Duolingo / GitHub-Wrapped recap cards (the user supplied a private
 community-card reference). From the Board, a **Share** button opens a dialog showing a
 1080×1080 stats card with three actions: **Copy Image**, **Save as PNG**, and
@@ -34,24 +34,24 @@ API is missing.
 ## Card content (single-hero layout, 1080×1080)
 
 ```
-        ✦  PERSONAL JARVIS
+        ✦  PERSONAL NEXUS
                 10,874
               WORDS SPOKEN
-        18,712 spoken by Jarvis
+        18,712 spoken by Nexus
         27.9 h talked · 888 chats
         ▓▓▓▓▓▓▓░░  23-day best streak
-   @handle (optional) · github.com/PersonalJarvis/PersonalJarvis
+   @handle (optional) · github.com/PersonalJarvis/PersonalNexus
 ```
 
-- **Brand mark:** the original Jarvis desktop icon (`jarvis.ico`, the gold
-  sparkle on black) rendered from a new crisp raster `public/jarvis-mark-256.png`.
+- **Brand mark:** the original Nexus desktop icon (`nexus.ico`, the gold
+  sparkle on black) rendered from a new crisp raster `public/nexus-mark-256.png`.
 - **Hero number:** the user's own spoken word count (`totals.user_words`).
-- **Supporting stats:** `jarvis_words`, `conversation_hours`, `session_count`,
+- **Supporting stats:** `nexus_words`, `conversation_hours`, `session_count`,
   `longest_streak` (rendered as a small progress bar + label).
 - **Signature line:** optional `@handle` + the project URL
-  `github.com/PersonalJarvis/PersonalJarvis`.
+  `github.com/PersonalJarvis/PersonalNexus`.
 - **Style:** exact Board vocabulary — dark gradient, `font-display`, signal-yellow
-  (`hsl(50 100% 52%)`) hero, sky accent for the Jarvis stat, `rounded-[20px]`,
+  (`hsl(50 100% 52%)`) hero, sky accent for the Nexus stat, `rounded-[20px]`,
   inset-highlight shadow, corner glow blob.
 
 All numbers come from the already-fetched `useBoardSummary()` totals (all-time).
@@ -105,17 +105,17 @@ No new endpoint.
 - **`package.json`** — add `html-to-image` (~5 KB gzip, zero deps).
 - **`src/i18n/locales/{en,de,es}.json`** — add `board_view.share.*` keys; English
   is the canonical source (language policy).
-- **`public/jarvis-mark-256.png`** — new raster of the sparkle mark (generated
-  from `jarvis.ico`'s 256 frame).
+- **`public/nexus-mark-256.png`** — new raster of the sparkle mark (generated
+  from `nexus.ico`'s 256 frame).
 
 ## Action flows (fallback chains)
 
 - **Copy Image:** `ClipboardItem` PNG write → on unsupported → `saveCardAsPng` +
   status "Saved the PNG instead — attach it to your post."
-- **Save as PNG:** always available (anchor download). Filename `jarvis-stats.png`.
+- **Save as PNG:** always available (anchor download). Filename `nexus-stats.png`.
 - **Share on X:** `navigator.canShare({files})` + `navigator.share` (mobile, image
   included) → else copy image to clipboard + open
-  `https://twitter.com/intent/tweet?text=<text>&url=https://github.com/PersonalJarvis/PersonalJarvis`
+  `https://twitter.com/intent/tweet?text=<text>&url=https://github.com/PersonalJarvis/PersonalNexus`
   + status "Image copied — paste it (Ctrl/Cmd+V) into your post."
 
 ## Error handling

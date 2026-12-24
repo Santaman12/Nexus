@@ -6,12 +6,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.brain.app_control import AUTH_PROVIDER_ALIASES, is_credential_present
-from jarvis.core import config as cfg_mod
-from jarvis.core.config import PROVIDER_SECRET_CANDIDATES, JarvisConfig
-from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
-from jarvis.ui.web.provider_routes import router
-from jarvis.ui.web.provider_spec import get_spec
+from nexus.brain.app_control import AUTH_PROVIDER_ALIASES, is_credential_present
+from nexus.core import config as cfg_mod
+from nexus.core.config import PROVIDER_SECRET_CANDIDATES, NexusConfig
+from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
+from nexus.ui.web.provider_routes import router
+from nexus.ui.web.provider_spec import get_spec
 
 
 def test_gemini_live_adapter_credentials_match_canonical_family() -> None:
@@ -49,7 +49,7 @@ def test_gemini_live_provider_spec_and_switch_accept_every_alias(
 
     app = FastAPI()
     app.include_router(router)
-    app.state.config = JarvisConfig()
+    app.state.config = NexusConfig()
     response = TestClient(app).post(
         "/api/realtime/switch",
         json={"provider": "gemini-live", "persist": False},

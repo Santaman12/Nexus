@@ -5,7 +5,7 @@ so a "skip when the destination exists" guard silently never restored the
 user's real vault. Contract under test (the marked block inside
 ``install/install.sh``):
 
-  1. items absent from the fresh tree (data/, jarvis.toml, .env) are copied
+  1. items absent from the fresh tree (data/, nexus.toml, .env) are copied
      back verbatim;
   2. a directory existing on BOTH sides (wiki) is overlay-merged — the
      user's files land next to (and over) the seed files, never skipped;
@@ -32,7 +32,7 @@ DRIVER = """#!/usr/bin/env bash
 set -u
 note() { printf 'NOTE|%s\\n' "$*"; }
 err() { printf 'ERR|%s\\n' "$*" >&2; }
-CONFIG_FILE_NAME="jarvis.toml"
+CONFIG_FILE_NAME="nexus.toml"
 salvage_copy() {
     source "$BLOCK_FILE"
 }
@@ -95,7 +95,7 @@ def test_user_wiki_vault_merges_over_the_shipped_seed(tmp_path: Path) -> None:
     (stale / "wiki" / "obsidian-vault").mkdir(parents=True)
     (stale / "wiki" / "obsidian-vault" / "Home.md").write_text("user home", encoding="utf-8")
     (stale / "wiki" / "obsidian-vault" / "schema.md").write_text("user schema", encoding="utf-8")
-    (stale / "jarvis.toml").write_text("[brain]\n", encoding="utf-8")
+    (stale / "nexus.toml").write_text("[brain]\n", encoding="utf-8")
     (stale / ".env").write_text("GROQ_API_KEY=gsk-x\n", encoding="utf-8")
     (stale / "data").mkdir()
     (stale / "data" / "credentials.json").write_text("{}", encoding="utf-8")
@@ -115,7 +115,7 @@ def test_user_wiki_vault_merges_over_the_shipped_seed(tmp_path: Path) -> None:
     assert (install / "wiki" / "obsidian-vault" / "00-index").is_dir(), (
         "seed content the user never touched stays in place"
     )
-    assert (install / "jarvis.toml").is_file()
+    assert (install / "nexus.toml").is_file()
     assert (install / ".env").is_file()
     assert (install / "data" / "credentials.json").is_file()
     assert "ERR|" not in proc.stderr

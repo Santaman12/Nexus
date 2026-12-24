@@ -25,7 +25,7 @@ export const BrandIntro: React.FC = () => {
         </div>
         <Kicker delay={10}>Meet your assistant</Kicker>
         <Title delay={18} size={92}>
-          Personal Jarvis
+          Personal Nexus
         </Title>
         <Subtitle delay={30}>
           Just talk to your computer — it listens, and it acts.

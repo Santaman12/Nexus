@@ -1,6 +1,6 @@
 # Wave 5 — Original audit (verbatim transcript)
 
-> **Provenance:** independent skeptical audit of the Personal Jarvis
+> **Provenance:** independent skeptical audit of the Personal Nexus
 > supply-chain hardening at tag `v0.5.0-supplychain-wave4` (HEAD
 > `6e2de078…`). Issued to the maintainer on 2026-05-27. Recorded here
 > verbatim — punctuation, line-breaks, and casing preserved exactly so

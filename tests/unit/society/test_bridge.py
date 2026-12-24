@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.society.bridge import MissionBridge
-from jarvis.society.events import MsgType
-from jarvis.society.store import SocietyStore
+from nexus.society.bridge import MissionBridge
+from nexus.society.events import MsgType
+from nexus.society.store import SocietyStore
 
 
 class FakeMissionBus:
@@ -65,7 +65,7 @@ async def test_owned_mission_is_attributed_and_costed(setup):
     ]
     assert all(e.from_agent == "scout" for e in events)
     assert events[-1].payload["status"] == "done"
-    assert events[-1].to_agent == "jarvis"
+    assert events[-1].to_agent == "nexus"
     assert (await store.agent_stats("scout"))["total_cost_usd"] == pytest.approx(0.4)
     assert ended == ["m-scout"]
 
@@ -75,7 +75,7 @@ async def test_unowned_mission_belongs_to_the_lead(setup):
     await bus.publish(_env("m-other", "MissionDispatched", prompt="p"))
     await bus.publish(_env("m-other", "MissionFailed", error="quota"))
     events = await store.events_for_trace("mission:m-other")
-    assert [e.from_agent for e in events] == ["jarvis", "jarvis"]
+    assert [e.from_agent for e in events] == ["nexus", "nexus"]
     assert events[-1].payload["status"] == "blocked"
     assert events[-1].payload["open"] == ["quota"]
     assert events[-1].to_agent is None

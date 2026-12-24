@@ -1,6 +1,6 @@
 """Robust Node.js resolution for worker spawns.
 
-Live forensic 2026-06-20: jarvis was launched (by the hermes-agent runtime) with
+Live forensic 2026-06-20: nexus was launched (by the hermes-agent runtime) with
 a PATH that did NOT contain the Node.js directory. ``shutil.which("node")`` —
 which searches the inherited PATH — therefore returned None, so any node-direct
 spawn fell back to the fragile ``codex.CMD`` shim (whose own bare-``node``
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.workers.process_utils import resolve_node_executable
+from nexus.missions.workers.process_utils import resolve_node_executable
 
 
 def test_resolve_node_prefers_which(tmp_path: Path, monkeypatch) -> None:
@@ -41,7 +41,7 @@ def test_resolve_node_via_wellknown_when_which_fails(tmp_path: Path, monkeypatch
     (node_dir / "node.exe").write_text("", encoding="utf-8")
 
     monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
-    from jarvis.missions.workers import process_utils as pu
+    from nexus.missions.workers import process_utils as pu
     monkeypatch.setattr(pu, "_windows_node_dir_candidates", lambda: [str(node_dir)])
 
     assert resolve_node_executable() == str(node_dir / "node.exe")
@@ -50,6 +50,6 @@ def test_resolve_node_via_wellknown_when_which_fails(tmp_path: Path, monkeypatch
 def test_resolve_node_returns_none_when_nowhere(monkeypatch) -> None:
     """No node anywhere → None (caller degrades to the bare binary fallback)."""
     monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
-    from jarvis.missions.workers import process_utils as pu
+    from nexus.missions.workers import process_utils as pu
     monkeypatch.setattr(pu, "_windows_node_dir_candidates", lambda: [])
     assert resolve_node_executable() is None

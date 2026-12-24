@@ -6,9 +6,9 @@ single build script that produces exactly one release asset.
 
 | OS      | Script                                                | Produces                                |
 | ------- | ----------------------------------------------------- | --------------------------------------- |
-| Windows | [`windows/build.ps1`](windows/build.ps1)              | `PersonalJarvis-Setup-x64.exe`          |
-| macOS   | [`macos/build.sh`](macos/build.sh)                    | `PersonalJarvis-macOS-<arm64\|x64>.dmg` |
-| Linux   | [`linux/build.sh`](linux/build.sh)                    | `PersonalJarvis-Linux-x86_64.AppImage`  |
+| Windows | [`windows/build.ps1`](windows/build.ps1)              | `PersonalNexus-Setup-x64.exe`          |
+| macOS   | [`macos/build.sh`](macos/build.sh)                    | `PersonalNexus-macOS-<arm64\|x64>.dmg` |
+| Linux   | [`linux/build.sh`](linux/build.sh)                    | `PersonalNexus-Linux-x86_64.AppImage`  |
 
 Each script writes into `dist/installers/`, prints the artifact path, and exits
 non-zero on any failure. `.github/workflows/desktop-installers.yml` runs these
@@ -17,11 +17,11 @@ GitHub Release for the tag.
 
 Shared pieces that are not per-OS:
 
-- **`../jarvis.spec`** - the PyInstaller build every script starts from. One
+- **`../nexus.spec`** - the PyInstaller build every script starts from. One
   `onedir` bundle with two executables: the windowed launcher
-  (`PersonalJarvis`) and the console CLI (`jarvis`).
+  (`PersonalNexus`) and the console CLI (`nexus`).
 - **`pyinstaller_rthook_frozen.py`** - runtime hook that points a frozen
-  install's `jarvis.toml` and data directory at the per-user application
+  install's `nexus.toml` and data directory at the per-user application
   directory, so an upgrade cannot overwrite settings and an uninstall cannot
   delete the user's memory.
 - **`pyinstaller_hooks/`** - overrides for third-party PyInstaller hooks that

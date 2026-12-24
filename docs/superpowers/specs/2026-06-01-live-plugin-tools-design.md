@@ -3,7 +3,7 @@
 - **Date:** 2026-06-01
 - **Status:** Design approved, pending spec review → implementation plan
 - **Topic owner:** maintainer
-- **Related:** ADR-0011 (router discipline), `docs/jarvis-agents-bridge.md` (AD-OE1..OE6),
+- **Related:** ADR-0011 (router discipline), `docs/nexus-agents-bridge.md` (AD-OE1..OE6),
   CLI-Integration spec (`docs/superpowers/specs/2026-05-24-cli-integration-design.md`),
   `docs/anti-drift-three-layer.md`.
 
@@ -12,13 +12,13 @@
 ## 1. Problem
 
 The "Plugins" tab implies that connecting a service (GitHub, Notion, Slack, and
-soon Google Calendar) gives Jarvis the ability to *use* it. It does not — not for
+soon Google Calendar) gives Nexus the ability to *use* it. It does not — not for
 the conversational brain. The codebase has **two parallel, unevenly wired
 connector systems**:
 
 | | "Plugins" tab (Marketplace) | "MCP Servers" tab |
 |---|---|---|
-| Code | `jarvis/marketplace/` | `jarvis/mcp/` (`data/mcp.json`) |
+| Code | `nexus/marketplace/` | `nexus/mcp/` (`data/mcp.json`) |
 | Connect stores | OAuth/PAT token in keyring (`token_store.py`) | server spec in `mcp.json` |
 | Wired into the **live brain**? | **No** | Yes (`desktop_app.py:892`, `register_mcp_tools_in_registry`) |
 | Wired into the **background worker**? | Yes (`missions/init.py:444`, only on mission spawn) | Yes |
@@ -45,7 +45,7 @@ turn; they are in a subprocess woken by a regex.
 **Goals**
 - A connected Marketplace plugin becomes a first-class, callable tool of the
   **live** router-brain, on both the **voice and chat** paths, with no restart.
-- Jarvis decides *autonomously* when a plugin is relevant (model tool-choice, not
+- Nexus decides *autonomously* when a plugin is relevant (model tool-choice, not
   a keyword regex) and calls it *correctly* (right tool, right args).
 - Light reads answer **inline in the same turn** (grounded answer in one breath);
   heavy/multi-step jobs still delegate to the worker — the model makes that call.
@@ -69,7 +69,7 @@ turn; they are in a subprocess woken by a regex.
    card (the knowledge), relevance-gated so the surface stays small.
 4. **Voice + chat from Wave 1** — both paths share one `BrainManager`, so "both"
    costs essentially nothing extra.
-5. **Usage cards = one `.md` per plugin** under `jarvis/marketplace/usage_cards/`.
+5. **Usage cards = one `.md` per plugin** under `nexus/marketplace/usage_cards/`.
 6. **Pilot plugin = Google Calendar** — the user's own example, read-heavy,
    ideal for the fast inline path.
 
@@ -89,7 +89,7 @@ tool use. The design is measured against these six properties:
 ## 5. Architecture — "Plugins work exactly like CLIs already do"
 
 The anchor: the `cli-tools` virtual-loader (`factory.py:78-87`,
-`jarvis/clis/`) already solves this exact shape for command-line tools — only
+`nexus/clis/`) already solves this exact shape for command-line tools — only
 *connected* CLIs become tools, the surface stays small (1-5), and connecting a
 CLI re-expands the **live** brain via `BrainToolsChanged` with no restart
 (`factory.py` `manager.attach_to_bus`). We **mirror that pattern** for MCP
@@ -99,11 +99,11 @@ plugins instead of inventing new machinery.
 A new router-tier tool modeled on `cli-tools`. On `expand()` it reads the
 Marketplace catalog (`catalog_data.load_catalog`) + keyring (`token_store`), and
 for each **connected** plugin:
-- constructs an in-process `MCPClient` (`jarvis/mcp/client.py`) against the
+- constructs an in-process `MCPClient` (`nexus/mcp/client.py`) against the
   plugin's MCP server, resolving the keyring token into the transport (reusing
   the token→server-spec logic already in `marketplace/mcp_bridge.py`);
 - lists the server's tools and wraps each in an `MCPToolAdapter`
-  (`jarvis/mcp/adapter.py` — already does risk-tier flow + `CapabilityRegistry`
+  (`nexus/mcp/adapter.py` — already does risk-tier flow + `CapabilityRegistry`
   registration);
 - yields them namespaced as `google-calendar/list_events`, `notion/search`, …
 - re-expands the live brain on connect/disconnect via the **same**
@@ -114,7 +114,7 @@ enter any worker tool-set (AP-5/AP-14) and never trigger D9 recursion.
 
 ### 5.2 Usage cards (the knowledge — the "MCP + Skill" answer)
 One small markdown card per plugin at
-`jarvis/marketplace/usage_cards/<plugin_id>.md` (~10-20 lines): when to use, key
+`nexus/marketplace/usage_cards/<plugin_id>.md` (~10-20 lines): when to use, key
 tools, gotchas (timezone, pagination, which of N tools for which intent), 1-2
 few-shot examples. Loaded and injected into the router system prompt **only when**
 that plugin's tools are active in the turn (progressive disclosure → small,
@@ -127,7 +127,7 @@ per-turn filter decides which **plugins** are plausibly relevant and injects onl
 those plugins' tools + cards. **Keyword/capability match only — no LLM call on
 the path (AP-9).** It reuses the `verbs`/`objects` the `MCPToolAdapter` already
 writes into the `CapabilityRegistry` (`adapter.py:91-103`,
-`jarvis/core/capabilities.py`): "Termine heute" → matches the `calendar`/`events`
+`nexus/core/capabilities.py`): "Termine heute" → matches the `calendar`/`events`
 capability → only Calendar tools enter the turn. Fallback to the full connected
 set when nothing matches (better to over-offer than to miss).
 
@@ -155,7 +155,7 @@ Utterance → router turn
   → inject google-calendar/* tools + usage card ("for 'today': user timezone, day range")
   → model calls google-calendar/list_events INLINE
   → MCPToolAdapter → in-process MCPClient → real calendar data back into the turn
-  → Jarvis answers from real data, same breath (→ scrub_for_voice → TTS)
+  → Nexus answers from real data, same breath (→ scrub_for_voice → TTS)
 ```
 
 ## 7. Cloud-first / transport handling (doctrine)

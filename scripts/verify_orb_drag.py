@@ -7,7 +7,7 @@ This bypasses the OS event layer (pyautogui is unreliable against
 layered/topmost windows) and deterministically tests the
 drag-handler code path in a REAL Tk loop.
 
-Uses a temp TOML so the real jarvis.toml is untouched.
+Uses a temp TOML so the real nexus.toml is untouched.
 
 Run: python scripts/verify_orb_drag.py
 """
@@ -25,15 +25,15 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-# Use a temp TOML so we don't mutate real jarvis.toml.
+# Use a temp TOML so we don't mutate real nexus.toml.
 TEMP_DIR = Path(tempfile.mkdtemp(prefix="orb-drag-verify-"))
-TEMP_TOML = TEMP_DIR / "jarvis.toml"
+TEMP_TOML = TEMP_DIR / "nexus.toml"
 TEMP_TOML.write_text("[overlay]\nenabled = true\n", encoding="utf-8")
 
-# Monkey-patch the JARVIS_TOML_PATH constant before OrbOverlay reads it.
+# Monkey-patch the NEXUS_TOML_PATH constant before OrbOverlay reads it.
 import ui.orb.overlay as overlay_mod
 
-overlay_mod.JARVIS_TOML_PATH = TEMP_TOML
+overlay_mod.NEXUS_TOML_PATH = TEMP_TOML
 print(f"[verify] using temp TOML at: {TEMP_TOML}")
 
 from ui.orb.overlay import OrbOverlay

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     RealtimeSessionReady,
     ResponseGenerated,
     SpeechSpoken,
@@ -16,9 +16,9 @@ from jarvis.core.events import (
     VoiceTurnCompleted,
     VoiceTurnStarted,
 )
-from jarvis.sessions.formatter import format_session_plain
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.sessions.formatter import format_session_plain
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 @pytest.mark.asyncio
@@ -69,8 +69,8 @@ async def test_realtime_provider_model_and_ready_event_are_recorded(tmp_path) ->
                 turn_id="realtime-turn",
                 user_text="Hello",
                 user_lang="en",
-                jarvis_text="Hi there.",
-                jarvis_lang="en",
+                nexus_text="Hi there.",
+                nexus_lang="en",
                 tier="realtime",
                 provider="fake-live",
                 model="live-model",
@@ -168,8 +168,8 @@ async def test_realtime_completion_survives_desktop_listening_transition(tmp_pat
                 turn_id="explicit-realtime-turn",
                 user_text="Open settings",
                 user_lang="en",
-                jarvis_text="Settings are open.",
-                jarvis_lang="en",
+                nexus_text="Settings are open.",
+                nexus_lang="en",
                 tier="realtime",
                 provider="openai-realtime",
                 model="gpt-realtime",
@@ -188,7 +188,7 @@ async def test_realtime_completion_survives_desktop_listening_transition(tmp_pat
         assert len(turns) == 1
         assert turns[0].id == "explicit-realtime-turn"
         assert turns[0].user_text == "Open settings"
-        assert turns[0].jarvis_text == "Settings are open."
+        assert turns[0].nexus_text == "Settings are open."
         assert turns[0].tier == "realtime"
         assert turns[0].ended_ms is not None
     finally:
@@ -253,8 +253,8 @@ async def test_realtime_bridge_accumulates_thinking_and_speaking_segments(
                 turn_id="segmented-turn",
                 user_text="Check my calendar",
                 user_lang="en",
-                jarvis_text="You have one meeting.",
-                jarvis_lang="en",
+                nexus_text="You have one meeting.",
+                nexus_lang="en",
                 tier="realtime",
                 provider="fake-live",
                 model="live-model",
@@ -329,8 +329,8 @@ async def test_final_transcript_without_turn_started_becomes_its_own_turn(
                 turn_id="announced-turn",
                 user_text="What was the record?",
                 user_lang="en",
-                jarvis_text="Just under 24 hours.",
-                jarvis_lang="en",
+                nexus_text="Just under 24 hours.",
+                nexus_lang="en",
                 tier="realtime",
                 provider="fake-live",
                 model="live-model",
@@ -368,7 +368,7 @@ async def test_final_transcript_without_turn_started_becomes_its_own_turn(
             "What was the record?",
             "And how many kilometres on average?",
         ]
-        assert turns[1].jarvis_text == "About six hundred."
+        assert turns[1].nexus_text == "About six hundred."
         assert len({turn.idx for turn in turns}) == 2
         session = store.get_session("unannounced-turn")
         assert session is not None
@@ -425,8 +425,8 @@ async def test_recovered_and_announced_turns_never_share_an_index(tmp_path) -> N
                     turn_id=turn_id,
                     user_text=f"utterance {turn_id}",
                     user_lang="en",
-                    jarvis_text="ok",
-                    jarvis_lang="en",
+                    nexus_text="ok",
+                    nexus_lang="en",
                     tier="realtime",
                     provider="fake-live",
                     model="live-model",
@@ -574,8 +574,8 @@ async def test_realtime_progress_bridge_survives_into_plain_export(tmp_path) -> 
                 turn_id="bridge-turn",
                 user_text="Check the current figure.",
                 user_lang="en",
-                jarvis_text="The current figure is 42.",
-                jarvis_lang="en",
+                nexus_text="The current figure is 42.",
+                nexus_lang="en",
                 tier="realtime",
                 provider="fake-live",
                 model="live-model",
@@ -605,8 +605,8 @@ async def test_realtime_progress_bridge_survives_into_plain_export(tmp_path) -> 
             store.get_turns("audible-bridge"),
             events,
         )
-        progress_at = exported.index("Jarvis: I'm still working on it.")
-        reply_at = exported.index("Jarvis: The current figure is 42.")
+        progress_at = exported.index("Nexus: I'm still working on it.")
+        reply_at = exported.index("Nexus: The current figure is 42.")
         assert progress_at < reply_at
     finally:
         store.close()

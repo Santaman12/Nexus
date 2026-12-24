@@ -20,9 +20,9 @@ from pathlib import Path
 
 import tomlkit
 
-from jarvis.core import config_writer
-from jarvis.core.config import TriggerConfig
-from jarvis.core.config_writer import (
+from nexus.core import config_writer
+from nexus.core.config import TriggerConfig
+from nexus.core.config_writer import (
     DICTATION_HOTKEY_MIGRATION_KEY,
     migrate_dictation_hotkey_defaults,
 )
@@ -45,7 +45,7 @@ def _write(path: Path, body: str) -> Path:
 
 def test_a_stale_empty_shortcut_gets_the_shipped_default(tmp_path: Path) -> None:
     """The live case: an install that predates the default reads "unbound"."""
-    path = _write(tmp_path / "jarvis.toml", '[trigger]\nhotkey_dictate = ""\n')
+    path = _write(tmp_path / "nexus.toml", '[trigger]\nhotkey_dictate = ""\n')
 
     assert migrate_dictation_hotkey_defaults(path=path) is True
 
@@ -55,7 +55,7 @@ def test_a_stale_empty_shortcut_gets_the_shipped_default(tmp_path: Path) -> None
 
 
 def test_the_hands_free_shortcut_is_healed_the_same_way(tmp_path: Path) -> None:
-    path = _write(tmp_path / "jarvis.toml", '[trigger]\nhotkey_dictate_toggle = ""\n')
+    path = _write(tmp_path / "nexus.toml", '[trigger]\nhotkey_dictate_toggle = ""\n')
 
     assert migrate_dictation_hotkey_defaults(path=path) is True
 
@@ -65,7 +65,7 @@ def test_the_hands_free_shortcut_is_healed_the_same_way(tmp_path: Path) -> None:
 
 def test_it_never_touches_a_shortcut_the_user_already_chose(tmp_path: Path) -> None:
     path = _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         '[trigger]\nhotkey_dictate = "ctrl+shift+d"\nhotkey_dictate_toggle = ""\n',
     )
 
@@ -76,7 +76,7 @@ def test_it_never_touches_a_shortcut_the_user_already_chose(tmp_path: Path) -> N
 
 def test_it_leaves_the_other_keybinds_alone(tmp_path: Path) -> None:
     path = _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         '[trigger]\nhotkey_call = "j+n"\nhotkey_hangup = ""\nhotkey_dictate = ""\n',
     )
 
@@ -95,12 +95,12 @@ def test_it_leaves_the_other_keybinds_alone(tmp_path: Path) -> None:
 
 
 def test_it_runs_exactly_once(tmp_path: Path) -> None:
-    path = _write(tmp_path / "jarvis.toml", '[trigger]\nhotkey_dictate = ""\n')
+    path = _write(tmp_path / "nexus.toml", '[trigger]\nhotkey_dictate = ""\n')
     assert migrate_dictation_hotkey_defaults(path=path) is True
 
     # The user clears the row again, deliberately.
     _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         f'[trigger]\nhotkey_dictate = ""\n{DICTATION_HOTKEY_MIGRATION_KEY} = true\n',
     )
 
@@ -117,7 +117,7 @@ def test_clearing_a_shortcut_stamps_the_marker_so_it_stays_cleared(
     to consider and writes nothing — so a Clear performed there would be
     re-armed by the next boot unless the SAVE itself stamps the marker.
     """
-    path = _write(tmp_path / "jarvis.toml", '[trigger]\nhotkey_call = "f3+f4"\n')
+    path = _write(tmp_path / "nexus.toml", '[trigger]\nhotkey_call = "f3+f4"\n')
 
     config_writer.set_keybind("dictate", "", path=path)
 
@@ -133,7 +133,7 @@ def test_saving_a_non_dictation_keybind_does_not_stamp_the_marker(
     tmp_path: Path,
 ) -> None:
     """Saving Call says nothing about whether the dictation rows were seen."""
-    path = _write(tmp_path / "jarvis.toml", "[trigger]\n")
+    path = _write(tmp_path / "nexus.toml", "[trigger]\n")
 
     config_writer.set_keybind("call", "f7+f8", path=path)
 
@@ -150,7 +150,7 @@ def test_a_config_with_nothing_to_heal_is_left_byte_identical(
 ) -> None:
     """``load_config`` reaches this. A plain read must not mutate the file."""
     body = '[trigger]\nhotkey_call = "f3+f4"\n\n[brain]\nprimary = "gemini"\n'
-    path = _write(tmp_path / "jarvis.toml", body)
+    path = _write(tmp_path / "nexus.toml", body)
 
     assert migrate_dictation_hotkey_defaults(path=path) is False
     assert path.read_text(encoding="utf-8") == body
@@ -158,7 +158,7 @@ def test_a_config_with_nothing_to_heal_is_left_byte_identical(
 
 def test_a_config_without_a_trigger_table_is_left_alone(tmp_path: Path) -> None:
     body = '[brain]\nprimary = "gemini"\n'
-    path = _write(tmp_path / "jarvis.toml", body)
+    path = _write(tmp_path / "nexus.toml", body)
 
     assert migrate_dictation_hotkey_defaults(path=path) is False
     assert path.read_text(encoding="utf-8") == body
@@ -170,14 +170,14 @@ def test_a_missing_file_is_a_quiet_no_op(tmp_path: Path) -> None:
 
 def test_unparsable_toml_never_raises(tmp_path: Path) -> None:
     """A boot heal that can raise is a boot that can fail."""
-    path = _write(tmp_path / "jarvis.toml", "[trigger\nhotkey_dictate = ")
+    path = _write(tmp_path / "nexus.toml", "[trigger\nhotkey_dictate = ")
 
     assert migrate_dictation_hotkey_defaults(path=path) is False
 
 
 def test_a_bom_survives_the_rewrite(tmp_path: Path) -> None:
     """AP-7: a stripped BOM is a config the backend will not boot from."""
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text('﻿[trigger]\nhotkey_dictate = ""\n', encoding="utf-8")
 
     assert migrate_dictation_hotkey_defaults(path=path) is True
@@ -186,7 +186,7 @@ def test_a_bom_survives_the_rewrite(tmp_path: Path) -> None:
 
 def test_comments_and_unrelated_sections_survive(tmp_path: Path) -> None:
     path = _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         '# keep me\n[trigger]\nhotkey_dictate = ""\n\n[brain]\nprimary = "gemini"\n',
     )
 
@@ -208,7 +208,7 @@ def test_a_default_that_would_collide_is_skipped_not_forced(tmp_path: Path) -> N
     keybind route would refuse to save the same pair by hand."""
     collides = TriggerConfig().hotkey_dictate
     path = _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         f'[trigger]\nhotkey_call = "{collides}"\nhotkey_dictate = ""\n',
     )
 
@@ -226,7 +226,7 @@ def test_an_unbound_other_action_is_not_treated_as_a_collision(
     """An empty key set is a subset of everything — the same false positive the
     keybind route had to be fixed for."""
     path = _write(
-        tmp_path / "jarvis.toml",
+        tmp_path / "nexus.toml",
         '[trigger]\nhotkey_call = ""\nhotkey_hangup = ""\nhotkey_dictate = ""\n',
     )
 
@@ -243,10 +243,10 @@ def test_an_unbound_other_action_is_not_treated_as_a_collision(
 def test_load_config_heals_the_resolved_path(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from jarvis.core import config as config_module
+    from nexus.core import config as config_module
 
-    path = _write(tmp_path / "jarvis.toml", '[trigger]\nhotkey_dictate = ""\n')
-    monkeypatch.setenv("JARVIS_CONFIG", str(path))
+    path = _write(tmp_path / "nexus.toml", '[trigger]\nhotkey_dictate = ""\n')
+    monkeypatch.setenv("NEXUS_CONFIG", str(path))
     monkeypatch.setattr(config_module, "_DICTATION_HOTKEY_HEALED", set())
 
     cfg = config_module.load_config()
@@ -259,10 +259,10 @@ def test_load_config_never_rewrites_an_explicitly_named_file(
     tmp_path: Path, monkeypatch
 ) -> None:
     """A doctor script or a test that names a file gets it READ, not healed."""
-    from jarvis.core import config as config_module
+    from nexus.core import config as config_module
 
     body = '[trigger]\nhotkey_dictate = ""\n'
-    path = _write(tmp_path / "jarvis.toml", body)
+    path = _write(tmp_path / "nexus.toml", body)
     monkeypatch.setattr(config_module, "_DICTATION_HOTKEY_HEALED", set())
 
     config_module.load_config(config_file=path)

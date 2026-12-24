@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.runs.routes import router as runs_router
-from jarvis.sessions.store import SessionStore
+from nexus.runs.routes import router as runs_router
+from nexus.sessions.store import SessionStore
 
 
 def _app(tmp_path, with_store=True):
@@ -11,7 +11,7 @@ def _app(tmp_path, with_store=True):
     if with_store:
         store = SessionStore(tmp_path / "chats.db")
         store.open()
-        store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+        store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
         store.finalize_session(session_id="s1", ended_ms=2000, hangup_reason="idle_timeout",
                                turn_count=0, total_cost_usd=0.0, total_tokens_in=0,
                                total_tokens_out=0, providers_used=[])

@@ -1,6 +1,6 @@
-"""Plan 4.4 fixes in ``jarvis/live/native.py``, each on Gemini- and local-voice-like wires.
+"""Plan 4.4 fixes in ``nexus/live/native.py``, each on Gemini- and local-voice-like wires.
 
-``NativeLiveVoiceSession`` serves Gemini Live and the Jarvis-owned local voice
+``NativeLiveVoiceSession`` serves Gemini Live and the Nexus-owned local voice
 engine, so every behaviour here is pinned on both connection shapes from
 ``tests/fakes/fake_native_voice.py``.
 """
@@ -14,11 +14,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.live import native, runtime
-from jarvis.live.native import NativeLiveVoiceSession
-from jarvis.live.state import LiveLedger
-from jarvis.live.tools import LiveTools
-from jarvis.realtime.protocol import RealtimeEvent, RealtimeUnavailableError
+from nexus.live import native, runtime
+from nexus.live.native import NativeLiveVoiceSession
+from nexus.live.state import LiveLedger
+from nexus.live.tools import LiveTools
+from nexus.realtime.protocol import RealtimeEvent, RealtimeUnavailableError
 from tests.fakes.fake_native_voice import (
     FakeNativeConnection,
     FakeToolGateway,
@@ -208,7 +208,7 @@ async def test_no_own_model_means_the_adapter_default_not_another_providers(call
 
 @both_providers
 @pytest.mark.asyncio
-async def test_speech_while_jarvis_speaks_interrupts_and_flushes_playback(tmp_path, make_provider):
+async def test_speech_while_nexus_speaks_interrupts_and_flushes_playback(tmp_path, make_provider):
     session, connection, frames = _in_call(make_provider(), tmp_path)
     try:
         session._speaking = True

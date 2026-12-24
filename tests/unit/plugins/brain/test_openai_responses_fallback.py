@@ -17,9 +17,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.protocols import BrainMessage, BrainRequest, ImageBlock
-from jarvis.plugins.brain import _openai_base
-from jarvis.plugins.brain._openai_base import stream_complete
+from nexus.core.protocols import BrainMessage, BrainRequest, ImageBlock
+from nexus.plugins.brain import _openai_base
+from nexus.plugins.brain._openai_base import stream_complete
 
 # The live rejection, verbatim shape (desktop log 2026-08-06 20:19:14).
 _NOT_A_CHAT_MODEL_404 = (
@@ -92,7 +92,7 @@ def _text_events() -> list[SimpleNamespace]:
 def _vision_request() -> BrainRequest:
     return BrainRequest(
         messages=(
-            BrainMessage(role="system", content="You are Jarvis."),
+            BrainMessage(role="system", content="You are Nexus."),
             BrainMessage(
                 role="user",
                 content="Which domain am I on?",
@@ -123,7 +123,7 @@ async def test_not_a_chat_model_404_switches_to_responses_transport() -> None:
 
     r_kwargs = client.responses_calls[0]
     assert r_kwargs["model"] == "gpt-5.5-pro"
-    assert r_kwargs["instructions"] == "You are Jarvis."
+    assert r_kwargs["instructions"] == "You are Nexus."
     # Reasoning models spend hidden thought against max_output_tokens; the
     # tiny chat-era budget must be floored or the answer arrives empty.
     assert r_kwargs["max_output_tokens"] >= 4096
@@ -157,7 +157,7 @@ async def test_function_call_items_come_back_as_tool_call_deltas() -> None:
             item=SimpleNamespace(
                 type="function_call",
                 call_id="call_abc",
-                name="jarvis_action",
+                name="nexus_action",
                 arguments='{"utterance": "check the screen"}',
             ),
         ),
@@ -171,7 +171,7 @@ async def test_function_call_items_come_back_as_tool_call_deltas() -> None:
         messages=(BrainMessage(role="user", content="do it"),),
         tools=(
             {
-                "name": "jarvis_action",
+                "name": "nexus_action",
                 "description": "Dispatch an action.",
                 "input_schema": {"type": "object", "properties": {}},
             },
@@ -182,7 +182,7 @@ async def test_function_call_items_come_back_as_tool_call_deltas() -> None:
     tool = next(d.tool_call for d in deltas if d.tool_call)
     assert tool == {
         "id": "call_abc",
-        "name": "jarvis_action",
+        "name": "nexus_action",
         "input": {"utterance": "check the screen"},
     }
     assert [d.finish_reason for d in deltas if d.finish_reason] == ["tool_calls"]
@@ -192,7 +192,7 @@ async def test_function_call_items_come_back_as_tool_call_deltas() -> None:
     assert declared == [
         {
             "type": "function",
-            "name": "jarvis_action",
+            "name": "nexus_action",
             "description": "Dispatch an action.",
             "parameters": {"type": "object", "properties": {}},
         }
@@ -210,7 +210,7 @@ async def test_tool_history_round_trips_as_function_call_items() -> None:
                     {
                         "type": "tool_use",
                         "id": "call_1",
-                        "name": "jarvis_action",
+                        "name": "nexus_action",
                         "input": {"utterance": "open"},
                     }
                 ],
@@ -223,7 +223,7 @@ async def test_tool_history_round_trips_as_function_call_items() -> None:
     items = client.responses_calls[0]["input"]
     call_item = next(i for i in items if i.get("type") == "function_call")
     assert call_item["call_id"] == "call_1"
-    assert call_item["name"] == "jarvis_action"
+    assert call_item["name"] == "nexus_action"
     output_item = next(i for i in items if i.get("type") == "function_call_output")
     assert output_item == {
         "type": "function_call_output",
@@ -281,7 +281,7 @@ async def test_sdk_without_responses_api_reraises_the_honest_404() -> None:
 
 
 def test_manager_classifies_the_live_404_as_invalid_model() -> None:
-    from jarvis.brain.manager import _classify_provider_error
+    from nexus.brain.manager import _classify_provider_error
 
     assert (
         _classify_provider_error(_NOT_A_CHAT_MODEL_404, default="call_fail")

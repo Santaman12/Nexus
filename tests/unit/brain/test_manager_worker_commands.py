@@ -1,4 +1,4 @@
-"""Integration: BrainManager.generate() short-circuit for Jarvis-Agent commands.
+"""Integration: BrainManager.generate() short-circuit for Nexus-Agent commands.
 
 AD-12 + AP-OC5: status/cancel phrases must NOT trigger a force-spawn, even
 when their verb hangs off the ``spawn_verbs`` allowlist ("brich" i.e. an
@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 def _bare_manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     return BrainManager(config=cfg, bus=EventBus(), tools={})
 
@@ -56,7 +56,7 @@ async def test_cancel_short_circuits_to_handler() -> None:
 
     async def cancel_fn(mission_id: str | None) -> str:
         calls.append(mission_id)
-        return "Jarvis-Agent-Mission abgebrochen."
+        return "Nexus-Agent-Mission abgebrochen."
 
     manager.set_mission_command_handlers(
         status_fn=status_fn,
@@ -65,7 +65,7 @@ async def test_cancel_short_circuits_to_handler() -> None:
 
     result = await manager.generate("Brich die Mission ab", use_history=False)
 
-    assert result == "Jarvis-Agent-Mission abgebrochen."
+    assert result == "Nexus-Agent-Mission abgebrochen."
     assert calls == [None]
 
 
@@ -160,7 +160,7 @@ async def test_smalltalk_does_not_trigger_handler() -> None:
     # and returns.
     manager._force_spawn_worker = fake_force_spawn  # type: ignore[method-assign]
 
-    await manager.generate("Hallo Jarvis", use_history=False)
+    await manager.generate("Hallo Nexus", use_history=False)
 
     assert triggered == [], "status/cancel handler was called on smalltalk"
 

@@ -12,7 +12,7 @@ twice in the same turn.
 
 Root cause: the streaming ack path speaks its first sentence the instant it is
 ready, with no settle window (deliberately, for latency — pipeline.py:2263),
-and its redundancy gate only suppresses JARVIS_SPEAKING/LISTENING/IDLE, never
+and its redundancy gate only suppresses NEXUS_SPEAKING/LISTENING/IDLE, never
 USER_SPEAKING. Doctrine AD-OE5 mandates the opposite: speak ONLY at the next
 turn-boundary, never mid-utterance.
 
@@ -31,8 +31,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.events import AnnouncementRequested
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core.events import AnnouncementRequested
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 class _FakeAckBrain:

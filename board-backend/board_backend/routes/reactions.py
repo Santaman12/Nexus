@@ -131,8 +131,8 @@ async def _forward_reaction(request: Request, target_url: str, raw_body: bytes) 
     """Forwards the signed body 1:1 to the friend's backend.
 
     The owner's backend has **no private key** — the signature was
-    generated in the frontend (or the local Jarvis client) and delivered
-    in the X-Jarvis-Sig header. We pass the raw body + the signature
+    generated in the frontend (or the local Nexus client) and delivered
+    in the X-Nexus-Sig header. We pass the raw body + the signature
     header through as-is; the friend's backend verifies against the
     (same) owner pubkey.
 
@@ -145,7 +145,7 @@ async def _forward_reaction(request: Request, target_url: str, raw_body: bytes) 
     headers_pass = {
         "Content-Type": "application/json",
         "X-Pubkey": request.headers.get("x-pubkey", ""),
-        "X-Jarvis-Sig": request.headers.get("x-jarvis-sig", ""),
+        "X-Nexus-Sig": request.headers.get("x-nexus-sig", ""),
     }
     timeout = httpx.Timeout(5.0)
     try:

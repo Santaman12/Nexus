@@ -5,16 +5,16 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-from jarvis.agent_chat import runner_brain
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agentic_ide import agent_transcript
-from jarvis.agentic_ide.activity import Reading
-from jarvis.agentic_ide.session import Terminal
-from jarvis.core.bus import EventBus
-from jarvis.core.chat_turn import current_chat_turn
-from jarvis.society.routine_runner import run_owned_routine
-from jarvis.society.routines import agent_tag
+from nexus.agent_chat import runner_brain
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agentic_ide import agent_transcript
+from nexus.agentic_ide.activity import Reading
+from nexus.agentic_ide.session import Terminal
+from nexus.core.bus import EventBus
+from nexus.core.chat_turn import current_chat_turn
+from nexus.society.routine_runner import run_owned_routine
+from nexus.society.routines import agent_tag
 from tests.contract.test_society_coding_sessions import open_one
 from tests.contract.test_society_coding_sessions import rig as rig
 from tests.fakes.fake_brain_manager import FakeBrainManager

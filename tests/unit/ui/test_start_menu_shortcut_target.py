@@ -3,10 +3,10 @@
 Forensic 2026-08-16 — "the app doesn't start any more, neither from the CLI nor
 from Windows Search":
 
-``jarvis/ui/desktop_app.py`` called ``ensure_windows_app_identity()`` as an
+``nexus/ui/desktop_app.py`` called ``ensure_windows_app_identity()`` as an
 *import* side effect, and that call rewrites the Start-Menu shortcut to point at
 ``sys.executable``. But importing ``desktop_app`` is not the same as opening a
-window — a ``--headless`` boot, a ``jarvis <group>`` control command and the test
+window — a ``--headless`` boot, a ``nexus <group>`` control command and the test
 suite all import it too. So whichever interpreter imported the module last won
 the shortcut. Once that was a virtualenv without pywebview, Windows Search
 launched a ``pythonw`` that died on ``import webview`` — and ``pythonw`` has no
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui import icon_utils
+from nexus.ui import icon_utils
 
 _TEST_AUMID = "PersonalJarvis.Test.ShortcutTarget"
 
@@ -289,7 +289,7 @@ class TestReexecLoopGuard:
         copy (a Store alias, say), so the older guard could not see this and the
         app spawned a second process on every Start-Menu launch."""
         monkeypatch.delenv(icon_utils._BRANDED_LAUNCH_ENV, raising=False)
-        monkeypatch.delenv("JARVIS_DEBUG", raising=False)
+        monkeypatch.delenv("NEXUS_DEBUG", raising=False)
         monkeypatch.setattr(
             icon_utils.sys,
             "executable",
@@ -340,7 +340,7 @@ class TestShellIsToldAboutTheEntry:
     ) -> None:
         import ctypes
 
-        lnk = tmp_path / "Programs" / "Personal Jarvis.lnk"
+        lnk = tmp_path / "Programs" / "Personal Nexus.lnk"
         calls: list[tuple[int, object]] = []
         monkeypatch.setattr(
             ctypes.windll.shell32,
@@ -403,14 +403,14 @@ class TestImportPathHasNoShortcutSideEffect:
         ).read_text(encoding="utf-8-sig")
         head = src.split("# Constants", 1)[0]
         assert "ensure_windows_app_identity(write_shortcut=False)" in head, (
-            "importing jarvis.ui.desktop_app must not rewrite the Start-Menu "
+            "importing nexus.ui.desktop_app must not rewrite the Start-Menu "
             "shortcut — an import is no promise of a window"
         )
 
 
 def _stt_config(tmp_path: Path, *, provider: str, fallback: str) -> Path:
-    """Write a minimal ``jarvis.toml`` naming both STT roles."""
-    toml = tmp_path / "jarvis.toml"
+    """Write a minimal ``nexus.toml`` naming both STT roles."""
+    toml = tmp_path / "nexus.toml"
     body = [
         "[stt]",
         f'provider = "{provider}"',
@@ -424,7 +424,7 @@ class TestSpeechCapabilityProbe:
     """The other half of the rule: a speech-LESS interpreter may not claim it either.
 
     Live failure 2026-08-25. The maintainer's box carries four Python installs
-    with an editable ``jarvis`` in each; only some have the on-device speech
+    with an editable ``nexus`` in each; only some have the on-device speech
     engine. A boot through the 3.12 install passed the window probe, rewrote the
     Start-Menu entry to itself, and from then on every launch opened a normal
     window whose local transcription had been swapped for a cloud provider —
@@ -473,7 +473,7 @@ class TestSpeechCapabilityProbe:
         interpreter that owned the shortcut did not have it — so the 402 hit a
         chain with nothing underneath it.
         """
-        import jarvis.core.config as core_cfg
+        import nexus.core.config as core_cfg
 
         toml = _stt_config(tmp_path, provider="groq-api", fallback="faster-whisper")
         with pytest.MonkeyPatch.context() as mp:
@@ -483,7 +483,7 @@ class TestSpeechCapabilityProbe:
     def test_a_purely_cloud_config_wants_no_on_device_engine(
         self, tmp_path: Path
     ) -> None:
-        import jarvis.core.config as core_cfg
+        import nexus.core.config as core_cfg
 
         toml = _stt_config(tmp_path, provider="groq-api", fallback="openai-api")
         with pytest.MonkeyPatch.context() as mp:
@@ -508,7 +508,7 @@ class TestSpeechCapabilityProbe:
     def test_config_read_never_raises_on_a_missing_file(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import jarvis.core.config as core_cfg
+        import nexus.core.config as core_cfg
 
         monkeypatch.setattr(core_cfg, "DEFAULT_CONFIG_FILE", tmp_path / "absent.toml")
 

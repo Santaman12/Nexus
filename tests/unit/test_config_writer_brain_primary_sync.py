@@ -4,9 +4,9 @@ When the user switches the Brain provider in the desktop app, the choice
 must persist across a restart. There are THREE persistence layers and the
 UI switch must be the authoritative writer of ALL three:
 
-  1. ``jarvis.toml`` ``[brain] primary``           (universal, always runs)
+  1. ``nexus.toml`` ``[brain] primary``           (universal, always runs)
   2. ``scripts/config-soll.json`` ``brain.primary`` (drift-guard soll value)  # i18n-allow
-  3. ``JARVIS__BRAIN__PRIMARY`` User-scope ENV var  (boot override, winreg)
+  3. ``NEXUS__BRAIN__PRIMARY`` User-scope ENV var  (boot override, winreg)
 
 Layers 2 and 3 are best-effort enhancements gated for the cloud-first
 doctrine: on a headless Linux VPS the config-soll.json may be absent and  # i18n-allow
@@ -14,7 +14,7 @@ there is no Windows registry. Neither must ever break the TOML write nor
 raise out of ``set_brain_primary``.
 
 These tests use TEMP files and monkeypatch only — they NEVER touch the live
-``jarvis.toml`` or the live ``scripts/config-soll.json`` and NEVER mutate the  # i18n-allow
+``nexus.toml`` or the live ``scripts/config-soll.json`` and NEVER mutate the  # i18n-allow
 real Windows registry.
 """
 from __future__ import annotations
@@ -25,15 +25,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [brain]
 primary = "openrouter"
 deep_brain = "claude-api"
@@ -98,7 +98,7 @@ def test_set_brain_primary_writes_all_three_layers(
     assert soll["brain"]["primary"] == "openai"  # i18n-allow
 
     # Layer 3: ENV setter called with the canonical var name + value.
-    assert env_calls == [("JARVIS__BRAIN__PRIMARY", "openai")]
+    assert env_calls == [("NEXUS__BRAIN__PRIMARY", "openai")]
 
 
 def test_set_brain_primary_updates_live_os_environ(
@@ -114,13 +114,13 @@ def test_set_brain_primary_updates_live_os_environ(
     """
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda name, value: None)
-    monkeypatch.delenv("JARVIS__BRAIN__PRIMARY", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__PRIMARY", raising=False)
 
     config_writer.set_brain_primary("grok", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__BRAIN__PRIMARY") == "grok"
+    assert os.environ.get("NEXUS__BRAIN__PRIMARY") == "grok"
 
 
 # ----------------------------------------------------------------------
@@ -242,7 +242,7 @@ def test_winreg_path_skipped_on_non_win32(
         raise AssertionError("registry write attempted on non-win32 platform")
 
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", _boom)
-    monkeypatch.delenv("JARVIS__BRAIN__PRIMARY", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__PRIMARY", raising=False)
 
     # Must not raise.
     config_writer.set_brain_primary("openai", path=sample_toml)
@@ -250,7 +250,7 @@ def test_winreg_path_skipped_on_non_win32(
     import os
 
     # ENV still updated in-process (cross-platform).
-    assert os.environ.get("JARVIS__BRAIN__PRIMARY") == "openai"
+    assert os.environ.get("NEXUS__BRAIN__PRIMARY") == "openai"
     # winreg path never touched.
     assert reg_calls == []
 

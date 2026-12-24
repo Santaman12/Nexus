@@ -14,10 +14,10 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from jarvis.core import control_key
-from jarvis.ui.web import surface_security
-from jarvis.ui.web.missions_auth import register_token, reset_tokens
-from jarvis.ui.web.surface_security import (
+from nexus.core import control_key
+from nexus.ui.web import surface_security
+from nexus.ui.web.missions_auth import register_token, reset_tokens
+from nexus.ui.web.surface_security import (
     COOKIE_NAME,
     SurfaceSecurity,
     build_set_cookie_header,
@@ -360,7 +360,7 @@ def test_bootstrap_token_is_exchange_only_not_a_general_api_credential() -> None
 
 
 def test_https_control_key_exchange_marks_cookie_secure() -> None:
-    public_url = "https://jarvis.example"
+    public_url = "https://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("203.0.113.9", 50_000),
@@ -370,7 +370,7 @@ def test_https_control_key_exchange_marks_cookie_secure() -> None:
     response = client.post(
         "/api/ui/session",
         json={"control_key": _CONTROL_KEY},
-        headers=_headers(origin=public_url, host="jarvis.example"),
+        headers=_headers(origin=public_url, host="nexus.example"),
     )
 
     assert response.status_code == 204
@@ -403,7 +403,7 @@ def test_session_exchange_rejects_missing_invalid_or_ambiguous_credentials(
 
 
 def test_non_loopback_plain_http_session_exchange_is_rejected() -> None:
-    public_url = "http://jarvis.example"
+    public_url = "http://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("203.0.113.9", 50_000),
@@ -413,7 +413,7 @@ def test_non_loopback_plain_http_session_exchange_is_rejected() -> None:
     response = client.post(
         "/api/ui/session",
         json={"control_key": _CONTROL_KEY},
-        headers=_headers(origin=public_url, host="jarvis.example"),
+        headers=_headers(origin=public_url, host="nexus.example"),
     )
 
     assert response.status_code == 403
@@ -735,7 +735,7 @@ def test_ticket_authenticated_socket_passes_route_level_recheck() -> None:
 
 
 def test_non_loopback_plain_http_ws_ticket_mint_is_rejected() -> None:
-    public_url = "http://jarvis.example"
+    public_url = "http://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("203.0.113.9", 50_000),
@@ -745,7 +745,7 @@ def test_non_loopback_plain_http_ws_ticket_mint_is_rejected() -> None:
 
     response = client.post(
         "/api/ui/ws-ticket",
-        headers=_headers(origin=public_url, host="jarvis.example"),
+        headers=_headers(origin=public_url, host="nexus.example"),
     )
 
     assert response.status_code == 403
@@ -761,7 +761,7 @@ def test_non_loopback_plain_ws_ticket_presentation_is_rejected() -> None:
         "/api/ui/ws-ticket", headers=_headers()
     ).json()["ticket"]
 
-    public_url = "http://jarvis.example"
+    public_url = "http://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("203.0.113.9", 50_000),
@@ -769,7 +769,7 @@ def test_non_loopback_plain_ws_ticket_presentation_is_rejected() -> None:
     )
     with client.websocket_connect(
         f"/ws?ticket={ticket}",
-        headers=_headers(origin=public_url, host="jarvis.example"),
+        headers=_headers(origin=public_url, host="nexus.example"),
     ) as websocket:
         with pytest.raises(WebSocketDisconnect) as exc_info:
             websocket.receive_json()
@@ -825,7 +825,7 @@ def test_browser_lock_off_unsafe_method_keeps_csrf_origin_gate() -> None:
 
 def test_browser_lock_off_never_opens_non_loopback() -> None:
     surface_security.set_browser_login_required(False)
-    public_url = "http://jarvis.example"
+    public_url = "http://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("203.0.113.9", 50_000),
@@ -833,7 +833,7 @@ def test_browser_lock_off_never_opens_non_loopback() -> None:
     )
 
     response = client.get(
-        "/api/config", headers=_headers(origin=public_url, host="jarvis.example")
+        "/api/config", headers=_headers(origin=public_url, host="nexus.example")
     )
 
     assert response.status_code == 401
@@ -872,7 +872,7 @@ def test_browser_lock_off_reverse_proxy_public_host_stays_locked() -> None:
     # A same-host reverse proxy connects from 127.0.0.1 but forwards a public
     # Host header — both ends must be loopback for open access to grant.
     surface_security.set_browser_login_required(False)
-    public_url = "http://jarvis.example"
+    public_url = "http://nexus.example"
     client, inner = _client(
         base_url=public_url,
         peer=("127.0.0.1", 50_000),
@@ -880,7 +880,7 @@ def test_browser_lock_off_reverse_proxy_public_host_stays_locked() -> None:
     )
 
     response = client.get(
-        "/api/config", headers=_headers(origin=public_url, host="jarvis.example")
+        "/api/config", headers=_headers(origin=public_url, host="nexus.example")
     )
 
     assert response.status_code == 401
@@ -933,11 +933,11 @@ def test_browser_lock_on_keeps_loopback_locked() -> None:
 
 def _seed_from_toml(tmp_path, monkeypatch, content: str | None) -> bool:
     if content is None:
-        monkeypatch.setenv("JARVIS_CONFIG", str(tmp_path / "missing.toml"))
+        monkeypatch.setenv("NEXUS_CONFIG", str(tmp_path / "missing.toml"))
     else:
-        config_file = tmp_path / "jarvis.toml"
+        config_file = tmp_path / "nexus.toml"
         config_file.write_bytes(content.encode("utf-8"))
-        monkeypatch.setenv("JARVIS_CONFIG", str(config_file))
+        monkeypatch.setenv("NEXUS_CONFIG", str(config_file))
     surface_security.reset_browser_login_required()
     return surface_security.browser_login_required()
 
@@ -961,8 +961,8 @@ def test_toml_seed_unreadable_file_fails_closed(tmp_path, monkeypatch) -> None:
 
 
 def test_toml_seed_tolerates_utf8_bom(tmp_path, monkeypatch) -> None:
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_bytes(b"\xef\xbb\xbf[ui]\nrequire_browser_login = true\n")
-    monkeypatch.setenv("JARVIS_CONFIG", str(config_file))
+    monkeypatch.setenv("NEXUS_CONFIG", str(config_file))
     surface_security.reset_browser_login_required()
     assert surface_security.browser_login_required() is True

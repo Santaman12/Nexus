@@ -10,13 +10,13 @@
 
 ---
 
-## Evidence (measured 2026-06-10, `data/jarvis_desktop.log`)
+## Evidence (measured 2026-06-10, `data/nexus_desktop.log`)
 
 Run 20:46:07 — *"Öffne Chrome und gehe auf x.com"* (planner produced a 6-step plan): <!-- i18n-allow: quoted German voice-command evidence -->
 
 | What | Evidence | Cost |
 |---|---|---|
-| **CU loop blocks on TTS progress announcements.** `screenshot_only_loop.py:2694` does `await ctx.bus.publish(AnnouncementRequested(...))`. `EventBus.publish` awaits typed subscribers **uncapped** (`jarvis/core/bus.py:82-86`, by design), and `SpeechPipeline._on_announcement` (`pipeline.py:1804`) runs the full Gemini-TTS synthesis + playback start *inside* that dispatch. | Log gaps end **exactly** at `AudioOutFirst published`: 20:46:12.4 announcement → step 2 at 20:46:22.5 (10.1 s); 27.9 → 33.6 (5.8 s); 42.4 → 48.1 (5.7 s); 53.3 → 59.1 (5.8 s). | **~27 s of the first 55 s (≈50 %)** |
+| **CU loop blocks on TTS progress announcements.** `screenshot_only_loop.py:2694` does `await ctx.bus.publish(AnnouncementRequested(...))`. `EventBus.publish` awaits typed subscribers **uncapped** (`nexus/core/bus.py:82-86`, by design), and `SpeechPipeline._on_announcement` (`pipeline.py:1804`) runs the full Gemini-TTS synthesis + playback start *inside* that dispatch. | Log gaps end **exactly** at `AudioOutFirst published`: 20:46:12.4 announcement → step 2 at 20:46:22.5 (10.1 s); 27.9 → 33.6 (5.8 s); 42.4 → 48.1 (5.7 s); 53.3 → 59.1 (5.8 s). | **~27 s of the first 55 s (≈50 %)** |
 | **No deterministic path for browser+URL goals.** "öffne Chrome und gehe auf x.com" matches `_COMPOUND_OPEN_CONTROL_RE` (`local_action_gate.py:109`) → full CU loop + planner, although `open_app` already accepts URLs and an `arguments` field (`open_app.py:154,191`). | The whole 3-minute mission existed to do what `open_app("chrome", "https://x.com")` does in ~1 s. | **entire mission** | <!-- i18n-allow: quoted German voice-command evidence -->
 | **Every pixel click pays a refine LLM call up front.** `_click_with_refine` (`screenshot_only_loop.py:1622-1626`) calls `_refine_click_point` (one brain call, ~1.3–1.7 s) *before* the first click attempt. | Log: refine moved the click by ≤5 px ("(1797,2128) -> (1792,2124)") — a near-no-op for a full LLM round-trip. Misses then trigger 1–2 more refine calls + 0.6 s settle each. | **~2–6 s per click** |
 | **Done-judge is an extra LLM call even for trivially verifiable goals.** `_verify_goal_done` (`screenshot_only_loop.py:2532` call site) judges "is Chrome open?" with a vision LLM call although the foreground window title already proves it. | One extra ~1.5 s call per `done`, plus done-reject loops (`_MAX_DONE_REJECTS = 3`). | **1.5–5 s per mission** |
@@ -33,7 +33,7 @@ Healthy parts (do NOT touch): per-step think on `gemini-3.5-flash` is 1.3–1.7 
 The CU loop must never await TTS. Publish `AnnouncementRequested` via a fire-and-forget task; keep a module-level strong reference set so tasks aren't garbage-collected mid-flight (standard asyncio pitfall).
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py:2685-2707` (announcement block) + new module-level helper near the other module constants (~line 577)
+- Modify: `nexus/harness/screenshot_only_loop.py:2685-2707` (announcement block) + new module-level helper near the other module constants (~line 577)
 - Test: `tests/unit/harness/test_cu_loop_robustness.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -81,7 +81,7 @@ async def test_progress_announcement_does_not_block_the_loop() -> None:
     assert elapsed < 0.5, f"loop blocked on announcement publish ({elapsed:.2f}s)"
 
     # The announcement must still go out (fire-and-forget, not dropped).
-    from jarvis.harness.screenshot_only_loop import _ANNOUNCE_TASKS
+    from nexus.harness.screenshot_only_loop import _ANNOUNCE_TASKS
     if _ANNOUNCE_TASKS:
         await asyncio.wait(_ANNOUNCE_TASKS, timeout=2.0)
     assert any(
@@ -98,7 +98,7 @@ Expected: FAIL — either `ImportError: cannot import name '_ANNOUNCE_TASKS'` or
 
 - [ ] **Step 3: Implement the non-blocking publisher**
 
-In `jarvis/harness/screenshot_only_loop.py`, near the module constants (after `_PROGRESS_MIN_INTERVAL_S`, ~line 577):
+In `nexus/harness/screenshot_only_loop.py`, near the module constants (after `_PROGRESS_MIN_INTERVAL_S`, ~line 577):
 
 ```python
 #: Strong refs for fire-and-forget announcement publishes. bus.publish awaits
@@ -145,7 +145,7 @@ Expected: all PASS, including the new test.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
 git commit -m "fix(cu): fire progress announcements without awaiting TTS (6-10s/step blocked)"
 ```
 
@@ -156,7 +156,7 @@ git commit -m "fix(cu): fire progress announcements without awaiting TTS (6-10s/
 "öffne chrome und gehe auf x.com", "geh auf x.com", "open firefox and go to github.com" must resolve to a single `open_app` tool call (browsers accept a URL argv on all three OSes; `open_app` already whitelists `http(s)://` app_names and supports `arguments` — `open_app.py:154,191`). Zero LLM calls, no CU loop. <!-- i18n-allow: quoted German voice-command example -->
 
 **Files:**
-- Modify: `jarvis/brain/local_action_gate.py` (new regexes + branch in `match_local_action` BEFORE the `_matches_visual_target` / `_looks_like_desktop_control` checks, i.e. before line 596)
+- Modify: `nexus/brain/local_action_gate.py` (new regexes + branch in `match_local_action` BEFORE the `_matches_visual_target` / `_looks_like_desktop_control` checks, i.e. before line 596)
 - Test: `tests/unit/brain/test_local_action_gate.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -232,14 +232,14 @@ _GOTO_VERBS = r"(?:geh(?:e|st)?\s+(?:auf|zu|nach)|navigiere\s+(?:zu|auf|nach)|go
 #: "oeffne chrome und gehe auf x.com" — browser named, site named, and  # i18n-allow: quoted German input example
 #: NOTHING after the site (further work means the CU loop must drive the UI).
 _OPEN_BROWSER_GOTO_RE = re.compile(
-    r"^(?:hey\s+)?(?:jarvis[,\s]+)?(?:oeffne|starte|open|start|launch)\b[^.]*?"
+    r"^(?:hey\s+)?(?:nexus[,\s]+)?(?:oeffne|starte|open|start|launch)\b[^.]*?"
     r"\b(?P<app>" + "|".join(_BROWSER_TOKENS) + r")\b.*?\b"
     + _GOTO_VERBS + r"\s+" + _SITE_RE + r"\s*[.!?]?\s*$",
     re.I,
 )
 #: "geh auf x.com" / "oeffne x.com" with nothing else around it.
 _BARE_GOTO_RE = re.compile(
-    r"^(?:hey\s+)?(?:jarvis[,\s]+)?" + _GOTO_VERBS + r"\s+" + _SITE_RE
+    r"^(?:hey\s+)?(?:nexus[,\s]+)?" + _GOTO_VERBS + r"\s+" + _SITE_RE
     + r"\s*[.!?]?\s*$",
     re.I,
 )
@@ -293,7 +293,7 @@ The `$`-anchored regexes guarantee the "…und poste einen tweet" case falls thr
 
 - [ ] **Step 4: Verify the launch actually works with a URL argument (manual, once)**
 
-Run: `python -c "import asyncio; from jarvis.plugins.tool.open_app import OpenAppTool; print('check resolve + argv pass-through for chrome + https://example.com in open_app.execute / resolve_app_launch_target')"` — then actually read `open_app.py:189-252` and `jarvis/plugins/tool/app_resolver.py` to confirm `arguments` is appended to the argv on each OS branch (Windows exe / `open -a <app> <url>` on macOS / `xdg-open`-or-exec on Linux). If the macOS branch uses `open -a`, the URL must be passed as a positional argument after the app (`open -a "Google Chrome" https://x.com`) — fix the resolver if it drops `arguments`, and add a unit test for the argv composition in `tests/unit/plugins/tool/test_open_app.py`.
+Run: `python -c "import asyncio; from nexus.plugins.tool.open_app import OpenAppTool; print('check resolve + argv pass-through for chrome + https://example.com in open_app.execute / resolve_app_launch_target')"` — then actually read `open_app.py:189-252` and `nexus/plugins/tool/app_resolver.py` to confirm `arguments` is appended to the argv on each OS branch (Windows exe / `open -a <app> <url>` on macOS / `xdg-open`-or-exec on Linux). If the macOS branch uses `open -a`, the URL must be passed as a positional argument after the app (`open -a "Google Chrome" https://x.com`) — fix the resolver if it drops `arguments`, and add a unit test for the argv composition in `tests/unit/plugins/tool/test_open_app.py`.
 
 - [ ] **Step 5: Run the gate + routing suites**
 
@@ -303,7 +303,7 @@ Expected: all PASS (the routing suite guards the force-spawn interplay — a DIR
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/brain/local_action_gate.py tests/unit/brain/test_local_action_gate.py
+git add nexus/brain/local_action_gate.py tests/unit/brain/test_local_action_gate.py
 git commit -m "feat(gate): deterministic browser+URL fast-path (open chrome and go to x.com = one argv launch)"
 ```
 
@@ -314,7 +314,7 @@ git commit -m "feat(gate): deterministic browser+URL fast-path (open chrome and 
 The model picks coordinates from the same screenshot the refiner sees; the up-front refine call moved clicks by ≤5 px in the live log while costing a full LLM round-trip. Click the model's point first; run the refine pass only when the post-click verify shows no local change.
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py:1622-1626` (`_click_with_refine` loop head)
+- Modify: `nexus/harness/screenshot_only_loop.py:1622-1626` (`_click_with_refine` loop head)
 - Test: `tests/unit/harness/test_cu_click_refine.py` (find the existing refine tests via `pytest tests/unit/harness -k refine --collect-only`; if they live elsewhere, add there)
 
 - [ ] **Step 1: Write the failing test**
@@ -326,7 +326,7 @@ async def test_first_click_attempt_skips_the_refine_llm_call(monkeypatch) -> Non
     """The up-front refine pass cost one LLM round-trip per click while
     correcting by <=5 px in live runs (2026-06-10 20:46). First attempt
     trusts the model's coordinate; refine is reserved for verified misses."""
-    import jarvis.harness.screenshot_only_loop as loop
+    import nexus.harness.screenshot_only_loop as loop
 
     refine_calls = 0
 
@@ -395,7 +395,7 @@ Expected: all PASS. If an existing test asserts the old always-refine behaviour,
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/
 git commit -m "perf(cu): trust-first clicks — refine LLM pass only after a verified miss"
 ```
 
@@ -406,7 +406,7 @@ git commit -m "perf(cu): trust-first clicks — refine LLM pass only after a ver
 "Open <app>" is provable from the foreground window title the loop already has — no vision-LLM judge needed. Saves one ~1.5 s call per mission and eliminates done-reject loops for the most common goal class.
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` — `_verify_goal_done` (the function containing the `_GENERIC_VERIFIER_SYSTEM_PROMPT` call, ~line 1097) + a small helper above it
+- Modify: `nexus/harness/screenshot_only_loop.py` — `_verify_goal_done` (the function containing the `_GENERIC_VERIFIER_SYSTEM_PROMPT` call, ~line 1097) + a small helper above it
 - Test: `tests/unit/harness/test_cu_loop_robustness.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -440,7 +440,7 @@ Above `_verify_goal_done`, add:
 
 ```python
 _OPEN_GOAL_RE = re.compile(
-    r"^(?:hey\s+)?(?:jarvis[,\s]+)?"
+    r"^(?:hey\s+)?(?:nexus[,\s]+)?"
     r"(?:oeffne|öffne|öffnest|starte|open|start|launch)\s+"  # i18n-allow: German input vocabulary
     r"(?:mir\s+|mal\s+|bitte\s+|einmal\s+|den\s+|die\s+|das\s+|my\s+|the\s+)*"  # i18n-allow: German input vocabulary
     r"(?P<app>[\w .-]{2,40}?)\s*(?:fuer mich|für mich|bitte)?\s*[.!?]?\s*$",  # i18n-allow: German input vocabulary
@@ -482,7 +482,7 @@ Expected: all PASS (existing done-judge tests like `test_premature_done_is_rejec
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
 git commit -m "perf(cu): verify 'open <app>' done from the window title — no LLM judge call"
 ```
 
@@ -493,7 +493,7 @@ git commit -m "perf(cu): verify 'open <app>' done from the window title — no L
 Toggle-stop clicks already increment `guard_hits` (cap `_MAX_GUARD_HITS = 5`, `screenshot_only_loop.py:2010`); suppressed `open_app` relaunches (`:2456-2471`) only append a history note, so a disoriented model can relaunch-loop for free (live: steps 7+8 both suppressed, full observe+think rounds wasted each time).
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py:2456-2471`
+- Modify: `nexus/harness/screenshot_only_loop.py:2456-2471`
 - Test: `tests/unit/harness/test_cu_loop_robustness.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -547,7 +547,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_loop_robustness.py
 git commit -m "fix(cu): suppressed open_app relaunches consume the guard budget (no free circling)"
 ```
 
@@ -558,13 +558,13 @@ git commit -m "fix(cu): suppressed open_app relaunches consume the guard budget 
 After a successful `open_app`, the very next observe often catches the pre-launch screen (Chrome needs 1–3 s to paint), wasting a full observe+think round (~3–5 s). Poll the cheap foreground-title probe until the app's window appears (max 3 s), then observe.
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` (after the successful `open_app` dispatch in `_execute_action`/the action branch; read the open_app success path first)
-- Modify (maybe): `jarvis/vision/engine.py` — expose the existing foreground-title hint probe as a cheap public coroutine if it isn't already (the engine already probes it to fill `window_title`; reuse, don't duplicate)
+- Modify: `nexus/harness/screenshot_only_loop.py` (after the successful `open_app` dispatch in `_execute_action`/the action branch; read the open_app success path first)
+- Modify (maybe): `nexus/vision/engine.py` — expose the existing foreground-title hint probe as a cheap public coroutine if it isn't already (the engine already probes it to fill `window_title`; reuse, don't duplicate)
 - Test: `tests/unit/harness/test_cu_loop_robustness.py`
 
 - [ ] **Step 1: Investigate the probe seam**
 
-Read `jarvis/vision/engine.py` and find the helper that fills `Observation.window_title` from the foreground hint (referenced in the 2026-06-09 fix: "engine fills title from the foreground hint it already probes"). Note its name and cost. If it is sync/Win32-cheap, wrap with `asyncio.to_thread`. Cross-platform: route through the existing per-OS seam — on platforms without a title probe the helper returns `""` and the settle probe degrades to a single fixed 1.0 s sleep.
+Read `nexus/vision/engine.py` and find the helper that fills `Observation.window_title` from the foreground hint (referenced in the 2026-06-09 fix: "engine fills title from the foreground hint it already probes"). Note its name and cost. If it is sync/Win32-cheap, wrap with `asyncio.to_thread`. Cross-platform: route through the existing per-OS seam — on platforms without a title probe the helper returns `""` and the settle probe degrades to a single fixed 1.0 s sleep.
 
 - [ ] **Step 2: Write the failing test**
 
@@ -610,7 +610,7 @@ with `_cheap_foreground_title` delegating to the engine seam found in Step 1 (re
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py jarvis/vision/engine.py tests/unit/harness/test_cu_loop_robustness.py
+git add nexus/harness/screenshot_only_loop.py nexus/vision/engine.py tests/unit/harness/test_cu_loop_robustness.py
 git commit -m "perf(cu): settle-probe after open_app — never think against the pre-launch frame"
 ```
 
@@ -621,7 +621,7 @@ git commit -m "perf(cu): settle-probe after open_app — never think against the
 Make the win measurable and keep it won: one `[cu] mission profile` summary log line per mission, a loop-overhead regression test, and a cu_bench SLO for the navigate case.
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` (accumulate per-phase wall time; emit at every `_final`)
+- Modify: `nexus/harness/screenshot_only_loop.py` (accumulate per-phase wall time; emit at every `_final`)
 - Modify: `scripts/cu_bench.py` (add `open_browser_navigate` task, SLO 25 s; keep `open_browser` at 8 s)
 - Test: `tests/unit/harness/test_cu_loop_robustness.py`
 
@@ -684,7 +684,7 @@ In `scripts/cu_bench.py`, clone the existing `open_browser` task entry (line ~22
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py scripts/cu_bench.py tests/unit/harness/test_cu_loop_robustness.py
+git add nexus/harness/screenshot_only_loop.py scripts/cu_bench.py tests/unit/harness/test_cu_loop_robustness.py
 git commit -m "feat(cu): per-phase mission profile + loop-overhead regression net + navigate bench SLO"
 ```
 
@@ -698,7 +698,7 @@ git commit -m "feat(cu): per-phase mission profile + loop-overhead regression ne
   2. "Öffne Chrome und gehe auf x.com" → expect DIRECT (Task 2), < 3 s. <!-- i18n-allow: quoted German voice-command probe -->
   3. "Öffne Chrome und such auf x.com nach Elon und like den ersten Post" → expect CU loop; read the new `[cu] mission profile:` line — `announce` blocking must be gone (step cadence ≈ think time ~1.5 s <!-- i18n-allow: quoted German voice-command probe -->), total ≈ steps × 2 s.
 - [ ] **Step 3: Run `python scripts/cu_bench.py` (or its documented invocation) and record the numbers in this plan file under a "Results" heading.**
-- [ ] **Step 4: Full sweep:** `pytest tests/unit/harness tests/unit/brain -q` green; `ruff check jarvis/`.
+- [ ] **Step 4: Full sweep:** `pytest tests/unit/harness tests/unit/brain -q` green; `ruff check nexus/`.
 
 ---
 

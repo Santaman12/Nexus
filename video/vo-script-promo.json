@@ -12,7 +12,7 @@
     {
       "id": "hook",
       "lines": [
-        { "id": "hook_1", "kind": "narration", "text": "This is Personal Jarvis — a free, open-source AI assistant that lives on your own computer.", "tts": "This is Personal Jarvis. A free, open-source AI assistant that lives on your own computer." },
+        { "id": "hook_1", "kind": "narration", "text": "This is Personal Nexus — a free, open-source AI assistant that lives on your own computer.", "tts": "This is Personal Nexus. A free, open-source AI assistant that lives on your own computer." },
         { "id": "hook_2", "kind": "narration", "text": "You talk to it. It talks back. And then it actually gets things done." }
       ]
     },
@@ -27,13 +27,13 @@
       "id": "voice",
       "lines": [
         { "id": "voice_1", "kind": "narration", "text": "Everything starts with your voice. Say your wake word, and just ask." },
-        { "id": "voice_2", "kind": "narration", "text": "Jarvis answers in under a second — completely hands-free." }
+        { "id": "voice_2", "kind": "narration", "text": "Nexus answers in under a second — completely hands-free." }
       ]
     },
     {
       "id": "agents",
       "lines": [
-        { "id": "agents_1", "kind": "narration", "text": "Ask for something big, and Jarvis sends real background agents — like Claude Code — to do the work." },
+        { "id": "agents_1", "kind": "narration", "text": "Ask for something big, and Nexus sends real background agents — like Claude Code — to do the work." },
         { "id": "agents_2", "kind": "narration", "text": "Each mission runs isolated, and a critic reviews every result before you ever hear it." }
       ]
     },
@@ -63,7 +63,7 @@
       "id": "outro",
       "extra": 24,
       "lines": [
-        { "id": "outro_1", "kind": "narration", "text": "Personal Jarvis. Free and open source." },
+        { "id": "outro_1", "kind": "narration", "text": "Personal Nexus. Free and open source." },
         { "id": "outro_2", "kind": "narration", "text": "It runs on Windows, macOS, and Linux — even on a five-euro server." },
         { "id": "outro_3", "kind": "narration", "text": "The link is right below. Come say hey." }
       ]

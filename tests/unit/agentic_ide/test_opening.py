@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide import agent_transcript, opening
+from nexus.agentic_ide import agent_transcript, opening
 
 
 @pytest.fixture(autouse=True)
@@ -48,7 +48,7 @@ def test_the_opening_is_read_once_and_then_remembered(monkeypatch) -> None:
 
     def _read(agent: str, session_id: str, *, home=None) -> str:
         calls.append(session_id)
-        return "@.jarvis/drops/shot.png  Fix   the login\nmore"
+        return "@.nexus/drops/shot.png  Fix   the login\nmore"
 
     monkeypatch.setattr(agent_transcript, "first_user_text", _read)
     term = _pane()
@@ -57,7 +57,7 @@ def test_the_opening_is_read_once_and_then_remembered(monkeypatch) -> None:
     for _ in range(5):
         assert opening.opening_for(term) == first
 
-    assert first == "@.jarvis/drops/shot.png Fix the login more"
+    assert first == "@.nexus/drops/shot.png Fix the login more"
     assert calls == ["abc"]
 
 

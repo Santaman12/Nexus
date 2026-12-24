@@ -8,15 +8,15 @@ from types import SimpleNamespace
 import mcp.types as types
 import pytest
 
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agent_chat.tool_context import register_turn, restore_turn, unregister_turn
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.core.protocols import ChatTurn, current_chat_turn
-from jarvis.mcp.jarvis_tools_server import CHAT_SESSION_REF, build_server
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.surface import tools_for_cli_session
-from jarvis.tasks.context import client_timezone
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agent_chat.tool_context import register_turn, restore_turn, unregister_turn
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.core.protocols import ChatTurn, current_chat_turn
+from nexus.mcp.nexus_tools_server import CHAT_SESSION_REF, build_server
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.surface import tools_for_cli_session
+from nexus.tasks.context import client_timezone
 from tests.fakes.fake_agent_chat import FakeChatService
 from tests.unit.society.test_routines import FakeScheduler, FakeTaskStore
 
@@ -227,14 +227,14 @@ def test_context_cleanup_and_isolation():
 
 
 def test_resumed_society_seat_refreshes_routine_contract(monkeypatch, tmp_path):
-    from jarvis.agent_chat import jarvis_harness, runner_cli
+    from nexus.agent_chat import nexus_harness, runner_cli
 
     monkeypatch.setattr(runner_cli, "codex_argv_prefix", lambda: ["codex"])
-    monkeypatch.setattr(jarvis_harness, "control_key", lambda: "test-key")
+    monkeypatch.setattr(nexus_harness, "control_key", lambda: "test-key")
     monkeypatch.setattr(
-        jarvis_harness, "endpoint", lambda: "http://localhost:47821/api/control/mcp/"
+        nexus_harness, "endpoint", lambda: "http://localhost:47821/api/control/mcp/"
     )
-    identity = jarvis_harness.Identity(
+    identity = nexus_harness.Identity(
         session_id="society:scout", text="LARGE OLD IDENTITY", compact="old", path=None
     )
     plan = runner_cli.plan_codex(
@@ -246,11 +246,11 @@ def test_resumed_society_seat_refreshes_routine_contract(monkeypatch, tmp_path):
         resume="existing-thread",
         identity=identity,
     )
-    assert "mcp_servers.jarvis.required=true" in plan.argv
-    # Codex exec cannot answer its own MCP prompts; every Jarvis tool defers
+    assert "mcp_servers.nexus.required=true" in plan.argv
+    # Codex exec cannot answer its own MCP prompts; every Nexus tool defers
     # to the session catalog and ToolExecutor, which own the approval card.
-    assert 'mcp_servers.jarvis.default_tools_approval_mode="approve"' in plan.argv
-    assert 'mcp_servers.jarvis.tools.society_browser.approval_mode="approve"' in plan.argv
+    assert 'mcp_servers.nexus.default_tools_approval_mode="approve"' in plan.argv
+    assert 'mcp_servers.nexus.tools.society_browser.approval_mode="approve"' in plan.argv
     # A society seat gets no vendor-native hands that would bypass that gate.
     assert 'sandbox_mode="read-only"' in plan.argv
     assert 'approval_policy="never"' in plan.argv
@@ -262,7 +262,7 @@ def test_resumed_society_seat_refreshes_routine_contract(monkeypatch, tmp_path):
     for session_id in (None, "ordinary-chat"):
         assert not any(
             "default_tools_approval_mode" in arg
-            for arg in jarvis_harness.codex_config_args(session_id)
+            for arg in nexus_harness.codex_config_args(session_id)
         )
     assert "society_propose_change" in plan.stdin_text
     assert "LARGE OLD IDENTITY" not in plan.stdin_text
@@ -271,19 +271,19 @@ def test_resumed_society_seat_refreshes_routine_contract(monkeypatch, tmp_path):
 
 
 def test_routine_approval_delegation_is_only_for_society(monkeypatch):
-    from jarvis.agent_chat import jarvis_harness
+    from nexus.agent_chat import nexus_harness
 
-    monkeypatch.setattr(jarvis_harness, "control_key", lambda: "test-key")
+    monkeypatch.setattr(nexus_harness, "control_key", lambda: "test-key")
     monkeypatch.setattr(
-        jarvis_harness, "endpoint", lambda: "http://localhost:47821/api/control/mcp/"
+        nexus_harness, "endpoint", lambda: "http://localhost:47821/api/control/mcp/"
     )
     for session_id in (None, "ordinary-chat"):
         # The BLANKET approve (default_tools_approval_mode) is only for society
         # seats, never an ordinary chat. The per-tool society_browser approval
-        # is deliberately NOT blanket: browser approvals route through Jarvis'
+        # is deliberately NOT blanket: browser approvals route through Nexus'
         # executor and approval card on every chat, the root chat included
         # (e4e56583), so this guard must not reject any approval_mode key.
         assert not any(
             "default_tools_approval_mode" in arg
-            for arg in jarvis_harness.codex_config_args(session_id)
+            for arg in nexus_harness.codex_config_args(session_id)
         )

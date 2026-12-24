@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.turn_planner import (
+from nexus.brain.turn_planner import (
     PUBLIC_FACT_GROUNDING_CAPABILITY,
     PUBLIC_FACT_GROUNDING_TIMEOUT_S,
     GroundingFailurePolicy,
@@ -13,7 +13,7 @@ from jarvis.brain.turn_planner import (
     is_public_fact_question,
     plan_turn,
 )
-from jarvis.core.capabilities import Capability, CapabilityRegistry
+from nexus.core.capabilities import Capability, CapabilityRegistry
 
 
 @pytest.fixture
@@ -71,11 +71,11 @@ def test_timeless_or_instructional_turns_stay_native(
     "utterance",
     [
         (
-            "No, just tell me more about what Jarvis can do on the Jarvis "
+            "No, just tell me more about what Nexus can do on the Nexus "
             "desktop app. What you can do there."
         ),
-        "Was kannst du in der Jarvis Desktop-App?",  # i18n-allow: spoken fixture
-        "¿Qué puedes hacer en la aplicación de Jarvis?",  # i18n-allow: spoken fixture
+        "Was kannst du in der Nexus Desktop-App?",  # i18n-allow: spoken fixture
+        "¿Qué puedes hacer en la aplicación de Nexus?",  # i18n-allow: spoken fixture
     ],
 )
 def test_capability_overview_follow_up_stays_in_the_live_conversation(
@@ -106,7 +106,7 @@ def test_capability_overview_follow_up_stays_in_the_live_conversation(
         "Who is my best friend?",
         "Which MCPs are connected?",
         "Use the morning routine skill.",
-        "Spawn a Jarvis-Agent for this research.",
+        "Spawn a Nexus-Agent for this research.",
         "Call Anna.",
         "Click Save in the browser.",
     ],
@@ -214,7 +214,7 @@ def test_public_search_capability_is_deduplicated() -> None:
     [
         "Find the Python executable on disk.",
         "Which process is listening on port 8000 on this machine?",
-        "Check the current Jarvis settings.",
+        "Check the current Nexus settings.",
         "What is inside the README.md file?",
         "Find the local config file.",
         "What is in my Gmail inbox?",
@@ -442,7 +442,7 @@ def test_unrelated_lookup_does_not_inherit_old_evidence_domain() -> None:
 
 def test_mission_findings_follow_up_inherits_the_completed_mission() -> None:
     context = (
-        "[Trusted Jarvis-Agent mission result] Research finished. "
+        "[Trusted Nexus-Agent mission result] Research finished. "
         'Result metadata: {"mission_id":"019f5ca2-e30f"}',
     )
 
@@ -898,7 +898,7 @@ def test_domain_cli_verb_without_its_object_is_not_an_action(
 def test_calendar_evidence_domain_is_connected_not_public(
 ) -> None:
     """'steht morgen … an' is the user's calendar, never a web search."""
-    from jarvis.core.config import EvidenceDomainsConfig
+    from nexus.core.config import EvidenceDomainsConfig
 
     plan = plan_turn(
         "Was steht morgen an?",  # i18n-allow: German speech-input fixture
@@ -915,7 +915,7 @@ def test_calendar_evidence_domain_is_connected_not_public(
 # ---------------------------------------------------------------------------
 #
 # Two turns in a row asked whether the PC was overloaded. Both scored NO reason
-# at all: the health of the machine Jarvis runs on was nowhere in the planner's
+# at all: the health of the machine Nexus runs on was nowhere in the planner's
 # vocabulary, and an indirect question ("ich möchte fragen, ob ...") carries
 # neither a question word nor a question mark. So the router sent a question
 # only the local system can answer to a model that cannot, and the execute-time

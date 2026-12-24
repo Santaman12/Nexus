@@ -18,13 +18,13 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from jarvis.admin.executor import AdminExecutor
-from jarvis.admin.schema import (
+from nexus.admin.executor import AdminExecutor
+from nexus.admin.schema import (
     ADMIN_OPERATION_TYPES,
     DESTRUCTIVE_OPS,
     AdminOperation,
 )
-from jarvis.admin.schema_unix import (
+from nexus.admin.schema_unix import (
     UNIX_ADMIN_OPERATION_TYPES,
     UNIX_DESTRUCTIVE_OPS,
     AptInstallOp,
@@ -232,7 +232,7 @@ class TestLaunchctl:
         assert op.action == action
 
     @pytest.mark.parametrize(
-        "label", ["com.apple.Spotlight", "org.jarvis.helper", "io.foo.bar-baz"]
+        "label", ["com.apple.Spotlight", "org.nexus.helper", "io.foo.bar-baz"]
     )
     def test_valid_labels(self, label: str) -> None:
         assert LaunchctlOp(action="load", label=label).label == label

@@ -19,10 +19,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.realtime import session as session_module
-from jarvis.skills import relevance
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.realtime import session as session_module
+from nexus.skills import relevance
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 # Speech input under test — measured to reach the FIRE band on this fixture.
 FIRE_UTTERANCE = "aktiviere den fokus und den konzentrationsmodus"  # i18n-allow
@@ -218,7 +218,7 @@ def test_a_body_just_under_the_cap_still_injects(skills_root: Path) -> None:
 
 def test_a_body_mentioning_tools_falls_back(skills_root: Path) -> None:
     """An author declaring no tools while writing "use the Gmail tool" is a
-    plausible slip — and this session only has jarvis_action and end_call."""
+    plausible slip — and this session only has nexus_action and end_call."""
     _install(skills_root, body="Open the inbox with the gmail tool and summarise.")
 
     assert _Session()._skill_directive(FIRE_UTTERANCE) == ""

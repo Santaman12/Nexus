@@ -6,10 +6,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.ui.web.telephony_routes as routes
-from jarvis.core.config import JarvisConfig, TwilioConfig
-from jarvis.telephony.status import TelephonyManager
-from jarvis.ui.web.telephony_routes import router as telephony_router
+import nexus.ui.web.telephony_routes as routes
+from nexus.core.config import NexusConfig, TwilioConfig
+from nexus.telephony.status import TelephonyManager
+from nexus.ui.web.telephony_routes import router as telephony_router
 
 
 @pytest.fixture
@@ -17,7 +17,7 @@ def app_unavailable(monkeypatch) -> FastAPI:
     """App where the twilio SDK is reported unavailable."""
     monkeypatch.setattr(routes, "is_available", lambda: False)
     monkeypatch.setattr(routes, "get_secret", lambda *a, **k: None)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.integrations.twilio = TwilioConfig(enabled=False)
     application = FastAPI()
     application.include_router(telephony_router)
@@ -62,6 +62,6 @@ def test_voice_webhook_rejects_gracefully_when_disabled(app_unavailable):
 
 def test_is_available_reflects_import_state():
     # In this env twilio IS installed, so the real check should be True.
-    from jarvis.telephony import is_available as real_is_available
+    from nexus.telephony import is_available as real_is_available
 
     assert real_is_available() is True

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Reproducible cold-boot timing harness for the Personal Jarvis **desktop** app.
+"""Reproducible cold-boot timing harness for the Personal Nexus **desktop** app.
 
 Why this is separate from ``measure_boot.py``
 ---------------------------------------------
@@ -15,7 +15,7 @@ it runs the full ``server.start()`` synchronously before the backend serves
 This harness measures exactly that gate: ``spawn -> /api/health serving``, via
 ``scripts/_desktop_boot_driver.py`` (which runs ``_run_backend`` with NO GUI
 window and NO microphone). The anchor is the ``BOOT_READY_MS=`` sentinel the
-desktop ``_run_backend`` prints (gated behind ``JARVIS_BOOT_PROFILE=1``) the
+desktop ``_run_backend`` prints (gated behind ``NEXUS_BOOT_PROFILE=1``) the
 moment the backend is serving.
 
 Isolation is identical to ``measure_boot.py`` (shared ``.boot-bench/`` dirs,
@@ -90,14 +90,14 @@ def run_one(python: str, timeout: float, mode: str = "legacy", voice: bool = Fal
     port = _free_port()
     env = _bench_env(port)
     # The desktop driver reads the port from this env (no --port CLI exists for
-    # the desktop path); _bench_env already pins isolation + JARVIS_VOICE=0.
-    env["JARVIS_DESKTOP_BENCH_PORT"] = str(port)
-    env["JARVIS_DESKTOP_BENCH_MODE"] = mode
+    # the desktop path); _bench_env already pins isolation + NEXUS_VOICE=0.
+    env["NEXUS_DESKTOP_BENCH_PORT"] = str(port)
+    env["NEXUS_DESKTOP_BENCH_MODE"] = mode
     if voice:
         # TTU mode: measure the REAL "usable" anchor — the voice stack boots
         # and the app prints VOICE_READY_MS (wake loop armed, honest anchor on
         # the same clock as BOOT_READY_MS). Overrides _bench_env's voice-off.
-        env["JARVIS_VOICE"] = "1"
+        env["NEXUS_VOICE"] = "1"
 
     cmd = [python, str(DRIVER)]
     result: dict = {

@@ -6,7 +6,7 @@ This is the in-repo proof of the simulated call (DoD item 2/3). It connects to
 and asserts that the handler:
 
   * builds a session (via an injected fake factory using fakes for STT/Brain/TTS),
-  * produces outbound ``media`` frames (Jarvis spoke),
+  * produces outbound ``media`` frames (Nexus spoke),
   * records the finished call in the ring buffer.
 
 No real socket, no model download, no API key. Signature/secret checks are
@@ -23,10 +23,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
-from jarvis.telephony.session import TelephonyCallSession
-from jarvis.telephony.status import TelephonyManager
-from jarvis.ui.web.telephony_routes import router as telephony_router
+from nexus.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
+from nexus.telephony.session import TelephonyCallSession
+from nexus.telephony.status import TelephonyManager
+from nexus.ui.web.telephony_routes import router as telephony_router
 from tests.fakes.fake_telephony_stack import FakeBrain, FakeSTT, FakeTTS
 
 
@@ -129,7 +129,7 @@ def test_simulated_call_produces_outbound_media_and_records_call(app):
             # Drain the answer's outbound frames.
             _drain()
 
-            assert outbound_media > 0, "Jarvis produced no outbound mu-law audio"
+            assert outbound_media > 0, "Nexus produced no outbound mu-law audio"
 
             ws.send_json({"event": "stop", "stop": {"callSid": "CA123"}})
 

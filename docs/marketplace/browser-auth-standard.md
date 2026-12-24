@@ -7,7 +7,7 @@ which is externally blocked, and why).
 ## 1. The standard flow
 
 Plugin selected → "Connect" → the OFFICIAL provider opens in the browser →
-user signs in and approves → Jarvis captures the callback automatically →
+user signs in and approves → Nexus captures the callback automatically →
 plugin is connected AND usable.
 
 Normal users MUST NOT have to:
@@ -17,7 +17,7 @@ Normal users MUST NOT have to:
 - create their own OAuth apps, developer projects, or developer orgs;
 - configure redirect URIs, env vars, or config files.
 
-Internal tokens still exist. Jarvis obtains, stores (OS credential store),
+Internal tokens still exist. Nexus obtains, stores (OS credential store),
 and refreshes them automatically. This standard abolishes MANUAL credential
 setup, not technical authentication.
 
@@ -32,7 +32,7 @@ Pick the officially supported flow for the provider:
   no static client at all). Preferred wherever the provider offers it.
 - `publisher_pkce` — Authorization Code + PKCE loopback against the
   publisher-provisioned shared client (`publisher_<family>_oauth_*`
-  secrets, see `jarvis/marketplace/publisher_clients.py`).
+  secrets, see `nexus/marketplace/publisher_clients.py`).
 - `device` — official provider device flow. At most the intended
   short-lived confirmation code, never a self-made API token.
 - `hosted` — server-side OAuth via the hosted callback (only where the
@@ -91,10 +91,10 @@ reliably automated.
 
 Enforced by:
 
-- `jarvis/marketplace/catalog.py` — discriminated browser, device and
+- `nexus/marketplace/catalog.py` — discriminated browser, device and
   instance-address authorization configuration;
-- `jarvis/marketplace/publisher_clients.py` — shared resolution;
-- `jarvis/marketplace/connection_verification.py` — bounded resource checks
+- `nexus/marketplace/publisher_clients.py` — shared resolution;
+- `nexus/marketplace/connection_verification.py` — bounded resource checks
   before publishing a successful OAuth connection; unknown hooks fail closed;
 - `tests/contract/test_plugin_auth_standard.py` — mandatory contract tests;
 - `scripts/ci/check_plugin_auth_contract.py` — blocking configuration and

@@ -13,22 +13,22 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.review.audit import ReviewAudit
-from jarvis.core.review.checks import (
+from nexus.core.review.audit import ReviewAudit
+from nexus.core.review.checks import (
     PostCheckRunner,
     PreCheckRunner,
     output_not_empty,
     task_not_empty,
 )
-from jarvis.core.review.pipeline import ReviewPipeline
-from jarvis.core.review.spawns import WorkerSpawner
-from jarvis.core.review.state import PipelineOutcome, RunState
-from jarvis.core.review.verdict import (
+from nexus.core.review.pipeline import ReviewPipeline
+from nexus.core.review.spawns import WorkerSpawner
+from nexus.core.review.state import PipelineOutcome, RunState
+from nexus.core.review.verdict import (
     ReviewIssue,
     ReviewStatus,
     ReviewVerdict,
 )
-from jarvis.harness.manager import HarnessManager
+from nexus.harness.manager import HarnessManager
 
 pytestmark = [
     pytest.mark.e2e,

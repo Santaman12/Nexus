@@ -22,7 +22,7 @@ class _Resp:
 
 
 def test_focus_response_requires_a_raised_window():
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
     assert desktop_app._focus_response_means_window_raised(
         _Resp(payload={"ok": True, "focused": True})
@@ -38,18 +38,18 @@ def test_focus_response_requires_a_raised_window():
 
 
 def test_focus_headers_send_the_control_key_when_one_exists(monkeypatch):
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: "jctl_test_key")
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: "jctl_test_key")
     headers = desktop_app._focus_request_headers(47821)
     assert headers["Authorization"] == "Bearer jctl_test_key"
     assert "Origin" not in headers
 
 
 def test_focus_headers_fall_back_to_loopback_origin_without_a_key(monkeypatch):
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
-    monkeypatch.setattr("jarvis.core.control_key.get_control_key", lambda: None)
+    monkeypatch.setattr("nexus.core.control_key.get_control_key", lambda: None)
     headers = desktop_app._focus_request_headers(47821)
     assert headers["Origin"] == "http://127.0.0.1:47821"
     assert "Authorization" not in headers
@@ -58,7 +58,7 @@ def test_focus_headers_fall_back_to_loopback_origin_without_a_key(monkeypatch):
 def test_focus_existing_instance_sends_those_headers(monkeypatch):
     from types import ModuleType
 
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
     seen: list[dict] = []
 

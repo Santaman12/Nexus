@@ -2,7 +2,7 @@
 
 Live forensic 2026-06-28 (voice session 16:57): the user asked for a sub-agent
 to write an HTML file; a garbled follow-up turn dispatched a harness that failed
-with a non-zero exit code, and Jarvis spoke the single word-pair "exit 1" — the
+with a non-zero exit code, and Nexus spoke the single word-pair "exit 1" — the
 opaque ``ToolResult.error`` (``dispatch_to_harness`` emits ``f"exit {code}"``)
 returned VERBATIM to the user.
 
@@ -12,7 +12,7 @@ text. The Computer-Use path was already protected via
 ``cu_failure_readback``; these action / spawn paths were not.
 
 Contract (the maintainer's directive, all supported languages — de/en/es):
-when an action fails or cannot be made sense of, Jarvis communicates that
+when an action fails or cannot be made sense of, Nexus communicates that
 intelligently — never a bare ``exit N``, never a hardcoded German string on an
 English/Spanish turn, never an empty/silent drop.
 """
@@ -23,13 +23,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.local_action_gate import (
+from nexus.brain.local_action_gate import (
     LocalActionMode,
     LocalActionPlan,
     LocalToolCall,
 )
-from jarvis.brain.manager import BrainManager
-from jarvis.voice.action_phrases import extract_speakable_reason
+from nexus.brain.manager import BrainManager
+from nexus.voice.action_phrases import extract_speakable_reason
 
 _BARE_EXIT = re.compile(r"\bexit\s*-?\d", re.IGNORECASE)
 
@@ -125,7 +125,7 @@ def _direct_plan(_text: str, **_kwargs: object) -> LocalActionPlan:
 @pytest.mark.parametrize("pin", ["de", "en", "es", "auto"])
 async def test_direct_failure_never_speaks_exit_token(monkeypatch, pin) -> None:
     mgr = _make_manager(_FailingExecutor(error="exit 1"), reply_language=pin)
-    monkeypatch.setattr("jarvis.brain.manager.match_local_action", _direct_plan)
+    monkeypatch.setattr("nexus.brain.manager.match_local_action", _direct_plan)
 
     reply = await mgr._run_local_action_fast_path("do the thing")
 
@@ -138,7 +138,7 @@ async def test_direct_failure_never_speaks_exit_token(monkeypatch, pin) -> None:
 async def test_direct_failure_forwards_human_reason(monkeypatch) -> None:
     out = {"exit_code": 1, "stderr": "Disk is full", "stdout": ""}
     mgr = _make_manager(_FailingExecutor(error="exit 1", output=out), reply_language="en")
-    monkeypatch.setattr("jarvis.brain.manager.match_local_action", _direct_plan)
+    monkeypatch.setattr("nexus.brain.manager.match_local_action", _direct_plan)
 
     reply = await mgr._run_local_action_fast_path("do the thing")
 
@@ -149,7 +149,7 @@ async def test_direct_failure_forwards_human_reason(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_english_pin_failure_is_not_hardcoded_german(monkeypatch) -> None:
     mgr = _make_manager(_FailingExecutor(error="exit 1"), reply_language="en")
-    monkeypatch.setattr("jarvis.brain.manager.match_local_action", _direct_plan)
+    monkeypatch.setattr("nexus.brain.manager.match_local_action", _direct_plan)
 
     reply = await mgr._run_local_action_fast_path("do the thing")
 

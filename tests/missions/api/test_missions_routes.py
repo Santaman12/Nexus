@@ -20,7 +20,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.missions.events import (
+from nexus.missions.events import (
     CriticVerdictReady,
     EventEnvelope,
     MissionApproved,
@@ -28,9 +28,9 @@ from jarvis.missions.events import (
     WorkerSpawned,
     now_ms,
 )
-from jarvis.missions.manager import MissionManager
-from jarvis.missions.state_machine import MissionState
-from jarvis.ui.web.missions_routes import router as missions_router
+from nexus.missions.manager import MissionManager
+from nexus.missions.state_machine import MissionState
+from nexus.ui.web.missions_routes import router as missions_router
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -412,16 +412,16 @@ def test_kill_invokes_kontrollierer_method_when_present(
 
 
 # ---------------------------------------------------------------------------
-# Phase 9 (Welle 4 UI) — Jarvis-Agent-Worker-Snapshots im Detail-Endpoint
+# Phase 9 (Welle 4 UI) — Nexus-Agent-Worker-Snapshots im Detail-Endpoint
 # ---------------------------------------------------------------------------
 
 
-async def test_get_returns_empty_jarvis_agent_workers_when_no_jarvis_agent_marker(
+async def test_get_returns_empty_nexus_agent_workers_when_no_nexus_agent_marker(
     manager: MissionManager,
 ) -> None:
     """Without a step.harness=='openclaw' marker: ``worker_snapshots`` is []
     but always present in the response (the frontend can rely on that)."""
-    mid = await manager.dispatch(prompt="non-jarvis-agent mission")
+    mid = await manager.dispatch(prompt="non-nexus-agent mission")
 
     spawn_env = EventEnvelope(
         mission_id=mid,
@@ -451,11 +451,11 @@ async def test_get_returns_empty_jarvis_agent_workers_when_no_jarvis_agent_marke
     assert body["worker_snapshots"] == []
 
 
-async def test_get_returns_jarvis_agent_worker_snapshot(
+async def test_get_returns_nexus_agent_worker_snapshot(
     manager: MissionManager,
 ) -> None:
     """Mit step.harness=='openclaw' + WorkerKilled: alle Spalten gefuellt (als worker_snapshots)."""
-    mid = await manager.dispatch(prompt="jarvis-agent mission")
+    mid = await manager.dispatch(prompt="nexus-agent mission")
 
     spawn_env = EventEnvelope(
         mission_id=mid,

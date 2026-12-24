@@ -12,7 +12,7 @@ last_reviewed: 2026-10-01
 phase: "-"
 audience: end-user
 tags: [tasks, reminders, scheduling, recurring, routines, agents]
-related: [jarvis-agents, workflows-and-commands, safety-and-approvals]
+related: [nexus-agents, workflows-and-commands, safety-and-approvals]
 ---
 
 Scheduled work lives on your **Agents**. Each agent can carry **routines**: a
@@ -83,7 +83,7 @@ connected service receive the prompt and the data the run needs.
 
 ## Next Steps
 
-- Read [Agents and Background Work](jarvis-agents) to set up the agents that
+- Read [Agents and Background Work](nexus-agents) to set up the agents that
   own your routines.
 - Use [Workflows and App Commands](workflows-and-commands) for reusable
   multi-step automation.

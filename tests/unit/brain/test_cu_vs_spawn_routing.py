@@ -8,7 +8,7 @@ Root cause (evidence, not guess): ``BrainManager._should_force_spawn`` hoists an
 ``force_spawn_phrases`` match to an immediate ``True`` BEFORE the LLM router ever
 sees the turn. That phrase list mixes two semantically different things:
 
-* **vehicle names** (``subagent`` / ``spawn`` / ``jarvis-agent`` / ``openclaw``
+* **vehicle names** (``subagent`` / ``spawn`` / ``nexus-agent`` / ``openclaw``
   legacy alias / ``delegate``) — the user named the worker. Unambiguous;
   absolute priority (mandate 2026-06-15).
 * **depth markers** (``deep dive`` / ``gründlich`` / ``umfassend`` / …) — these  # i18n-allow
@@ -31,9 +31,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager, _looks_like_pc_control
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager, _looks_like_pc_control
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeSpawnTool:
@@ -54,7 +54,7 @@ class _InertExecutor:
 def _manager() -> BrainManager:
     """Strict-mode (production default) manager with spawn_worker AND the
     computer-use harness wired — the realistic gate path."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "strict"
     return BrainManager(
         config=config,
@@ -95,7 +95,7 @@ def test_failing_utterance_is_recognised_as_computer_use() -> None:
 
 def test_computer_use_is_reachable_by_the_router() -> None:
     """The LLM router can only pick Computer-Use if the tool is in its set."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "computer-use" in ROUTER_TOOLS
 

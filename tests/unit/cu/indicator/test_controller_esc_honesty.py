@@ -14,12 +14,12 @@ import asyncio
 
 import pytest
 
-import jarvis.trigger.hotkey as hotkey_mod
-from jarvis.core.bus import EventBus
-from jarvis.cu.indicator import controller as controller_mod
-from jarvis.cu.indicator.controller import _ESC_HINTS, CUIndicatorController
-from jarvis.platform import probes
-from jarvis.trigger.backends.quartz import QuartzHotkeyBackend
+import nexus.trigger.hotkey as hotkey_mod
+from nexus.core.bus import EventBus
+from nexus.cu.indicator import controller as controller_mod
+from nexus.cu.indicator.controller import _ESC_HINTS, CUIndicatorController
+from nexus.platform import probes
+from nexus.trigger.backends.quartz import QuartzHotkeyBackend
 from tests.fakes.fake_quartz_tap import FakeQuartz
 from tests.fakes.fake_tcc import TccService, install_port, make_darwin_port
 

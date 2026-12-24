@@ -20,8 +20,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.agent_mcp_routes import router
-from jarvis.ui.web.mcp_server_routes import build_mcp_asgi_app
+from nexus.ui.web.agent_mcp_routes import router
+from nexus.ui.web.mcp_server_routes import build_mcp_asgi_app
 
 #: A stateless Streamable HTTP request needs both content types offered.
 _MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
@@ -37,7 +37,7 @@ def _mounted_app() -> FastAPI:
 @pytest.fixture
 def keyed(monkeypatch: pytest.MonkeyPatch) -> str:
     """A control key this process will accept, without touching the real one."""
-    from jarvis.core import control_key as ck
+    from nexus.core import control_key as ck
 
     key = "not-a-real-key-only-this-test-accepts-it"
     monkeypatch.setattr(ck, "verify_control_key", lambda presented: presented == key)
@@ -122,7 +122,7 @@ def test_status_publishes_the_tool_catalog(connect_app: FastAPI) -> None:
     with TestClient(connect_app) as client:
         body = client.get("/api/agent-mcp/status").json()
 
-    assert body["server_name"] == "jarvis-agents"
+    assert body["server_name"] == "nexus-agents"
     assert body["url"].endswith("/api/control/mcp/agents")
     assert body["tool_count"] == len(body["tools"])
     names = {t["name"] for t in body["tools"]}
@@ -146,10 +146,10 @@ def test_snippet_route_returns_pasteable_config(connect_app: FastAPI) -> None:
     with TestClient(connect_app) as client:
         body = client.get("/api/agent-mcp/snippet", params={"client": "claude-desktop"}).json()
         parsed = json.loads(body["snippet"])
-        assert list(parsed["mcpServers"]) == ["jarvis-agents"]
+        assert list(parsed["mcpServers"]) == ["nexus-agents"]
 
         toml = client.get("/api/agent-mcp/snippet", params={"client": "codex"}).json()
-        assert toml["snippet"].startswith("[mcp_servers.jarvis-agents]")
+        assert toml["snippet"].startswith("[mcp_servers.nexus-agents]")
 
         bad = client.get("/api/agent-mcp/snippet", params={"client": "emacs"})
         assert bad.status_code == 404
@@ -158,7 +158,7 @@ def test_snippet_route_returns_pasteable_config(connect_app: FastAPI) -> None:
 def test_connect_writes_into_a_clients_config(
     connect_app: FastAPI, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.mcp.agents import export
+    from nexus.mcp.agents import export
 
     monkeypatch.setattr(export, "_home", lambda: tmp_path)
     (tmp_path / ".cursor").mkdir()
@@ -169,7 +169,7 @@ def test_connect_writes_into_a_clients_config(
     assert body["ok"] is True
     assert body["restart_required"] is True
     written = json.loads((tmp_path / ".cursor" / "mcp.json").read_text(encoding="utf-8"))
-    assert "jarvis-agents" in written["mcpServers"]
+    assert "nexus-agents" in written["mcpServers"]
 
 
 # ------------------------------------------------------- per-client tokens
@@ -178,7 +178,7 @@ def test_connect_writes_into_a_clients_config(
 @pytest.fixture
 def token_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """A token store of our own — never the real one on this machine."""
-    from jarvis.mcp.agents import tokens
+    from nexus.mcp.agents import tokens
 
     store = tokens.TokenStore(tmp_path / "mcp_tokens.json")
     monkeypatch.setattr(tokens, "_store", store)
@@ -241,7 +241,7 @@ def test_a_revoked_token_is_dead_at_once(token_store, keyed: str) -> None:
 
 
 def test_a_token_does_not_open_the_tools_surface(token_store, keyed: str) -> None:
-    """A scoped token is for the ecosystem; Jarvis' own hands need the key."""
+    """A scoped token is for the ecosystem; Nexus' own hands need the key."""
     _token, secret = token_store.issue(name="Anything", scope="full")
 
     with TestClient(_mounted_app()) as client:
@@ -268,14 +268,14 @@ def test_pair_returns_a_finished_config_with_its_own_credential(
 
     assert body["secret_shown_once"] is True
     secret = body["secret"]
-    assert secret.startswith("jarvis_mcp_")
+    assert secret.startswith("nexus_mcp_")
 
     # The config is finished: paste it, restart the client, done.
-    entry = body["config"]["mcpServers"]["jarvis-agents"]
-    assert entry["args"] == ["-m", "jarvis.mcp.agents.bridge"]
-    assert entry["env"]["JARVIS_MCP_TOKEN"] == secret
-    assert "JARVIS_CONTROL_KEY" not in entry["env"], "pairing must not hand out the master key"
-    assert json.loads(body["config_text"])["mcpServers"]["jarvis-agents"] == entry
+    entry = body["config"]["mcpServers"]["nexus-agents"]
+    assert entry["args"] == ["-m", "nexus.mcp.agents.bridge"]
+    assert entry["env"]["NEXUS_MCP_TOKEN"] == secret
+    assert "NEXUS_CONTROL_KEY" not in entry["env"], "pairing must not hand out the master key"
+    assert json.loads(body["config_text"])["mcpServers"]["nexus-agents"] == entry
 
     # And it really works as a credential.
     assert token_store.verify(secret) is not None
@@ -292,7 +292,7 @@ def test_pair_for_another_machine_uses_that_address(connect_app: FastAPI, token_
             },
         ).json()
 
-    entry = body["config"]["mcpServers"]["jarvis-agents"]
+    entry = body["config"]["mcpServers"]["nexus-agents"]
     assert entry["url"] == "http://192.168.1.50:47821/api/control/mcp/agents"
     assert entry["headers"]["Authorization"] == f"Bearer {body['secret']}"
 

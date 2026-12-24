@@ -14,12 +14,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.skills import guards
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.skills import guards
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 
 class _Store:
@@ -74,8 +74,8 @@ def test_unpaired_or_unknown_plugin_and_store_faults_never_veto() -> None:
 def test_production_path_remembers_the_answer_per_plugin(monkeypatch) -> None:
     """The keyring read sits on the turn path, so it happens once per window,
     not once per matched turn."""
-    import jarvis.brain.manager as manager_mod
-    from jarvis.marketplace import token_store as token_store_mod
+    import nexus.brain.manager as manager_mod
+    from nexus.marketplace import token_store as token_store_mod
 
     loads: list[str] = []
 
@@ -179,7 +179,7 @@ def test_match_skill_for_turn_swaps_disconnected_spotify(tmp_path: Path) -> None
     registry.reload_sync()
     set_skill_context(SkillContext(registry=registry, runner=_StubRunner()))  # type: ignore[arg-type]
     try:
-        mgr = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+        mgr = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
         mgr._plugin_disconnected = (  # type: ignore[method-assign]
             lambda pid, store=None: pid != "youtube_music"
         )

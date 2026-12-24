@@ -8,14 +8,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.society.events import MsgType, SocietyEnvelope
-from jarvis.society.mars.models import CommandState, StationCommand, StationError
-from jarvis.society.mars.ordinary import OrdinaryStationExecutor
-from jarvis.society.mars.service import MarsStationService
-from jarvis.society.mars.store import MarsStore
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.society.events import MsgType, SocietyEnvelope
+from nexus.society.mars.models import CommandState, StationCommand, StationError
+from nexus.society.mars.ordinary import OrdinaryStationExecutor
+from nexus.society.mars.service import MarsStationService
+from nexus.society.mars.store import MarsStore
+from nexus.society.runtime import SocietyRuntime
 
 
 class ControlledChat(AgentChatService):

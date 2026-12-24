@@ -1,6 +1,6 @@
 """Play a whole spoken turn through the real session and report what happened.
 
-Why this exists: the maintainer had to phone Jarvis to find out whether a turn
+Why this exists: the maintainer had to phone Nexus to find out whether a turn
 behaved (2026-08-20 — three live calls to discover that a failed calendar step
 silently killed a four-part request). A scenario says, in plain data, what the
 user asked and which tools fail, refuse, or succeed; this runner drives the
@@ -21,8 +21,8 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 #: Outcomes a scenario may script for a tool call. ``blocked`` is a POLICY
 #: refusal (a guard said no), which is deliberately NOT the same as ``failed``
@@ -263,7 +263,7 @@ class _ScenarioProvider:
     output_sample_rate = 24_000
     #: Declared capability (AP-21), not a hack: the shared default budget is
     #: sized for a network handshake, and a COLD run — first import of
-    #: jarvis.realtime, no warm bytecode, a loaded CI box — spends it before
+    #: nexus.realtime, no warm bytecode, a loaded CI box — spends it before
     #: this in-memory provider is even asked to open. A scenario that fails on
     #: machine speed instead of behaviour is worse than no scenario at all.
     handshake_budget_s = 60.0

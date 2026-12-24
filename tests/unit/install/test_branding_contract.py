@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.branding import (
+from nexus.core.branding import (
     CONFIG_FILE_NAME,
     DEFAULT_INSTALL_DIR_NAME,
     DEFAULT_OFFICIAL_REPO_SLUG,
@@ -29,7 +29,7 @@ _ROOT = Path(__file__).resolve().parents[3]
     [
         (
             "install/install.sh",
-            r"JARVIS_OFFICIAL_REPO_SLUG:-(?P<slug>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)",
+            r"NEXUS_OFFICIAL_REPO_SLUG:-(?P<slug>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)",
         ),
         (
             "install/install.ps1",

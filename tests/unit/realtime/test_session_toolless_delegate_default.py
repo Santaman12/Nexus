@@ -20,9 +20,9 @@ import asyncio
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.brain.turn_planner import TurnPath, TurnPlan
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.brain.turn_planner import TurnPath, TurnPlan
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 TIMEOUT_S = 5.0
 RATE = 24_000

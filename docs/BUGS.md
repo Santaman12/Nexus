@@ -1,10 +1,10 @@
 ---
-title: Bug Register Jarvis-Agent Pipeline
+title: Bug Register Nexus-Agent Pipeline
 date: 2026-04-29
-scope: Voice → Router → Jarvis-Agent-Spawn → Harness-Dispatch
+scope: Voice → Router → Nexus-Agent-Spawn → Harness-Dispatch
 ---
 
-# Bug Register: Jarvis-Agent Pipeline (2026-04-29)
+# Bug Register: Nexus-Agent Pipeline (2026-04-29)
 
 This register documents every root cause found and fixed around the
 "Spawn sub-agents." voice failures. Per bug: symptom (what the user hears),
@@ -21,7 +21,7 @@ The voice command "Spawn sub-agents." (or variations) led to a cascade:
 2. If the spawn tool is invoked after all, the BrainManager falls through
    all providers (Grok → Gemini → Claude → GPT) because of empty text output.
 3. Each provider repeats the spawn attempt — the second/third lands
-   in the JARVIS_DEPTH recursion guard ("recursion denied").
+   in the NEXUS_DEPTH recursion guard ("recursion denied").
 4. The last provider attempts `multi_spawn` → 3 parallel harness dispatches
    all crash in <10ms because of a shared-state race.
 5. User hears "Die parallele Ausführung der Sub-Agenten ist fehlgeschlagen." (The parallel execution of the sub-agents has failed.) <!-- i18n-allow -->
@@ -32,35 +32,35 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 
 ## Bug #1: `spawn` missing in `spawn_verbs` (CRITICAL)
 
-- **File**: `jarvis/core/config.py:156-168` (BrainRoutingConfig.spawn_verbs)
+- **File**: `nexus/core/config.py:156-168` (BrainRoutingConfig.spawn_verbs)
 - **Symptom**: User says "Spawn sub-agents.", Router-Brain responds
   "Hallo Alex, was kann ich für dich tun?" ("Hello Alex, what can I do for you?") — no action. <!-- i18n-allow -->
-- **Root cause**: The `_should_force_sub_jarvis` heuristic matches against the
+- **Root cause**: The `_should_force_sub_nexus` heuristic matches against the
   `spawn_verbs` list (DE+EN). The list contained `umsetz`, `bau`, `oeffne`,
   `deploy`, `read`, `write`, `build`, `open`, `install` — but not
   `spawn`, `starte`, `start`. → Heuristic returned `False` → Brain receives
   the utterance, LLM autonomously chooses smalltalk (persona mandate: a pure
   dispatcher responds to anything non-concrete with a greeting).
-- **Fix** (`jarvis/core/config.py:165-170`): list extended with
+- **Fix** (`nexus/core/config.py:165-170`): list extended with
   `"spawn", "starte", "start", "starten", "startet", "delegier"`.
 - **Regression guard**: the existing routing suite
   `tests/unit/brain/test_routing.py` covers pattern matching.
   Manual verification:
   ```python
-  from jarvis.brain.manager import _build_verb_pattern
-  from jarvis.core.config import BrainRoutingConfig
+  from nexus.brain.manager import _build_verb_pattern
+  from nexus.core.config import BrainRoutingConfig
   re = _build_verb_pattern(BrainRoutingConfig().spawn_verbs)
   assert re.search("spawn sub-agents.")
   ```
 
 ## Bug #2: `multi_spawn` 5ms crash via shared-state race (CRITICAL)
 
-- **File**: `jarvis/harness/base.py::SubprocessHarness` (old version)
+- **File**: `nexus/harness/base.py::SubprocessHarness` (old version)
 - **Symptom**: `multi_spawn(harness="openclaw", prompts=[3])` returns
   `success=False, duration_ms=5, error="one or more sections with non-zero exit"`. Production logs show 3× HarnessDispatched, NO
   HarnessProgress, NO HarnessCompleted.
 - **Root cause**: `HarnessManager.get(name)` cached ONE
-  `JarvisAgentHarness` (that harness class has since been removed;
+  `NexusAgentHarness` (that harness class has since been removed;
   `SubprocessHarness` is the current base class) instance. `SubprocessHarness.invoke()` wrote
   `self._process` and `self._cancelled` as instance state. With
   3 parallel `invoke()` calls on the same singleton instance:
@@ -72,7 +72,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
   process behind. In the failure case the exception propagates uncaught
   through all three `invoke()` generators before they even yield a single
   result — hence the <10ms.
-- **Fix** (`jarvis/harness/base.py:39-49 + 83-219`):
+- **Fix** (`nexus/harness/base.py:39-49 + 83-219`):
   1. `__init__` initializes `self._active_processes: set[Process]`.
   2. `invoke()` uses a **local** `proc` variable (no `self.` write).
   3. `proc` is registered via `_active_processes.add(proc)`,
@@ -89,10 +89,10 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 
 ## Bug #3: Empty-response cascade after `suppress_response` tools (CRITICAL)
 
-- **File**: `jarvis/brain/manager.py:1052-1063` (pre-fix)
-- **Symptom**: After a successful `spawn_sub_jarvis` call the
+- **File**: `nexus/brain/manager.py:1052-1063` (pre-fix)
+- **Symptom**: After a successful `spawn_sub_nexus` call the
   BrainManager cycles through all providers in the fallback chain (Grok → Gemini →
-  Claude-Haiku → Opus → GPT-4o). Each one re-invokes `spawn_sub_jarvis`,
+  Claude-Haiku → Opus → GPT-4o). Each one re-invokes `spawn_sub_nexus`,
   and the second/third calls fail with `recursion denied (depth=1)`. ~40k tokens
   per cascade, about $0.13 per voice spawn.
 - **Root cause**: `tool_use_loop.py:415` sets, after a tool call with
@@ -104,7 +104,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
       provider_errors.append("empty_response")
       continue  # → fallback to the next provider
   ```
-- **Fix** (`jarvis/brain/manager.py:1059-1084`): Guard extended to also
+- **Fix** (`nexus/brain/manager.py:1059-1084`): Guard extended to also
   check the `tool_calls` and `finish_reason="suppress_response"` fields:
   ```python
   response_empty = not (agg.text or "").strip()
@@ -119,14 +119,14 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 - **Regression guard**:
   `tests/integration/test_suppress_response_no_fallback.py` (2 tests):
   - `test_suppress_response_does_not_trigger_fallback`: Brain calls
-    spawn_sub_jarvis (suppress=True), assert spawn_tool.calls == 1 and
+    spawn_sub_nexus (suppress=True), assert spawn_tool.calls == 1 and
     fallback.calls == 0.
   - `test_truly_empty_response_still_triggers_fallback`: empty brain
     (no text, no tool calls) correctly falls through.
 
 ## Bug #4: `dispatch_to_harness` 16-second TypeError (HIGH)
 
-- **File**: `jarvis/harness/computer_use_loop.py:329-351` (pre-fix)
+- **File**: `nexus/harness/computer_use_loop.py:329-351` (pre-fix)
 - **Symptom**: Production log shows
   `ActionExecuted: tool_name=dispatch_to_harness, duration_ms=15929,
   error="TypeError: ToolExecutor.execute() got an unexpected keyword
@@ -146,7 +146,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
   invalid-kwarg path. The `except TypeError` retries with the SAME
   wrong args → guaranteed TypeError again. 16s latency because the
   brain plan took 16s beforehand.
-- **Fix** (`jarvis/harness/computer_use_loop.py:329-393`):
+- **Fix** (`nexus/harness/computer_use_loop.py:329-393`):
   1. Early exit when the tool is not in the set AND the ToolExecutor has no
      test-double signature: actionable error message instead of an invalid call.
   2. Test-double detection via `inspect.signature` (`_looks_like_kwarg_executor`).
@@ -157,7 +157,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 
 ## Bug #5: Frontier model IDs hallucinated (MEDIUM, latent)
 
-- **File**: `jarvis/brain/manager.py:130-152` (TIER_DEFAULTS_BY_PROVIDER)
+- **File**: `nexus/brain/manager.py:130-152` (TIER_DEFAULTS_BY_PROVIDER)
 - **Symptom**: Brain calls with models like `gemini-3-flash`, `gpt-5.5`,
   `grok-4.20`, `claude-opus-4-7-20251022` produce 404 errors at the
   provider APIs. Status: not yet verified whether all IDs are valid.
@@ -173,7 +173,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 
 ## Bug #6: pyautogui dependency missing (MEDIUM, dependent)
 
-- **File**: none specific — `jarvis/plugins/tool/type_text.py` or similar
+- **File**: none specific — `nexus/plugins/tool/type_text.py` or similar
 - **Symptom**: `type_text` returns with
   `error="pyautogui not available: No module named 'pyautogui'. Native Windows input failed: [WinError 0] Incorrect parameter."`
 - **Root cause**: `pyautogui` is an optional dependency, not installed,
@@ -184,7 +184,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 
 ## Bug #7: STT hallucinations → phantom voice sessions (MEDIUM)
 
-- **File**: `jarvis/speech/pipeline.py` (STT path)
+- **File**: `nexus/speech/pipeline.py` (STT path)
 - **Symptom**: 50% of voice sessions on 2026-04-29 had single-word
   hallucinations ("Ding." — "Thing.", "Began.", "Fliegen." — "Flying.", "Let's get up.",
   "Hier geht's dir." — "Here it's going well for you."). Confidence < 0.65. Brain responds politely
@@ -198,15 +198,15 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 ## Bug #8: "Auflegen" (hang up) was sent to the brain as `Let's get up` (CRITICAL)
 
 - **File**:
-  - `jarvis/speech/pipeline.py` (`HANGUP_PATTERNS`, hangup-before-hallucination filter)
-  - `jarvis/plugins/stt/fwhisper.py` (`initial_prompt=None`)
-  - `jarvis/speech/rolling_whisper_wake.py` (`min_rms=0.003`)
-- **Symptom**: User says "Auflegen". Jarvis does not hang up immediately, but
+  - `nexus/speech/pipeline.py` (`HANGUP_PATTERNS`, hangup-before-hallucination filter)
+  - `nexus/plugins/stt/fwhisper.py` (`initial_prompt=None`)
+  - `nexus/speech/rolling_whisper_wake.py` (`min_rms=0.003`)
+- **Symptom**: User says "Auflegen". Nexus does not hang up immediately, but
   waits a long time, shows the final transcript only late, and replies with
   random content such as: "I'd recommend saving the current version to GitHub
   first, Alex."
-- **Repro from production log** (`data/jarvis_desktop.log`, 2026-04-29):
-  1. Wake is correctly detected: `WAKE detected via whisper:Hey JARVIS`.
+- **Repro from production log** (`data/nexus_desktop.log`, 2026-04-29):
+  1. Wake is correctly detected: `WAKE detected via whisper:Hey NEXUS`.
   2. User says "Auflegen"; but the final STT text becomes:
      `transcript final: text="Let's get up." language=de confidence=0.625`.
   3. `Let's get up.` does not match the old hangup regex.
@@ -220,12 +220,12 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
      short closing mistranscriptions like `"Vielen Dank."` ("Thank you.") could be
      discarded as a hallucination instead of ending the session.
   3. `FasterWhisperProvider.initial_prompt` contained fixed example sentences like
-     `"JARVIS, open the browser"` and `"Thank you, JARVIS"`. With very quiet
+     `"NEXUS, open the browser"` and `"Thank you, NEXUS"`. With very quiet
      audio, exactly these examples showed up as fabricated transcripts in the
      rolling-wake log.
   4. `RollingWhisperWake.min_rms=0.001` was too permissive. Windows with
-     `rms=0.001-0.002` produced phantom texts like `"JARVIS."`,
-     `"Vielen Dank."` ("Thank you."), `"Okay."`, `"JARVIS, open the browser."`.
+     `rms=0.001-0.002` produced phantom texts like `"NEXUS."`,
+     `"Vielen Dank."` ("Thank you."), `"Okay."`, `"NEXUS, open the browser."`.
 - **Fix**:
   1. `HANGUP_PATTERNS` extended with real mistranscriptions:
      `vielen dank`, `auf leg*`, `draufleg*`, `ableg*`,
@@ -236,7 +236,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
      fixed example sentences that Whisper parrots back on quiet audio.
   4. `RollingWhisperWake.min_rms` raised from `0.001` to `0.003`. This
      blocks the very quiet phantom windows visible in the logs, without blocking
-     normally spoken "Hey Jarvis" (typical wake RMS in the repro:
+     normally spoken "Hey Nexus" (typical wake RMS in the repro:
      `0.0118`).
   5. Old `scripts/voice_e2e_probe.py` diagnostic processes terminated, so no
      stale long-runners disturb live operation.
@@ -250,9 +250,9 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
     - `test_rolling_wake_ignores_very_low_rms_hallucination_windows`
 - **Verification**:
   ```bash
-  python -m py_compile jarvis/plugins/stt/fwhisper.py \
-      jarvis/speech/rolling_whisper_wake.py \
-      jarvis/speech/pipeline.py
+  python -m py_compile nexus/plugins/stt/fwhisper.py \
+      nexus/speech/rolling_whisper_wake.py \
+      nexus/speech/pipeline.py
 
   pytest tests/unit/speech/test_turn_taking.py \
       tests/unit/speech/test_wake_hallucination_guard.py \
@@ -260,7 +260,7 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
   ```
   Expected: `24 passed`.
 - **Production restart after fix**: required. STT/wake instances are
-  built at startup; a running Jarvis process otherwise keeps the old
+  built at startup; a running Nexus process otherwise keeps the old
   initial prompt and the old wake parameters in memory.
 
 ---
@@ -291,9 +291,9 @@ Token cost per failed spawn: ~40k tokens × 4 providers ≈ $0.13.
 ## Production restart instruction
 
 These fixes are on disk. For them to take effect, the production
-Jarvis instance must be restarted:
+Nexus instance must be restarted:
 1. Tray icon → "Beenden" (Exit), or
-2. `taskkill /F /IM pythonw.exe /FI "WINDOWTITLE eq Jarvis*"`, then
+2. `taskkill /F /IM pythonw.exe /FI "WINDOWTITLE eq Nexus*"`, then
 3. `run.bat` (no argument) to boot back up.
 
 ## Test-run command
@@ -306,7 +306,7 @@ pytest tests/unit/test_subprocess_harness_concurrency.py \
        tests/unit/brain/test_routing.py \
        tests/unit/test_brain_manager_tier_config.py \
        tests/contract/test_brain_protocol.py \
-       tests/contract/test_sub_jarvis_protocol.py
+       tests/contract/test_sub_nexus_protocol.py
 ```
 
 Expected: 100+ tests green. (Pre-existing failures in
@@ -320,7 +320,7 @@ audit.)
 ### Symptom (what the user saw in the transcription)
 
 A voice turn produces an **empty** `voice_turns` row (`provider=''`,
-`model=''`, `jarvis_text=''`) or a standardized error message
+`model=''`, `nexus_text=''`) or a standardized error message
 "Provider grok, gemini, claude-api unerreichbar. Netzwerk pruefen." (Provider grok, gemini, claude-api unreachable. Check network.) —
 even though the API keys are validly configured and the network is OK.
 
@@ -347,7 +347,7 @@ provider-chain failure with no actionable user message**.
 
 ### Root cause 1: Gemini plugin sends OpenAI-specific schema fields
 
-- **File**: `jarvis/plugins/brain/gemini.py:67-78`
+- **File**: `nexus/plugins/brain/gemini.py:67-78`
 - **Detail**: `_tools_gemini_format(tools)` packs `t.input_schema`
   unchanged into `Tool.functionDeclarations[].parameters`. But Phase-7.3
   self-mod tools set OpenAI tool-use fields (`strict: true`,
@@ -366,11 +366,11 @@ provider-chain failure with no actionable user message**.
 
 ### Root cause 2: Account block (credit/quota/tier) classified as invalid_model
 
-- **File**: `jarvis/brain/manager.py:1559-1591` (`_classify_provider_error`)
+- **File**: `nexus/brain/manager.py:1559-1591` (`_classify_provider_error`)
 - **Detail**: The xAI 404 error ("model does not exist or your team
   does not have access") matched `_is_invalid_model_exc` (because of "model
   does not exist"). Consequence: `_format_provider_chain_error` writes
-  "Ungueltige Model-ID … jarvis.toml und TIER_DEFAULTS pruefen." —
+  "Ungueltige Model-ID … nexus.toml und TIER_DEFAULTS pruefen." —
   completely misleading. The TOML is correct, the **account** has no
   access.
 
@@ -394,7 +394,7 @@ provider-chain failure with no actionable user message**.
 
 ### Root cause 3: User message on account block is wrong
 
-- **File**: `jarvis/brain/manager.py:1604-1700` (`_format_provider_chain_error`)
+- **File**: `nexus/brain/manager.py:1604-1700` (`_format_provider_chain_error`)
 - **Detail**: Previously there were only the classes `missing_key`,
   `invalid_model`, `rate_limit`, `empty_response`, `other_fails`. On an
   account block (now its own class) the default message would be
@@ -471,7 +471,7 @@ $ python scripts/smoke_brain_e2e.py
 
 **Bonus fix**: the `gemini-3-flash` stable alias is not listed by the Google API (404
 NOT_FOUND), `gemini-3-flash-preview` is used instead — synchronized in
-`TIER_DEFAULTS_BY_PROVIDER["router"]["gemini"]` and `jarvis.toml`
+`TIER_DEFAULTS_BY_PROVIDER["router"]["gemini"]` and `nexus.toml`
 `[brain.router] fallback_model` and `routing_model`.
 
 ---
@@ -510,11 +510,11 @@ and therefore showed chat content under the transcription tab.
 
 ### Fix
 
-- `jarvis/ui/web/frontend/src/store/events.ts`
+- `nexus/ui/web/frontend/src/store/events.ts`
   - introduced a central `SECTION_IDS`
   - `isSectionId(value)` as the only runtime validation for sections
   - `SECTION_LABELS` including `sessions: "Transkription"`
-- `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts`
+- `nexus/ui/web/frontend/src/hooks/useWebSocket.ts`
   - removed the old local `isValidSection()` allowlist
   - `NavigateSidebar` now uses `isSectionId()`
 
@@ -539,7 +539,7 @@ not `title="Chat"`.
 ### Verification
 
 ```bash
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm.cmd run build
 ```
 
@@ -556,11 +556,11 @@ desktop app must be restarted so the WebView does not cache the old bundle.
   desktop app). Confusion: "the restore didn't work".
 - **Root cause** (three layers, each separate):
   1. **Second worktree stale** — `git worktree list` showed
-     `<USER_HOME>/Desktop/jarvis-a0` on `awareness/phase-a5` (4 days
-     old). When the user opened this folder instead of `Personal Jarvis/`, they saw
+     `<USER_HOME>/Desktop/nexus-a0` on `awareness/phase-a5` (4 days
+     old). When the user opened this folder instead of `Personal Nexus/`, they saw
      the old state. Worktrees are **not** updated alongside a `git switch`/`reset`
      in the main folder.
-  2. **Frontend build stale** — `jarvis/ui/web/dist/index.html` was from
+  2. **Frontend build stale** — `nexus/ui/web/dist/index.html` was from
      `2026-05-01 11:16` (before the restore at 13:00). The pywebview desktop app loads
      **only the build output** from `dist/`, never the source from `src/`. Source
      restored ≠ desktop app shows the new state.
@@ -568,18 +568,18 @@ desktop app must be restarted so the WebView does not cache the old bundle.
      the restore. The Python modules + React app in the pywebview window are
      frozen in memory, regardless of what happens in the filesystem.
 - **Fix** (all three layers):
-  1. `git -C jarvis-a0 switch recovery/full-project-2026-05-01` (or another
+  1. `git -C nexus-a0 switch recovery/full-project-2026-05-01` (or another
      up-to-date branch — the worktree must not be on the same branch as the main worktree).
-  2. `cd jarvis/ui/web/frontend && npm run build` (~11s, regenerates `dist/`).
-  3. `taskkill /PID <pythonw> /F` + `start "" pythonw -m jarvis.ui.web.launcher`.
+  2. `cd nexus/ui/web/frontend && npm run build` (~11s, regenerates `dist/`).
+  3. `taskkill /PID <pythonw> /F` + `start "" pythonw -m nexus.ui.web.launcher`.
 - **Lesson for future restores** (order):
   1. **Set backup tags** before every destructive git operation
      (`backup/pre-<topic>-<TS>`). Tags survive `reset --hard` and force-push.
   2. **Git restore** (reset/merge/cherry-pick as usual).
   3. **Synchronize all worktrees** (`git worktree list` → switch in each).
-  4. **Rebuild the frontend** (`npm run build` in `jarvis/ui/web/frontend`).
+  4. **Rebuild the frontend** (`npm run build` in `nexus/ui/web/frontend`).
   5. **Terminate + restart running app instances** (`taskkill` +
-     `pythonw -m jarvis.ui.web.launcher`).
+     `pythonw -m nexus.ui.web.launcher`).
   6. **Verification**: `dist/index.html` timestamp current + `tasklist` shows
      a new PID + FastAPI `http://localhost:47821/api/health` → HTTP 200.
 - **Regression guard**: no automated tests possible (workflow bug,
@@ -594,11 +594,11 @@ desktop app must be restarted so the WebView does not cache the old bundle.
 
 ---
 
-## Bug Voice-Turn-2026-05-02: Jarvis keeps listening after every reply (CRITICAL — REVERTED 2026-05-05)
+## Bug Voice-Turn-2026-05-02: Nexus keeps listening after every reply (CRITICAL — REVERTED 2026-05-05)
 
-> **Update 2026-05-05 (user's wish):** The default is flipped back again. Jarvis
+> **Update 2026-05-05 (user's wish):** The default is flipped back again. Nexus
 > no longer hangs up by itself after a reply. Reason: the user
-> reported in the transcription that Jarvis hung up directly after every single
+> reported in the transcription that Nexus hung up directly after every single
 > question (`hangup_reason: "turn_complete"` after 1 turn), which broke the natural
 > multi-question interaction. The wake-boundary argument from
 > 2026-05-02 is compensated by the existing phantom-turn protection layers:
@@ -621,15 +621,15 @@ desktop app must be restarted so the WebView does not cache the old bundle.
 
 - **Date:** 2026-05-02 · **Scope:** speech pipeline, turn-taking,
   Wake/VAD/STT/TTS
-- **Symptom:** After a normal Jarvis reply, the orb/mic state stays at
-  `LISTENING`. Jarvis keeps listening and then processes room noise,
+- **Symptom:** After a normal Nexus reply, the orb/mic state stays at
+  `LISTENING`. Nexus keeps listening and then processes room noise,
   reverb, or normal conversation as a new user utterance. The user experiences this
-  as "Jarvis is always listening" or "after the sentence it just keeps replying".
+  as "Nexus is always listening" or "after the sentence it just keeps replying".
 
 ### Root cause
 
 The first suspicion, "TTS echo", was only part of the problem. The actual cause
-was in `jarvis/speech/pipeline.py`:
+was in `nexus/speech/pipeline.py`:
 
 - `_active_session()` is a multi-turn loop.
 - `_handle_utterance()` explicitly set `TurnTakingState.LISTENING` again
@@ -644,7 +644,7 @@ The old flow was:
 Wake -> LISTENING -> STT -> Brain -> TTS -> LISTENING -> VAD keeps waiting
 ```
 
-That is tempting for hands-free dialogues, but too dangerous in Jarvis
+That is tempting for hands-free dialogues, but too dangerous in Nexus
 production mode: it leads to phantom turns and violates the expected wake boundary.
 
 ### Fix
@@ -666,7 +666,7 @@ Concrete changes:
   `voice_pattern` on a normal end.
 - Streaming TTS now passes the barge-in status through to the turn decision.
 - An additional short TTS echo lock (`post_tts_listen_suppression_s=0.8`)
-  discards mic frames during/shortly after Jarvis's own speech output.
+  discards mic frames during/shortly after Nexus's own speech output.
 
 ### Regression guard
 
@@ -700,9 +700,9 @@ pytest tests/unit/speech -q
 In the `main` worktree:
 
 ```bash
-python -m py_compile jarvis/speech/pipeline.py tests/unit/speech/test_turn_taking.py
+python -m py_compile nexus/speech/pipeline.py tests/unit/speech/test_turn_taking.py
 pytest tests/unit/speech -q
-ruff check --select I,F jarvis/speech/pipeline.py tests/unit/speech/test_turn_taking.py
+ruff check --select I,F nexus/speech/pipeline.py tests/unit/speech/test_turn_taking.py
 ```
 
 Expected: speech unit suite green; a normal response ends with
@@ -711,9 +711,9 @@ Expected: speech unit suite green; a normal response ends with
 
 ## Bug Voice-Turn-2026-05-31: "keeps listening, never answers" — `grace-on-COMPLETE` recurrence (FIXED)
 
-- **Date:** 2026-05-31 · **Scope:** `jarvis/speech/pipeline.py`
+- **Date:** 2026-05-31 · **Scope:** `nexus/speech/pipeline.py`
   (`_complete_or_buffer_context`), completion buffer
-- **Symptom (user):** "After I finish speaking, Jarvis sometimes keeps the mic
+- **Symptom (user):** "After I finish speaking, Nexus sometimes keeps the mic
   open instead of processing what I said." A *complete* command is held back;
   occasionally it is never answered at all. Same felt symptom as the
   2026-05-02 bug above, but a *different* code path.
@@ -757,22 +757,22 @@ Expected: speech unit suite green; a normal response ends with
   because the polling gets the same answer every 3s. The UI is otherwise
   functional (chats, skills, missions, etc. work normally).
 - **Root cause** (wiring gap, not a code bug):
-  1. **Backend fully built**: `jarvis/tasks/{schema,store,scheduler,
+  1. **Backend fully built**: `nexus/tasks/{schema,store,scheduler,
      runner}.py` + 25 unit tests green, ADR-0003/0005 documented.
-  2. **REST layer correct**: `jarvis/ui/web/tasks_routes.py:28` expects
+  2. **REST layer correct**: `nexus/ui/web/tasks_routes.py:28` expects
      `app.state.task_store`/`app.state.task_scheduler`. When not set,
      `_require_store` deliberately throws HTTP 503 (`detail="TaskStore not available"`) — defensive, this is not a crash.
   3. **DesktopApp boot never sets it**: `WebServer.start()` called
      `_init_mission_stack()`, `_init_session_stack()`, `_init_channel_stack()`
      — but **no** `_init_task_stack()`. → `app.state.task_store` stayed
      `None` for the entire process lifetime.
-  4. Comparison: Phase-6 Missions has `bootstrap_missions()` (`jarvis/missions/
+  4. Comparison: Phase-6 Missions has `bootstrap_missions()` (`nexus/missions/
      init.py`); Phase-5 Tasks had no counterpart.
-- **Fix** (`jarvis/ui/web/server.py`):
+- **Fix** (`nexus/ui/web/server.py`):
   - Tracking fields in `__init__`: `_task_store`, `_task_scheduler`,
     `_task_runner`, `_task_scheduler_task`, `_task_cancel_token` (lines 92-97).
   - New async method `_init_task_stack()` (analogous to `_init_mission_stack`):
-    opens `TaskStore` on `cfg.memory.data_dir/jarvis.db` (additive
+    opens `TaskStore` on `cfg.memory.data_dir/nexus.db` (additive
     schema, ADR-0003), calls `cleanup_interrupted()` (crash recovery), builds
     `TaskRunner` + `TaskScheduler`, hydrates from the DB, starts the scheduler loop
     as an `asyncio.Task` with a `CancelToken` (line ~1019).
@@ -806,7 +806,7 @@ Expected: speech unit suite green; a normal response ends with
       `speak`/`tool_call` actions terminate with `failed` + a clear
       error message. `after_delay`/`at_time` triggers work; the
       tasks view is fully functional. Voice/tool wiring comes in the
-      Phase-5 brain-tool step (`schedule_task` as a Jarvis-Agent tool).
+      Phase-5 brain-tool step (`schedule_task` as a Nexus-Agent tool).
     - **Brain tool to create one is missing** — the voice command "Erinner mich in 2h" ("Remind me in 2 hours")
       does not work yet; tasks can currently only be created via REST
       (or a future form UI).
@@ -818,12 +818,12 @@ Expected: speech unit suite green; a normal response ends with
 - **Date**: 2026-05-05
 - **Severity**: CRITICAL — voice flow blocked whenever speakers / room
   audio / partner-talking-in-the-room is active. Symptom from the user:
-  "Jarvis listens forever, doesn't think, doesn't reply." Live transcript
+  "Nexus listens forever, doesn't think, doesn't reply." Live transcript
   panel proved that Whisper itself only captured the user's words — so
   the bug had to live in the endpointing layer, not in STT.
 - **Files**:
-  - `jarvis/audio/vad.py` (`SileroEndpointer`)
-  - `jarvis/speech/pipeline.py` (`SpeechPipeline._on_vad_probe`,
+  - `nexus/audio/vad.py` (`SileroEndpointer`)
+  - `nexus/speech/pipeline.py` (`SpeechPipeline._on_vad_probe`,
     `_stt_probe_async`, VAD construction)
   - `tests/unit/audio/test_vad_turn_taking.py`
 
@@ -834,7 +834,7 @@ Expected: speech unit suite green; a normal response ends with
 2. Whisper's final transcript is correct (only the user's words).
 3. The pipeline never reaches the final transcript stage — the VAD
    silence endpoint never fires.
-4. The user hears nothing. Jarvis only finally responds when the
+4. The user hears nothing. Nexus only finally responds when the
    Silero `max_utterance_s` hard cap kicks in (originally 30 s) — i.e.
    half a minute of dead air.
 
@@ -952,23 +952,23 @@ Three architectural changes:
 
 ---
 
-## Bug #UI-Pin-2026-05-05: Taskbar shows the Python logo instead of the Jarvis mascot (MEDIUM)
+## Bug #UI-Pin-2026-05-05: Taskbar shows the Python logo instead of the Nexus mascot (MEDIUM)
 
 ### Symptom
 
 The user looked at the Windows taskbar and saw the blue/yellow Python
-logo where the Jarvis mascot should have been. They reported it as
-"the Jarvis test app shows my Python logo wrong". From the user's
+logo where the Nexus mascot should have been. They reported it as
+"the Nexus test app shows my Python logo wrong". From the user's
 perspective, the running app was advertising itself as plain Python.
 
 ### Why the obvious fix wasn't enough
 
 The launcher already does the standard Win32 dance for the **main
-pywebview window** (`jarvis/ui/desktop_app.py`):
+pywebview window** (`nexus/ui/desktop_app.py`):
 
 - `SetCurrentProcessExplicitAppUserModelID("PersonalJarvis.PersonalJarvis")`
   before `webview.create_window`.
-- `set_window_icon_by_title("Personal Jarvis", jarvis.ico)` from the
+- `set_window_icon_by_title("Personal Nexus", nexus.ico)` from the
   `_inject_token` hook **and** from a 5-second polling thread that
   scans for the HWND as soon as it exists.
 
@@ -978,7 +978,7 @@ the user saw was not coming from the main window at all.
 ### Root causes (three independent ones — that's why this looked weird)
 
 1. **No icon work in the orb (Tk) process.** `ui/orb/overlay.py`
-   creates a `tk.Tk()` titled `"JarvisOrb"`. Tk on Windows registers
+   creates a `tk.Tk()` titled `"NexusOrb"`. Tk on Windows registers
    a window class **without** a class-icon slot, so Windows falls
    back to the **process icon** (`pythonw.exe` → Python logo). The
    `_hide_tk_window_from_task_switcher` `WS_EX_TOOLWINDOW` trick is
@@ -999,11 +999,11 @@ the user saw was not coming from the main window at all.
    `%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Python.lnk`
    pointed at `pythonw.exe` with **no arguments**, no working directory,
    and `IconLocation = ",0"` (= the target's default icon = the Python
-   logo). It had nothing to do with Jarvis — it was a leftover pin,
+   logo). It had nothing to do with Nexus — it was a leftover pin,
    probably from a `Pin to taskbar` action on a generic `pythonw.exe`
    process at some earlier point. Clicking it would launch a bare
    `pythonw` that exits immediately. Its visual was always the Python
-   logo, regardless of what the live Jarvis windows did, because
+   logo, regardless of what the live Nexus windows did, because
    Windows uses the **shortcut's** icon for pinned items, not the
    live class icon.
 
@@ -1014,7 +1014,7 @@ as "the Python logo somewhere in or next to my taskbar".
 
 Three changes, one per root cause:
 
-1. **`jarvis/ui/icon_utils.py`** — extracted `_apply_icon_to_hwnd(hwnd,
+1. **`nexus/ui/icon_utils.py`** — extracted `_apply_icon_to_hwnd(hwnd,
    ico_path)` plus a public `set_window_icon_by_hwnd(hwnd, ico_path)`
    that sets `WM_SETICON` (big + small) **and** `SetClassLongPtrW`
    (`GCL_HICON` + `GCL_HICONSM`). The class-icon slot is the one that
@@ -1022,15 +1022,15 @@ Three changes, one per root cause:
    falling back to the process icon. The existing
    `set_window_icon_by_title` now delegates to `_apply_icon_to_hwnd`.
 
-2. **`ui/orb/overlay.py`** — added `_apply_jarvis_icon_to_tk_root(root)`
+2. **`ui/orb/overlay.py`** — added `_apply_nexus_icon_to_tk_root(root)`
    called immediately after `tk.Tk()` and before
    `_hide_tk_window_from_task_switcher`. It does three things, each
    best-effort:
    - `ensure_windows_app_identity()` — pins the AUMID for this
      process (idempotent across processes).
-   - `root.iconbitmap(default=jarvis.ico)` — Tk-level icon for all
+   - `root.iconbitmap(default=nexus.ico)` — Tk-level icon for all
      windows in this interpreter.
-   - `set_window_icon_by_hwnd(int(root.winfo_id()), jarvis.ico)` —
+   - `set_window_icon_by_hwnd(int(root.winfo_id()), nexus.ico)` —
      Win32-level `WM_SETICON` + class icon override on the actual
      HWND. This is the only call that reliably overrides the
      process-icon fallback for Tk on Windows.
@@ -1045,8 +1045,8 @@ Three changes, one per root cause:
    covers all windows in this subprocess.
 
 4. **The broken pin** — overwrote `Python.lnk` with the correct
-   target/args/icon (`pythonw -m jarvis.ui.web.launcher`,
-   `IconLocation=jarvis.ico`, `Description="Personal Jarvis"`). The
+   target/args/icon (`pythonw -m nexus.ui.web.launcher`,
+   `IconLocation=nexus.ico`, `Description="Personal Nexus"`). The
    original was kept as `Python.lnk.bak-<timestamp>` next to it.
    Setting `System.AppUserModel.ID` on the shortcut via `IPropertyStore`
    currently fails with `STG_E_ACCESSDENIED` because Explorer holds a
@@ -1057,8 +1057,8 @@ Three changes, one per root cause:
 
 ### Verification
 
-- `data/_current_jarvis_icon.png` — the live class-icon of the
-  running `Personal Jarvis` window, extracted via
+- `data/_current_nexus_icon.png` — the live class-icon of the
+  running `Personal Nexus` window, extracted via
   `GetClassLongPtrW + DrawIconEx + GetDIBits`. It is the mascot, not
   the Python logo. Repeating this extraction is the cheapest way to
   prove the live-window path is healthy.
@@ -1071,10 +1071,10 @@ Three changes, one per root cause:
 
 - Any future window-spawning subprocess that forgets the icon dance
   will visibly fall back to the Python logo on Windows. The reusable
-  call site is `jarvis.ui.icon_utils.set_window_icon_by_hwnd(hwnd,
+  call site is `nexus.ui.icon_utils.set_window_icon_by_hwnd(hwnd,
   project_icon_path())` plus `ensure_windows_app_identity()`. Use
   both — neither alone is sufficient on Windows 11.
-- `FindWindowW(NULL, "Personal Jarvis")` returned `NULL` for the
+- `FindWindowW(NULL, "Personal Nexus")` returned `NULL` for the
   WinForms-class window even though `EnumWindows` listed it
   (observed live during this debug session). The HWND-based helper
   exists specifically because the title-based one is fragile across
@@ -1118,9 +1118,9 @@ the AUMID `PersonalJarvis.PersonalJarvis` was never **registered** under
 `HKCU\Software\Classes\AppUserModelId\<AUMID>`, so the shell fell back to
 the launching process's `FileDescription` — `pythonw.exe` → "Python".
 
-**Fix (`jarvis/ui/icon_utils.py`):** new
+**Fix (`nexus/ui/icon_utils.py`):** new
 `register_windows_app_user_model_id()` writes `DisplayName="Personal
-Jarvis"` (+ an `IconResource` pointing at `jarvis.ico`) under that HKCU
+Nexus"` (+ an `IconResource` pointing at `nexus.ico`) under that HKCU
 key. It is folded into `ensure_windows_app_identity()`, which every
 window-spawning process (desktop pywebview, orb Tk, OS-Level Qt) already
 calls before creating its first window — so the friendly name is in
@@ -1133,7 +1133,7 @@ throwaway AUMID, cleaned up after).
 pinned shortcut's taskbar name comes from the **`.lnk` filename**, and
 the maintainer's pin was a leftover literally named `Python.lnk` with no
 embedded AUMID, so the registered `DisplayName` cannot reach it. New
-runs and any *fresh* pin read "Personal Jarvis"; the stale pin must be
+runs and any *fresh* pin read "Personal Nexus"; the stale pin must be
 replaced (cleanest: unpin → re-pin the running window, no Explorer
 restart).
 
@@ -1159,12 +1159,12 @@ carrying the same `System.AppUserModel.ID`, then using that shortcut's **file
 name** + **icon**. There was no such shortcut under
 `%APPDATA%\…\Start Menu\Programs\` (only a Desktop shortcut — not scanned — and
 a `Startup\Disabled\` one tagged with a stale *personalised* AUMID
-(`<username>.PersonalJarvis`-shaped)). With no AUMID-matched shortcut, Explorer fell back
+(`<username>.PersonalNexus`-shaped)). With no AUMID-matched shortcut, Explorer fell back
 to the process `FileDescription` → "Python".
 
-**Fix (`jarvis/ui/icon_utils.py`):** new `ensure_start_menu_shortcut()` creates
-and maintains `…\Start Menu\Programs\Personal Jarvis.lnk`, targeting
-`pythonw -m jarvis.ui.web.launcher`, icon `jarvis.ico`, with the
+**Fix (`nexus/ui/icon_utils.py`):** new `ensure_start_menu_shortcut()` creates
+and maintains `…\Start Menu\Programs\Personal Nexus.lnk`, targeting
+`pythonw -m nexus.ui.web.launcher`, icon `nexus.ico`, with the
 `PersonalJarvis.PersonalJarvis` AUMID embedded via `IPropertyStore`. It is
 folded into `ensure_windows_app_identity()` (called by every window-spawning
 process before the first window appears), is idempotent (an existing shortcut
@@ -1174,7 +1174,7 @@ its docstrings no longer claim it names the taskbar.
 
 **Proof (live, end-to-end):** the AUMID-matched shortcut was deleted, the app
 restarted, and the running button's UIA `Name` went `'Python · 1 active window'`
-→ `'Personal Jarvis · 1 active window'`; the deleted shortcut was re-created by
+→ `'Personal Nexus · 1 active window'`; the deleted shortcut was re-created by
 the code (AUMID read-back = `PersonalJarvis.PersonalJarvis`). An
 **already-grouped** button is *not* retroactively renamed — the shortcut must
 exist before the window's button is created, which is why the fix runs at
@@ -1189,25 +1189,25 @@ leftovers survive this fix and are *not* the app's identity: the stale pinned
 unpin/re-pin to clear) and the mic-privacy flyout (`NVIDIA Broadcast / Python`),
 which lists the raw *process* name and cannot be renamed without a signed host.
 
-### Follow-up 2026-07-09: the Python logo came back — via the JarvisBar (drift regression)
+### Follow-up 2026-07-09: the Python logo came back — via the NexusBar (drift regression)
 
 A user on a **fresh test machine** saw the blue/yellow Python logo again. The
 main pywebview window was healthy (verified live: its class icon is the mascot),
 and so was the OLD orb (`ui/orb/overlay.py`, which still carried
-`_apply_jarvis_icon_to_tk_root`). The culprit was the **JarvisBar**
-(`jarvis/ui/jarvisbar/overlay.py`) — the newer Tk surface that is now the
-**DEFAULT** `orb_style` (`jarvis_bar`). It created its `tk.Tk()` root with **no
+`_apply_nexus_icon_to_tk_root`). The culprit was the **NexusBar**
+(`nexus/ui/nexusbar/overlay.py`) — the newer Tk surface that is now the
+**DEFAULT** `orb_style` (`nexus_bar`). It created its `tk.Tk()` root with **no
 icon work at all**, so it inherited the process icon (`pythonw.exe` → Python
 logo). Enumerating the live process confirmed it: two top-level windows under one
-PID — `WindowsForms10` "Personal Jarvis" wearing the mascot, `TkTopLevel`
-"JarvisBar" wearing Python. The frameless bar is normally `WS_EX_TOOLWINDOW`
+PID — `WindowsForms10` "Personal Nexus" wearing the mascot, `TkTopLevel`
+"NexusBar" wearing Python. The frameless bar is normally `WS_EX_TOOLWINDOW`
 (off the taskbar), but that trick is best-effort on Win11; any leak surfaces the
 Python logo, exactly as root cause #1 predicted.
 
-**Root cause: drift.** The icon fix lived only in the orb; the JarvisBar was
+**Root cause: drift.** The icon fix lived only in the orb; the NexusBar was
 added later and never got it — the two Tk surfaces had diverged. **Fix:** one
-canonical, cross-platform helper `jarvis.ui.icon_utils.apply_tk_window_icon(root)`
-that BOTH the JarvisBar and the orb now call (the orb is now a thin wrapper), so
+canonical, cross-platform helper `nexus.ui.icon_utils.apply_tk_window_icon(root)`
+that BOTH the NexusBar and the orb now call (the orb is now a thin wrapper), so
 they cannot drift again:
 
 - **Windows** — `ensure_windows_app_identity()` + `iconbitmap(default=.ico)` +
@@ -1217,13 +1217,13 @@ they cannot drift again:
   handle, leaving the live window a **blank/greyed** class icon (observed on the
   running app before the path was split). The `.ico` + Win32 path is the proven
   one.
-- **Linux / macOS** — `root.iconphoto(True, PhotoImage(jarvis.png))`, which sets
+- **Linux / macOS** — `root.iconphoto(True, PhotoImage(nexus.png))`, which sets
   `_NET_WM_ICON` (what the dock/taskbar reads); the PNG is stashed on the root so
   Python does not GC it. This is the Linux face of the same "shows python3, not
-  Jarvis" symptom.
+  Nexus" symptom.
 
 **Verified end-to-end on the live app:** restarted the running desktop app
-(editable install picks up the edit) and re-extracted the actual "JarvisBar"
+(editable install picks up the edit) and re-extracted the actual "NexusBar"
 window's class icon via `GetClassLongPtrW + DrawIconEx + GetDIBits` → the mascot,
 not Python (and not blank). Guard: `tests/unit/ui/test_tk_icon_applied.py`
 (importable helper + source-wiring assertions that fail if either Tk surface
@@ -1236,7 +1236,7 @@ the icon dance is a latent Python-logo regression waiting for the next surface.
 
 ### Follow-up 2026-07-09 (part 2): the REAL taskbar root cause — the launching EXE's icon
 
-The JarvisBar fix above was necessary but NOT what the reporter saw. On the test
+The NexusBar fix above was necessary but NOT what the reporter saw. On the test
 box the **main** WebView2 window's taskbar button stayed the Python logo even
 though its window + class icon extracted as the mascot. A full empirical sweep
 settled it: **the Windows 11 taskbar button takes its icon from the executable
@@ -1256,7 +1256,7 @@ icon was, and the taskbar was ASSUMED to follow it).
 button = the window-owning exe's icon, so it depends on *which exe owns the
 window*:
 
-- **Shipped build (the maintainer's main box):** the PyInstaller `Jarvis.exe`
+- **Shipped build (the maintainer's main box):** the PyInstaller `Nexus.exe`
   embeds the mascot and owns its own window → mascot. Always correct.
 - **Source run on a normal python.org install:** the window-owner is the base
   interpreter's `pythonw.exe`, a normal writable file we can copy + brand.
@@ -1276,17 +1276,17 @@ the launcher through `PersonalJarvis.exe` — a copy of the **base** `pythonw`
 `*UpdateResource` API. The venv is re-attached in the child via
 `__PYVENV_LAUNCHER__=<venv pythonw>`, so the branded base copy runs the app with
 the venv's packages while OWNING the window → mascot on the taskbar. Guarded
-(env marker → no relaunch loop; skipped for `--headless`/`JARVIS_DEBUG`), and
+(env marker → no relaunch loop; skipped for `--headless`/`NEXUS_DEBUG`), and
 best-effort: a 0-byte Store base exe or a read-only base dir returns `None` and
 the app boots in-process exactly as before (taskbar keeps the Python logo, no
-crash). `jarvis/ui/icon_utils.py`: `ensure_branded_launcher_exe` +
+crash). `nexus/ui/icon_utils.py`: `ensure_branded_launcher_exe` +
 `maybe_reexec_through_branded_launcher` + `_replace_exe_icon`. Guard:
 `tests/unit/ui/test_branded_launcher.py`.
 
 **Verified end-to-end on the Store-Python test box** by installing python.org
 3.13 + rebuilding the venv against it: launching via bare `pythonw -m
-jarvis.ui.web.launcher` now re-execs to `PersonalJarvis.exe`, which OWNS the
-"Personal Jarvis" window, and the live taskbar button is the Gigi ghost (captured
+nexus.ui.web.launcher` now re-execs to `PersonalJarvis.exe`, which OWNS the
+"Personal Nexus" window, and the live taskbar button is the Gigi ghost (captured
 screenshot), not the Python logo.
 
 ### Follow-up 2026-07-09 (part 3): v1.0.5 reinstall STILL showed Python — the per-window Relaunch properties are the actual universal fix
@@ -1307,10 +1307,10 @@ its own**. Windows exposes a per-window property store —
 `SHGetPropertyStoreForWindow` — with `System.AppUserModel.RelaunchIconResource` /
 `RelaunchDisplayNameResource` / `RelaunchCommand` / `ID`, documented precisely
 for apps hosted by a shared interpreter exe. Stamping
-`RelaunchIconResource = "<jarvis.ico>,0"` flips the LIVE button to the mascot
+`RelaunchIconResource = "<nexus.ico>,0"` flips the LIVE button to the mascot
 instantly — no restart, no exe copy, no admin, works on MS-Store Python.
 
-**Fix:** `jarvis/ui/icon_utils.py::set_window_relaunch_properties(hwnd)` —
+**Fix:** `nexus/ui/icon_utils.py::set_window_relaunch_properties(hwnd)` —
 stamps AUMID + icon + display name + relaunch command on the window's property
 store (session-cached per HWND, COM-initialized for the poll thread,
 best-effort). Called from `_apply_icon_to_hwnd`, the one chokepoint every icon
@@ -1322,13 +1322,13 @@ button correct EVERYWHERE. Guard: `tests/unit/ui/test_relaunch_properties.py`
 (wiring + a real-window stamp/read-back test).
 
 **Verified on the Store-Python box that reproduced the report:** cold boot via
-bare `pythonw -m jarvis.ui.web.launcher` → taskbar button is the Gigi ghost;
+bare `pythonw -m nexus.ui.web.launcher` → taskbar button is the Gigi ghost;
 `SHGetPropertyStoreForWindow` read-back on the live window confirms AUMID +
 icon + name.
 
 **Collateral regression, same report:** after the v1.0.5 reinstall, Windows
-search no longer found "Personal Jarvis" — the Start-Menu shortcut
-(`%APPDATA%\...\Start Menu\Programs\Personal Jarvis.lnk`) was missing. The
+search no longer found "Personal Nexus" — the Start-Menu shortcut
+(`%APPDATA%\...\Start Menu\Programs\Personal Nexus.lnk`) was missing. The
 uninstall/reinstall removed it and the session kept running without it (boot-time
 re-ensure only runs at import). Two watchdog-instrumented reboots could NOT
 reproduce an active deleter in the app — every fresh boot recreates the shortcut
@@ -1349,15 +1349,15 @@ one before shipping workarounds at a lower level.
 ## Bug-008 Episode 2: Transcription view empty (HangupReason drift, regressed after restore) — 2026-05-05
 
 - **Files**:
-  - `jarvis/sessions/models.py` (Pydantic `HangupReason` Literal)
-  - `jarvis/ui/web/frontend/src/components/sessions/types.ts` (TS union)
-  - `jarvis/ui/web/frontend/src/components/sessions/SessionList.tsx` (label switch)
-  - `jarvis/sessions/schema.sql` (column doc-comment)
+  - `nexus/sessions/models.py` (Pydantic `HangupReason` Literal)
+  - `nexus/ui/web/frontend/src/components/sessions/types.ts` (TS union)
+  - `nexus/ui/web/frontend/src/components/sessions/SessionList.tsx` (label switch)
+  - `nexus/sessions/schema.sql` (column doc-comment)
 - **Symptom**: Transcription tab in the desktop app empty.
   `GET /api/sessions?limit=20` returned HTTP 500. Frontend treated the
   500 as "no sessions" and rendered the empty state.
 - **Root cause**: Same as BUG-008 (first episode, fixed 2026-05-03).
-  `jarvis/speech/pipeline.py` writes `hangup_reason="turn_complete"` for
+  `nexus/speech/pipeline.py` writes `hangup_reason="turn_complete"` for
   one-shot turns, but the Pydantic Literal had only six values and was
   missing `"turn_complete"`. A single row with that value caused
   `SessionListItem(...)` construction to raise `ValidationError`
@@ -1371,18 +1371,18 @@ one before shipping workarounds at a lower level.
   a structural anti-drift pack:
 
   1. **Single source of truth** — new
-     `jarvis/sessions/constants.py` exports `HANGUP_REASONS` plus one
+     `nexus/sessions/constants.py` exports `HANGUP_REASONS` plus one
      symbolic constant per value (`HANGUP_TURN_COMPLETE`, etc.).
-     `jarvis/speech/pipeline.py` and `jarvis/sessions/init.py` now
+     `nexus/speech/pipeline.py` and `nexus/sessions/init.py` now
      import these symbols instead of hard-coding strings — typos
      fail at import time, not at the API layer.
   2. **Runtime-asserted Pydantic mirror** —
-     `jarvis/sessions/models.py` keeps the Pydantic-required inline
+     `nexus/sessions/models.py` keeps the Pydantic-required inline
      `Literal[...]`, but a module-level assertion compares
      `typing.get_args(HangupReason)` against `HANGUP_REASONS` and
      raises `RuntimeError` on import if they drift.
   3. **Self-defending list endpoint** —
-     `jarvis/sessions/store.py::SessionStore.list_sessions` now
+     `nexus/sessions/store.py::SessionStore.list_sessions` now
      wraps each row's `SessionListItem(...)` construction in a
      try/except. On `ValidationError` it logs a structured warning
      (`hangup_reason_drift_skipped`) and skips the row. The list-API
@@ -1418,7 +1418,7 @@ one before shipping workarounds at a lower level.
 - `tests/integration/test_sessions_db_compatibility.py` —
   fails if a value is on disk that has not been registered in
   `HANGUP_REASONS`.
-- Module-level assertion in `jarvis/sessions/models.py` — fails at
+- Module-level assertion in `nexus/sessions/models.py` — fails at
   import (test collection time) if the inline Pydantic Literal
   drifts from the tuple.
 
@@ -1450,7 +1450,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 - **Symptom (user-visible)**: opening the desktop app via the taskbar or
   pinned shortcut took 5–10 seconds to do anything visible, then a
   rapid burst of small windows opened and closed (the user described
-  it as "many terminals popping up"), then the Jarvis window appeared
+  it as "many terminals popping up"), then the Nexus window appeared
   but stayed black for another 20–30 seconds before any UI rendered.
   Sometimes the UI never appeared on that attempt at all.
 - **Operator-visible state at the moment of the report**: `Get-Process`
@@ -1461,18 +1461,18 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   a row, ending in `Supervisor: Cap-fired (6 Restarts in 300 s)`.
 - **Three independent root causes, all firing during cold start**:
   1. **External overlay restart-storm.** `[overlay].enabled = true` in
-     `jarvis.toml` told `jarvis.overlay.integration.start_overlay()` to
+     `nexus.toml` told `nexus.overlay.integration.start_overlay()` to
      spawn an external Qt-based mascot subprocess
      (`pythonw -m overlay --ws-port=7842`). The supervisor expects a
      heartbeat over WebSocket within 3 s
-     (`DEFAULT_HEARTBEAT_TIMEOUT_S` in `jarvis/overlay/supervisor.py:47`).
+     (`DEFAULT_HEARTBEAT_TIMEOUT_S` in `nexus/overlay/supervisor.py:47`).
      On this machine the heartbeat handshake reproducibly missed the
      deadline, so the supervisor killed and respawned the subprocess
      six times before the cap fired. Each respawn briefly displayed
      the Qt mascot window — *those* were the "flashing terminals" the
      user saw, not actual cmd.exe consoles. The in-process Tkinter
      `OrbOverlay` started by
-     `jarvis/ui/desktop_app.py::_start_speech_and_orb` already
+     `nexus/ui/desktop_app.py::_start_speech_and_orb` already
      provides a working mascot, so the external one is redundant on
      this host.
   2. **`CREATE_NO_WINDOW` missing on 16 subprocess callsites.** The
@@ -1481,18 +1481,18 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
      `asyncio.create_subprocess_exec(...)` or `subprocess.run(...)`
      **without** `creationflags=CREATE_NO_WINDOW`, Windows allocates
      a fresh console window for every child. CLI auth probes
-     (`jarvis/clis/prober.py`), CLI installs/calls
-     (`jarvis/clis/{auth,installer,tool}.py`), the awareness git
-     probe (`jarvis/awareness/probes/git.py`), the harness base
-     (`jarvis/harness/base.py`), the admin executor
-     (`jarvis/admin/executor.py`), the MCP install probe
-     (`jarvis/mcp/bootstrap.py`), the workflow runner shell step
-     (`jarvis/workflows/runner.py`), the run-shell tool
-     (`jarvis/plugins/tool/run_shell.py`), the codex auth status
-     check (`jarvis/codex_auth.py`), the mission cleanup git command
-     (`jarvis/missions/cleanup.py`), the mission-isolation worktree
-     git commands (`jarvis/missions/isolation/worktree.py`), and the
-     hardware detection probe (`jarvis/hardware/detection.py`) all
+     (`nexus/clis/prober.py`), CLI installs/calls
+     (`nexus/clis/{auth,installer,tool}.py`), the awareness git
+     probe (`nexus/awareness/probes/git.py`), the harness base
+     (`nexus/harness/base.py`), the admin executor
+     (`nexus/admin/executor.py`), the MCP install probe
+     (`nexus/mcp/bootstrap.py`), the workflow runner shell step
+     (`nexus/workflows/runner.py`), the run-shell tool
+     (`nexus/plugins/tool/run_shell.py`), the codex auth status
+     check (`nexus/codex_auth.py`), the mission cleanup git command
+     (`nexus/missions/cleanup.py`), the mission-isolation worktree
+     git commands (`nexus/missions/isolation/worktree.py`), and the
+     hardware detection probe (`nexus/hardware/detection.py`) all
      spawned children without the flag. The MCP SDK already passed
      `CREATE_NO_WINDOW` internally
      (`mcp/os/win32/utilities.py::create_windows_process`), and the
@@ -1500,7 +1500,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
      ad-hoc `_win32_creationflags()` helpers — but those were the
      exception, not the rule.
   3. **Frontier-Autoswitch blocked startup for 5–10 s.**
-     `jarvis/ui/desktop_app.py::_run_backend` ran
+     `nexus/ui/desktop_app.py::_run_backend` ran
      `loop.run_until_complete(apply_frontier_resolution(...))`
      **before** `server.start()`. That call makes six HTTP requests
      against Anthropic / Gemini / Grok / OpenRouter to discover
@@ -1518,14 +1518,14 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   guarantee on the SDK side keeps children attached to their
   parent's lifetime.
 - **Fix**:
-  1. New helper: `jarvis/core/process_utils.py` exports
+  1. New helper: `nexus/core/process_utils.py` exports
      `NO_WINDOW_CREATIONFLAGS` — `subprocess.CREATE_NO_WINDOW` on
      Windows, `0` elsewhere. All callsites listed above now import
      and pass it via `creationflags=NO_WINDOW_CREATIONFLAGS`.
-  2. `jarvis.toml`: `[overlay].enabled = false` with an inline
+  2. `nexus.toml`: `[overlay].enabled = false` with an inline
      comment pointing back to this BUG entry. The in-process
      `OrbOverlay` continues to provide the mascot.
-  3. `jarvis/ui/desktop_app.py::_run_backend`: Frontier-Autoswitch
+  3. `nexus/ui/desktop_app.py::_run_backend`: Frontier-Autoswitch
      moved to a `loop.create_task(...)` named `"frontier-autoswitch"`
      started **after** `server.start()`. The previous synchronous
      `loop.run_until_complete(apply_frontier_resolution(...))` block
@@ -1543,7 +1543,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
     `10:46:36.8` Frontier-Autoswitch finished in the background →
     `10:46:47.7` wake loop running. Pre-fix the same path took
     `10:30:17` → `10:31:48` (~91 s).
-  - `grep "Supervisor: spawned" data/jarvis_desktop.log` after the
+  - `grep "Supervisor: spawned" data/nexus_desktop.log` after the
     fix-time cutoff → 0 lines. Pre-fix every cold start logged 6
     spawns followed by a cap-fire.
   - User confirmation: "Runs cleanly, UI visible."
@@ -1551,9 +1551,9 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   1. **One helper, one rule.** Any new `subprocess.run`,
      `subprocess.Popen`, or `asyncio.create_subprocess_exec` in this
      repo MUST import `NO_WINDOW_CREATIONFLAGS` from
-     `jarvis.core.process_utils` and pass it via `creationflags=...`,
+     `nexus.core.process_utils` and pass it via `creationflags=...`,
      unless the call deliberately needs a visible console (e.g.
-     `jarvis/clis/external_terminal.py` opens an *external* terminal
+     `nexus/clis/external_terminal.py` opens an *external* terminal
      for the user — exception documented in the file). Reviewers can
      scan a diff with
      `rg "create_subprocess_exec|subprocess\.(Popen|run)" -n` and
@@ -1614,34 +1614,34 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   Subprocess-Spawns`) lives on `feature/brain-aware-skills`, but the working
   branch `claude/improve-subagents-structure-5094K` was forked from
   `cc03843b` — *before* the helper was committed. Result: the helper
-  module `jarvis/core/process_utils.py` and all 14 subprocess-callers'
+  module `nexus/core/process_utils.py` and all 14 subprocess-callers'
   `creationflags=NO_WINDOW_CREATIONFLAGS` arguments were missing on this
   branch. Every `npx`/`git`/`uvx`/probe spawn during cold start opened
   a console window for ~100 ms.
 - **Fix**:
   1. Cherry-picked `fc416073` into the current branch — restores
-     `jarvis/core/process_utils.py` plus the 14 caller-side argument
+     `nexus/core/process_utils.py` plus the 14 caller-side argument
      additions.
   2. Closed two new gaps that grew in after the original fix:
-     - `jarvis/core/paths.py:141` — `subprocess.run([...mklink...])` ran
-       without `creationflags` for every Jarvis-Agent-output session.
-     - `jarvis/missions/kontrollierer/orchestrator.py:517` —
+     - `nexus/core/paths.py:141` — `subprocess.run([...mklink...])` ran
+       without `creationflags` for every Nexus-Agent-output session.
+     - `nexus/missions/kontrollierer/orchestrator.py:517` —
        `subprocess.run(["git", "diff", "HEAD"])` ran without
        `creationflags` on every mission completion.
   3. Verified that no remaining sync `subprocess.Popen|run` call in
-     `jarvis/**` lacks `creationflags` except for the deliberately-visible
+     `nexus/**` lacks `creationflags` except for the deliberately-visible
      terminal cases (`clis/external_terminal.py` uses `CREATE_NEW_CONSOLE`
      by design; `plugins/tool/open_app.py` opens user-facing apps via
      `start`).
 - **Why this can recur**: any branch that forks from `main` before the
   fix lands ships without the helper. Until the fix is merged into `main`,
   every long-lived feature branch needs the cherry-pick. The grep
-  `Grep "subprocess\.(Popen|run)\(" jarvis/**/*.py` followed by a
+  `Grep "subprocess\.(Popen|run)\(" nexus/**/*.py` followed by a
   `creationflags=` check is the regression guard until a unit test exists.
-- **Verification**: `python -c "from jarvis.core.process_utils import
+- **Verification**: `python -c "from nexus.core.process_utils import
   NO_WINDOW_CREATIONFLAGS; print(hex(NO_WINDOW_CREATIONFLAGS))"` →
   `0x8000000`. App now starts on port 47821, single window
-  ("Personal Jarvis", visible), no console flashes during boot on the
+  ("Personal Nexus", visible), no console flashes during boot on the
   patched branch.
 
 ---
@@ -1657,9 +1657,9 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   shows the empty state because the list comes back empty. This bug is the **third recurrence**
   (Episode 1: 2026-05-03, Episode 2: 2026-05-05 after restore).
 - **Root cause:**
-  1. `jarvis/sessions/models.py` defined `HangupReason` as
+  1. `nexus/sessions/models.py` defined `HangupReason` as
      `Literal["voice_pattern","hotkey","idle_timeout","shutdown","error",""]`.
-  2. `jarvis/speech/pipeline.py:1391` sets `_session_end_reason = "turn_complete"`
+  2. `nexus/speech/pipeline.py:1391` sets `_session_end_reason = "turn_complete"`
      on a normal turn end — that has been the **default hangup reason**
      for all standard replies since Bug Voice-Turn-2026-05-02.
   3. Pydantic rejects every session row with `hangup_reason="turn_complete"`.
@@ -1671,17 +1671,17 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
      the restore noticing (three-layer restore trap, BUG-006).
 - **Fix** (3 layers, 2026-05-10):
   - **Layer 1 (backend, the actual permanent fix):**
-    `jarvis/sessions/models.py` — `HangupReason` and `VoiceTier` switched
+    `nexus/sessions/models.py` — `HangupReason` and `VoiceTier` switched
     from `Literal[...]` to `TypeAlias = str`. Plus two documenting
     constants `KNOWN_HANGUP_REASONS` and `KNOWN_VOICE_TIERS` (frozenset).
     Pydantic now accepts **any string** as a hangup_reason — drift
     in the speech pipeline can never break the API again. Type
     safety is replaced by the drift-detector test (Layer 3).
   - **Layer 2 (frontend):**
-    `jarvis/ui/web/frontend/src/components/sessions/types.ts` — `HangupReason`
+    `nexus/ui/web/frontend/src/components/sessions/types.ts` — `HangupReason`
     and `VoiceTier` switched from union types to `string`; `KNOWN_*` exported as
     `as const` arrays.
-    `jarvis/ui/web/frontend/src/components/sessions/SessionList.tsx` —
+    `nexus/ui/web/frontend/src/components/sessions/SessionList.tsx` —
     `hangupLabel("turn_complete")` → "Response complete"; the default case
     falls back to the raw string, not to "—".
   - **Layer 3 (drift-detector test):**
@@ -1706,7 +1706,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   - **Frontend build** (`npm run build`) → passed (had to clean up a dead
     reference to `PluginsView` in `MainView.tsx` along the way, because
     `tsc -b` runs first and otherwise blocks).
-  - **Jarvis restart** (PID 37296 → 44016): `pythonw -m jarvis.ui.web.launcher`.
+  - **Nexus restart** (PID 37296 → 44016): `pythonw -m nexus.ui.web.launcher`.
     `Invoke-WebRequest http://127.0.0.1:47821/api/sessions?limit=500` →
     HTTP 200, 268 items, distribution `{idle_timeout: 115, voice_pattern: 106,
     turn_complete: 20, shutdown: 15, hotkey: 12}`.
@@ -1731,12 +1731,12 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 
 ---
 
-## BUG-014: Jarvis silent — TTS audio lands on the WDM-KS output (HIGH, 2026-05-10)
+## BUG-014: Nexus silent — TTS audio lands on the WDM-KS output (HIGH, 2026-05-10)
 
 - **Date:** 2026-05-10 · **Scope:** audio output / auto-headset resolver
-- **Symptom:** The user hears nothing from Jarvis anymore. STT works
+- **Symptom:** The user hears nothing from Nexus anymore. STT works
   (`turn-state: USER_SPEAKING`), the brain replies
-  (`🤖 Jarvis [de] (streamed): ...`), Gemini-TTS returns HTTP 200
+  (`🤖 Nexus [de] (streamed): ...`), Gemini-TTS returns HTTP 200
   (`POST .../gemini-3.1-flash-tts-preview:generateContent "HTTP/1.1 200 OK"`),
   TTS echo lock is set — but **no sound comes out of the
   headset**. The wake-acknowledge chime is also missing. Clear in the log:
@@ -1746,13 +1746,13 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
     'Blocking API not supported yet' [Windows WDM-KS error -9999]
   ```
   Occurred repeatedly between 2026-05-10 13:27 and 16:44 (8+ occurrences
-  in the same daily log). Secondary symptom: `turn-state: JARVIS_SPEAKING ->
+  in the same daily log). Secondary symptom: `turn-state: NEXUS_SPEAKING ->
   IDLE` triggers in the same millisecond as `TTS-Echo-Sperre aktiv` —
   the state transition runs speculatively before the first audio sample; the
   `AudioOutFirst` bus event in `play_chunks` normally synchronizes that.
   In the crash path there is never a sample, so no sound despite a "correct"
   state.
-- **Root cause** (two chained bugs in `jarvis/audio/player.py`):
+- **Root cause** (two chained bugs in `nexus/audio/player.py`):
   1. **Headset pattern misses the real Logitech device.** `_HEADSET_PRIORITY`
      contained `("Logitech PRO X", "Logitech", ...)` — but sounddevice lists
      the headset on this system as `"Lautsprecher (PRO X)"` without
@@ -1778,7 +1778,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   WDM-KS as the second-best choice — that was a false assumption.
   WDM-KS is not "exclusive-mode risky", but **structurally unusable** for our
   blocking-write architecture.
-- **Fix** (`jarvis/audio/player.py`, three surgical changes):
+- **Fix** (`nexus/audio/player.py`, three surgical changes):
   - **Layer 1 (pattern match):** `_HEADSET_PRIORITY` prepended with `"PRO X"`
     — now matches the user's headset regardless of whether the driver
     supplies the manufacturer name or not.
@@ -1811,8 +1811,8 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
     test_auto_headset_prefers_wasapi_for_same_microphone_name` is
     **pre-existing** (also red in the stash without the fix, affects the mic
     resolver `capture.py`, not the output player) and unrelated.
-  - Jarvis restart (PID 64864 → 62728): `pythonw -m
-    jarvis.ui.web.launcher`. A fresh log line confirms:
+  - Nexus restart (PID 64864 → 62728): `pythonw -m
+    nexus.ui.web.launcher`. A fresh log line confirms:
     `auto-headset → Lautsprecher (PRO X) (idx=14, ch=8, hostapi=
     Windows WASAPI)`. No more `-9999` crashes after the
     restart timestamp.
@@ -1849,7 +1849,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
      in the streaming path (separate entry, once the voice-state
      transition bug is fixed).
 - **Secondary finding (open, not in this fix):**
-  `JARVIS_SPEAKING → IDLE` triggers before the first audio sample —
+  `NEXUS_SPEAKING → IDLE` triggers before the first audio sample —
   speculative state transition. The `AudioOutFirst` bus event in
   `play_chunks:419` synchronizes that after the fact, but the
   state machine does not wait. Documented in anticipation of a separate voice-
@@ -1861,7 +1861,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 
 ## BUG-015: Desktop blackscreen — stale editable install of `overlay` (HIGH, 2026-05-10)
 
-- **Symptom:** The pywebview window opened with the title "Personal Jarvis"
+- **Symptom:** The pywebview window opened with the title "Personal Nexus"
   but the contents stayed solid black. The Chrome-served URL
   (`http://127.0.0.1:47821/`) loaded fine for the first ~30s and then
   also started timing out. `/api/health` did not respond despite a TCP
@@ -1870,16 +1870,16 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 - **Root cause (third encounter of BUG-006 layer four — editable install
   pin to a stale clone):**
   `pip show overlay` reported the project location as
-  `<USER_HOME>\Desktop\Personal Jarvis-main\OS-Level`.
+  `<USER_HOME>\Desktop\Personal Nexus-main\OS-Level`.
   That directory had been deleted earlier; only the active repo at
-  `<USER_HOME>\Desktop\Personal Jarvis\OS-Level` exists now.
+  `<USER_HOME>\Desktop\Personal Nexus\OS-Level` exists now.
   The `__editable__.overlay-0.1.0.pth` shim therefore pointed at a path
   that does not exist, so `import overlay.schema` raised
   `ModuleNotFoundError: No module named 'overlay'`. The Welle-4 import
-  graph routes through `jarvis/overlay/schema.py:16`, which re-exports
+  graph routes through `nexus/overlay/schema.py:16`, which re-exports
   symbols from the top-level `overlay` package. The `from
-  jarvis.overlay.integration import start_overlay` line in
-  `jarvis/ui/desktop_app.py:959` therefore raised at import time, ~5 ms
+  nexus.overlay.integration import start_overlay` line in
+  `nexus/ui/desktop_app.py:959` therefore raised at import time, ~5 ms
   after the last successful log line ("Friends-Stack live"). The error
   bubbled into `try/finally` around `loop.run_until_complete`, the
   backend thread closed the loop, and uvicorn stopped accepting new
@@ -1904,7 +1904,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 - **Fix:**
   ```
   pip uninstall overlay -y
-  pip install -e "<USER_HOME>/Desktop/Personal Jarvis/OS-Level" --no-deps
+  pip install -e "<USER_HOME>/Desktop/Personal Nexus/OS-Level" --no-deps
   ```
   Verification: `cat
   ~/AppData/Roaming/Python/Python311/site-packages/__editable__.overlay-0.1.0.pth`
@@ -1913,20 +1913,20 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
 - **Lessons:**
   1. **Layer-four restore-trap recurs.** BUG-006 already documents the
      four-layer pattern (worktree, frontend build, RAM instance,
-     editable install). Episode 2 (BUG-014) hit the `jarvis` install;
+     editable install). Episode 2 (BUG-014) hit the `nexus` install;
      this episode hit the `overlay` install. After every clone-rename
      or partial restore, run `pip show <pkg>` for every editable
      project listed in
      `~/AppData/Roaming/Python/Python311/site-packages/__editable__*.pth`,
-     not just for `jarvis`.
-  2. **Top-level shim re-export is fragile.** `jarvis/overlay/schema.py`
+     not just for `nexus`.
+  2. **Top-level shim re-export is fragile.** `nexus/overlay/schema.py`
      re-exports from `overlay.schema` (the OS-Level sibling package).
      If the OS-Level package is unavailable, every consumer of
-     `jarvis.overlay.*` fails at import time, which is the worst time
+     `nexus.overlay.*` fails at import time, which is the worst time
      to fail. A defensive `try/except ImportError` plus a fallback
      would have downgraded this to a soft warning instead of a backend
      crash. Worth considering for AD-15 in
-     `docs/jarvis-agents-bridge.md` or its overlay equivalent.
+     `docs/nexus-agents-bridge.md` or its overlay equivalent.
   3. **Server-hangs need lifecycle checks.** Inside
      `_run_backend`, the import of `start_overlay` happens between two
      `loop.run_until_complete` calls. Any exception there silently
@@ -1935,13 +1935,13 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
      have surfaced the import error in the first run instead of
      forcing a 30-minute diagnostic detour.
 - **Regression guard (recommended, not yet wired):** add a smoke test
-  that imports `jarvis.overlay.integration` at process start — fails
+  that imports `nexus.overlay.integration` at process start — fails
   fast at boot instead of mid-run. File:
   `tests/integration/test_overlay_import_smoke.py`.
 
 ## BUG-016: Voice path silent after spawn_openclaw — Kontrollierer never triggered (HIGH, 2026-05-10)
 
-- **Symptom:** Jarvis listens, transcribes correctly, transitions
+- **Symptom:** Nexus listens, transcribes correctly, transitions
   THINKING -> LISTENING without ever entering SPEAKING. The user hears
   nothing. Mission Control shows the mission was "dispatched" but never
   ran. After the next app restart the mission appears as
@@ -1951,13 +1951,13 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   `finish_reason=suppress_response` and `text_len=0`, immediately
   followed by `ActionExecuted tool_name=spawn_openclaw success=true
   duration_ms=2`, then `SystemStateChanged THINKING -> LISTENING`.
-  No `OpenClawBackgroundCompleted` (since renamed `JarvisAgentBackgroundCompleted`)
+  No `OpenClawBackgroundCompleted` (since renamed `NexusAgentBackgroundCompleted`)
   event ever fires, so the speech pipeline has nothing to read back.
 - **Root cause:** `spawn_openclaw` only called
   `MissionManager.dispatch()`, which persists the mission as PENDING
   and publishes `MissionDispatched`. Nothing in the voice path called
   `Kontrollierer.run_mission(mission_id)`. The REST path
-  (`jarvis/ui/web/missions_routes.py:249-252`) had been doing both
+  (`nexus/ui/web/missions_routes.py:249-252`) had been doing both
   steps explicitly, but the voice tool dropped the second step. The
   Welle-4 lazy-resolver fix (commit `e7eefa2d`, 2026-05-10) wired the
   `MissionManager` setter through, but the matching `Kontrollierer`
@@ -1968,7 +1968,7 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
   like a runtime crash when in fact the mission orchestrator simply
   never received the trigger.
 - **Diagnostic chain:**
-  - `data/sessions.db` showed turns with empty `jarvis_text` and
+  - `data/sessions.db` showed turns with empty `nexus_text` and
     matching `voice_events` containing `finish_reason=suppress_response`
     plus `spawn_openclaw success=true duration_ms=2`. The 2 ms
     duration is the giveaway — a real fire-and-forget that hands work
@@ -1978,17 +1978,17 @@ See also: `docs/anti-drift-three-layer.md` for the general pattern.
     The `MissionDispatched` events were present; no `MissionPlanReady`
     or `WorkerSpawned` events followed.
   - `grep run_mission` showed only one caller in the entire codebase:
-    `jarvis/ui/web/missions_routes.py:252:
+    `nexus/ui/web/missions_routes.py:252:
     background_tasks.add_task(kontrollierer.run_mission, mission_id)`.
     The voice path had no equivalent.
 - **Fix (this commit):**
-  1. Add a `Kontrollierer` singleton + setter in `jarvis/brain/factory.py`
+  1. Add a `Kontrollierer` singleton + setter in `nexus/brain/factory.py`
      mirroring `set_mission_manager` (`set_kontrollierer`,
      `_resolve_kontrollierer`, `_KONTROLLIERER_REF`).
   2. Plumb a `kontrollierer_resolver` into `SpawnOpenClawTool` (since renamed `SpawnWorkerTool`). The
      background dispatch now calls `kontrollierer.run_mission(mission_id)`
      after the persist step, mirroring the REST path.
-  3. Register both setters in `jarvis/ui/web/server.py::_init_mission_stack`
+  3. Register both setters in `nexus/ui/web/server.py::_init_mission_stack`
      after `bootstrap_missions()` returns.
   4. New regression tests in
      `tests/integration/test_worker_lazy_bootstrap.py` (renamed from `test_openclaw_lazy_bootstrap.py`):
@@ -2043,13 +2043,13 @@ have caught it.
   ``(no user text recorded)`` for sessions where the brain
   emitted ``suppress_response`` early). Opening any session shows a
   single Turn whose User-block reads ``Hangup`` even when the user
-  spoke a full conversation. Jarvis-block is empty. Tools list shows
+  spoke a full conversation. Nexus-block is empty. Tools list shows
   ``spawn_openclaw`` × N. The actual transcription is gone.
 - **Root cause A — multi-utterance turn collapse:**
-  ``jarvis/sessions/recorder.py::_on_transcript_final`` always wrote
+  ``nexus/sessions/recorder.py::_on_transcript_final`` always wrote
   ``current_turn.user_text = event.transcript.text`` and never closed
   the turn. Turn boundaries are normally drawn by ``_on_system_state``
-  on the SPEAKING→LISTENING transition, but in Jarvis-Agents-routed turns
+  on the SPEAKING→LISTENING transition, but in Nexus-Agents-routed turns
   the brain returns ``finish_reason="suppress_response"`` and the
   state goes THINKING→LISTENING (no SPEAKING). The auto-turn therefore
   stays open across every utterance in the session, and the text
@@ -2062,7 +2062,7 @@ have caught it.
   every persisted ``TranscriptFinal`` event row carried ``payload =
   {}``. Any future replay layer that reads ``voice_events`` for
   per-utterance text gets nothing.
-- **Fix** (``jarvis/sessions/recorder.py``):
+- **Fix** (``nexus/sessions/recorder.py``):
   1. ``_on_transcript_final`` finalizes the current turn first if it
      already carries ``user_text`` — pipeline-independent boundary
      that fires regardless of whether SPEAKING was reached.
@@ -2100,13 +2100,13 @@ have caught it.
 
 - **Date**: 2026-05-11
 - **Severity**: HIGH — user-facing voice quality regression. User cannot
-  finish complex sentences. Symptom (user words): "Jarvis always thinks you've already finished speaking … that used to work quite well, then a bug appeared." Concrete production case
+  finish complex sentences. Symptom (user words): "Nexus always thinks you've already finished speaking … that used to work quite well, then a bug appeared." Concrete production case
   (session ``10000001-0000-4000-8000-000000000001`` at 17:22): user said
   "Can you please spawn a sub-agent that..." — VAD endpointed
   after 160 ms of silence (budget was 1200 ms) and the brain was called
   on a half-question; the rest of the sentence ("...pulls out five research topics for me") became Turn 2 and arrived as a fragment.
 - **Files**:
-  - `jarvis/speech/pipeline.py` (`SpeechPipeline._stt_probe_async`,
+  - `nexus/speech/pipeline.py` (`SpeechPipeline._stt_probe_async`,
     Signal 1 / "empty tail" classification)
   - `tests/unit/speech/test_turn_taking.py` (four new regression tests)
 
@@ -2221,7 +2221,7 @@ Four new tests in ``tests/unit/speech/test_turn_taking.py``:
 
 - **Date**: 2026-05-18
 - **Severity**: HIGH — user-facing voice-feedback regression. User words:
-  "Jarvis, the mascot doesn't spawn anymore when you say Hey Jarvis, it just doesn't spawn anymore." The wake-word still triggers, the speech pipeline
+  "Nexus, the mascot doesn't spawn anymore when you say Hey Nexus, it just doesn't spawn anymore." The wake-word still triggers, the speech pipeline
   still transitions IDLE → LISTENING, and OrbBusBridge still calls
   ``orb.show(mode="listen")`` — but the orb pops up at the persisted pin
   on a secondary monitor where the user is not looking. From the user's
@@ -2229,9 +2229,9 @@ Four new tests in ``tests/unit/speech/test_turn_taking.py``:
 - **Reproduce**:
   1. Drag the orb onto a non-primary monitor and release. The orb-drag-and-pin
      feature (merged 2026-05-17 on ``feature/orb-drag``) writes the position
-     to ``[overlay.mascot]`` in ``jarvis.toml``.
-  2. Restart Jarvis.
-  3. Say "Hey Jarvis". Wake-word log shows
+     to ``[overlay.mascot]`` in ``nexus.toml``.
+  2. Restart Nexus.
+  3. Say "Hey Nexus". Wake-word log shows
      ``OrbBridge._on_state: IDLE → LISTENING`` but the orb is invisible
      because it spawns at the persisted position on the other screen.
 - **Diagnose with**:
@@ -2258,15 +2258,15 @@ Four new tests in ``tests/unit/speech/test_turn_taking.py``:
      a missing monitor and the orb falls back to the primary anchor.
      Power users can opt back into secondary-monitor pinning via
      ``[overlay.mascot] allow_secondary_monitor_pin = true`` in
-     ``jarvis.toml``.
+     ``nexus.toml``.
   2. ``ui/orb/overlay.py:start`` reads the new flag via
      ``load_allow_secondary_monitor_pin`` and clears the stale pin from
-     ``jarvis.toml`` on recovery, so the next boot starts clean.
+     ``nexus.toml`` on recovery, so the next boot starts clean.
   3. ``DRAG_THRESHOLD_PX`` raised from 5 → 16 px (manhattan distance).
      A casual mouse twitch during a double-click is now four times less
      likely to commit a position change.
   4. The on-disk pin (DISPLAY2 at x_relative=2428, y_relative=1268) was
-     cleared from ``jarvis.toml`` as part of the same change so the user
+     cleared from ``nexus.toml`` as part of the same change so the user
      sees the orb at the default taskbar anchor immediately after restart.
 - **Tests**:
   - ``tests/unit/ui/test_orb_drag_persistence.py`` — four new cases
@@ -2299,7 +2299,7 @@ Four new tests in ``tests/unit/speech/test_turn_taking.py``:
     800 ms before migrating to the pin (so the user always *sees* it
     on boot). Skipped in the 99% single-monitor / primary-pin case.
   - **L2** Discovery-independent recovery — voice phrases "Orb zurück", "wo bist du", "reset orb" are matched by <!-- i18n-allow -->
-    `jarvis.brain.local_action_gate` and dispatched to the new
+    `nexus.brain.local_action_gate` and dispatched to the new
     `reset_orb_position` tool (publishes `OrbResetRequested`). Removes
     the chicken-and-egg problem (henne/ei) that the old right-click recovery only worked
     if the orb was already visible.
@@ -2308,19 +2308,19 @@ Four new tests in ``tests/unit/speech/test_turn_taking.py``:
   - **L4** Visual-contract test suite
     `tests/unit/ui/test_orb_visibility_contract.py` (28 cases including
     a real-Tk visibility gate on Win32).
-  - **L5** `python -m jarvis --orb-doctor` — dry-run diagnostic that
+  - **L5** `python -m nexus --orb-doctor` — dry-run diagnostic that
     reads the persisted pin + live `EnumDisplayMonitors` topology and
     reports where the orb *would* spawn, without opening a Tk window.
 
 ---
 
-## BUG-028: Capability Hallucination — Jarvis confirms actions it cannot perform (HIGH, 2026-05-20)
+## BUG-028: Capability Hallucination — Nexus confirms actions it cannot perform (HIGH, 2026-05-20)
 
 - **Date:** 2026-05-20 · **Scope:** Brain, Ack-Brain, Critic, voice path
 
 ### Symptom
 
-Jarvis confirms sending emails, creating calendar entries, posting to social
+Nexus confirms sending emails, creating calendar entries, posting to social
 media, and other actions it has no registered capability for. The Ack-Brain
 says "wird erledigt", the brain returns a phantom success response, and the TTS  <!-- i18n-allow -->
 reads a confirmation to the user. The action never happens. The user is deceived.
@@ -2349,7 +2349,7 @@ Three decoupled layers each contribute independently:
    deep brain even runs.
 
 3. **Critic layer:** The Critic currently ratifies empty diffs for non-file
-   tasks (AD-9 in `docs/jarvis-agents-bridge.md`). A Jarvis-Agent worker can produce
+   tasks (AD-9 in `docs/nexus-agents-bridge.md`). A Nexus-Agent worker can produce
    `success=True` with no tool-call evidence, purely from a text claim. The
    Critic reads the worker's unverified assertion and signs it off.
 
@@ -2363,12 +2363,12 @@ analysis and the three-layer fix.
    at boot. No registration = no voice-path invokability.
 
 2. **Pre-generation gate — two insertion points (regex-only, AP-11 preserved).**
-   - `jarvis/brain/local_action_gate.py` — if `has_action_intent` and
+   - `nexus/brain/local_action_gate.py` — if `has_action_intent` and
      `resolve_intent` returns `None`, return `LocalActionMode.UNSUPPORTED`
      with the deterministic response. The brain is never called.
-   - `jarvis/brain/manager.py` — sibling `_capability_resolves(text)` check
+   - `nexus/brain/manager.py` — sibling `_capability_resolves(text)` check
      alongside `_should_force_spawn`. If action-intent and no matching
-     capability and not smalltalk: skip brain + Jarvis-Agent, emit UNSUPPORTED.
+     capability and not smalltalk: skip brain + Nexus-Agent, emit UNSUPPORTED.
 
 3. **Dynamic system prompt.** The hardcoded `NUTZE: search_web` block is
    replaced with `registry.render_for_prompt(lang)`. If a capability is not
@@ -2376,13 +2376,13 @@ analysis and the three-layer fix.
    to perform an action that is not listed above."
 
 4. **Ack-Brain forbidden vocabulary.** Action-promise phrases are added to the
-   forbidden vocabulary in `jarvis/brain/ack_brain/persona_prompt.py`. The
+   forbidden vocabulary in `nexus/brain/ack_brain/persona_prompt.py`. The
    Ack-Brain may only acknowledge, ask for clarification, or stay silent.
 
 5. **Critic capability-honesty gate.** For capabilities with
    `requires_evidence=True`, `CriticVerdict.success=False` when no tool-call
    evidence is present. `summary_de` is derived from tool-call evidence, not
-   from the worker's unverified text claim. For Welle-2 mock Jarvis-Agents (no
+   from the worker's unverified text claim. For Welle-2 mock Nexus-Agents (no
    telemetry), the Critic defaults conservative-fail.
 
 ### Regression Test
@@ -2411,7 +2411,7 @@ pytest tests/integration/test_capability_coupling_e2e.py -v
 - [docs/plans/capability-coupling/EXTENSIBILITY.md](plans/capability-coupling/EXTENSIBILITY.md) — contributor guide for adding new capabilities.
 - `docs/anti-drift-three-layer.md` — cross-reference section comparing this
   pattern to the anti-drift and visible-feedback patterns.
-- AD-9 in `docs/jarvis-agents-bridge.md` — Critic + risk-tier preconditions that
+- AD-9 in `docs/nexus-agents-bridge.md` — Critic + risk-tier preconditions that
   BUG-028 exposes as insufficient for non-file tasks.
 
 ## BUG-029: Long dictation truncated — VAD 8 s max-utterance cut + no downstream accumulation (HIGH, 2026-05-24)
@@ -2432,9 +2432,9 @@ Two decoupled layers, confirmed by parallel deep-dive investigation:
 
 1. **VAD hard cut.** `SileroEndpointer` force-ends the utterance once
    `total_frames * VAD_FRAME_SAMPLES >= max_samples`
-   (`jarvis/audio/vad.py:218`), emitting `reason="max_utterance"` while the
+   (`nexus/audio/vad.py:218`), emitting `reason="max_utterance"` while the
    user is *still talking* (`silent_run == 0`). The cap is hardcoded to 8 s at
-   `jarvis/speech/pipeline.py` (the `SileroEndpointer(max_utterance_s=8)`
+   `nexus/speech/pipeline.py` (the `SileroEndpointer(max_utterance_s=8)`
    construction) — no config override exists. The yielded segments tile the
    speech with no gap, but each is a *fragment*, not a finished turn.
 
@@ -2449,9 +2449,9 @@ Two decoupled layers, confirmed by parallel deep-dive investigation:
 
 Reason-driven PCM accumulation (the VAD already labels every endpoint, so the
 fix is consumer-side and the `utterances()` byte contract is untouched — the
-wake path in `jarvis/speech/whisper_wake.py` also consumes it):
+wake path in `nexus/speech/whisper_wake.py` also consumes it):
 
-1. **Shared reason vocab — `jarvis/audio/vad_reasons.py`.** Single source of
+1. **Shared reason vocab — `nexus/audio/vad_reasons.py`.** Single source of
    truth (`FORCED_CUT_REASONS` / `NATURAL_END_REASONS`) imported by both the
    VAD producer and the pipeline consumer — pre-empts the multi-layer
    enum-drift class (AP-4). `vad.py` now emits the named constants.
@@ -2496,9 +2496,9 @@ sometimes "succeeded" (`applied_live=true`); the second swap reliably crashed.
 
 ### Root cause
 
-Each overlay surface (`JarvisBarOverlay`, mascot `OrbOverlay`) owns its own
+Each overlay surface (`NexusBarOverlay`, mascot `OrbOverlay`) owns its own
 `tk.Tk()` root, created on a short-lived named daemon thread
-(`jarvisbar-tk-mainloop` / `orb-tk-mainloop`). A "live swap" tried to tear the
+(`nexusbar-tk-mainloop` / `orb-tk-mainloop`). A "live swap" tried to tear the
 old root down (`stop()` → `root.after(0, root.destroy)` + thread join) and build
 a new one. Tkinter / `_tkinter` keeps **process-global, per-thread** Tcl
 interpreter state. When the destroyed root's Python wrapper object is later
@@ -2516,7 +2516,7 @@ on the second build.
 
 ### Fix
 
-`DesktopApp.swap_overlay` (`jarvis/ui/desktop_app.py`) NEVER creates a second
+`DesktopApp.swap_overlay` (`nexus/ui/desktop_app.py`) NEVER creates a second
 `tk.Tk()` root at runtime. Only root-free transitions apply live: switching to
 `none` (rootless `NullOverlay`) and re-showing an already-built, never-destroyed
 surface. A transition that would need a brand-new real surface returns
@@ -2540,12 +2540,12 @@ bugs — it jumps past the finalization where that bug class lives. Test the ful
 lifecycle (multiple cycles + real interpreter shutdown), not the happy single
 case with a hard exit.
 
-## BUG-032: "Jarvis listens forever / never speaks" — playback watchdog reads a stale cross-turn progress counter (CRITICAL, 2026-06-08)
+## BUG-032: "Nexus listens forever / never speaks" — playback watchdog reads a stale cross-turn progress counter (CRITICAL, 2026-06-08)
 
 ### Symptom
 
-The user finishes speaking, Jarvis acknowledges (the ack bubble shows), but no
-answer is heard and the session falls back to LISTENING — it looks like Jarvis
+The user finishes speaking, Nexus acknowledges (the ack bubble shows), but no
+answer is heard and the session falls back to LISTENING — it looks like Nexus
 "listens forever / does nothing." Intermittent in a deceptive way: a quick
 back-and-forth works ("it worked 5 seconds ago"), but any turn where the brain
 thinks longer than ~5 s — force-spawn routing, tool use, provider latency,
@@ -2553,9 +2553,9 @@ thinks longer than ~5 s — force-spawn routing, tool use, provider latency,
 giveaway in the log is an abort that fires only ~1.5 s after speaking begins:
 
 ```
-21:11:18.366  turn-state: PROCESSING -> JARVIS_SPEAKING
+21:11:18.366  turn-state: PROCESSING -> NEXUS_SPEAKING
 21:11:19.847  WARNING TTS playback stalled — no audio frames for 5.0s — aborting device (device-wedge recovery)
-21:11:19.848  turn-state: JARVIS_SPEAKING -> LISTENING
+21:11:19.848  turn-state: NEXUS_SPEAKING -> LISTENING
 21:11:22.719  HTTP 200 … gemini-…-tts-preview      # TTS only RETURNED ~3 s AFTER the abort
 ```
 
@@ -2567,7 +2567,7 @@ is a misdiagnosis.
 
 ### Root cause
 
-The Wave-1 TTS playback stall watchdog (`jarvis/speech/pipeline.py::_await_playback`
+The Wave-1 TTS playback stall watchdog (`nexus/speech/pipeline.py::_await_playback`
 + `_playback_progress_stalled`) reads `AudioPlayer.last_write_ns`. That counter
 was zeroed exactly ONCE in `AudioPlayer._init_progress()` (at construction) and
 afterwards only ever bumped after a successful `stream.write` — it was **never
@@ -2584,13 +2584,13 @@ replaced the old 120 s ceiling).
 
 ### Fix
 
-- `jarvis/audio/player.py::play_chunks` — reset `self.last_write_ns = 0` and
+- `nexus/audio/player.py::play_chunks` — reset `self.last_write_ns = 0` and
   `self.frames_written = 0` at the START of every playback, BEFORE awaiting
   `_get_play_lock()`. This restores the watchdog's `<=0` "no first frame yet"
   guard for every turn (not just the first), and the pre-lock placement closes a
   lock-wait window (a lock held by a non-frame-writing op such as a slow
   stream-open must not leave a stale value visible to the watchdog).
-- `jarvis/speech/pipeline.py::_await_playback` — made progress-aware: while
+- `nexus/speech/pipeline.py::_await_playback` — made progress-aware: while
   `last_write <= 0` only a generous no-first-frame ceiling (`_TTS_PLAYBACK_CEILING_S`)
   applies (covers a provider that never yields any audio); once frames flow, only
   the mid-playback no-progress stall (`_playback_progress_stalled`) applies. The
@@ -2630,10 +2630,10 @@ silently dropped" (Bug Voice-Turn-2026-05-02, BUG-014, BUG-016).
 
 ### Symptom
 
-The user reboots and Jarvis does not appear, concluding the autostart feature is
+The user reboots and Nexus does not appear, concluding the autostart feature is
 broken. The cross-platform autostart port (the "7th port") was already shipped:
-the `Personal Jarvis.lnk` was present in `shell:startup`, pointed at a valid
-`pythonw.exe -m jarvis.ui.web.launcher`, the working dir existed, the editable
+the `Personal Nexus.lnk` was present in `shell:startup`, pointed at a valid
+`pythonw.exe -m nexus.ui.web.launcher`, the working dir existed, the editable
 install resolved correctly, and the entry was not disabled in Task Manager
 (`StartupApproved` empty). Status said "installed and current" — yet it "didn't
 start".
@@ -2644,14 +2644,14 @@ Not a missing/broken entry. Windows 11 processes `shell:startup` items through
 Explorer's **serialized, throttled** startup queue — roughly one item every
 ~30 s, Startup-folder items processed *after* Run-key/UWP StartupTask items. On a
 machine with ~20+ startup programs (Docker, Ollama, LM Studio, Epic, Discord,
-Razer, NVIDIA, Spotify, …) the Jarvis shortcut fired **4-8 minutes after login**,
+Razer, NVIDIA, Spotify, …) the Nexus shortcut fired **4-8 minutes after login**,
 so the user gave up long before it appeared. Evidence (2026-06-09): auto-login
-(explorer) at 14:43:28; first Jarvis log line 14:50:47 (~7 min); the sibling
+(explorer) at 14:43:28; first Nexus log line 14:50:47 (~7 min); the sibling
 **Ollama** `.lnk` in the same Startup folder fired 14:52 (~9 min). Across boots:
-2026-06-08 boot 17:32 → Jarvis 17:36 (~4 min). The original design (§2/§10) had
+2026-06-08 boot 17:32 → Nexus 17:36 (~4 min). The original design (§2/§10) had
 explicitly listed "prompt/reliable process start" as a **non-goal** — it
 guaranteed only that the entry exists, never that Windows runs it promptly.
-Secondary: the `.lnk` `WindowStyle=7` started Jarvis minimized → even when it
+Secondary: the `.lnk` `WindowStyle=7` started Nexus minimized → even when it
 finally launched, nothing visibly popped up.
 
 ### Fix
@@ -2664,7 +2664,7 @@ Windows-only). Registering a task needs a one-time UAC prompt (a non-elevated
 process is denied — verified on Win 11, even for an Administrator filtered token);
 *reading* state does not. So the task is (un)registered only on an **interactive**
 call (`AutostartManager.install(spec, *, interactive=False)` keyword; Settings
-toggle / wizard pass `True`), runs Jarvis **non-elevated** (`RunLevel=Limited`,
+toggle / wizard pass `True`), runs Nexus **non-elevated** (`RunLevel=Limited`,
 AP-17), and the silent boot reconcile never prompts — it ensures the no-elevation
 `.lnk` **fallback** so autostart still works (possibly delayed) and the Settings
 panel offers an "enable instant start" upgrade. `start_minimized` now defaults to
@@ -2678,17 +2678,17 @@ not just that the artifact is present — and prefer the scheduler subsystem
 (Task Scheduler / launchd / systemd-user) over the desktop-shell startup queue
 when promptness matters. Guards: `tests/unit/autostart/test_windows_task.py`.
 
-## BUG-035: "Listens forever" #4 — explicit Jarvis-Agent command hijacked by a topical skill match, then a beheaded mute turn ends in silence (HIGH, 2026-06-10)
+## BUG-035: "Listens forever" #4 — explicit Nexus-Agent command hijacked by a topical skill match, then a beheaded mute turn ends in silence (HIGH, 2026-06-10)
 
 ### Symptom
 
 "Ich möchte, dass du für mich einen Sub-Agent spawnst … Gmail … analysiert" — <!-- i18n-allow: quoted user utterance -->
-Jarvis stays in LISTENING, never answers, no mission is created, and the
+Nexus stays in LISTENING, never answers, no mission is created, and the
 session idle-hangs-up 50 s later. Looks identical to BUG-034 from the outside,
 but the transcript DID arrive complete (the BUG-034 fix worked: two forced
 cuts merged + finalized, 562 KB transcribed after a Groq-429 retry).
 
-### Root cause (three stacked, log `data/jarvis_desktop.log` 2026-06-10 14:34)
+### Root cause (three stacked, log `data/nexus_desktop.log` 2026-06-10 14:34)
 
 1. **Routing hijack.** The utterance explicitly names the execution vehicle
    ("Sub-Agent spawnst" — a `force_spawn_phrases` trigger), but "Gmail"
@@ -2702,7 +2702,7 @@ cuts merged + finalized, 562 KB transcribed after a Groq-429 retry).
    AFC tool loop against the dead Gmail OAuth — see the open reauth item from
    2026-06-07). The no-first-frame TTS ceiling beheaded the turn:
    "TTS produced no audio within 20s — aborting (no first frame)" →
-   `🤖 Jarvis (streamed): ` (empty). The sub-second ACK had also been
+   `🤖 Nexus (streamed): ` (empty). The sub-second ACK had also been
    discarded (`ack_lang_mismatch_total`), so nothing was ever audible.
 3. **Silent ending.** `_handle_silent_brain_turn` fell through to the
    clarify-question gate, which is OFF by user mandate 2026-06-09
@@ -2712,11 +2712,11 @@ cuts merged + finalized, 562 KB transcribed after a Groq-429 retry).
 
 ### Fix
 
-- **AD-S9** (`jarvis/brain/manager.py` + spec §6): an explicit heavy-work
+- **AD-S9** (`nexus/brain/manager.py` + spec §6): an explicit heavy-work
   trigger phrase outranks the skill match — `generate()` clears
   `_skill_turn_match` and `_should_force_spawn` checks the trigger pattern
   BEFORE the AD-S3 guard (every mode). The mission path owns such turns.
-- **Beheaded-turn notice** (`jarvis/speech/pipeline.py`): the no-first-frame
+- **Beheaded-turn notice** (`nexus/speech/pipeline.py`): the no-first-frame
   ceiling abort sets a per-turn `_playback_aborted_no_first_frame` mark
   (reset at every turn finalize — BUG-032 lesson); `_handle_silent_brain_turn`
   speaks the existing `_BRAIN_TIMEOUT_PHRASE` for such a turn, independent of
@@ -2738,12 +2738,12 @@ test_empty_turn_without_beheading_stays_silent_with_clarify_off}` +
 `tests/unit/speech/test_speak_playback_timeout.py::test_no_first_frame_ceiling_abort_marks_beheaded_turn` +
 `tests/unit/speech/test_long_dictation_accumulation.py::test_finalized_turn_resets_beheaded_mark`.
 
-## BUG-034: "Jarvis listens forever" #3 — forced-cut carry never finalized when the user stops talking inside the capped window (HIGH, 2026-06-09)
+## BUG-034: "Nexus listens forever" #3 — forced-cut carry never finalized when the user stops talking inside the capped window (HIGH, 2026-06-09)
 
 ### Symptom
 
 Mid-dictation, the overlay stays in LISTENING with a partial transcript frozen
-mid-sentence ("und dann bitte für mich eine umfangreiche …") and Jarvis never <!-- i18n-allow: quoted user utterance -->
+mid-sentence ("und dann bitte für mich eine umfangreiche …") and Nexus never <!-- i18n-allow: quoted user utterance -->
 answers, no matter how long the user waits. Raising `vad_silence_ms` (1.5 s →
 2 s) changes nothing. Third episode of the "listens forever" family — each had
 a different root cause (ContinuationBuffer without timer 2026-06-08, stale
@@ -2751,7 +2751,7 @@ playback-watchdog counter BUG-032, now this).
 
 ### Root cause
 
-Log evidence `data/jarvis_desktop.log` 2026-06-09 22:24:05–22:24:34: a long
+Log evidence `data/nexus_desktop.log` 2026-06-09 22:24:05–22:24:34: a long
 sentence hits the VAD `max_utterance` hard cap (8 s) twice. Each cut makes the
 pipeline buffer the fragment per BUG-029's accumulation fix (`_carry_pcm`,
 "Forced-cut … carry 500 KB, keep listening") and rely on the VAD to deliver
@@ -2769,11 +2769,11 @@ left this "producer can no longer emit the finalizing event" gap open.)
 
 ### Fix
 
-`jarvis/audio/vad.py`: after a `max_utterance` yield the endpointer arms a
+`nexus/audio/vad.py`: after a `max_utterance` yield the endpointer arms a
 `tail_pending` state; `silence_ms` of idle (non-speaking) silence then yields
 an **empty** tail with reason `silence` so the consumer finalizes its carry.
 Any natural yield clears the state; a `false_start` leaves it armed (the carry
-is still waiting). `jarvis/speech/pipeline.py::_handle_utterance`: an empty
+is still waiting). `nexus/speech/pipeline.py::_handle_utterance`: an empty
 finalize with no carry (e.g. the runaway guard already flushed) skips the
 zero-byte STT round-trip and keeps listening.
 
@@ -2795,8 +2795,8 @@ test_empty_flush_without_carry_skips_stt}`.
 
 ## BUG-036: Custom wake word permanently dead — wedged ctranslate2 transcription (2026-06-29)
 
-- **Date:** 2026-06-29 · **Scope:** `jarvis/plugins/stt/fwhisper.py`,
-  `jarvis/speech/rolling_whisper_wake.py` (custom-phrase `stt_match` wake path)
+- **Date:** 2026-06-29 · **Scope:** `nexus/plugins/stt/fwhisper.py`,
+  `nexus/speech/rolling_whisper_wake.py` (custom-phrase `stt_match` wake path)
 
 ### Symptom (what the user experiences)
 
@@ -2820,7 +2820,7 @@ cancelled, so:
 1. Every later `transcribe_pcm` times out at 8 s, is abandoned, re-polled, and
    hangs again — an infinite `Transkription nach 8.0s abgebrochen (hung STT)` loop.
    The heartbeat `transcribed`/`matched` counters FREEZE while `windows` keeps
-   climbing. Live forensic (`data/jarvis_desktop.log`): `transcribed=10 matched=2`
+   climbing. Live forensic (`data/nexus_desktop.log`): `transcribed=10 matched=2`
    frozen for ~2 h while `windows` climbed to 20889; zero wakes the whole time.
 2. The hung, un-killable threads **exhaust the default thread pool**, which also
    starves the in-app Restart endpoint's own `asyncio.to_thread` — so the Restart
@@ -2832,7 +2832,7 @@ engine) — it never RECOVERED the model, so the wake stayed permanently dead.
 
 ### Fix (file:line + test)
 
-1. **Prevent the corruption** — `jarvis/plugins/stt/fwhisper.py`
+1. **Prevent the corruption** — `nexus/plugins/stt/fwhisper.py`
    `FasterWhisperProvider._transcribe_sync`: a NON-BLOCKING per-instance inference
    lock. A second concurrent call raises `TranscribeBusy` and is skipped (the
    caller re-polls) instead of running `model.transcribe` concurrently or piling
@@ -2868,7 +2868,7 @@ fix: required (a HARD kill for an already-wedged old process).
 ## BUG-037: Custom wake — "fires on silence" and "stops working" are ONE bug (transcript-content ghost filtering) (HIGH, 2026-07-02)
 
 **Symptom, seen as three separate complaints across one session:**
-1. Jarvis spawns with nobody speaking — even in complete silence.
+1. Nexus spawns with nobody speaking — even in complete silence.
 2. After a "ghost fix", the wake word (`Hey Fable`, then `Hey Mythos`) stops
    triggering **entirely**, even when spoken loudly and clearly.
 3. It takes ~2 s to spawn after the word is said.
@@ -2877,7 +2877,7 @@ fix: required (a HARD kill for an already-wedged old process).
 (`RollingWhisperWake`) is a *transcription* detector: it runs a local Whisper
 over a rolling window and matches the transcript against the phrase. To lift
 recall of a hard proper-noun wake it primes the decoder with
-`initial_prompt=<phrase>` (`jarvis/plugins/stt` `build_wake_whisper`). That
+`initial_prompt=<phrase>` (`nexus/plugins/stt` `build_wake_whisper`). That
 bias is a double-edged sword:
 - **On silence / steady noise** the primed decoder HALLUCINATES the phrase
   verbatim (live log: `rms=0.0036 text='Hey Fable'`, below idle hiss) → ghost
@@ -2953,7 +2953,7 @@ FAILED: the click produced NO visible change`, mission aborted.
    NOT land in any editable field` while the text had landed).
 
 **Fix (all three platforms, one seam each).**
-- **Focus-evidence click rescue** (`jarvis/cu/verify.py::
+- **Focus-evidence click rescue** (`nexus/cu/verify.py::
   verify_click_focus_point`, consumed by the engine's click-miss path only —
   zero happy-path latency): before declaring a zero-pixel-change click a
   miss, ask (a) the native point hit-test (UIA `ElementFromPoint` / AX
@@ -2963,7 +2963,7 @@ FAILED: the click produced NO visible change`, mission aborted.
   focus (window/pane/document/web-area) NEVER counts — accepting it would
   rescue genuine in-window misses (`_FOCUS_CONTAINER_ROLES`).
 - **Virtual-desktop on-screen filter**
-  (`jarvis/platform/monitors.py::virtual_desktop_bounds`, union of all
+  (`nexus/platform/monitors.py::virtual_desktop_bounds`, union of all
   monitors per platform: `SM_*VIRTUALSCREEN` under the PMv2 declaration /
   `CGGetActiveDisplayList` / X11 root geometry) used by all three tree
   sources; injected bounds and legacy fallbacks preserved.
@@ -3013,7 +3013,7 @@ spawns per perceive frame.
 **Symptom.** Voice session 20:28, turn 1: "Kannst du bitte … ein Terminal
 öffnen, Cloud-Code öffnen, … und für mich ein Prompt geben, … kompletten <!-- i18n-allow: forensic quote of the live German voice turn -->
 Deep-Dive machen … ob es irgendwelche Bugs gibt" (STT-garbled "Claude Code" →
-"Cloud-Code") — an unambiguous desktop request. Jarvis spoke the preamble
+"Cloud-Code") — an unambiguous desktop request. Nexus spoke the preamble
 "Okay, ich starte cloud-debug." and then refused: "Das kann ich gerade nicht <!-- i18n-allow: forensic quote of the live German refusal -->
 ausführen — mir fehlt dafür das passende Werkzeug." No terminal was opened; <!-- i18n-allow: forensic quote of the live German refusal -->
 nothing happened.
@@ -3045,14 +3045,14 @@ must not override a pc-control signal); the LLM-facing layer had no
 equivalent.
 
 **Fix (deterministic gate + prompt precedence, provider-agnostic).**
-- `jarvis/brain/manager.py::_hide_run_skill_on_pc_control_turn` — on a turn
+- `nexus/brain/manager.py::_hide_run_skill_on_pc_control_turn` — on a turn
   with a deterministic pc-control/open-app signal, `run-skill` leaves the
   tool surface so computer_use stays authoritative. Narrow: fires only when
   `computer_use` is actually present (a CU-less host keeps run-skill);
   stands down when the user literally says "Skill" (an explicit skill
   request is its own vehicle, mirrors AD-S9); the AD-S4 inline trigger-match
   path is untouched; any fault returns the tools unchanged.
-- `jarvis/brain/router.py` SYSTEM_PROMPT — three amendments: (1) SKILLS-FIRST
+- `nexus/brain/router.py` SYSTEM_PROMPT — three amendments: (1) SKILLS-FIRST
   exception: an explicit SCREEN action beats every skill match unless the
   skill is named; (2) "VEHIKEL SCHLAEGT INHALT": open/click/type requests are
   computer_use even when the CONTENT of what gets typed sounds like heavy
@@ -3071,8 +3071,8 @@ incident transcript verbatim), `…_non_pc_control_turn_keeps_run_skill`,
 **Class rule (generalize, per the maintainer).** The vehicle the user NAMES
 outranks any semantic CONTENT match — for skills, spawns, and future
 integrations alike. "Open X and have it do Y" means: operate the desktop
-(computer_use); Y is the OTHER program's job, not Jarvis's. This is also the
-routing foundation for the planned "Jarvis drives CLI coding agents (Claude
+(computer_use); Y is the OTHER program's job, not Nexus's. This is also the
+routing foundation for the planned "Nexus drives CLI coding agents (Claude
 Code / OpenCode)" capability: those turns are Computer-Use tasks today, never
 "feature not available".
 
@@ -3086,7 +3086,7 @@ present and healthy. Stochastic: the same request sometimes works, sometimes
 refuses — the maintainer's long-standing "some tools just can't be called
 sometimes" complaint.
 
-**Forensics.** `data/jarvis_desktop.2026-07-05_*.log` 19:49:56:
+**Forensics.** `data/nexus_desktop.2026-07-05_*.log` 19:49:56:
 `tool_use_loop: tool 'run-shell' not in the router tool set`. The registered
 name is `run_shell`. The advertised tool surface mixes naming conventions —
 hyphen (`wiki-recall`, `run-skill`, `contact-lookup`), underscore
@@ -3103,7 +3103,7 @@ surface + an exact-match-only lookup at the single model-facing resolution
 site. (The CU engine and manager pre-fetch paths use hardcoded registered
 names — only `ToolUseLoop` resolves model-emitted names.)
 
-**Fix.** `jarvis/brain/tool_use_loop.py::_resolve_tool` — exact match first,
+**Fix.** `nexus/brain/tool_use_loop.py::_resolve_tool` — exact match first,
 then a canonical (hyphen/underscore/case-insensitive) alias resolves to the
 registered tool, but ONLY when unambiguous: two registered tools that collide
 on the canonical form stay exact-match-only (never guess between twins).
@@ -3125,9 +3125,9 @@ shrinks over time.
 ## BUG-041: Total silence after a mid-stream provider error on a tool turn (HIGH, 2026-07-06)
 
 **Symptom.** Voice session 2026-07-05 19:48 (session 10000110, turn 2): the
-turn executed 10+ tools (cli_gh, search_web, run_shell), then Jarvis said
+turn executed 10+ tools (cli_gh, search_web, run_shell), then Nexus said
 NOTHING — no answer, no error, no retry. The log signature is the empty
-streamed line: `🤖 Jarvis [de] (streamed): ` with nothing after it.
+streamed line: `🤖 Nexus [de] (streamed): ` with nothing after it.
 
 **Forensics.** `voice_events`: `BrainTurnCompleted {finish_reason: "error",
 tokens_in: 223942, text_len: 0}` — OpenRouter returned HTTP 200 but sent
@@ -3145,7 +3145,7 @@ for all-failed / desktop-action / beheaded-playback turns; the default branch
 returns silently (clarify feature off by default). Net effect: the harder the
 turn worked, the more silent its death.
 
-**Fix.** `jarvis/brain/manager.py`: after the guards, a turn with
+**Fix.** `nexus/brain/manager.py`: after the guards, a turn with
 `finish_reason=="error"` + empty text + executed tool calls returns the
 localized honest notice (`_MID_ANSWER_ERROR_PHRASES`, de/en/es via
 `_resolve_turn_lang`) instead of empty text. Deliberately NO provider
@@ -3162,8 +3162,8 @@ new "empty but worked" shape needs its own honest phrase.
 
 ## BUG-042: Every mission fails — usage-capped codex re-picked forever, fallback hardcoded to a dead Claude (HIGH, 2026-07-07)
 
-**Symptom.** Every Jarvis-Agent mission ends ERROR after ~80–95 s with zero
-files saved (Outputs view full of red ERROR badges). jarvis_desktop.log
+**Symptom.** Every Nexus-Agent mission ends ERROR after ~80–95 s with zero
+files saved (Outputs view full of red ERROR badges). nexus_desktop.log
 15:50–15:52, mission_019f104e-0001: three identical iterations of
 `CodexDirectWorker … codex usage/rate limit hit ("You've hit your usage
 limit … try again at Jul 31st") — falling back to the Claude Max OAuth
@@ -3207,7 +3207,7 @@ only became visible once the previous was fixed and a live verify mission
    openrouter was never reached. The claude/codex directions had quota
    cooldowns, the API families had none.
 
-**Fix.** `jarvis/codex_quota_state.py` (new, mirror of
+**Fix.** `nexus/codex_quota_state.py` (new, mirror of
 `claude_quota_state`): a time-based, self-expiring cooldown armed by a
 usage-capped codex worker and cleared by a codex success.
 `CodexDirectWorker` arms it and gates its nested Claude fallback on
@@ -3221,7 +3221,7 @@ claude→codex fallbacks all skip codex while the cooldown is armed.
 `get_provider_secret(prov)` gate everywhere the factory walks API-key
 families: for `claude-api` an `sk-ant-oat` bearer never counts, and a
 classic key a worker fingerprint-flagged dead this session is skipped until
-it changes. `jarvis/api_family_quota_state.py` (new, generic per-provider
+it changes. `nexus/api_family_quota_state.py` (new, generic per-provider
 mirror of the claude/codex cooldowns): `ApiAgentWorker` arms it when a run
 dies on a quota/auth provider error and clears it on success;
 `_api_key_family_viable` consults it. FINGERPRINT-bound: saving a new key in
@@ -3244,7 +3244,7 @@ never jump to a provider by name (AP-22).
 
 ## BUG-043: Realtime bar appears but cannot accept speech while session assembly waits for the shared thread pool (HIGH, 2026-07-12)
 
-**Symptom.** Immediately after a confirmed wake, the desktop Jarvis Bar enters
+**Symptom.** Immediately after a confirmed wake, the desktop Nexus Bar enters
 its listening state, but its microphone meter appears inert and the user gets
 no response when speaking naturally without a pause. Waiting several seconds
 before speaking can make the same session work. The delay varies with machine
@@ -3268,7 +3268,7 @@ realtime consumer could accept it until the unrelated shared-pool backlog
 cleared. This repeated the executor-starvation half of BUG-036 on a different
 voice-critical control path.
 
-**Fix.** `jarvis/speech/pipeline.py::_run_voice_critical_thread` runs realtime
+**Fix.** `nexus/speech/pipeline.py::_run_voice_critical_thread` runs realtime
 session assembly and desktop barge-in warmup on fresh daemon threads, outside
 the shared default executor. The existing ordering remains unchanged:
 microphone capture starts first, `VoiceSessionStarted` reveals the bar only
@@ -3353,7 +3353,7 @@ Python process.
 health endpoint at 08:22:19. The screenshot was created at 08:29:32, so this was
 not the initial paint race from BUG-044. During the 140 seconds surrounding the
 capture, the log recorded 99 full Vosk verification-pass results. The later
-watchdogs independently reported a 2.5-second JarvisBar frame stall, 6.6 seconds
+watchdogs independently reported a 2.5-second NexusBar frame stall, 6.6 seconds
 without a microphone frame, and a local-listener recovery. Those simultaneous
 failures identify process-wide starvation rather than a React-only crash.
 
@@ -3414,12 +3414,12 @@ not only a post-success cooldown. The suppressed interval must stop both the
 expensive verifier and the candidate/recognizer producer; rate-limiting only the
 last stage leaves the same resource storm alive one layer earlier.
 
-## BUG-046: Desktop restart closes Jarvis but never brings it back (HIGH, 2026-07-13)
+## BUG-046: Desktop restart closes Nexus but never brings it back (HIGH, 2026-07-13)
 
 **Symptom.** `POST /api/settings/restart-app` returned success and closed the
 desktop, but the detached relauncher could not reliably acquire the
 single-instance lock because the old process remained alive without a window.
-The restart appeared to be complete while Jarvis was no longer reachable.
+The restart appeared to be complete while Nexus was no longer reachable.
 
 **Root cause.** `run_restart_quit_sequence` described its hard exit as a
 watchdog, but armed it only after the synchronous `window.destroy()` call
@@ -3446,7 +3446,7 @@ fallback, not a watchdog.
 **Symptom.** This incident happened in an OpenAI Realtime voice session, not in
 the classic STT -> Brain -> TTS pipeline. Turn 4 was transcribed as
 `Was steht im Mainim drin?` <!-- i18n-allow: exact German forensic STT output -->
-after the prior turn had established the user's Wiki as the subject. Jarvis
+after the prior turn had established the user's Wiki as the subject. Nexus
 then spoke:
 `Das kann ich gerne für dich nachschauen. Einen Moment, ich werfe einen Blick in dein Wiki und sage dir gleich, was bei dir drinsteht.` <!-- i18n-allow: exact German forensic runtime output -->
 It never supplied the promised result.
@@ -3457,7 +3457,7 @@ provider as `openai-realtime`. The routing record for the failed turn is
 `VoiceTurnCompleted` record has `tool_calls=[]`. There is no later Wiki result,
 tool result, mission update, or completion announcement. The provider response
 ended normally, so there was no hidden asynchronous continuation waiting to
-finish. Jarvis said that it was about to act while the execution state proved
+finish. Nexus said that it was about to act while the execution state proved
 that no action had started.
 
 **Root cause.** Three independent gaps aligned:
@@ -3484,7 +3484,7 @@ cannot be a correctness boundary:
   prior local/private/connected/current evidence domain and routes through the
   orchestrator. Generic unrelated questions, including `What time is it?`, do
   not inherit old Wiki context.
-- Delegate-mode instructions now make `jarvis_action` the provider fallback for
+- Delegate-mode instructions now make `nexus_action` the provider fallback for
   the user's Wiki, private memory, apps, settings, files, connectors, and other
   personal state. They prohibit ending on an action announcement without the
   function call that starts it.
@@ -3525,7 +3525,7 @@ execution state:
 | Deterministic local actions | `ToolExecutor` result | Kept; success and failure both receive an immediate readback |
 | Computer Use | Background task is armed before progress speech | Kept; completion/failure publishes a terminal announcement |
 | Wiki background writes | Tracked ingest task exists before the saving acknowledgement | Kept; every terminal branch publishes success, failure, or timeout |
-| Jarvis-Agent missions | Mission task and signed mission state exist before spawn speech | Kept; live heartbeats and terminal mission events ground later updates |
+| Nexus-Agent missions | Mission task and signed mission state exist before spawn speech | Kept; live heartbeats and terminal mission events ground later updates |
 | `dispatch_with_review` | Inputs are validated and the review pipeline exists before its holding phrase | Kept; the phrase cannot be emitted for a rejected/no-op request |
 | Realtime out-of-band updates | Typed event from a running action/mission | Kept and explicitly excluded from model-promise detection |
 | Canned clarify/error/provider-down/timeout output | Reports current state; does not claim future execution | No action-promise path found |
@@ -3542,9 +3542,9 @@ that a contextual action turn cannot leak pre-final chunks, and
 suppression.
 
 **Class rule.** Future tense is not execution state. Any user-facing sentence
-that says Jarvis will check, open, save, start, research, or report back must be
+that says Nexus will check, open, save, start, research, or report back must be
 backed in the same turn by a tool call, a tracked background task, or a typed
-event from work that is already running. If no such evidence exists, Jarvis
+event from work that is already running. If no such evidence exists, Nexus
 must start the real action or say immediately that it did not start one; it may
 never end the turn on a promise of an invisible continuation.
 
@@ -3552,8 +3552,8 @@ never end the turn on a promise of an invisible continuation.
 
 **Symptom.** In realtime delegate mode, three everyday turn shapes silently
 stayed on the native provider path, so whether the user's action ever reached
-the Jarvis action system (ToolExecutor, MCP/plugin/CLI tools, Wiki, missions)
-depended entirely on the realtime model voluntarily calling `jarvis_action` —
+the Nexus action system (ToolExecutor, MCP/plugin/CLI tools, Wiki, missions)
+depended entirely on the realtime model voluntarily calling `nexus_action` —
 prompt compliance as the correctness boundary, the exact BUG-047 class:
 
 1. **The answer to a pending two-turn voice confirmation.** A delegated
@@ -3602,9 +3602,9 @@ and total, not partial.
 
 **Symptom.** In a realtime voice session (17:39, delegate mode), the user asked
 for a full listing of their Wiki. While the delegated router-brain turn was
-thinking (~31 s), Jarvis spoke the interim line "I am searching your wiki" in
+thinking (~31 s), Nexus spoke the interim line "I am searching your wiki" in
 the CLASSIC pipeline TTS voice — a sudden second voice/engine inside the live
-call. The user read it as "Jarvis switched from realtime to the pipeline",
+call. The user read it as "Nexus switched from realtime to the pipeline",
 although the final answer was in fact delivered by the realtime model.
 
 **Root cause.** The ack brain published `AnnouncementRequested(kind=preamble)`
@@ -3693,7 +3693,7 @@ gerade die aktuellen Daten …") — but its AUDIO only played ~2.7 s AFTER the 
 hang-up, via classic TTS into an ended session; live there was only dead air.
 A final answer never existed: the web search started ~1 s before the hang-up.
 
-**Timeline** (delegate dispatch 18:37:00.5 = t+0, `data/jarvis_desktop.log`):
+**Timeline** (delegate dispatch 18:37:00.5 = t+0, `data/nexus_desktop.log`):
 
 - t+0.0 — deterministic delegate dispatches the router-brain turn (OpenRouter).
 - t+3.1 — the realtime model tries to speak; correctly deferred (pending-action
@@ -3712,14 +3712,14 @@ A final answer never existed: the web search started ~1 s before the hang-up.
 decision it is meant to cover. `ToolUseLoop.run` awaits `ack_emitter` only on
 "the first iteration that has tool calls scheduled" — i.e. after the FULL
 first router model round has streamed to completion (~15.8 s here,
-`jarvis/brain/tool_use_loop.py`). The ack text is then ANOTHER LLM call
-(`ReadbackComposer.compose`, `jarvis/voice/contextual_readback.py`).
+`nexus/brain/tool_use_loop.py`). The ack text is then ANOTHER LLM call
+(`ReadbackComposer.compose`, `nexus/voice/contextual_readback.py`).
 Meanwhile the pending-action guard correctly mutes the realtime model, so
 nothing bridges the silence: three stacked latencies, and their sum is
 user-audible dead air.
 
 **Fix.** A dispatch-time dead-air bridge in the deterministic delegate path
-(`jarvis/realtime/session.py`). When the delegated action is still pending
+(`nexus/realtime/session.py`). When the delegated action is still pending
 `_DELEGATE_BRIDGE_DELAY_S` (now 6 s) after dispatch, `_run_delegate_bridge`
 asks the LIVE model to voice one fixed localized progress template — one voice
 per call (BUG-049). The complete bridge transcript and audio stay withheld
@@ -3782,7 +3782,7 @@ but the missing invariant predated that default.
    after realtime playback stops. No model or tool is called again, and the
    persisted turn contains the text the user actually heard.
 5. The default tool mode is again compact `delegate`: the realtime provider
-   sees only `jarvis_action` plus `end_call`, while the router Brain owns the
+   sees only `nexus_action` plus `end_call`, while the router Brain owns the
    large dynamic catalog. A live reproduction showed 134 direct declarations,
    about 26,000 requested input tokens per response, and a 40,000 TPM limit —
    enough for roughly one turn before rate limiting. `direct` remains available
@@ -3884,8 +3884,8 @@ hang-up.
 
 ## BUG-054: The realtime dead-air bridge invents a connected-tool result before the tool runs (HIGH, FIXED 2026-07-14)
 
-**Symptom.** In the same 09:04 session as BUG-053, the user asked Jarvis to list
-their notebooks. Jarvis spoke five plausible-looking notebook names as though
+**Symptom.** In the same 09:04 session as BUG-053, the user asked Nexus to list
+their notebooks. Nexus spoke five plausible-looking notebook names as though
 they came from the user's account. They did not. The background mission had not
 yet called the NotebookLM MCP server, and its eventual grounded outcome was
 that the NotebookLM login had expired and the notebooks could not be listed.
@@ -4042,8 +4042,8 @@ NSView.m:13412) and a hard process abort. "Reopen"/"Ignore" do nothing —
 every relaunch dies at the same point. First-boot is bricked on EVERY Mac,
 deterministically; not machine-specific.
 
-**Root cause.** ``JarvisTray.start()`` spawns ``_run()`` on a worker thread
-(``jarvis-tray``); ``_run()`` constructs ``pystray.Icon`` whose darwin
+**Root cause.** ``NexusTray.start()`` spawns ``_run()`` on a worker thread
+(``nexus-tray``); ``_run()`` constructs ``pystray.Icon`` whose darwin
 backend creates an ``NSStatusItem`` in ``Icon.__init__``
 (``pystray/_darwin.py:60``). AppKit is main-thread-only: the first objc
 exception IS raised into Python (and would be caught by ``_run``'s
@@ -4051,12 +4051,12 @@ try/except), but the half-built status item then trips a **native C-level
 assertion inside AppKit — an ``abort()`` below Python that no try/except
 can catch**. Windows/Linux tolerate off-main-thread tray icons, so the bug
 was invisible on the maintainer's machine and in CI; the cross-platform
-plan had classified ``jarvis/ui/tray.py`` as "already cross-platform" and
-macOS was ``unverified-on-real-desktop`` (JARVIS-20 CP-13..15). The first
+plan had classified ``nexus/ui/tray.py`` as "already cross-platform" and
+macOS was ``unverified-on-real-desktop`` (NEXUS-20 CP-13..15). The first
 real-Mac run found the gap. Python 3.14 is NOT the cause (install.sh's
 candidate order is correct); the crash is purely the thread violation.
 
-**Fix (2026-07-14).** ``JarvisTray.start()`` gates on
+**Fix (2026-07-14).** ``NexusTray.start()`` gates on
 ``sys.platform == "darwin"`` and degrades to a logged English no-op
 (AD-6/AD-11: degrade, never crash) — the single choke point covering all
 four call sites (``__main__.py`` tray app, ``desktop_app.py``,
@@ -4065,7 +4065,7 @@ Dock icon remain the macOS surface. Guard:
 ``tests/unit/ui/test_tray.py::test_tray_start_is_noop_on_macos``.
 
 **Follow-up (implemented 2026-07-17).** The real macOS menu-bar icon
-shipped exactly along the sketched path: ``JarvisTray.start()`` hosts the
+shipped exactly along the sketched path: ``NexusTray.start()`` hosts the
 icon on the pywebview ``NSApplication`` via ``pystray.Icon(...,
 darwin_nsapplication=...)`` + ``run_detached()``, constructed on the AppKit
 main thread; every later mutation from a worker thread (menu rebuild,
@@ -4153,18 +4153,18 @@ Guards: `tests/unit/realtime/test_openai_realtime.py` (recoverable + skip),
 `tests/unit/realtime/test_session.py` (withheld recording),
 `tests/unit/sessions/test_spoken_kind_parity.py`.
 
-## BUG-057: Second macOS first-boot abort — JarvisBar/Orb Tk root created off the main thread (HIGH, FIXED 2026-07-14)
+## BUG-057: Second macOS first-boot abort — NexusBar/Orb Tk root created off the main thread (HIGH, FIXED 2026-07-14)
 
 **Symptom.** After the BUG-056 tray fix shipped, a fresh macOS install still
 died at first launch with the identical "Python quit unexpectedly" dialog.
 The dialog is the generic macOS crash reporter — same look, DIFFERENT crash
 site: with the tray gated off, boot now reached the on-screen overlay.
 
-**Root cause.** The desktop backend runs on the ``jarvis-backend`` worker
+**Root cause.** The desktop backend runs on the ``nexus-backend`` worker
 thread; its boot task builds the default overlay surface via
-``DesktopApp._build_overlay_surface`` → ``JarvisBarOverlay.start_in_thread()``
+``DesktopApp._build_overlay_surface`` → ``NexusBarOverlay.start_in_thread()``
 which creates the Tk root + mainloop on the daemon thread
-``jarvisbar-tk-mainloop``. Aqua-Tk is AppKit-backed and main-thread-only on
+``nexusbar-tk-mainloop``. Aqua-Tk is AppKit-backed and main-thread-only on
 macOS: a worker-thread Tk root aborts the whole process with a native,
 uncatchable assertion — exactly the BUG-056 class, one layer further into
 boot. Same defect in three siblings: the mascot ``OrbOverlay`` (thread
@@ -4176,7 +4176,7 @@ touchpoints are safe (Dock icon + pywebview window run on the main thread).
 **Fix (2026-07-14).** darwin gates at every off-main-thread Tk creator, all
 degrading to logged English no-ops (AD-6/AD-11):
 ``_build_overlay_surface`` returns the existing ``NullOverlay`` (bridge
-wiring stays intact), ``JarvisBarOverlay.start_in_thread`` /
+wiring stays intact), ``NexusBarOverlay.start_in_thread`` /
 ``OrbOverlay.start_in_thread`` / ``TkVirtualCursor.start`` no-op as
 backstops for any other caller, and ``make_overlay_surface`` sends darwin to
 the tray floor. macOS keeps the desktop window + Dock icon. Guards:
@@ -4185,8 +4185,8 @@ windows-still-spawns test),
 ``tests/overlay/test_overlay_surface.py::test_factory_selects_tray_floor_on_macos``.
 
 **Follow-up (implemented 2026-07-17).** The bar/orb got the own-process
-host: the mascot/orb now renders inside the jarvisbar subprocess host as
-``SubprocessMascotOverlay`` (``jarvis/ui/jarvisbar/subprocess_overlay.py``),
+host: the mascot/orb now renders inside the nexusbar subprocess host as
+``SubprocessMascotOverlay`` (``nexus/ui/nexusbar/subprocess_overlay.py``),
 so its Tk root lives on the subprocess's own main thread and never touches a
 worker thread in the backend process; ``OrbOverlay`` additionally gained
 macOS Aqua-Tk alpha transparency (a ``-transparent`` root instead of the
@@ -4288,7 +4288,7 @@ healthy connection. The pip tail underneath shows the truth: seven FFmpeg
 
 **Fix (2026-07-14).**
 
-- ``classify_pip_failure`` (jarvis/setup/dependencies.py): missing-wheel /
+- ``classify_pip_failure`` (nexus/setup/dependencies.py): missing-wheel /
   source-build signatures → an honest "No prebuilt package exists for
   Python X.Y on this system yet … Python 3.12 or 3.13 has full prebuilt
   support"; only genuine network signatures name the network; unknown
@@ -4315,14 +4315,14 @@ first" is wrong while the native wheel ecosystem lags a fresh CPython.
 ## BUG-060: Closed the macOS desktop app — no way to relaunch it like a normal app (MEDIUM, FIXED 2026-07-14)
 
 **Symptom.** After the first successful macOS run, closing the desktop app
-left no path back for a normal user: Spotlight ("Personal Jarvis") found
+left no path back for a normal user: Spotlight ("Personal Nexus") found
 nothing, Launchpad and /Applications showed nothing — relaunch required a
 terminal command. A pip-based install ships no ``.app`` bundle, and macOS
 only surfaces bundles.
 
 **Fix (2026-07-14, hardened 2026-07-15).**
-``jarvis/setup/macos_app_bundle.py`` installs
-``~/Applications/Personal Jarvis.app`` so Spotlight and Launchpad can find
+``nexus/setup/macos_app_bundle.py`` installs
+``~/Applications/Personal Nexus.app`` so Spotlight and Launchpad can find
 the managed source install. The first implementation used a bash executable
 that replaced itself with the venv Python. That was discoverable but did not
 provide a reliable ``NSBundle`` identity: TCC could still attach grants to
@@ -4383,7 +4383,7 @@ transitive pulls.
 **Follow-up (2026-07-17).** Two corrections. (a) The "Silero VAD degrades
 to WebRTC VAD" claim above was aspirational until now: the runtime imported
 ``webrtcvad`` nowhere and actually fell straight through to the bare energy
-RMS floor. The WebRTC middle tier is now wired in ``jarvis/audio/vad.py``
+RMS floor. The WebRTC middle tier is now wired in ``nexus/audio/vad.py``
 (Silero ONNX → WebRTC VAD → RMS energy), so an onnxruntime-less Mac gets a
 real VAD instead of energy-only endpointing. (b) NO-GO decision recorded on
 re-adding an older onnxruntime pin for darwin-x86_64: a pin whose wheel
@@ -4453,7 +4453,7 @@ belongs on the audio-critical loop per mic frame.
 ## BUG-063: Realtime Computer-Use task needed 4 dispatches — context-free goals, boundary-timeout refusal, invented capability gaps (HIGH, FIXED 2026-07-15)
 
 **Symptom (voice session 2026-07-15 07:57).** "Open my Discord server, go to
-Personal Jarvis, and announce a live event the day after tomorrow" took four
+Personal Nexus, and announce a live event the day after tomorrow" took four
 dispatches and two why-questions. In between the user heard a canned "that
 didn't work just now" with no action attempt, an invented explanation ("I have
 no API access", offering to type via "a script or the keyboard"), and a
@@ -4474,7 +4474,7 @@ mission posted a placeholder announcement instead of the requested content.
    the action — a canned failure with zero LLM calls, although the final input
    transcript was in hand.
 3. **No tool self-knowledge in the delegate directive.** Neither the
-   ``jarvis_action`` declaration nor the role directive named on-screen
+   ``nexus_action`` declaration nor the role directive named on-screen
    control, so the live model invented capability gaps instead of re-calling
    the function with the correction folded in.
 4. **History window too small for a correction sequence.** 8 delegate-history
@@ -4526,17 +4526,17 @@ act because a provider wire event failed to arrive.
 **Symptom.** Desktop realtime session on `grok-realtime`, 2026-07-16 08:07
 (session `3cefaede`, exported as `voice-session-2026-07-16_08-07-constable.md`).
 Turn 1 ("Constable.") completed normally. Turn 2 was cut short by server VAD
-("Can you please" — the user paused mid-sentence), Jarvis requested a
+("Can you please" — the user paused mid-sentence), Nexus requested a
 response, and 362 ms later the user resumed speaking, so the barge-in path
 cancelled the in-flight response (`realtime_cancel … reason=barge_in`). From
-that moment the user kept talking for over 80 seconds: the taskbar/JarvisBar
+that moment the user kept talking for over 80 seconds: the taskbar/NexusBar
 audio indicators kept reacting (local mic level + server VAD both alive), but
-**no transcription ever appeared again, no turn started, and Jarvis never
+**no transcription ever appeared again, no turn started, and Nexus never
 answered** until the user hung up via hotkey at 08:09:02. The exported
 transcript therefore ends after two turns although substantially more was
 said.
 
-**Evidence.** `data/jarvis_desktop.log` + `data/flight_recorder/2026-07-16.jsonl`:
+**Evidence.** `data/nexus_desktop.log` + `data/flight_recorder/2026-07-16.jsonl`:
 
 - 08:07:36.878 `LatencySpan realtime_cancel duration_ms=362 reason=barge_in`
   — the only wire `response.cancel` of the session that hit an ACTIVE
@@ -4554,7 +4554,7 @@ said.
   error, and the session continued normally — the wedge is Grok-specific.
 
 **Root cause.** The barge-in `response.cancel` of an active response left the
-xAI server without the session contract Jarvis configured at open: input
+xAI server without the session contract Nexus configured at open: input
 transcription (`grok-transcribe`) stopped producing events and manual
 response mode (`turn_detection.create_response: false`) reverted to automatic
 — both live in the same `audio.input` session block, consistent with the
@@ -4564,7 +4564,7 @@ reached the speaker) but had no path that ever RESTORED the contract, so the
 session stayed connected, listening, and deaf until manual hang-up.
 
 **Fix.** In the shared OpenAI-compatible adapter
-(`jarvis/plugins/realtime/openai_realtime.py`, inherited by `grok_realtime`):
+(`nexus/plugins/realtime/openai_realtime.py`, inherited by `grok_realtime`):
 the session now retains the full session payload sent at open, kept current
 by `update_session()` (live instructions/tool changes are folded in, so a
 re-arm never reverts newer state). Suppressing an unsolicited response —
@@ -4717,7 +4717,7 @@ drop after cancel, ignored VAD silence window, swallowed `response.done`,
 symptom emissions that starve the watchdogs), plus VAD truncation that no
 client can compensate, made the provider unshippable: even perfect self-heal
 still loses the truncated turn. Removed: the `grok-realtime` entry point,
-`jarvis/plugins/realtime/grok_realtime.py`, its REALTIME_MODELS /
+`nexus/plugins/realtime/grok_realtime.py`, its REALTIME_MODELS /
 REALTIME_VOICES catalogs, the ProviderSpec card, the credential family, and
 the auth alias. The key-aware factory (AP-22) makes the removal self-healing:
 a config still naming `grok-realtime` simply resolves to the next installed
@@ -4735,11 +4735,11 @@ are unaffected. Guards: `test_grok_realtime_stays_removed`,
 desktop window shows "Assistant OFFLINE", the chat placeholder "Offline", and
 the "Ready for commands" hero — while REST-backed surfaces (history, views,
 onboarding) all work. On Windows the same boot shows the intended sequence:
-"STARTING…" → the "Jarvis is starting up" banner → connected. The user-facing
-read on macOS is "Jarvis is broken", although the backend is healthy.
+"STARTING…" → the "Nexus is starting up" banner → connected. The user-facing
+read on macOS is "Nexus is broken", although the backend is healthy.
 
 **Root cause (engine split, not a boot split).** The live event channel `/ws`
-is authenticated by the `jarvis_session` cookie (`HttpOnly` +
+is authenticated by the `nexus_session` cookie (`HttpOnly` +
 `SameSite=Strict`). Chromium (Windows WebView2) attaches that cookie to the
 WebSocket handshake; WebKit engines — WKWebView on macOS, WebKitGTK on Linux,
 Safari in the headless/VPS browser case — do NOT attach `HttpOnly` /
@@ -4927,7 +4927,7 @@ recorded the canned reply "Das hat gerade nicht geklappt." with spoken time <!--
 "--", the bar showed THINKING for ~4 s and then fell back to LISTENING
 without a word. The brain never ran (no dispatch logs). The identical
 question one turn later worked (the provider natively called
-`jarvis_action`).
+`nexus_action`).
 
 **Root cause — two independent defects in the deterministic delegate.**
 1. *Boundary-timeout veto.* The local-evidence dispatch waits
@@ -4949,7 +4949,7 @@ question one turn later worked (the provider natively called
    the provider readback of that very reply. For Gemini the protection was
    structurally dead.
 
-**Fixes (jarvis/realtime/session.py).**
+**Fixes (nexus/realtime/session.py).**
 1. `_await_stable_input_boundary`: a missing provider boundary DELAYS the
    dispatch but can no longer veto it — after a full wait window in which
    the accumulated input transcript did not grow, the utterance is final by
@@ -5015,7 +5015,7 @@ the opposite skew (output transcription >5 s BEHIND the audio, incident
 deltas against its audio deltas — any gate release policy keyed to delta
 ARRIVAL COUNT instead of vetted text QUANTITY starves.
 
-**Root cause (jarvis/realtime/scrub_gate.py).** The ADR-0010 audio-hold
+**Root cause (nexus/realtime/scrub_gate.py).** The ADR-0010 audio-hold
 gate released audio per-delta: a clean transcript delta set a one-shot
 `_cleared` flag which released everything buffered plus exactly ONE
 subsequent chunk, then closed again. With Gemini's en-bloc up-front
@@ -5092,8 +5092,8 @@ exchange never happened. The user hangs up; the real answer never arrives
 in any form. The exported transcript shows: user question → two-word
 assistant fragment → user "hello?" probe → context-free greeting.
 
-**Evidence (data/jarvis_desktop.log, session 9ef10423, 09:23:26-09:23:57).**
-The provider called `jarvis_action` for the user's question (`delegate
+**Evidence (data/nexus_desktop.log, session 9ef10423, 09:23:26-09:23:57).**
+The provider called `nexus_action` for the user's question (`delegate
 call: dispatching user turn to the router brain`, 09:23:26) and kept
 speaking natively; the scrub gate released only the first words because
 the provider's output transcription ran >10 s behind its audio (the
@@ -5105,7 +5105,7 @@ dispatch logged — 5 ms turn). The router-brain answer was still in flight
 when the user hung up at 09:23:57; `end()` cancelled the delegate task
 with no log line — the answer vanished without a trace.
 
-**Root causes (jarvis/realtime/session.py).**
+**Root causes (nexus/realtime/session.py).**
 1. A thin presence probe ("hello?", "are you still there?") spoken while
    an earlier turn's delegated action is still executing was handled by
    the provider like any other turn. `_DELEGATE_PENDING_DIRECTIVE`
@@ -5159,7 +5159,7 @@ exported transcript shows `Beendet durch: Fehler` <!-- i18n-allow: quoted German
 with a completely normal conversation above it. Intermittent: most runs are
 fine, some die.
 
-**Evidence (data/jarvis_desktop.log, session 5e553e27, 10:42-10:44).**
+**Evidence (data/nexus_desktop.log, session 5e553e27, 10:42-10:44).**
 Turn 2's reply tripped the scrub-gate abort (`output transcript exceeded
 safe audio buffer`, 10:43:15) and the trusted answer was correctly re-spoken
 through the realtime-scoped surface TTS for ~69 s. During that playback the
@@ -5171,7 +5171,7 @@ desktop pipeline then refused the classic-replay fallback (a committed turn
 makes replaying the capture buffer unsafe — that guard is correct) and ended
 the call with `reason=error`.
 
-**Root cause (jarvis/realtime/session.py).** The receive pump treated EVERY
+**Root cause (nexus/realtime/session.py).** The receive pump treated EVERY
 transport end as terminal: one `async for` pass over `session.receive()`;
 an exception or a silent iterator end set `_failed` and finished the pump,
 and the desktop surface translates a finished pump after a committed turn
@@ -5233,7 +5233,7 @@ vendor's own chat UI answers in ~2 s. FlightRecorder ground truth for the
 day: delegate span p50 15-18 s, p90 22 s, worst 33.2 s; turns regularly ran
 into the 20 s `_DELEGATE_DEADLINE_S` and were force-finalized.
 
-**Evidence (data/flight_recorder/2026-07-17.jsonl + jarvis_desktop.log,
+**Evidence (data/flight_recorder/2026-07-17.jsonl + nexus_desktop.log,
 turn 20000012 10:21).** Five sequential tool rounds (wiki-recall ×3 →
 wiki-list → wiki-page-read) over a ~53k-token context; a fresh Gemini
 context cache created mid-turn (~1.5 s) plus a SECOND cache for the
@@ -5305,7 +5305,7 @@ any uv-based setup — increasingly the ecosystem default — was structurally
 broken for every in-app install, violating the §3 "recoverable in-app"
 contract.
 
-**Fix (jarvis/setup/dependencies.py).** The pip attempt stays the primary
+**Fix (nexus/setup/dependencies.py).** The pip attempt stays the primary
 path (environments with pip pay zero extra subprocess calls). On the exact
 `No module named pip` failure a recovery chain runs: (1)
 `<python> -m ensurepip --upgrade` — the stdlib bootstrap installs pip INTO
@@ -5332,15 +5332,15 @@ install base.
 
 ---
 
-## BUG-074: JarvisBar/mascot host died instantly on macOS — pyobjc NSApplication before Tk 9 init (HIGH, FIXED 2026-07-17)
+## BUG-074: NexusBar/mascot host died instantly on macOS — pyobjc NSApplication before Tk 9 init (HIGH, FIXED 2026-07-17)
 
 > Shipped in the 2026-07-17 public-repo (Mac session) commits as "BUG-067";
 > renumbered on integration — the local register had already assigned BUG-067
 > to an unrelated Computer-Use bug.
 
 **Symptom.** On the freshly installed Intel Mac the bar never appeared;
-`jarvis_desktop.log` repeated "JarvisBar host not ready within 3.0s" /
-"JarvisBar host process is gone". Running the host by hand showed a native
+`nexus_desktop.log` repeated "NexusBar host not ready within 3.0s" /
+"NexusBar host process is gone". Running the host by hand showed a native
 abort (SIGABRT) inside `libtcl9tk9.0`: `-[NSApplication macOSVersion]:
 unrecognized selector`.
 
@@ -5374,7 +5374,7 @@ as unproven for Tk 9.
 > renumbered on integration — the local register had already assigned BUG-069
 > to an unrelated realtime-speech bug.
 
-**Symptom.** The JarvisBar rendered inside an opaque grey rectangle on the
+**Symptom.** The NexusBar rendered inside an opaque grey rectangle on the
 freshly installed Mac (screenshot from the maintainer's first live session).
 
 **Root cause.** The Aqua-Tk transparency recipe (`wm attributes -transparent`
@@ -5388,7 +5388,7 @@ Silent break: no TclError, so the key-color fallback never fired.
 native backing itself via pyobjc (`NSWindow.setOpaque_(False)` +
 `clearColor` background + no shadow) — the Tk-version-independent
 equivalent of what Tk 8.6 did internally. Applied in the bar
-(`jarvis/ui/jarvisbar/overlay.py::_apply_macos_clear_backing`), the orb
+(`nexus/ui/nexusbar/overlay.py::_apply_macos_clear_backing`), the orb
 main window, and the comment bubble (`ui/orb/overlay.py::
 apply_macos_clear_backing`); darwin-only, best-effort, the grey box is the
 degrade. Safe post-BUG-074 (Tk owns NSApp before any window exists in the
@@ -5429,7 +5429,7 @@ build looked like an opaque hard stop.
 **Fix (2026-07-17).**
 
 - The bundle's native launcher is now an in-repo compiled C stub
-  (``jarvis/setup/macos_stub_launcher.c``), replacing py2app entirely:
+  (``nexus/setup/macos_stub_launcher.c``), replacing py2app entirely:
   ``_resolve_runtime_dylib`` locates the exact runtime libpython/framework
   dylib of the active interpreter (framework AND standalone layouts) and
   ``_build_native_bundle`` compiles + links the stub against it, so the
@@ -5479,7 +5479,7 @@ listener started and the TSM assertion killed the app. The main thread
 belongs to pywebview, so the listener can never be hosted there: pynput's
 keyboard listener is structurally unusable in this process on macOS 15.
 
-**Fix (2026-07-17).** New ``jarvis/trigger/backends/quartz.py``
+**Fix (2026-07-17).** New ``nexus/trigger/backends/quartz.py``
 (``QuartzHotkeyBackend``): a listen-only ``CGEventTap`` on a dedicated
 CFRunLoop thread (taps are legal off the main thread), matching chords by
 PHYSICAL key — a fixed ANSI virtual-keycode table plus the CGEventFlags
@@ -5497,10 +5497,10 @@ and the factory-selection test in ``test_hotkey_backends.py``.
 **Follow-up — the same TSM hole in ``keyboard.Controller`` (2026-07-17).**
 The Quartz backend removed pynput from the darwin *hotkey* path, but
 ``pynput.keyboard.Controller()`` (Computer-Use keyboard actuation,
-``jarvis/cu/actuate/posix.py``) builds its keycode map through the identical
+``nexus/cu/actuate/posix.py``) builds its keycode map through the identical
 ``keycode_context()`` TIS calls on whatever thread constructs it — the
 backend thread — so the first CU type/press action could still SIGILL the
-app. Closed by ``jarvis/platform/macos_input_source.py``: the desktop boot
+app. Closed by ``nexus/platform/macos_input_source.py``: the desktop boot
 chokepoint (``run_window_only``, provably main-thread) snapshots the tiny
 immutable ``(keyboard_type, layout_data)`` tuple via raw ctypes
 (microseconds, AP-26-clean), and ``ensure_pynput_layout_guard()`` patches
@@ -5530,20 +5530,20 @@ wrapping the crash in try/except that can never catch a SIGILL.
 <!-- Ported from the public Mac line (numbered BUG-066 there). -->
 
 **Symptom.** A fully successful fresh install (all six phases green, bundle
-registered) ended in `ModuleNotFoundError: No module named 'jarvis'` from
+registered) ended in `ModuleNotFoundError: No module named 'nexus'` from
 `step_launch` (`install/installer.py`). Update runs never hit it.
 
 **Root cause.** The installer process starts before phase 4 runs
 `pip install -e .`. Editable installs are wired through a `.pth` finder hook
 that the interpreter only processes at STARTUP, so the long-running installer
-process could not `import jarvis` in-process on a fresh install. On update
+process could not `import nexus` in-process on a fresh install. On update
 runs the hook already existed at startup — which is why the crash was
 fresh-install-only and invisible on every developer machine.
 
 **Fix (2026-07-17).** `_rescan_venv_site_packages()` (`site.addsitedir` on
 the venv's purelib + `importlib.invalidate_caches`) runs before the darwin
 launch imports; if the import still fails the launch degrades to
-`/usr/bin/open -a "Personal Jarvis"` (LaunchServices by name — BUG-060
+`/usr/bin/open -a "Personal Nexus"` (LaunchServices by name — BUG-060
 conform) instead of failing a completed install. Guard:
 `tests/unit/install/test_installer_update_contract.py::test_macos_launch_survives_missing_editable_import`.
 
@@ -5557,7 +5557,7 @@ post-install nicety (auto-launch) turn a completed install into a failure.
 
 <!-- Ported from the public Mac line, where this entry was numbered BUG-068.
      Renumbered: local BUG-068 is a realtime bug (the two registers assigned
-     063..069 independently after the 2026-07-14 cut). The Tk-9 JarvisBar
+     063..069 independently after the 2026-07-14 cut). The Tk-9 NexusBar
      entry the Mac line filed as BUG-067 already lives here as BUG-074. -->
 
 **Symptom.** On the freshly installed German-locale Mac, "Wake loop failed:
@@ -5581,7 +5581,7 @@ payload with the commas.
   Python process.
 - ``_BUNDLE_FORMAT_VERSION`` bumped to 2 so existing bundles rebuild with
   the corrected stub on their next ensure pass.
-- Defense in depth: ``jarvis/plugins/wake/vosk_kws_provider.py`` parses all
+- Defense in depth: ``nexus/plugins/wake/vosk_kws_provider.py`` parses all
   recognizer JSON through ``_parse_recognizer_json`` — a malformed payload
   is a logged no-hit (first occurrence carries the raw payload), never a
   wake-loop kill. Guard: ``tests/unit/plugins/wake/test_vosk_result_parse_hardening.py``.
@@ -5613,7 +5613,7 @@ never-covered tail anyway (same night: a 9.3 s never-transcribed tail was
 released at the boundary). The hold was not buying safety, only silence.
 
 **Fix (2026-07-18).** The mid-reply hold is now time-bounded
-(`_LAGGING_TRANSCRIPT_GRACE_MS = 400 ms`, `jarvis/realtime/scrub_gate.py`):
+(`_LAGGING_TRANSCRIPT_GRACE_MS = 400 ms`, `nexus/realtime/scrub_gate.py`):
 once the turn's aggregate transcript has been vetted clean at least once, a
 backlog held past the grace window flows even though its own transcript has
 not arrived yet. The fail-open is narrow and deliberate: the turn opening
@@ -5739,7 +5739,7 @@ unexplainable early abort.
 > **Superseded in part by BUG-225 (2026-10-02).** The in-app request path described here (the
 > Allow buttons, the per-row "Ask again", the Settings deep-link rule, the
 > restart gating) is now the just-in-time service
-> `jarvis/platform/permission_service.py`; the rebuild keeps the live reads, the
+> `nexus/platform/permission_service.py`; the rebuild keeps the live reads, the
 > own-bundle `tccutil reset` and the quit-System-Settings-before-a-deep-link rule,
 > and drops the "can_request is false while a restart is pending" machinery. The
 > history below is kept as written.
@@ -5774,7 +5774,7 @@ did nothing.
 
 **Fix (2026-07-18).** (a) `_install_native_bundle` records the CDHash before
 and after a rebuild; on a real signature change it resets the five TCC
-services scoped to `com.personal-jarvis.desktop` via `tccutil` so macOS can
+services scoped to `com.personal-nexus.desktop` via `tccutil` so macOS can
 prompt fresh instead of inheriting orphaned denials; bundle format bumped to
 3 so affected installs go through exactly one healing rebuild. (b)
 `_open_settings` terminates a running System Settings (no TCC needed) before
@@ -5806,7 +5806,7 @@ conversation WITH ITSELF across multiple turns: its reply tail comes back
 echo, and so on — an unbounded self-talk loop.
 
 **Root cause — BUG-062 was fixed ONLY in the realtime path.** The classic
-pipeline's `_barge_monitor` (`jarvis/speech/pipeline.py`) still had both
+pipeline's `_barge_monitor` (`nexus/speech/pipeline.py`) still had both
 BUG-062 failure modes, plus a loop-amplifier of its own:
 
 1. **No energy floor before Silero.** Every mic frame went straight to the
@@ -5848,7 +5848,7 @@ BUG-062 failure modes, plus a loop-amplifier of its own:
    "Own speaker echo suppressed"), keeping the session listening. Fail-open
    by design: < 3 tokens are never judged (short commands always pass), any
    novel content keeps the turn, and outside the 6 s activity window the
-   user may quote Jarvis verbatim at will. This breaks the loop even when a
+   user may quote Nexus verbatim at will. This breaks the loop even when a
    false barge slips the acoustic gates — and covers the barge path's
    deliberate lack of post-TTS suppression.
 
@@ -5895,7 +5895,7 @@ the call.
 the SURFACE.** A natural turn boundary sends the surface
 `{"type": "turn_complete"}` and then publishes the turn-completed event;
 `_rebuild_transport` only published the event. The desktop surface's
-half-duplex closure (`jarvis/speech/pipeline.py`) leaves its `speaking`
+half-duplex closure (`nexus/speech/pipeline.py`) leaves its `speaking`
 echo-guard state only on session JSON (`turn_complete` / `tts_cancel` /
 `thinking` / `hangup`) — and the dead transport can never deliver its own
 `turn_complete`. With `speaking` stuck True, `_send_microphone` routes
@@ -5908,14 +5908,14 @@ rebuilt transport was healthy — it simply never received a byte.
 
 **Fix (both sides, transport-neutral).**
 
-1. **Session side (`jarvis/realtime/session.py::_rebuild_transport`):**
+1. **Session side (`nexus/realtime/session.py::_rebuild_transport`):**
    mirror the frozen turn to the surface exactly like a natural boundary —
    send `{"type": "turn_complete"}` (best-effort) before
    `_publish_turn_completed()` and the fresh `audio_ready`. The surface
    drains any salvaged audio tail, closes the output segment, and returns
    to LISTENING; in single-turn mode this also ends the call exactly as a
    completed turn should.
-2. **Desktop surface (`jarvis/speech/pipeline.py`, `audio_ready`
+2. **Desktop surface (`nexus/speech/pipeline.py`, `audio_ready`
    handler):** defense in depth — a transport that just completed its
    handshake cannot be mid-output, so a still-open output segment at
    `audio_ready` is stale pre-rebuild state and is drained + closed before
@@ -5982,7 +5982,7 @@ entire conversation; never switch voice, gender, tone").
 flipped mid-call, especially on deep-thinking replies).** Delegate replies
 are no longer read back by the generative native renderer at all: the
 provider session declares the capability `renders_pinned_voice = False`
-(`_GeminiLiveSession`; documented in `jarvis/realtime/protocol.py`,
+(`_GeminiLiveSession`; documented in `nexus/realtime/protocol.py`,
 default True when absent — a capability gate, never a provider-name pin,
 AP-21), and `RealtimeVoiceSession._verify_delegate_readback` then claims
 the reply for the desktop surface IMMEDIATELY instead of waiting out the
@@ -6162,7 +6162,7 @@ detector just moves the bug") described the realtime gap precisely:
 **Fix (defense in depth — any single layer breaks the loop).**
 
 - **Shared guard:** the BUG-084 text guard moved byte-for-byte into
-  `jarvis/speech/echo_guard.py` (`SelfEchoGuard`), gaining slot-replacement
+  `nexus/speech/echo_guard.py` (`SelfEchoGuard`), gaining slot-replacement
   registration and a future-datable activity stamp; the pipeline keeps its
   methods as thin delegates (facade, old tests green unchanged).
 - **Realtime interception:** the session registers EVERY text it makes
@@ -6287,14 +6287,14 @@ path (the interesting case) is slow.
 uninstall command from README.md
 
 ```bash
-bash ~/.personal-jarvis/install/uninstall.sh
+bash ~/.personal-nexus/install/uninstall.sh
 ```
 
 prints a syntax error and nothing else. No banner, no prompt, nothing
 removed, exit 2:
 
 ```
-~/.personal-jarvis/install/uninstall.sh: line 57: syntax error near unexpected token `;;'
+~/.personal-nexus/install/uninstall.sh: line 57: syntax error near unexpected token `;;'
 ```
 
 **Root cause — a PARSE failure, so not one line of the script runs.** macOS
@@ -6321,7 +6321,7 @@ Version boundary verified in isolated containers: `bash 3.2.57` → parse error,
 running app before deleting the install folder"). The three earlier versions
 of the script parse cleanly on 3.2. Shipped in **v1.1.0 and v1.1.1**, so every
 Mac that updated to those releases has a completely dead uninstaller; a Mac
-still holding an older `~/.personal-jarvis` is unaffected.
+still holding an older `~/.personal-nexus` is unaffected.
 
 **Fix.** The optional leading parenthesis on the case pattern — POSIX, and
 parses on bash 3.2/4/5, zsh, and dash alike:
@@ -6358,9 +6358,9 @@ CLAUDE.md section 3 demands of Python and OS-specific backends.
 
 ## BUG-092: macOS asks for the login-keychain password on every Control API request (HIGH, FIXED 2026-07-19)
 
-**Symptom (live macOS field report).** Launching Jarvis produced ten to thirty
+**Symptom (live macOS field report).** Launching Nexus produced ten to thirty
 indistinguishable login-keychain dialogs. Each said that `python3.12` wanted to
-access the `personal-jarvis` item; **Always Allow** was disabled because macOS
+access the `personal-nexus` item; **Always Allow** was disabled because macOS
 could not verify that executable. Approving one dialog did not stop the next.
 The ordinary onboarding permission rows were already complete, so this looked
 like one global permission that macOS had forgotten repeatedly.
@@ -6369,19 +6369,19 @@ like one global permission that macOS had forgotten repeatedly.
 investigation.
 
 1. The login Keychain contained three generic-password items for service
-   `personal-jarvis`. The two provider items were created during the current
-   native-app onboarding. The older `jarvis_control_api_key` item predated that
+   `personal-nexus`. The two provider items were created during the current
+   native-app onboarding. The older `nexus_control_api_key` item predated that
    app and was the only legacy item.
 2. The Python 3.12 executable used by the earlier direct launch was completely
    unsigned (`codesign`: no signature; Gatekeeper: no usable signature), which
    exactly explains both the `python3.12` label and the unavailable persistent
    approval button.
 3. The installed app now has the canonical bundle id
-   `com.personal-jarvis.desktop` and a valid local ad-hoc signature. Its native
+   `com.personal-nexus.desktop` and a valid local ad-hoc signature. Its native
    Mach-O stub embeds Python without replacing the main process, and ordinary
    managed updates preserve that bundle byte-for-byte.
 4. `verify_control_key()` called `get_control_key()` for every presented Bearer
-   credential. That method decrypted `jarvis_control_api_key` through Python
+   credential. That method decrypted `nexus_control_api_key` through Python
    `keyring` every time. Startup also called `ensure_control_key()` from several
    paths. There was no cache and no single-flight lock, so concurrent browser,
    CLI, and status requests could each open their own native dialog.
@@ -6395,8 +6395,8 @@ investigation.
 generic-password item has its own ACL and normally trusts the code-signing
 designated requirement of the process that created it. The legacy Control key
 therefore trusted an unverifiable Python interpreter rather than the stable
-Jarvis app. Clicking **Allow** authorized one read; it neither changed the
-item's creator ACL nor fixed the next read. Jarvis multiplied that one ownership
+Nexus app. Clicking **Allow** authorized one read; it neither changed the
+item's creator ACL nor fixed the next read. Nexus multiplied that one ownership
 problem into a dialog storm by reading the same secret on every authentication
 check. The permissions screen could report the Keychain backend as available,
 but backend availability cannot prove an individual item's ACL.
@@ -6412,9 +6412,9 @@ but backend availability cannot prove an individual item's ACL.
 - Forked children discard both the cached value and inherited lock. The Control
   key is still never exported into the environment, and a worker cannot use the
   parent's Python cache through the supported API.
-- After the first successful legacy read, Jarvis verifies that the current
+- After the first successful legacy read, Nexus verifies that the current
   process really is the canonical app at
-  `~/Applications/Personal Jarvis.app`, verifies its code signature, and
+  `~/Applications/Personal Nexus.app`, verifies its code signature, and
   fingerprints the exact `codesign` designated requirement. It also confirms
   the old item exists using `security find-generic-password` **without** `-w`
   (attributes only, never secret data). Only then does it re-save the same value,
@@ -6456,7 +6456,7 @@ prompt by broadening an ACL to unsigned tools or all applications.
 
 ---
 
-## BUG-093: macOS Jarvis Bar has a black rectangle and retains every speaking frame (HIGH, FIXED 2026-07-19)
+## BUG-093: macOS Nexus Bar has a black rectangle and retains every speaking frame (HIGH, FIXED 2026-07-19)
 
 **Symptom (physical-Mac field report).** Once the missing-image error was fixed,
 the idle pill appeared inside a black rectangular window. Entering an active
@@ -6488,13 +6488,13 @@ BUG-074's two Tcl interpreters, but it only makes the frames visible and cannot
 change their composition semantics.
 
 **Fix (platform split).** The companion host now selects
-`QtJarvisBarOverlay` on Darwin. It keeps the existing deterministic PIL
+`QtNexusBarOverlay` on Darwin. It keeps the existing deterministic PIL
 renderer, geometry, modes, startup gate, drag/persistence, opacity, and JSON
 host protocol, but presents each RGBA image on a `WA_TranslucentBackground`
 Qt tool window. Every paint first clears the complete destination under
 `QPainter.CompositionMode_Source`, then draws the new frame. Transparent pixels
 therefore replace old alpha instead of blending over it. Windows and Linux
-still instantiate `JarvisBarOverlay`; their proven Tk color-key/DWM path is not
+still instantiate `NexusBarOverlay`; their proven Tk color-key/DWM path is not
 changed. The Qt application is created before the host enters macOS accessory
 mode, so no Tk bootstrap is mixed into its Cocoa lifecycle and no extra Dock
 icon is required. Each complete RGBA frame also supplies the top-level Qt
@@ -6513,7 +6513,7 @@ image. Talk/hang-up/mute clicks were resolved in the child, whose
 `runtime_refs` can never contain the parent SpeechPipeline; they now cross the
 host protocol and execute against the authoritative parent pipeline, including
 the stuck-active recovery guard. `level_tap` is process-local too, so the bus
-bridge now forwards live parent TTS levels through `set_level`; Jarvis' speaking
+bridge now forwards live parent TTS levels through `set_level`; Nexus' speaking
 bars react to actual output instead of remaining flat.
 
 **Guards.** A headless `QImage` regression starts with an opaque black backing,
@@ -6528,7 +6528,7 @@ stays onscreen. Host-selection tests prove Darwin uses Qt without calling the
 Tk bootstrap and non-Darwin keeps Tk. Interaction tests cover child events
 through parent pipeline actions, and a real `QT_QPA_PLATFORM=offscreen`
 subprocess smoke covers init, ready, state, level, hide, stop, and clean exit.
-The full Jarvis Bar unit suite passes on the physical Mac.
+The full Nexus Bar unit suite passes on the physical Mac.
 
 **Class rule.** Window transparency and animated-frame replacement are separate
 contracts, and visual transparency is separate again from input transparency.
@@ -6549,7 +6549,7 @@ mechanics and the colour-of-the-box decision table:
 
 ---
 
-## BUG-094: macOS Jarvis Bar cannot enter a hidden Dock strip and stays stranded when the Dock changes state (MEDIUM, FIXED 2026-07-19)
+## BUG-094: macOS Nexus Bar cannot enter a hidden Dock strip and stays stranded when the Dock changes state (MEDIUM, FIXED 2026-07-19)
 
 **Symptom (physical-Mac field report).** With the Dock visible, keeping the bar
 above it is correct. After an app enters a fullscreen Space and macOS hides the
@@ -6592,9 +6592,9 @@ native probe. Never persist a transient clamp as the user's new preference.
 
 ---
 
-## BUG-095: macOS Jarvis Bar hover effects and controls do not react reliably (HIGH, FIXED 2026-07-19)
+## BUG-095: macOS Nexus Bar hover effects and controls do not react reliably (HIGH, FIXED 2026-07-19)
 
-**Symptom (physical-Mac field report).** Moving the pointer onto the Qt Jarvis
+**Symptom (physical-Mac field report).** Moving the pointer onto the Qt Nexus
 Bar often produced no visible hover transition. When it did transition, the
 expanded state could disappear immediately, leaving the close and microphone
 controls unavailable. The failure affected both the idle pill and active voice
@@ -6640,10 +6640,10 @@ pointer on the bar means controls visible and usable.
 
 ---
 
-## BUG-096: viable Jarvis-Agent deliverables are reported as generic errors (HIGH, FIXED 2026-07-19)
+## BUG-096: viable Nexus-Agent deliverables are reported as generic errors (HIGH, FIXED 2026-07-19)
 
 **Symptom (local macOS mission forensic, platform-neutral path).** The Outputs
-view showed every recent Jarvis-Agent mission as an error or cancellation even
+view showed every recent Nexus-Agent mission as an error or cancellation even
 though four runs had produced complete HTML documents between 48 and 59 KB. A
 fifth worker produced a 10 KB Markdown report that remained in its disposable
 worktree but never appeared in Outputs. The active database contained four
@@ -6695,7 +6695,7 @@ final deliverable; earlier content remains in the per-iteration patches. A
 complete sibling snapshot is staged before a portable two-phase directory
 promotion, so a copy failure leaves the previous durable output untouched.
 Shutdown emits exactly one canonical cancellation event, and cancellation is
-rendered separately from failure on the Jarvis-Agent board. A correction
+rendered separately from failure on the Nexus-Agent board. A correction
 stopped by the time guard records
 `review_time_budget_exhausted`, while the mission header records the actual
 zero-based critic iteration without rewriting lifecycle state. Execution
@@ -6855,7 +6855,7 @@ account state:
    from candidate zero without retiring the failed credential family, so a
    terminal account failure could spend all three reconnect attempts on the
    same account.
-3. The realtime model called `jarvis_action` for ordinary public facts despite
+3. The realtime model called `nexus_action` for ordinary public facts despite
    its tool directive. The handler trusted that optional model decision even
    when both the local transcript and normalized request were provably native
    factual questions.
@@ -6887,7 +6887,7 @@ the public-knowledge rejection, the vague-Wiki counterexample, and truthful
 delegate failure payloads. The logic is transport-neutral Python with no OS
 branch. A user still needs an independently funded API key from another family
 for automatic crossing; ChatGPT/Codex subscription OAuth remains correctly
-limited to Jarvis-Agent workers and is not presented as an OpenAI Realtime or
+limited to Nexus-Agent workers and is not presented as an OpenAI Realtime or
 Tool Model API credential.
 
 **Class rule.** Credential readiness is not account health. A runtime
@@ -6897,7 +6897,7 @@ mistaken for evidence that the active voice transport died.
 
 ---
 
-## BUG-099: Jarvis Bar barely reacts to loud speech and sometimes jumps on soft input (MEDIUM, FIXED IN CODE 2026-07-20; HARDWARE VALIDATION PENDING)
+## BUG-099: Nexus Bar barely reacts to loud speech and sometimes jumps on soft input (MEDIUM, FIXED IN CODE 2026-07-20; HARDWARE VALIDATION PENDING)
 
 **Symptom (desktop field report).** During an active voice session, the gold
 equalizer strokes can remain only slightly taller than their resting height
@@ -7023,7 +7023,7 @@ token, `Voraus, wo` = 2). <!-- i18n-allow: forensic tokens under test -->
 
 **Fix (three layers, all word-, language-, and OS-agnostic).**
 
-1. **Output envelope reference** (`jarvis/audio/echo_reference.py`):
+1. **Output envelope reference** (`nexus/audio/echo_reference.py`):
    `AudioPlayer._write_samples` records a timestamped RMS per ~60 ms played
    block — the process's own ground truth of what the speakers emit. No OS
    audio API, no model; identical on Windows/macOS/Linux.
@@ -7081,7 +7081,7 @@ arrived one. (3) Boot-time device settling (`device_init`) and the Settings
 rescan (out-of-process probe) both exist, but NOTHING watched the topology
 at runtime.
 
-**Fix (`jarvis/audio/topology.py`, cross-platform by construction).**
+**Fix (`nexus/audio/topology.py`, cross-platform by construction).**
 A post-ready watcher polls the existing out-of-process device probe (safe
 while this process holds live streams) every 5 s and reduces each snapshot
 to a name-based signature (devices + default pair — never indices). On a
@@ -7139,7 +7139,7 @@ that turn was completely empty (no user text, no reply).
    duplicate transcript line), published NO `ResponseGenerated`, and skipped
    `VoiceTurnCompleted` entirely (the empty recorder row).
 
-**Fix (`jarvis/realtime/session.py`).**
+**Fix (`nexus/realtime/session.py`).**
 
 1. **User speech reclaims a silent readback turn.** When a real input
    transcript arrives while `_external_update` is set and no readback audio
@@ -7176,10 +7176,10 @@ authenticity"), one per stored provider key — the pre-boot key check reads
 ~10 slots, and the unsigned venv python keeps "Always allow" from sticking
 durably across binary updates.
 
-**Fix v1 (`jarvis/core/keychain_bundle.py`) — shipped broken, twice over.**
+**Fix v1 (`nexus/core/keychain_bundle.py`) — shipped broken, twice over.**
 On macOS the platform keyring backend is wrapped in
-`DarwinBundleKeyringBackend`: ALL Jarvis secrets live in ONE Keychain item
-(`__jarvis_vault__`, JSON map) with a process-local cache. Legacy per-key
+`DarwinBundleKeyringBackend`: ALL Nexus secrets live in ONE Keychain item
+(`__nexus_vault__`, JSON map) with a process-local cache. Legacy per-key
 items migrate into the vault on first read and are deleted. Two independent
 reasons this never stopped the storm:
 
@@ -7216,7 +7216,7 @@ fallback — while staying Keychain-encrypted at rest. Any CLI failure falls
 back to the v1 in-process behavior, never losing data. Reading each
 still-existing legacy per-key item needs the user's consent ONE last time
 (migration), after which it is deleted and never prompts again. Direct
-`keyring` users (`jarvis/board/sync.py`, `jarvis/plugins/stt/groq_api.py`)
+`keyring` users (`nexus/board/sync.py`, `nexus/plugins/stt/groq_api.py`)
 now run `_ensure_keyring_backend()` first so they cannot bypass the vault.
 Windows and Linux paths are untouched (`sys.platform == "darwin"` gates
 every wrap, and `darwin_security_cli_vault()` returns `None` elsewhere);
@@ -7286,7 +7286,7 @@ Safari and died on a login wall.
 **Root cause — context is dropped twice on the way into a mission.**
 
 1. **The goal is written context-free by design.** The router prompt
-   (`jarvis/brain/router.py`) mandated `computer_use(goal=<utterance
+   (`nexus/brain/router.py`) mandated `computer_use(goal=<utterance
    VERBATIM>)` and the tool schema (`computer_use_tool.py`) said "Pass the
    user's request verbatim as 'goal'". Verbatim protects multi-step
    requests from paraphrase-loss, but for an ELLIPTICAL follow-up it
@@ -7308,7 +7308,7 @@ Safari and died on a login wall.
    text, never the chat").
 2. **Deterministic prior-mission context** —
    `cu_run_registry.recent_runs_context()` renders the recently FINISHED
-   runs (≤2, ≤15 min, char-clamped) and `jarvis/cu/engine.py` folds the
+   runs (≤2, ≤15 min, char-clamped) and `nexus/cu/engine.py` folds the
    block into the DECIDE prompt as "EARLIER DESKTOP MISSIONS … context
    only — do NOT redo them". Route-agnostic (voice fast path, tool-brain,
    REST/CLI all register runs) and prompt-compliance-free. The done-judge
@@ -7367,12 +7367,12 @@ produced three stacked failures in one 90-second call:
 
 **Fix (prompt-side, both brains).**
 
-1. `jarvis/realtime/session.py` — a `precision_line` next to the freshness
+1. `nexus/realtime/session.py` — a `precision_line` next to the freshness
    guard: never present a remembered niche figure as exact, never rest a
    categorical verdict on one; give a marked estimate, name what the
    answer depends on, offer to check ("check" then counts as an explicit
    action request).
-2. `jarvis/brain/router.py` — new SPOKEN-INPUT CONTINUITY section:
+2. `nexus/brain/router.py` — new SPOKEN-INPUT CONTINUITY section:
    sound-alike entity variants resolve to the entity under active
    discussion (in answers, search_web queries, and every goal handed to a
    tool/worker); switch only on a clearly new entity; ask once when truly
@@ -7417,7 +7417,7 @@ desktop":
 **Fix — the spawn-gate lesson applied to the desktop (a tool description
 is advice, not enforcement).**
 
-1. **Deterministic gate** `jarvis/brain/cu_gate.py`: an LLM-chosen
+1. **Deterministic gate** `nexus/brain/cu_gate.py`: an LLM-chosen
    `computer_use` call executes ONLY when the user's own turn names the
    desktop vehicle (on-screen action verb or screen/app/browser noun,
    DE/EN/ES input vocabulary — bare "start"/"type" deliberately excluded:
@@ -7459,14 +7459,14 @@ The user hung up via hotkey at 11:55:11.
 - 11:54:07 turn 0 delegated deterministically (path=orchestrator,
   reasons=current_data). OpenAI dead (429 quota) → Fallback-Hit
   gemini-3.5-flash at 11:54:19 — the answer text was real and arrived.
-- 11:54:16 turn 0 completed with `jarvis_text=""`, `hangup_reason=none`
+- 11:54:16 turn 0 completed with `nexus_text=""`, `hangup_reason=none`
   (empty but "healthy"). The late delegate result was queued as a
   follow-up (correct BUG-104-era behavior).
 - 11:54:17 **first playback attempt: `Error opening OutputStream:
   Internal PortAudio error [PaErrorCode -9986]`** — the local output
   device ("Externe Kopfhörer", Bluetooth) had vanished at the CoreAudio <!-- i18n-allow: literal CoreAudio device name from the log -->
   layer. The receive-loop's generic exception handler
-  (`jarvis/realtime/session.py:2551` "pump ended") classified this LOCAL
+  (`nexus/realtime/session.py:2551` "pump ended") classified this LOCAL
   device failure as PROVIDER transport death and rebuilt the Gemini
   session (1/3).
 - 11:54:20 follow-up turn: Gemini voiced the jet answer
@@ -7481,7 +7481,7 @@ The user hung up via hotkey at 11:55:11.
   (-9986, 3/3).
 - After hangup, the MIC side proved the device was gone: input device 0
   failed with the same -9986 three times and capture fell back to
-  device 2 (`jarvis/audio/capture.py:854-887`) — the INPUT path has a
+  device 2 (`nexus/audio/capture.py:854-887`) — the INPUT path has a
   multi-candidate fallback; the OUTPUT path has none.
 
 **Four distinct defects.**
@@ -7524,16 +7524,16 @@ Related: BUG-102 (topology refresh), BUG-104 (rebuild seed), BUG-106
 (the answer itself also missed the Gulfstream G800, in service since
 2025 — fact-quality family, tracked there).
 
-## BUG-109: every dictation app, text expander, and auto-type tool goes dead inside the Jarvis window — the desktop app was running elevated (HIGH, FIXED 2026-07-25)
+## BUG-109: every dictation app, text expander, and auto-type tool goes dead inside the Nexus window — the desktop app was running elevated (HIGH, FIXED 2026-07-25)
 
 **Symptom (desktop field report).** Dictation software — one commercial
 dictation app in the report, but the class is open: the OS's own accessibility
 voice control, other voice-typing tools, text expanders, clipboard managers,
 password-manager auto-type — works everywhere on the machine except inside the
-Personal Jarvis desktop window.
+Personal Nexus desktop window.
 The user speaks, the dictation app records and reports success, and no text
-ever appears in the Jarvis chat box. Nothing logs an error on either side, so
-from the outside it reads as "Jarvis breaks my dictation app".
+ever appears in the Nexus chat box. Nothing logs an error on either side, so
+from the outside it reads as "Nexus breaks my dictation app".
 
 **Root cause.** The desktop process was running **elevated** (HIGH integrity,
 `elevated=True`), while every ordinary user application including the dictation
@@ -7561,16 +7561,16 @@ Two properties made this durable and invisible:
    token. Once elevated, always elevated.
 2. **Nothing checked.** The app is *designed* to run unelevated — the
    autostart scheduled task pins `RunLevel=Limited` (see
-   `jarvis/autostart/windows.py`) and privileged operations go through the
-   separate helper in `jarvis/admin/` — but no code verified the assumption,
+   `nexus/autostart/windows.py`) and privileged operations go through the
+   separate helper in `nexus/admin/` — but no code verified the assumption,
    so a single elevated manual start silently persisted across reboots.
 
 **Fix.**
-* `jarvis/platform/input_isolation.py` — cross-platform probe reporting
+* `nexus/platform/input_isolation.py` — cross-platform probe reporting
   whether outside input software can reach our window (Windows: token
   elevation; POSIX: euid 0). Fail-open: an unreadable privilege state reports
   `unknown` and warns about nothing, so no user is nagged on a guess.
-* `jarvis/platform/deescalate.py` — relaunch through the elevated token's
+* `nexus/platform/deescalate.py` — relaunch through the elevated token's
   filtered companion token (`TokenLinkedToken` → `DuplicateTokenEx` →
   `CreateProcessWithTokenW`), landing the fresh window at ordinary integrity.
   Refuses honestly where no companion token exists (UAC disabled, built-in
@@ -7580,7 +7580,7 @@ Two properties made this durable and invisible:
   and returns the reason; a restart that never comes back is worse than the
   defect.
 * `GET /api/settings/input-isolation` + `POST /api/settings/restart-unelevated`
-  (mission-guarded, `x-jarvis-dangerous`), hence CLI-reachable.
+  (mission-guarded, `x-nexus-dangerous`), hence CLI-reachable.
 * `InputIsolationBanner` — app-wide alert naming the affected software in
   plain language with a one-click "restart without admin rights", localized in
   de/en/es. Renders nothing when the window is reachable.
@@ -7626,7 +7626,7 @@ the measurement takes seconds and the toolkit hypothesis costs hours.
 stayed up (errors 1346 then 87); after the fixes the log wrote `relauncher
 spawned WITHOUT administrator rights`. The fresh process measures MEDIUM
 integrity, the endpoint reports `blocked: false`, and the automation elements a
-normal-privilege client can see in the Jarvis window went from **1 to 22**.
+normal-privilege client can see in the Nexus window went from **1 to 22**.
 
 **Meta-lesson.** A fail-open diagnostic can perfectly disguise its own breakage.
 Any probe whose "I don't know" path is silent needs a cross-check against an
@@ -7642,7 +7642,7 @@ was lost and no agent was disturbed; it read as the UI hallucinating a
 drag-and-drop that was not happening.
 
 **Root cause — two independent halves, both in the pane's drop arming**
-(`jarvis/ui/web/frontend/src/components/agentic/AgenticTerminal.tsx`):
+(`nexus/ui/web/frontend/src/components/agentic/AgenticTerminal.tsx`):
 
 1. **The pane armed on ANY drag, never asking what it carried.** `onDragEnter`
    set `dragging = true` unconditionally and `onDragOver` reported
@@ -7663,7 +7663,7 @@ Half 1 explains what the user saw; half 2 is the same defect's worse outcome —
 an overlay that never clears — and was fixed with it.
 
 **Fix.** The arming logic moved into
-`jarvis/ui/web/frontend/src/components/agentic/paneFileDrag.ts`:
+`nexus/ui/web/frontend/src/components/agentic/paneFileDrag.ts`:
 
 - `dragCarriesFiles()` (`paneDrop.ts`) gates the overlay on the drag's TYPES —
   the only thing a browser exposes mid-flight, by design. `Files` (Explorer,
@@ -7676,7 +7676,7 @@ an overlay that never clears — and was fixed with it.
   agent in the grid with it.
 - A window-level backstop (`drop`, `dragend`, and a viewport-edge `dragleave`
   with `relatedTarget === null`) disarms the pane whenever the drag ends
-  anywhere else — the same pattern `JarvisDock` already uses.
+  anywhere else — the same pattern `NexusDock` already uses.
 
 **Guards.** `paneDrop.test.ts` (types gate: files vs. dragged text vs. mission
 card) and `paneFileDrag.test.ts` (arming, child-element flicker, copy-cursor
@@ -7699,7 +7699,7 @@ idle, the backend burning two cores.
 **Root cause — an unbounded fan-in with no pacing, on both sides of the wire.**
 
 1. **Backend: one coroutine and one websocket frame per PTY read**
-   (`jarvis/terminal/pty_manager.py`). The reader thread scheduled
+   (`nexus/terminal/pty_manager.py`). The reader thread scheduled
    `on_output(...)` through `run_coroutine_threadsafe` for every single
    `read()`, and each one queued behind the socket's send lock. The producer
    runs at PTY speed and the consumer at browser speed, so with enough panes
@@ -7825,7 +7825,7 @@ valid plan, and the only symptom is one plan's usage draining twice as fast:
 precisely the feature's whole purpose, inverted, with no signal anywhere.
 
 **Fix.**
-- `jarvis/claude_auth.py` — `claude_account_identity()` now picks the
+- `nexus/claude_auth.py` — `claude_account_identity()` now picks the
   **freshest readable** candidate by mtime instead of the first in a list: the
   file the installed CLI actually keeps current is the truth, the same
   "most recently refreshed wins" rule `freshest_claude_oauth()` already applies
@@ -7835,14 +7835,14 @@ precisely the feature's whole purpose, inverted, with no signal anywhere.
   compares through `os.path.normcase`, replacing a hand-written `"~/.claude"`
   string, so the home-level candidate is considered on macOS and Linux too and
   survives a differently-cased Windows path (CLAUDE.md §3).
-- `jarvis/agent_accounts.py` — `snapshots()` groups connected accounts by email
+- `nexus/agent_accounts.py` — `snapshots()` groups connected accounts by email
   and flags every row after the first as a duplicate of the account it collides
   with, naming it and saying how to avoid it (sign out at claude.com, or use a
   private window). Accounts with no readable email are never grouped: "both
   unknown" is absence of evidence, not evidence of sameness. New display-safe
   `AccountSnapshot.warning`, carried through `to_dict()` and rendered by
   `AgentAccountsPanel`.
-- `jarvis/ui/web/agent_accounts_routes.py` — the sign-in response now states
+- `nexus/ui/web/agent_accounts_routes.py` — the sign-in response now states
   the browser-session trap up front, at the moment the user is about to hit it.
 
 **Deliberately NOT done.** An "identity older than its credentials is stale"
@@ -7920,13 +7920,13 @@ minutes later. On top of that, ANY pane that spent its eight attempts was dead
 for the session — a laptop waking up was enough.
 
 **Fix.**
-- `jarvis/agentic_ide/session.py` — `detach(key, workspace_id, viewer=...)`
+- `nexus/agentic_ide/session.py` — `detach(key, workspace_id, viewer=...)`
   releases the slot only if it still holds *that* viewer's callback (compared by
   equality, since a bound method is a new object per attribute access). A caller
   that means "nobody is watching this pane" — teardown, tests — passes nothing
   and clears it outright. New `SessionNotReady(SessionError)` separates "the
   workspace is not open yet" from "no such pane".
-- `jarvis/ui/web/agentic_ide_routes.py` — the PTY socket passes its own
+- `nexus/ui/web/agentic_ide_routes.py` — the PTY socket passes its own
   `on_output` when detaching, and closes with **4503** on `SessionNotReady`
   instead of 4404.
 - `paneSocket.ts` — 4503 is waited out on its own counter (fast while a restart
@@ -7955,7 +7955,7 @@ a live process.
 **Symptom (desktop field report).** "The terminals in the Agentic IDE are not
 real Claude Code sessions." Opening the same folder in an ordinary terminal
 showed 93 user skills, thirteen installed plugins and the user's global
-instructions; a pane opened by Jarvis showed the CLI's built-in skills plus the
+instructions; a pane opened by Nexus showed the CLI's built-in skills plus the
 project's own `.claude/` and nothing else. Same machine, same binary, same
 folder, no error anywhere — the pane simply knew less, and the only way to
 notice was to compare it against a terminal.
@@ -7976,10 +7976,10 @@ directory.
 
 The Agentic IDE is the ONLY spawn path that passes `env=` to the PTY manager,
 which is exactly why the same CLI behaved correctly in every other terminal
-Jarvis opens, and why the report read as "the IDE builds its own broken
+Nexus opens, and why the report read as "the IDE builds its own broken
 terminals".
 
-**Fix — `jarvis/agent_config_parity.py`.** Before every pane spawn, the user's
+**Fix — `nexus/agent_config_parity.py`.** Before every pane spawn, the user's
 own setup is shared into a redirected directory from an explicit allowlist:
 
 - **directories are linked** — symlink, Windows junction where symlink creation
@@ -8000,7 +8000,7 @@ own setup is shared into a redirected directory from an explicit allowlist:
   the trust entry and the MCP merge are read-modify-write cycles on the same
   file.
 
-Second defect found on the way: `jarvis/workspace/trust.py` seeded folder trust
+Second defect found on the way: `nexus/workspace/trust.py` seeded folder trust
 only into the machine's default config, so a pane on an added account met the
 "do you trust this directory?" dialog — which voice and the prompt bar cannot
 answer. `ensure_trusted` takes `config_dirs` now, and the registry pre-trusts
@@ -8021,9 +8021,9 @@ redirecting one, enumerate what else resolves from that directory — and when t
 answer is "the user's whole setup", carry it across explicitly instead of
 discovering the loss one setting at a time.
 
-## BUG-115: Jarvis pauses for a fraction of a second mid-sentence, then speaks on (MEDIUM, FIXED 2026-07-27)
+## BUG-115: Nexus pauses for a fraction of a second mid-sentence, then speaks on (MEDIUM, FIXED 2026-07-27)
 
-**Symptom (desktop field report).** "When you talk to Jarvis there are
+**Symptom (desktop field report).** "When you talk to Nexus there are
 sometimes pauses of 0.2 or 0.5 seconds in the middle of a sentence, then he
 carries on." Intermittent, never reproducible on demand, no error anywhere.
 
@@ -8043,7 +8043,7 @@ mid-reply gap with a cause, and the 2026-07-26/27 logs name all three —
   banked to bridge it, because the writer is throttled to one buffer ahead;
 - **the provider rendered its own pause as silent PCM** (many, 400-800 ms) —
   a genuine generation pause inside the audio, not a hole in delivery, and the
-  one of the three that is the model speaking rather than Jarvis failing.
+  one of the three that is the model speaking rather than Nexus failing.
 
 Every one of the first two exceeded 200 ms, so every one of them was audible.
 The earlier de-click (2026-07-21) had smoothed the EDGES of these gaps without
@@ -8051,7 +8051,7 @@ touching what produced them.
 
 **Fix — give the gap something to eat, at both levels.**
 
-- `jarvis/audio/player.py` — `DEFAULT_OUTPUT_BUFFER_S = 0.4`: the reserved
+- `nexus/audio/player.py` — `DEFAULT_OUTPUT_BUFFER_S = 0.4`: the reserved
   device buffer now outlasts the worst measured event-loop stall. This is the
   only layer that helps there, because audio banked in an asyncio queue still
   needs the stalled loop to reach the device. It costs nothing elsewhere:
@@ -8064,13 +8064,13 @@ touching what produced them.
   fixed at 80 ms. Ramping the waveform down while the device still holds 400 ms
   would carve a dip out of speech that was never going to break — with a deep
   buffer, ordinary network jitter is exactly that case.
-- `jarvis/realtime/desktop.py` — a jitter buffer (`DEFAULT_PREBUFFER_MS = 180`)
+- `nexus/realtime/desktop.py` — a jitter buffer (`DEFAULT_PREBUFFER_MS = 180`)
   banks the opening of each turn before playback starts, so a provider that
   goes quiet mid-reply eats a reserve rather than the speaker. Bounded twice
   over — by `prebuffer_timeout_ms` and by the end-of-turn sentinel — so a short
   reply is never held back and the first word is delayed by at most the
   timeout.
-- `jarvis/ui/web/{provider_routes,antigravity_routes,server}.py` — the Codex
+- `nexus/ui/web/{provider_routes,antigravity_routes,server}.py` — the Codex
   and Google CLI auth probes now run in a worker thread. Each one SPAWNS the
   CLI binary; on the event loop, one poll from an open provider panel was a
   few hundred milliseconds of frozen process. `list_providers` and the Claude
@@ -8136,7 +8136,7 @@ session.
 
 **Fix.**
 
-- `jarvis/sessions/recorder.py` — a final transcript arriving with no open turn
+- `nexus/sessions/recorder.py` — a final transcript arriving with no open turn
   now opens one instead of returning (logged as a recovered turn). An open
   explicit turn still takes the whole-utterance snapshot, and the classic
   pipeline still lets `TranscriptFinal` own `user_text`, gated on a new
@@ -8144,7 +8144,7 @@ session.
 - One monotonic index allocator (`_allocate_idx`) serves both turn kinds:
   provider numbering is honoured while it leads, anything at or behind the
   high-water mark is bumped past it. A turn announced twice keeps its row.
-- `jarvis/sessions/store.py` — "has content" now includes the SPOKEN track, and
+- `nexus/sessions/store.py` — "has content" now includes the SPOKEN track, and
   a session with no user text previews its first voiced phrase. JSON1 is probed
   once at `open()` (optional before SQLite 3.38) and the lookup degrades to
   turn text where it is missing. `schema.sql` gains
@@ -8182,12 +8182,12 @@ missing after 1.50s of stable local transcript") and dispatched the Brain
 chain — but EVERY gemini attempt died with `400 INVALID_ARGUMENT.
 "Request contains an invalid argument."`, OpenAI was quota-dead (429), so
 the user heard the canned outage phrase (or a stale/garbled provider line)
-instead of an answer. Perceived as: "Jarvis keeps listening after I finish
+instead of an answer. Perceived as: "Nexus keeps listening after I finish
 my sentence and never starts thinking."
 
 **Root cause (reproduced 1:1 against the live API).** The router/tool tier
 hard-caps `thinking_budget = 0` (BUG-LATENCY mandate,
-`jarvis/brain/manager.py`). `gemini-3.5-flash` accepts that;
+`nexus/brain/manager.py`). `gemini-3.5-flash` accepts that;
 `gemini-3.6-flash` — the live install's configured `tool_model` — rejects
 `thinking_config(thinking_budget=0)` with the PARAMETERLESS 400 above: no
 field name, no "thinking" token. The existing capability recovery
@@ -8197,7 +8197,7 @@ every call. Repro matrix: `plain`/`tools`/`system` all OK on 3.6;
 `thinking0` and `tools+thinking0` 400 on 3.6; all six OK on 3.5.
 
 **Fix (1299c063 + review follow-up).** In
-`jarvis/plugins/brain/gemini.py`: a parameterless 400 INVALID_ARGUMENT with
+`nexus/plugins/brain/gemini.py`: a parameterless 400 INVALID_ARGUMENT with
 `thinking_config` on the wire retries once without the field (capability
 probe, AP-21 — never a model-name pin). Blame is only remembered (per
 instance, per REJECTED BUDGET VALUE — brain instances are cached per
@@ -8219,7 +8219,7 @@ gemini 400 + openai 429 left zero reachable tool-tier families).
 
 ---
 
-## BUG-118: black rectangle around the JarvisBar on Windows — a stalled paint loop gets an unlayered ghost window (MEDIUM, FIXED 2026-07-28)
+## BUG-118: black rectangle around the NexusBar on Windows — a stalled paint loop gets an unlayered ghost window (MEDIUM, FIXED 2026-07-28)
 
 **Symptom (maintainer field report).** An opaque black box around the bar's
 pill, surviving a restart. Read as a rendering regression of the macOS defect
@@ -8227,7 +8227,7 @@ BUG-093, but on Windows, where the colour-key path was believed proven.
 
 **Root cause.** The bar's magenta colour key is a property of the WINDOW, not
 of the pixels: `-transparentcolor` sets `LWA_COLORKEY` on the layered window
-Jarvis owns. When a top-level window stops pumping messages for ~5 s, Windows
+Nexus owns. When a top-level window stops pumping messages for ~5 s, Windows
 hides it and substitutes a stand-in window of class `Ghost`, painted by the DWM
 at the identical rectangle. That stand-in carries **no `WS_EX_LAYERED`**, so
 the key is never applied to it and the whole window rect lands on screen as
@@ -8238,15 +8238,15 @@ opaque black. Measured with both windows alive at once: `TkTopLevel` (app pid,
 Reaching this needs no crash. The bar paints from an in-process Tk loop, so it
 stops pumping whenever ANOTHER thread holds the GIL through a long CPU-bound
 stretch. The live trigger was the backend thread sitting `active+gil` in
-`load_config()` → `JarvisConfig(**data)`, reached from
+`load_config()` → `NexusConfig(**data)`, reached from
 `resolve_provider_endpoint()` in `claude_api._ensure_client` on every brain
 call — the pydantic half of the freeze whose TOML half `325af16d` cached. So a
 STALL presented itself as a RENDERING defect, which is why it was first
 mis-triaged (as a screen-capture artifact, on the strength of an isolated probe
 whose window was never stalled).
 
-**Fix.** `disable_windows_app_ghosting()` in `jarvis/core/process_utils.py`,
-called from both colour-key surfaces: the bar (`jarvis/ui/jarvisbar/overlay.py`)
+**Fix.** `disable_windows_app_ghosting()` in `nexus/core/process_utils.py`,
+called from both colour-key surfaces: the bar (`nexus/ui/nexusbar/overlay.py`)
 and the mascot (`ui/orb/overlay.py`). `DisableProcessWindowsGhosting` is
 process-wide and irreversible, which is the right trade — a frameless
 click-through overlay gains nothing from a ghost (no title bar to grey out, no
@@ -8278,11 +8278,11 @@ emits, suspect a substituted window before suspecting the renderer.
 
 ---
 
-## BUG-119: a unit run leaves a SECOND, permanently visible JarvisBar on the developer's desktop (MEDIUM, FIXED 2026-07-28)
+## BUG-119: a unit run leaves a SECOND, permanently visible NexusBar on the developer's desktop (MEDIUM, FIXED 2026-07-28)
 
 **Symptom (maintainer field report).** Two bars on screen at once, slightly
-offset and of different sizes. The second one belonged to no Jarvis instance:
-`python -m jarvis.ui.jarvisbar.host`, parented to
+offset and of different sizes. The second one belonged to no Nexus instance:
+`python -m nexus.ui.nexusbar.host`, parented to
 `pytest tests/unit -q --timeout=180`, still visible long after that test had
 moved on. Different geometry from the app's own bar (72x30 vs 93x39) because it
 booted from a different scale — the tell that it was a foreign process, not a
@@ -8311,7 +8311,7 @@ overlay has been released. "Nobody holds this overlay" now means "there is no
 bar to restore, so do not spawn a host". The live path is unchanged: the
 desktop app holds its surface, so real respawns still fire.
 
-**Guards.** `tests/unit/ui/jarvisbar/test_subprocess_overlay.py` — a released
+**Guards.** `tests/unit/ui/nexusbar/test_subprocess_overlay.py` — a released
 surface abandons its pending respawn, a live one still respawns, and (the real
 regression) a proxy with a respawn pending is still garbage-collectable once
 dropped. Verified sharp: with the previous bound-method target that last
@@ -8328,7 +8328,7 @@ treat collection as cancellation.
 
 **Symptom (maintainer field report, voice session 2026-07-28 20:34).** Coding
 mode on, six panes open. The user asked, in one long dictated paragraph, for
-two named panes to be given split work. Jarvis answered "Alles klar, ich hab <!-- i18n-allow: verbatim quote of the runtime output under investigation -->
+two named panes to be given split work. Nexus answered "Alles klar, ich hab <!-- i18n-allow: verbatim quote of the runtime output under investigation -->
 T1 und T5 die Aufgaben gegeben …" ("sure, I gave T1 and T5 their tasks") and <!-- i18n-allow: verbatim quote of the runtime output under investigation -->
 named what each would do. Nothing had been written to either pane. No agent was briefed, and — the part that made
 this feel different from a delivery failure — nothing had even tried: no
@@ -8351,7 +8351,7 @@ requirement*:
 | `_LANG_PREP` | "in" | 398 | "in the text field" |
 
 Three unrelated clauses, up to 468 characters apart, assembled into "switch the
-reply language to auto". The gate applied it, persisted it to `jarvis.toml` and
+reply language to auto". The gate applied it, persisted it to `nexus.toml` and
 returned — 283 lines above `_run_agentic_ide_fast_path`. Timing confirms it end
 to end: `realtime_delegate_completed … success=True` after **519 ms**, where a
 real delivery needs 10-21 s for the prompt composer alone. A turn reported as
@@ -8617,7 +8617,7 @@ answering "phrase" unconditionally).
 
 ## BUG-124: the self-dialogue guard counted the echo of its OWN cut — a rebuild storm on a call nobody was talking in (HIGH, FIXED 2026-08-06)
 
-**Symptom (maintainer screenshot + `data/jarvis_desktop.log`).** A toast on the
+**Symptom (maintainer screenshot + `data/nexus_desktop.log`).** A toast on the
 API-Keys screen: the realtime connection is being rebuilt because a response
 without locally grounded microphone speech was detected. It fired twice in six
 seconds. The call before it had already gone silently dead and forced an app
@@ -8669,7 +8669,7 @@ Four further defects sat in the same 3 minutes:
 **Fix.**
 
 * Arm `interrupt_grace_until` on the refusal path too
-  (`jarvis/plugins/realtime/codex_subscription.py`).
+  (`nexus/plugins/realtime/codex_subscription.py`).
 * Detect the loop on consecutive REFUSALS
   (`_REFUSALS_BEFORE_REBUILD` within `_REFUSAL_STORM_WINDOW_S`) — a signal the
   far end's reaction cannot manufacture — and nudge the receive queue so the
@@ -8677,10 +8677,10 @@ Four further defects sat in the same 3 minutes:
 * Interrupt only the FIRST refusal of a run; drop the rest silently.
 * `_ADVISED_REBUILD_RELAPSE_S`: the same advised-reconnect cause returning
   within 15 s of a rebuild ends the call honestly instead of spending the
-  budget (`jarvis/realtime/session.py`). No cross-provider failover — a
+  budget (`nexus/realtime/session.py`). No cross-provider failover — a
   subscription-backed provider must never fall through to metered voice.
 * Move the dictation lane's short-recording + whole-utterance silence-boilerplate
-  verdict down to `jarvis/speech/wake_constants.py::is_silence_hallucination`
+  verdict down to `nexus/speech/wake_constants.py::is_silence_hallucination`
   and apply it to the realtime input recognizer as well (one definition,
   BUG-008 rule). A hit becomes a FAILED transcript, so the far end's own
   caption for the same audio can still stand in.
@@ -8762,7 +8762,7 @@ recorder), RT-SPAWN spans time every bring-up step, and
 `scripts/codex_live_probe.py` drives REAL headless ChatGPT-Live calls from
 committed speech fixtures (`--dump` for contract discovery; verdicts via
 `scripts/diag_voice_sessions.py --harness`, shared with
-`jarvis/diagnostics/realtime_forensics.py`). Guards:
+`nexus/diagnostics/realtime_forensics.py`). Guards:
 `tests/integration/realtime/test_codex_multi_turn.py` (14 session-level
 guards), `tests/unit/realtime/test_codex_subscription.py` (84 adapter
 guards), `test_session_postmortem.py`, `test_realtime_probe_eval.py`,
@@ -8851,7 +8851,7 @@ wake-detectors heartbeat.
 isolated call / natural pause / trailing-command breaths pinned as fires,
 and the sibling-rescue path pinned as unable to bypass the gate).
 
-**OPEN follow-up.** `jarvis/speech/rolling_whisper_wake.py` (the stt_match
+**OPEN follow-up.** `nexus/speech/rolling_whisper_wake.py` (the stt_match
 wake path) verifies via a transcript too and has NO equivalent
 before-the-phrase isolation gate — the identical false-wake class is
 plausibly still open there whenever that engine is active. Port the same
@@ -8910,13 +8910,13 @@ holding an assumption, not a measurement. Any wire that lets one side clamp or
 refuse needs a path back, or the two sides drift silently and the damage surfaces
 somewhere that looks unrelated — here, as a rendering fault on one OS.
 
-## BUG-129: Jarvis speaks three words, then goes silent for the rest of the answer — the emergency voice is one blocking whole-answer take (HIGH, FIXED 2026-08-11)
+## BUG-129: Nexus speaks three words, then goes silent for the rest of the answer — the emergency voice is one blocking whole-answer take (HIGH, FIXED 2026-08-11)
 
 **Symptom (maintainer field report, voice session 2026-08-11 21:26, realtime).**
-Asked on camera to explain what it can do, Jarvis started the answer, spoke
+Asked on camera to explain what it can do, Nexus started the answer, spoke
 roughly three words, and stopped. Nothing else was ever heard. The session
 transcript showed a complete, well-formed answer — so the recording claims
-Jarvis delivered a paragraph the user never heard, and the only honest reading
+Nexus delivered a paragraph the user never heard, and the only honest reading
 from the chair is "it broke mid-sentence".
 
 **What the log actually shows** (session `88eb1137`, `provider=gemini-live`,
@@ -8960,7 +8960,7 @@ just the one that tripped the quota. And `streaming` was inherited from the
 pipeline's `[tts]` knob, so an install that had turned pipeline streaming off
 was in this state permanently, with no quota involved at all.
 
-**Fix.** `jarvis/plugins/tts/gemini_flash_tts.py` — `_stream_model_ladder()`
+**Fix.** `nexus/plugins/tts/gemini_flash_tts.py` — `_stream_model_ladder()`
 mirrors the blocking ladder exactly (primary first, sibling only while the
 primary is quota-blocked, each rung skipped while its own cooldown is armed),
 and `_synthesize_stream_one` walks it, delegating one generation per rung to
@@ -8971,7 +8971,7 @@ ladder would have used, so no new voice is introduced, and the bridge
 announcement is now shared by both transports (`_announce_sibling_bridge`) so
 it stays once-per-process. A non-quota error still does NOT bridge — it falls
 to the blocking ladder, which retries the primary, so a transient blip cannot
-flip which model speaks. `jarvis/plugins/tts/__init__.py` pins `streaming=True`
+flip which model speaks. `nexus/plugins/tts/__init__.py` pins `streaming=True`
 for the surface instance: it is the one-take design's precondition, not a
 preference to inherit.
 
@@ -9008,7 +9008,7 @@ no user has ever meant. The writer even understood the correction perfectly
 ("the final, binding request is exactly two Codex plus five Claude Code"); the
 understanding sat in the wrong executor.
 
-**Root.** Two independent blind spots in `jarvis/agentic_ide/intent.py`, and
+**Root.** Two independent blind spots in `nexus/agentic_ide/intent.py`, and
 they compounded:
 
 1. **Speech retracts, parsers don't.** `_spawn_span` reads exactly ONE clause —
@@ -9072,7 +9072,7 @@ repeat-order guard (`_order_already_executing`, built for the 2026-07-27
 provider-echo shape) is deliberately scoped to a turn that asked for NOTHING
 of its own; a tail fragment WITH planner evidence walked straight past it.
 
-**Fix.** `jarvis/realtime/session.py::_continues_executing_order` — a
+**Fix.** `nexus/realtime/session.py::_continues_executing_order` — a
 refusal that needs four independent probes to agree the fragment cannot
 stand alone as a new order: an earlier turn's delegate is still executing
 without a result; the fragment carries no self-standing order evidence (no
@@ -9081,7 +9081,7 @@ does carry is already covered by the running order's own reasons; and it is
 fragment-short. A refused turn gets the deterministic progress line and the
 trusted result via the late flush. Enforced at BOTH doors a second executor
 can open through: the deterministic dispatch site and the provider's
-`jarvis_action` call path. Review caught a vacuous-truth hole in the subset
+`nexus_action` call path. Review caught a vacuous-truth hole in the subset
 probe before it shipped: a bare "yes" answering a clarify question or an
 ask-tier confirmation plans with EMPTY reasons, and an empty set is a subset
 of every running order's — so a turn the clarify/confirm mechanism already
@@ -9126,7 +9126,7 @@ by kind or by enumeration, matched nothing and fell through to the shared
 brief. And `_TASK_AFTER_BRIEF_RE` did not know the pronoun "them", so the
 address bled into the work.
 
-**Fix.** Two detectors in `jarvis/agentic_ide/intent.py`, consumed by
+**Fix.** Two detectors in `nexus/agentic_ide/intent.py`, consumed by
 `BrainManager._brief_spawned_agentic_ide_fleet`:
 
 - `spawn_group_tasks`: deterministic per-CLI task map for kind-addressed
@@ -9182,7 +9182,7 @@ seconds wide), so an embedded wake failed the re-score even where it was
 heard; rejected candidates then armed a 2 s verify backoff whose latch
 kept the FIRST candidate and dropped everything after it.
 
-**Fix.** `jarvis/plugins/wake/vosk_kws_provider.py`: the competition now
+**Fix.** `nexus/plugins/wake/vosk_kws_provider.py`: the competition now
 judges the SPAN-TRIMMED audio (±0.3 s pad) and offers the free ear's own
 hypothesis as an explicit grammar alternative next to "<prefix> [unk]" and
 "[unk]" — the decoder keeps the phrase only when the span's audio genuinely
@@ -9202,7 +9202,7 @@ False fires 10/48 → 0/48 for "Hey George", and 0/144 across three phrases.
 Positives 14/16 → 15/16 with end-of-sentence 3/4 → 4/4 — and the baseline's
 embedded-wake numbers flatter it: the TTS renders comma pauses long enough
 to satisfy the isolation gate, which real flowing dictation does not (the
-live "wait in silence" reports). Generalization: "Hey Jarvis" 15/16,
+live "wait in silence" reports). Generalization: "Hey Nexus" 15/16,
 "Hey Alex" (a hard first-name phrase) 14/16, all at zero false fires.
 Borderline candidates may flicker ±1 between runs (Kaldi prewarm conf
 jitter ≤0.09 at the 0.9 anchor); the negative classes are stable at zero.
@@ -9250,7 +9250,7 @@ ABOUT the panes, its counts became MORE panes:
 The 2026-07-27 guard ("counts inside a briefed task never double the spawn")
 only ever held when a KNOWN briefing verb marked where the task starts.
 
-**Fix** (`jarvis/agentic_ide/intent.py`):
+**Fix** (`nexus/agentic_ide/intent.py`):
 
 - `_task_subject_cut`: the verbless handover boundary. A pane noun past the
   anchor whose next words are its own predicate — a modal ("terminals
@@ -9282,9 +9282,9 @@ the parser has to model that shape, not enumerate its vocabulary.
 
 ---
 
-## BUG-135: speaking while Jarvis works on an action does nothing — barge-in never reached the thinking phase (HIGH, FIXED 2026-08-13)
+## BUG-135: speaking while Nexus works on an action does nothing — barge-in never reached the thinking phase (HIGH, FIXED 2026-08-13)
 
-**Symptoms (maintainer report).** In realtime mode, talking while Jarvis is
+**Symptoms (maintainer report).** In realtime mode, talking while Nexus is
 thinking does not interrupt him. Cutting into his SPEECH works; cutting into
 the silent stretch where a delegated action runs does not. Worse than silence
 in the common case: a short interruption came back as the progress line
@@ -9332,12 +9332,12 @@ it works perfectly, why not now?" The trigger has to be voice, not vocabulary.
 
 **Fix (primary): arm the mechanism that already works.**
 
-- `jarvis/speech/pipeline.py`: a SECOND `DesktopRealtimeBargeInDetector`, fed
+- `nexus/speech/pipeline.py`: a SECOND `DesktopRealtimeBargeInDetector`, fed
   during the silent wait, firing the same `barge_in` control the playback path
   uses. Two details are load-bearing and each one silently disables it:
   `output_active=None` (with the playback probe attached, `feed` returns None
   for as long as nothing plays — the `_playback_started` gate in
-  `jarvis/realtime/desktop.py`, i.e. precisely the silence it must listen
+  `nexus/realtime/desktop.py`, i.e. precisely the silence it must listen
   through), and warming it alongside the first (`feed` returns None while
   `_ready` is false, so an unwarmed detector looks exactly like a room that
   never speaks).
@@ -9356,13 +9356,13 @@ it works perfectly, why not now?" The trigger has to be voice, not vocabulary.
 the vocabulary decides only whether the running ACTION dies — never whether
 the user gets to speak.
 
-- `jarvis/speech/interrupt_intent.py` (new, sibling of `hangup.py`): regex-only
+- `nexus/speech/interrupt_intent.py` (new, sibling of `hangup.py`): regex-only
   probe, de/en/es at equal depth, whole-utterance anchored so a stop word
   mid-sentence is inert. Two strengths — a bare "no" counts only as a complete
   utterance ("no problem" must not abort), while a hard token also carries a
   replacement ("wait, I meant Rome" → `INTERRUPT_REDIRECT`). Hang-up phrases
   are refused: ending the CALL outranks ending the action.
-- `jarvis/realtime/session.py`: the probe runs on the final transcript before
+- `nexus/realtime/session.py`: the probe runs on the final transcript before
   any routing decision — deliberately NOT on the VAD edge, so it also works on
   a provider that emits no `speech_started` at all. Guard order is
   load-bearing: `_user_is_speaking()` first (a hesitation mid-sentence is not a
@@ -9412,7 +9412,7 @@ why not here", that sentence is the diagnosis: find the machinery that makes
 ## BUG-136: a spoken brief for a pane outlives the call that ordered it — the confirmation is spoken before the prompt exists, and hanging up does not stop it (HIGH, FIXED 2026-08-13)
 
 **Symptoms (maintainer report).** "The terminals are prompted before they
-actually are prompted." Jarvis says the pane has been prompted, nothing in the
+actually are prompted." Nexus says the pane has been prompted, nothing in the
 app indicates work is running — no thinking state, no status line — so it reads
 as a failure, and roughly twenty seconds later the pane really is prompted.
 Second half of the same report: hanging up does not end it. The order keeps
@@ -9464,21 +9464,21 @@ that ordered it, and nothing downstream knows.**
 
 **Fix.**
 
-- `jarvis/agentic_ide/fanout.py`: `deliver(..., on_progress=, on_delivered=,
+- `nexus/agentic_ide/fanout.py`: `deliver(..., on_progress=, on_delivered=,
   cancel_on_hangup=)`. `cancel_spoken_deliveries()` aborts every spoken fan-out
   still being written; the detach stays the rule for REST/CLI callers, where a
   lost client is a lost READER, not a withdrawn order. `in_flight_briefs()`
   exposes the per-pane ledger.
-- `jarvis/realtime/session.py`: `_abandon_spoken_workspace_briefs()` runs in
+- `nexus/realtime/session.py`: `_abandon_spoken_workspace_briefs()` runs in
   `end()` for every reason except the two handovers (`desktop_fallback`,
   `realtime_fallback`, where the same call continues in the pipeline).
   `_run_delegate` re-raises the cancellation, so an abandoned brief speaks
-  nothing at all. `jarvis/speech/pipeline.py` does the same at the one
+  nothing at all. `nexus/speech/pipeline.py` does the same at the one
   engine-agnostic session end, for the classic engine.
-- `jarvis/brain/manager.py`: `_agentic_ide_delivery_signals()` publishes the
+- `nexus/brain/manager.py`: `_agentic_ide_delivery_signals()` publishes the
   composer's beats and `AgenticIdePromptSent` from the spoken path — the same
   events, so no client changes.
-- `jarvis/agentic_ide/context.py`: a pane with a brief in flight is stated as
+- `nexus/agentic_ide/context.py`: a pane with a brief in flight is stated as
   `A BRIEF IS STILL BEING WRITTEN … nothing has reached T5 yet`, with the rule
   that the counted prompts are OLD ones.
 
@@ -9518,7 +9518,7 @@ the rest of the sentence is gone. Reported for the agentic-IDE case in
 particular — the truncated fragment is what gets typed into a coding pane and
 submitted with Enter, so a quarter-order becomes a real briefing.
 
-**Evidence.** `data/flight_recorder/<date>.jsonl` + `data/jarvis_desktop.log`,
+**Evidence.** `data/flight_recorder/<date>.jsonl` + `data/nexus_desktop.log`,
 session `373af352`, 2026-08-13 16:46/16:47. Both turns were terminal-prompt
 orders; the recorded `user_text` of the second ends mid-phrase ("…and you know
 when you do a customer ID with a"). The log tells the whole story:
@@ -9638,7 +9638,7 @@ resolver rather than the file index, which is why the entry had to be a real
 app entry (own executable as the target, AUMID attached) and not merely a file
 in the right folder.
 
-**Fix.** `jarvis/ui/msix_redirection.py`, wired into the launcher lifecycle:
+**Fix.** `nexus/ui/msix_redirection.py`, wired into the launcher lifecycle:
 
 - Detect package identity with `GetCurrentPackageFamilyName` — the only
   trustworthy probe, since the interpreter path shows nothing.
@@ -9672,7 +9672,7 @@ generalisation is not MSIX-specific: sandboxes, overlay mounts, and per-user
 virtual stores all fail this way.
 
 **Verification.** Live on the reporting machine: with the launcher published,
-typing "jarvis" returns Personal Jarvis as the best match, categorised as an
+typing "nexus" returns Personal Nexus as the best match, categorised as an
 App and carrying the mascot icon — previously the best match was a folder and
 the app appeared only as a Desktop file hit.
 
@@ -9709,7 +9709,7 @@ asking "is this provider set up" must use it "or the whole family is
 dead-listed" — and `app_control.KEYLESS_CREDENTIAL_PROBES` already declared
 the same for every card. The key check knew neither.
 
-**Fix.** `_keyless_provider_is_rescued_by_oauth` (`jarvis/brain/manager.py`)
+**Fix.** `_keyless_provider_is_rescued_by_oauth` (`nexus/brain/manager.py`)
 now consults the declarative `KEYLESS_CREDENTIAL_PROBES` table after the codex
 branch, so the pre-boot check gives the SAME answer every provider card and
 every switch already gives. Log lines translated to English while touched.
@@ -9746,7 +9746,7 @@ effect. The user could not tell whether the internet or Vertex was slow.
   finds no project id in it, and spawns `gcloud config config-helper` for one
   — a full CLI start — regardless of the project the caller already passes.
   Every `genai.Client` that is handed no `credentials` runs that call on its
-  first request, and Jarvis built a fresh client per Live session and per
+  first request, and Nexus built a fresh client per Live session and per
   brain instance.
 - The boot warm-up built such a client and made no call — nothing was
   resolved, no token minted; the log claimed otherwise.
@@ -9754,7 +9754,7 @@ effect. The user could not tell whether the internet or Vertex was slow.
   calls (httpx, aiohttp, websocket), each parsing the certifi bundle, on the
   event loop for the Live path.
 
-**Fix.** `jarvis/core/google_genai.py`:
+**Fix.** `nexus/core/google_genai.py`:
 
 - `vertex_credentials()` loads Application Default Credentials ONCE per
   process (thread-safe, keyed by the credential file in effect, failures not
@@ -9810,7 +9810,7 @@ carried `No pricing entry for model 'gemini-3.7-flash' — 18117 in / 167 out
 tokens recorded as $0.00` on every delegated turn.
 
 **Root.** Three things, all shipping "$0" honestly and uselessly.
-(1) `jarvis/brain/cost.py::calculate_cost_usd` priced ONLY from
+(1) `nexus/brain/cost.py::calculate_cost_usd` priced ONLY from
 `PRICING_USD_PER_MTOK`, a static dict last extended in the 2026-07-28 audit —
 `gemini-3.7-flash` (the tool/CU model on the Vertex card) was not in it, and
 neither was `gemini-live-2.5-flash-native-audio` (`VertexLiveProvider.
@@ -9825,8 +9825,8 @@ Along the way the table's own rows for `gemini-2.5-flash` ($0.075/$0.30, a
 2025 preview rate) and `gemini-3.6-flash` ($1.50/$7.50) had drifted from the
 vendor's price page ($0.30/$2.50 and $0.75/$3.75).
 
-**Fix.** `resolve_rates` in `jarvis/brain/cost.py` now has three sources:
-the static table; the provider feed that `jarvis/brain/model_catalog.py`
+**Fix.** `resolve_rates` in `nexus/brain/cost.py` now has three sources:
+the static table; the provider feed that `nexus/brain/model_catalog.py`
 already downloads (OpenRouter publishes `pricing.prompt/completion` for every
 model it routes — the catalog now carries it as `ModelInfo.pricing` and
 round-trips it through `model_catalog_cache.json`); and $0 with a warning. A
@@ -9917,13 +9917,13 @@ said nothing.
    (natively, withheld). Only a result injected within ~1 s of the tail races
    it.
 
-**Fix (`jarvis/realtime/session.py`, stale-generation guard).** When a turn
+**Fix (`nexus/realtime/session.py`, stale-generation guard).** When a turn
 closes on a provider `turn_complete` after the provider rendered a text
-Jarvis injected — a delegate result (`delivery_started`, provider audio was
+Nexus injected — a delegate result (`delivery_started`, provider audio was
 heard, no surface fallback, no scrub cancel) or an out-of-band readback
 (`_external_update`) — `_arm_stale_generation_guard` stamps the moment
 (automatic-response transports only: a manual-response transport generates
-nothing Jarvis did not ask for; capability, never a provider name, AP-21).
+nothing Nexus did not ask for; capability, never a provider name, AP-21).
 Every audio/transcript event is judged once at the top of the pump
 (`_judge_stale_generation_event`): if the guard is armed, no turn is open, no
 deliberate injection is pending, the microphone carried no voice since the
@@ -9932,7 +9932,7 @@ not run out, the generation is marked as being discarded and
 `_output_withhold_reason` keeps every event of it out of the gate, the
 surface, the recorder and the turn record until its own boundary. A tool
 call from that generation (Gemini can answer the second boundary with a
-`jarvis_action` or `end_call` instead of speech) is refused with an honest
+`nexus_action` or `end_call` instead of speech) is refused with an honest
 result so the model can close the generation — never executed, never a turn;
 a `handoff_requested` from it is ignored. The boundary is consumed
 unconditionally: the guard only ever arms as a turn closes, so any turn open
@@ -9962,7 +9962,7 @@ a candidate for the same double-boundary; the guard covers whichever input
 triggers the extra generation.
 
 **Class rule.** On a duplex transport that generates on its own VAD, "one
-Jarvis turn" and "one server turn" are different units, and any text the
+Nexus turn" and "one server turn" are different units, and any text the
 session injects is a turn-ending input of its own. After the session has
 rendered what it asked for, a provider generation that arrives with no user
 evidence behind it answers nothing — it must be refused as a unit, at the
@@ -9974,7 +9974,7 @@ to the session, never to "the provider spoke, so someone must have asked".
 `end_call` refused, not executed; a follow-up transcript landing mid-drop
 keeps its own turn; and everything that must keep playing — after a new
 transcript, after local microphone voice, after the window, a late result
-Jarvis injected itself; the capability gate; every disarm reason; the drop
+Nexus injected itself; the capability gate; every disarm reason; the drop
 ceiling). `tests/unit/diagnostics/test_realtime_forensics.py` carries the
 new finding.
 
@@ -10007,10 +10007,10 @@ topmost, parked in the middle of the screen the mouse is on (the dialog
 centres itself over its owner) — and `choose_folder` hands the app's
 foreground right to the helper first (`AllowSetForegroundWindow(ASFW_ANY)`,
 Windows only, best effort) so the dialog opens focused, not merely visible.
-(2) `jarvis/ui/native_drop.py` registers a pywebview DOM `drop` handler on
+(2) `nexus/ui/native_drop.py` registers a pywebview DOM `drop` handler on
 `window` (not `body`, whose serialisation would be the whole document) from
 the `loaded` hook of the main and every detached window, and dispatches a
-`jarvis-native-drop` DOM event carrying the resolved paths; the frontend's
+`nexus-native-drop` DOM event carrying the resolved paths; the frontend's
 `waitForNativeDrop()` (src/lib/nativeDrop.ts), armed synchronously in the
 picker's drop handler, uses that path and falls back to the name search after
 2 s or at once outside the shell. Verified end-to-end for a dropped FOLDER on
@@ -10074,7 +10074,7 @@ lagging".
 
 **Root.** Two decisions that were each right for the writer they were
 measured against and wrong together on the voice path.
-(1) `jarvis/agentic_ide/writer.py`: `auto` preferred a connected coding
+(1) `nexus/agentic_ide/writer.py`: `auto` preferred a connected coding
 subscription because it is work the user has already paid for, and only
 then crossed to the API tier. A subscription CLI pays a cold process start
 per brief — 10–12 s in the 2026-07-26 measurement that raised the compose
@@ -10084,14 +10084,14 @@ user is doing the most (spawning agents). The user's pinned Tool Model on
 the same box writes the same brief in ~5 s warm (measured 2026-08-18: 5.0 s
 and 4.8 s for the identical instruction; the deep tier 7–8 s for a plain
 rewrite per the composer's own notes).
-(2) `jarvis/agentic_ide/prompt_composer.py`: the hedge — a second writer
+(2) `nexus/agentic_ide/prompt_composer.py`: the hedge — a second writer
 started alongside a stalled first — waited a fixed 30 s for a subscription
 writer and 20 s for an API writer, each figure the healthy p90 of ONE writer
 on ONE day. Neither knows that a Tool Model normally answers in 5 s, so a
 hung fast writer got 20 s of silence before insurance was allowed to start.
 And when the hedge itself died (on the dev box the `api` rung resolves to a
-keyless OpenRouter — `JARVIS__BRAIN__PRIMARY=openrouter` sits in the shell
-environment and overrides `jarvis.toml`'s `vertex`; measured: "No OpenRouter
+keyless OpenRouter — `NEXUS__BRAIN__PRIMARY=openrouter` sits in the shell
+environment and overrides `nexus.toml`'s `vertex`; measured: "No OpenRouter
 API key found" 5 ms after the hedge started), no third writer was allowed —
 "at most once per brief" — and the brief sat out the remaining budget behind
 the stalled primary although a signed-in CLI was idle: measured 90.05 s to
@@ -10157,8 +10157,8 @@ clock.
 **Open, seen while looking.** (a) The instant ack (ADR-0033) has produced no
 audio in any of the three sessions this afternoon — needs one live call at
 debug level. (b) The 500–880 ms event-loop stall at every routing decision.
-(c) `JARVIS__BRAIN__PRIMARY=openrouter` / `JARVIS__TTS__PROVIDER=
-openrouter-tts` in the maintainer's shell environment override `jarvis.toml`
+(c) `NEXUS__BRAIN__PRIMARY=openrouter` / `NEXUS__TTS__PROVIDER=
+openrouter-tts` in the maintainer's shell environment override `nexus.toml`
 and point the quality tier, the fact extractor ("Verdichter brain-call
 failed: No OpenRouter API key") and the TTS default at a provider without a
 key. (d) The paste's 3 s arrival check did not see the text on T2 — one
@@ -10226,7 +10226,7 @@ exactly the count that was asked for" with 30 panes and no confirmation);
 delegate tool mode). The user asked, in German, for a new "morning routine"
 skill: every morning at six read the new mail, the Linear tickets ("Lenya
 Tickets" in the transcript) and the day's calendar, then play an 80s classic
-on YouTube Music, a different one each time. Jarvis said "I'm still on it"
+on YouTube Music, a different one each time. Nexus said "I'm still on it"
 after 9 s and, 90 s later, the spoken equivalent of "that did not work just
 now". No skill existed afterwards.
 
@@ -10245,8 +10245,8 @@ now". No skill existed afterwards.
    skill` — the music skill's instructions were injected inline, `run-skill`
    was dropped.
 3. The model understood the request anyway and looked for a way to write a
-   skill: `ActionExecuted cli_jarvisctl "jarvisctl --help"` (4.1 s),
-   `"jarvisctl skills --help"` (1.6 s), `"jarvisctl skills draft --help"`
+   skill: `ActionExecuted cli_nexusctl "nexusctl --help"` (4.1 s),
+   `"nexusctl skills --help"` (1.6 s), `"nexusctl skills draft --help"`
    (1.6 s) — three rounds of reading help text, each preceded by a slow
    provider round (Vertex TTFT 2–50 s that afternoon), then
    `tool_use_loop: 45.0s deadline reached after 53.6s / 3 round(s) — forcing
@@ -10254,7 +10254,7 @@ now". No skill existed afterwards.
    skill: `spawn-skill-author` had been documented "deliberately unreachable"
    since 2026-07-25 (it needed a runner the entry-point loader cannot supply),
    and the live authoring path was the UI dialog plus a two-step
-   `jarvisctl skills draft` → `commit` with JSON piped between them.
+   `nexusctl skills draft` → `commit` with JSON piped between them.
 4. Even that path would not have produced what the user asked for: the
    creator's single brain call ran on the BrainManager's active provider —
    on this box `openrouter`, pinned by a stale shell variable and unkeyed —
@@ -10268,7 +10268,7 @@ not a command; (b) the brain had no authoring tool at all; (c) the authoring
 service was one provider deep and its degradation was a template.
 
 **Fix.**
-- `jarvis/skills/authoring_request.py` — deterministic resolver ahead of the
+- `nexus/skills/authoring_request.py` — deterministic resolver ahead of the
   trigger channel (Channel 0.5 in `BrainManager._match_skill_for_turn`): word
   "skill" + a creation shape (indefinite/new article, or a creation verb in
   ANY conjugation right before/after the noun; DE/EN/ES) + not an information
@@ -10276,8 +10276,8 @@ service was one provider deep and its degradation was a template.
   rights, or to NO skill when it is disabled — never to a connector named
   inside the request. Force-spawn and the evidence gate stand down on such a
   turn (`_skill_authoring_turn`). New veto `authoring_request` in
-  `jarvis/skills/guards.py`.
-- `create-skill` router tool (`jarvis/plugins/tool/create_skill.py`, in
+  `nexus/skills/guards.py`.
+- `create-skill` router tool (`nexus/plugins/tool/create_skill.py`, in
   `ROUTER_TOOLS`, monitor): ONE bounded call — live tool inventory + installed
   skills → the brain ladder (active provider → Tool Model → quality tier →
   frontier chain, crossing on a dead rung) → a complete draft (name,
@@ -10285,9 +10285,9 @@ service was one provider deep and its degradation was a template.
   numbered steps naming the connectors that exist, spoken answer format) →
   committed as `state: draft` (AP-15). Without an authoring brain it fails
   honestly and writes nothing. Same `SkillCreatorService.author()` behind
-  `POST /api/skills/creator/author` and `jarvis skills create`.
+  `POST /api/skills/creator/author` and `nexus skills create`.
 - `SkillCreatorService`: provider ladder, tool inventory in the prompt, the
-  Jarvis skill contract in the system prompt, trigger normalisation
+  Nexus skill contract in the system prompt, trigger normalisation
   (overbroad/invalid voice patterns and bad crons dropped, the caller's cron
   hint added when the model forgot it, `requires_tools` filtered to real
   names), name-collision suffixing.
@@ -10321,8 +10321,8 @@ brand skill capture, so "deaktiviere den YouTube-Music-Skill" no longer plays
 music; (2) the skill lifecycle is in the Command Registry (`skills-list` over
 the new lean `GET /api/skills/brief`, `skill-enable`, `skill-disable`,
 `skill-delete`) — first-class tools instead of CLI discovery; (3) the
-`cli_jarvisctl` tool description carries the whole command tree
-(`jarvis/cli_ctl/command_index.py`, parity-tested against the live Typer
+`cli_nexusctl` tool description carries the whole command tree
+(`nexus/cli_ctl/command_index.py`, parity-tested against the live Typer
 app), which closes the "`--help` rounds" class for every CLI group, not just
 skills. Guards: `tests/unit/cli_ctl/test_command_index_parity.py`,
 `tests/unit/clis/test_tool.py`, `tests/unit/commands/test_registry_parity.py`,
@@ -10377,7 +10377,7 @@ produced no audio for a grounded Brain result; using surface TTS fallback` →
 
 **Fix.**
 
-- `jarvis/realtime/session.py`: the guard is armed AFTER
+- `nexus/realtime/session.py`: the guard is armed AFTER
   `_complete_surface_turn` returns, from a stamp taken then, and only if
   `_may_arm_stale_generation_guard(boundary_at)` holds — no turn opened, no
   server speech edge, and no local microphone voice since the provider
@@ -10388,14 +10388,14 @@ produced no audio for a grounded Brain result; using surface TTS fallback` →
   lines for "delegate result delivered via text / tool result / direct
   speech", "stale-generation guard armed", and the no-audio warning now
   naming "boundary N s after delivery" make the next incident readable.
-- `jarvis/plugins/tts/__init__.py`: `vertex-live → vertex-tts`. The
+- `nexus/plugins/tts/__init__.py`: `vertex-live → vertex-tts`. The
   emergency voice for a Vertex Live session is `VertexTTS` — same Gemini
   voice catalogue, same one-take streaming profile — keyed through the
   Vertex realtime slots or, keyless, the Cloud project path
   (`vertex_credential_configured`, Application Default Credentials).
   Provider & mode parity: every realtime family that HAS a TTS sibling gets
   its emergency voice; `openai-realtime` still has none and stays text-only.
-- `jarvis/plugins/realtime/gemini_live.py`: wire forensics, one INFO line
+- `nexus/plugins/realtime/gemini_live.py`: wire forensics, one INFO line
   per client text/tool input (`text input sent`, `tool response sent`,
   `delivered a per-turn steering delta`) and one per server generation
   boundary (`generation started N s after the last <kind> input`,
@@ -10448,7 +10448,7 @@ BUG-143/148 guard WAS live and DID drop one extra generation. Then
 moment the withhold lifted (338 ms to first audio, 11.2 k / 60, no tools,
 `user_text=""`). That one played.
 
-**Fix (`jarvis/realtime/session.py::_finish_stale_generation_drop`).** The
+**Fix (`nexus/realtime/session.py::_finish_stale_generation_drop`).** The
 withhold for one discarded generation still ends on its own boundary. The
 watch stays armed for the rest of the 2.5 s window. Fresh evidence (user
 speech, an open turn, a deliberate injection, the window) still disarms via
@@ -10492,7 +10492,7 @@ and dropped the OLDEST frames — holes inside the very audio the re-score
 then judged ("heard ''"). On a desktop CPU the same path costs ~0.1-0.2 s
 and is perceived as instant.
 
-**Fixes (`jarvis/plugins/wake/vosk_kws_provider.py`, `jarvis/speech/pipeline.py`).**
+**Fixes (`nexus/plugins/wake/vosk_kws_provider.py`, `nexus/speech/pipeline.py`).**
 
 1. *Streamed confirm.* A partial candidate's authoritative confirm now takes
    its grammar + free recognizers at PARTIAL time, feeds them the ring
@@ -10560,7 +10560,7 @@ while it deliberates; bound the work, not the listening.
 
 ## BUG-151: libvosk crashes the whole process under concurrent recognizer churn — the wake engine's parallel verify design hits it (HIGH, FIXED 2026-08-20)
 
-**Symptom.** `scripts/vosk_wake_bench.py --phrase "Hey Jarvis" --language de`
+**Symptom.** `scripts/vosk_wake_bench.py --phrase "Hey Nexus" --language de`
 dies with exit 139 ("Windows fatal exception: access violation", via
 `python -X faulthandler`) part-way through the corpus — at HEAD before the
 BUG-150 change 3 of 3 runs on the 4-core laptop that afternoon, 2 of 4 runs
@@ -10611,7 +10611,7 @@ Upgrade/patch libvosk. Whichever is chosen must be re-measured with the
 repro script AND the bench (3/3 clean runs on the laptop) before it counts.
 
 **Fix (2026-08-20).** Every native constructor and method now goes through
-`jarvis/plugins/wake/vosk_native.py`: one process-wide lock, the protocol
+`nexus/plugins/wake/vosk_native.py`: one process-wide lock, the protocol
 that survived the repro. Python-level grammar/free submit still uses two
 threads (the 2026-07-10 spawn-latency shape); the lock serialises the
 native calls themselves. Test doubles are not wrapped, so the concurrent
@@ -10630,7 +10630,7 @@ ab?". The SAY panel showed the full reply ("Hallo! Mir geht es gut, und ich
 bin bereit für deine nächsten Aufgaben.") but the voice stopped around
 "nächsten". The session then sat silent until the user hung up. <!-- i18n-allow: quoted live German utterance and spoken reply under forensic analysis -->
 
-**Timeline (`data/jarvis_desktop.log`).**
+**Timeline (`data/nexus_desktop.log`).**
 
 | Time | What happened |
 |---|---|
@@ -10641,7 +10641,7 @@ bin bereit für deine nächsten Aufgaben.") but the voice stopped around
 | 15:59:09.521 | First audio of the real 3.6 s / 71-char greeting |
 | 15:59:10.188 | Provider `turn_complete` |
 | 15:59:11.257 | Settle commits the stale interrupt ("silent for 1.0s") |
-| 15:59:11.339 | `JARVIS_SPEAKING → LISTENING` via `tts_cancel` |
+| 15:59:11.339 | `NEXUS_SPEAKING → LISTENING` via `tts_cancel` |
 
 Desktop `_send_json(turn_complete)` awaits `playback.finish_turn()`, so the
 pump is blocked on the remaining ~2 s of audio. The settle task treats that
@@ -10698,13 +10698,13 @@ Guard: `test_empty_turn_reask_survives_the_interrupt_settle_window`. <!-- i18n-a
 
 **Symptom (Windows live forensic, 16:07, `vertex-live` /
 `gemini-live-2.5-flash-native-audio`, hybrid tool mode).** After the
-silent greeting of BUG-152 the user said the internet was broken. Jarvis
+silent greeting of BUG-152 the user said the internet was broken. Nexus
 spoke "Das hat gerade nicht geklappt." Then, asked why: "Das System
 meldet, dass die Tools nicht verfügbar sind. Ich kann keine Diagnose
 machen, ohne sie zu starten." Tools were up; 110 native tools were
 declared. <!-- i18n-allow: quoted live German utterances and spoken replies under forensic analysis -->
 
-**Timeline (`data/jarvis_desktop.log`).**
+**Timeline (`data/nexus_desktop.log`).**
 
 | Time | What happened |
 |---|---|
@@ -10724,7 +10724,7 @@ still be echoed on `send_tool_result` or Vertex rejects the response.
 
 **Fix.** `canonical_tool_wire_name` strips an identifier tool-set prefix
 when the suffix is a legal wire name. Lookup tries the name as sent, then
-the suffix, then the hashed form. Session special-cases (`jarvis_action`,
+the suffix, then the hashed form. Session special-cases (`nexus_action`,
 `end_call`) use the canonical name; the function response uses the
 original.
 
@@ -10754,7 +10754,7 @@ Model said "Alles klar, ich spiele dir eine Playlist mit Songs aus den 2010ern."
 Same class on other actions: the voice claims the work is done, nothing
 happened, repeating it once makes it work.
 
-**Timeline (`data/jarvis_desktop.log`, session `c0f763c0`).**
+**Timeline (`data/nexus_desktop.log`, session `c0f763c0`).**
 
 | Time | What happened |
 |---|---|
@@ -10826,11 +10826,11 @@ sibling. Covers every realtime transport; Vertex Live is the forensic.
 **Symptom.** Realtime voice session `bc7e99c9` (2026-08-19 17:45, Vertex Live,
 `gemini-live-2.5-flash-native-audio`, hybrid). The live replies were a
 female native-audio voice. After the user confirmed a playlist start, a 13.7 s
-`youtube_music` call ran and Jarvis said the German progress pool line
+`youtube_music` call ran and Nexus said the German progress pool line
 ("still on it") in a different, male voice. The same flip hit the short
 success and failure readbacks — every line that left the live socket.
 
-**Reconstruction (`data/jarvis_desktop.log` + `voice_turns`).**
+**Reconstruction (`data/nexus_desktop.log` + `voice_turns`).**
 
 | Time | What spoke | Voice label |
 |---|---|---|
@@ -10907,12 +10907,12 @@ progress lines stay on the live socket or stay text-only.
 
 **Symptom (Windows live forensic, 17:46, `vertex-live` /
 `gemini-live-2.5-flash-native-audio`, hybrid tool mode).** Music was
-playing. The user asked "Welches Lied". Jarvis spoke "Das hat gerade
+playing. The user asked "Welches Lied". Nexus spoke "Das hat gerade
 nicht geklappt." Three seconds later the live model produced a 68-character
 reply (the track name) and it was withheld because of the surface TTS
 fallback. <!-- i18n-allow: quoted live German utterances and spoken replies under forensic analysis -->
 
-**Timeline (`data/jarvis_desktop.log` + flight recorder, session
+**Timeline (`data/nexus_desktop.log` + flight recorder, session
 `bc7e99c9`).**
 
 | Time | What happened |
@@ -10977,13 +10977,13 @@ pipeline and every OS.
 
 **Symptom (Windows live forensic, 18:17, `vertex-live` /
 `gemini-live-2.5-flash-native-audio`, hybrid).** The user asked for a
-modern 2026 track. Jarvis said it would take a moment, then 20 s later
+modern 2026 track. Nexus said it would take a moment, then 20 s later
 spoke "Das hat zu lange gedauert, also habe ich abgebrochen." The song  <!-- i18n-allow: quoted live German reply under forensic analysis -->
 never started. The UI error was
 `RealtimeTurnStalled`: "The realtime provider produced nothing for 20s
 on an open turn; the turn was closed locally."
 
-**Timeline (`data/jarvis_desktop.log` + flight recorder, session
+**Timeline (`data/nexus_desktop.log` + flight recorder, session
 `128fbac6-d7ae-4fef-9810-4de3179f9889`).**
 
 | Time | What happened |
@@ -11037,7 +11037,7 @@ guard and does not use this watchdog.
 times, three ways, for the morning routine. Three different failures,
 none of them "the skill ran":
 
-| Time | Utterance | What Jarvis said | What actually happened |
+| Time | Utterance | What Nexus said | What actually happened |
 |---|---|---|---|
 | 10:52:04 | "Morning-Routine" | "\"Morning Routine\" ist gestartet." | `tool_calls: []` — **nothing ran, and the user was told it had** |
 | 11:01:28 | "Morgenroutine" | "Was genau meinst du mit Morgenroutine?" | `ActionDenied run-skill` |
@@ -11054,7 +11054,7 @@ inferred: `_session_instructions` built a 17 488-character prompt
 containing the word "skill" **zero** times.
 
 1. **No roster.** `render_available_skills_section` is called only from
-   `jarvis/brain/manager.py`. The realtime session carried the
+   `nexus/brain/manager.py`. The realtime session carried the
    `run-skill` tool and no catalogue, so the argument was always a
    guess from the user's words.
 2. **Exact-key lookup.** `SkillRegistry.get` is a plain dict read.
@@ -11270,13 +11270,13 @@ never spoken.
 
 **Fixes.**
 
-1. `jarvis/plugins/realtime/gemini_live.py` decides the withhold on the
+1. `nexus/plugins/realtime/gemini_live.py` decides the withhold on the
    per-GENERATION function-call counter, read before the boundary logger
    resets it. A generation that produced NOTHING after the tool result still
    emits its boundary, so the genuine-mute recovery is untouched; if the model
    never generates again, the session's own turn-stall watchdog closes the turn
    honestly rather than the adapter faking a boundary.
-2. `jarvis/realtime/session.py` decides "done" on EVIDENCE, not on the tool's
+2. `nexus/realtime/session.py` decides "done" on EVIDENCE, not on the tool's
    name, because a name is ambiguous (`gmail` sends mail and lists it). A
    lookup-class result diverts from `cu_done` only once its payload shows
    something the user has not heard: content came back → the facts go to the
@@ -11307,7 +11307,7 @@ the facts handed to the composer carry the content and never the URLs).
 
 > **Superseded in part by BUG-225 (2026-10-02).** The banner referred to here no longer exists.
 > The "canonical location" rule (both `~/Applications` and `/Applications`) survives as one
-> input to `stable`, but `stable` now decides only whether Jarvis may ask automatically and
+> input to `stable`, but `stable` now decides only whether Nexus may ask automatically and
 > whether it may reset, never whether a feature may act (AP-35 principle 6). The finding that TCC pins a grant to the
 > bundle id and signature, never to a path, is what the rebuild relies on. The live
 > window-title proof for Screen Recording stays (still unverified on a Mac). The
@@ -11465,7 +11465,7 @@ a fresh queue: replacing the object strands the drain already parked in
 (b) `_DICTATION_TRUNCATION_TOKENS_PER_VOICED_S` 1.0 → 1.3 (78 wpm of actual
 speech, against the sample's 150 wpm median), and a window with a single
 speech run is now halved at its quietest middle moment
-(`jarvis.dictation.segment.halve_at_quietest`) instead of returning early. The
+(`nexus.dictation.segment.halve_at_quietest`) instead of returning early. The
 merged reading still only wins by carrying MORE speech, so a false positive
 costs one discarded read and never a worse transcript.
 (c) `_finish_dictation(dropped_audio_s=…)` degrades to `partial` above 0.5 s —
@@ -11498,8 +11498,8 @@ speech. A recognizer offering word timestamps would settle it directly.
 
 ## BUG-163: the wake word fires on a single unrelated word ('power', 'pedro', 'hey nova') — the BUG-151 lock proxy hid `SetGrammar`, so the acoustic competition silently ran on its static grammar (HIGH, FIXED 2026-08-22)
 
-**Symptom.** Live 2026-08-22 17:10:52 (`data/jarvis_desktop.log`): with no
-key pressed and no dictation running, the Jarvis Bar opened a Gemini Live
+**Symptom.** Live 2026-08-22 17:10:52 (`data/nexus_desktop.log`): with no
+key pressed and no dictation running, the Nexus Bar opened a Gemini Live
 voice session on its own; the user hung it up ten seconds later with zero
 turns and reported "it kept running after I let go of my key". The log line
 behind it: `vosk-kws: verify OK (wake) — free ear heard 'power' at the
@@ -11560,11 +11560,11 @@ silently. When such a probe selects a weaker path, that path logs.
 ## BUG-164: "Ich habe dir Musik angemacht" — nothing played; a skill-instruction load was reported as the finished deed (HIGH, FIXED 2026-08-22) <!-- i18n-allow: quoted live German utterance under forensic analysis -->
 
 **Symptom (maintainer, reported 2026-08-22).** In a live call (gemini-live,
-hybrid tool mode) the maintainer asked for some relaxed music. Jarvis answered
+hybrid tool mode) the maintainer asked for some relaxed music. Nexus answered
 "Alles klar! Ich habe dir entspannte Musik angemacht" — and no music played.
 Nothing had been started; the assistant reported a deed that never happened.
 
-**Forensic (``data/sessions.db`` ``voice_events`` + ``jarvis_desktop.log``,
+**Forensic (``data/sessions.db`` ``voice_events`` + ``nexus_desktop.log``,
 session c845a2ce, turn 1, 18:16:21–31).**
 
 * 18:16:21.942 the live model called ``run_skill`` for ``plugin-spotify``. The
@@ -11572,7 +11572,7 @@ session c845a2ce, turn 1, 18:16:21–31).**
   connected Spotify … pass what the user said as query … say what actually
   started") plus the directive "follow these now, using your available tools".
   ``spotify`` itself was not declared natively (dropped under the declaration
-  budget; reachable only through ``jarvis_action``).
+  budget; reachable only through ``nexus_action``).
 * 18:16:21.983 Gemini Live emitted *interrupted* and *turn complete* 0.02 s
   after the tool response — no audio, no transcript, no further function call.
 * 18:16:21.985 ``_recover_empty_provider_turn`` found one SUCCESSFUL direct
@@ -11600,7 +11600,7 @@ such a load is the NEWEST result of the turn — loaded and not carried out.
 ``_recover_empty_provider_turn`` then sends a third prompt variant
 (``_direct_tool_result_retry_prompt(pending_instructions=True)``): the turn is
 NOT over, carry the instructions out now (a tool without a native function is
-reached through ``jarvis_action``), never say something was played/sent/done
+reached through ``nexus_action``), never say something was played/sent/done
 unless a function result in this turn says so, and name plainly what could not
 run. ``_direct_tool_fallback_text`` speaks the new
 ``skill_loaded_not_run`` phrase for a pending load ("Ich habe die Anleitung
@@ -11637,7 +11637,7 @@ now called ``youtube_music`` for real — and Google answered 403
 bring-your-own Google Cloud project behind the shared Google OAuth client
 (Gmail/Calendar/Drive worked because THEIR APIs were enabled there). Enabled
 in the console; the first search then returned "Ed Sheeran - Perfect".
-Jarvis had said it honestly ("Problem mit der YouTube-Programmierschnittstelle")
+Nexus had said it honestly ("Problem mit der YouTube-Programmierschnittstelle")
 but without the one click that fixes it, so ``_explain`` now appends Google's
 ``activationUrl`` (``error.details[].metadata.activationUrl``) to the
 ``_API_DISABLED`` text — the Plugins view shows the direct link, voice scrubs
@@ -11694,14 +11694,14 @@ must never run a call that can block for longer than its own client's timeout.
 Bundesstaaten und der Klage." <!-- i18n-allow: quoted live German utterance under forensic analysis -->
 The reply was "Gerne. Diese Klage von den Bundesstaaten wirft Meta vor, dass <!-- i18n-allow: quoted live German output under forensic analysis -->
 sie ihre Plattformen" — and silence. The maintainer hung up eight seconds later
-and reported, with the session transcript, that Jarvis "keeps delivering
+and reported, with the session transcript, that Nexus "keeps delivering
 incomplete sentences". The same transcript shows the opening line restarted
 ("Guten Abend, bei mir ist alles entspannt und ich bin" / "bei mir läuft <!-- i18n-allow: quoted live German output under forensic analysis -->
 alles, ich bin bereit …") and a mid-call "Alles klar, die Klage gegen" that <!-- i18n-allow: quoted live German output under forensic analysis -->
 ended in the canned "Ich habe die Infos, konnte sie aber gerade nicht <!-- i18n-allow: quoted live German output under forensic analysis -->
 vorlesen. Soll ich es nochmal versuchen?". <!-- i18n-allow: quoted live German output under forensic analysis -->
 
-**Timeline of the marked turn (`data/jarvis_desktop.log`).**
+**Timeline of the marked turn (`data/nexus_desktop.log`).**
 
 ```
 18:43:57.842  gemini-live: function call(s) search_web
@@ -11758,7 +11758,7 @@ only while the user is still audibly speaking) and is left documented.
 partial is dropped. The race itself is still there — only its audible half is
 gone.
 
-**Fix.** `jarvis/plugins/realtime/gemini_live.py`: an `interrupted` edge that
+**Fix.** `nexus/plugins/realtime/gemini_live.py`: an `interrupted` edge that
 arrives for a generation that handed out a function call is the first half of
 the tool boundary, not a barge-in. The adapter withholds the edge from the
 session and carries the function-call evidence across it
@@ -11809,7 +11809,7 @@ does not flicker. A drag that ended without its leave left that count at 1, so
 every later drag over the same pane needed one leave more than it fired — the
 pane could never reach zero again, and each new drag stranded one more pane on
 its way past. The identical arm-and-hope pattern existed in `WorkspaceBar`
-(tab highlight), `JarvisDock` (bloom), `VoiceBubble` (orb hover) and
+(tab highlight), `NexusDock` (bloom), `VoiceBubble` (orb hover) and
 `FolderPicker` (which had no backstop whatsoever).
 
 **Fix (2026-08-23).** `components/agentic/dragSessionEnd.ts` — the end of a
@@ -11886,7 +11886,7 @@ chronic fault in that section.
    reload on the first of them and every later failure inside the 30 s settle
    window is silent by design — but silent as `undefined`, not as an error.
 
-**Fix.** `jarvis/ui/web/frontend/src/lib/preloadRecovery.ts` — never cancel the
+**Fix.** `nexus/ui/web/frontend/src/lib/preloadRecovery.ts` — never cancel the
 event. The reload still happens; the rejection travels on, so what reaches the
 boundary is the real cause. `isChunkLoadError()` moved in beside it, matching
 the four wordings the engines use ("Failed to fetch dynamically imported
@@ -11922,9 +11922,9 @@ naming the wrong component.
 
 ## BUG-169: "The scheduled job GitHub-API Zen has started failing" keeps interrupting — one 504, one 403 or one DNS drop on the 5-minute demo healthcheck was spoken twice, as a breakage and as a recovery (MEDIUM, FIXED 2026-08-23)
 
-**Symptom (maintainer, 2026-08-23).** Jarvis kept speaking an English sentence
+**Symptom (maintainer, 2026-08-23).** Nexus kept speaking an English sentence
 about a job the maintainer had never set up — heard as "the job kit up API
-started failing / is successful". `data/jarvis_desktop.log` has the exact
+started failing / is successful". `data/nexus_desktop.log` has the exact
 wording: `📢 Announcement: 'The scheduled job GitHub-API Zen has started
 failing.'` at 19:38:24, `'… is working again.'` at 19:44:24, `'… has started
 failing.'` again at 21:02:27 and at 09:17:12 the next morning. "GitHub-API Zen"
@@ -11981,18 +11981,18 @@ question about any alert is "how many confirmations?". "Announce on change"
 sounds like the minimum-noise rule and is the maximum-noise rule on a flaky
 network: every blip is two changes.
 
-## BUG-170: after a web-search answer Jarvis stops hearing the user — "I muted, unmuted, and then I could not speak until I closed the bar"; the answer spoken INSIDE the tool generation had its `turn_complete` withheld (CRITICAL, FIXED 2026-08-23)
+## BUG-170: after a web-search answer Nexus stops hearing the user — "I muted, unmuted, and then I could not speak until I closed the bar"; the answer spoken INSIDE the tool generation had its `turn_complete` withheld (CRITICAL, FIXED 2026-08-23)
 
-**Symptom (maintainer, 2026-08-23 09:25).** During a voice call Jarvis
+**Symptom (maintainer, 2026-08-23 09:25).** During a voice call Nexus
 searched the web and spoke the answer. The maintainer double-clicked the bar
 to mute their microphone while it was speaking, unmuted again — and from then
-on nothing they said reached Jarvis. The call stayed open with the bar on the
+on nothing they said reached Nexus. The call stayed open with the bar on the
 speaking look; only closing the bar (hangup) brought the microphone back. The
 mute was a bystander: the same deafness happened at 09:04:55, 09:23:42 and
 09:24:38 the same morning without any mute, escaped each time only by a
 shouted barge-in (`barge-in confirmed by local CPU VAD`) or by hanging up.
 
-**Timeline (`data/jarvis_desktop.log`, session 4b885d9d).**
+**Timeline (`data/nexus_desktop.log`, session 4b885d9d).**
 
 ```
 09:25:18.501  gemini-live: function call(s) search_web
@@ -12002,12 +12002,12 @@ shouted barge-in (`barge-in confirmed by local CPU VAD`) or by hanging up.
 09:25:20.697  gemini-live: generation started 0.00s after the last tool response input
 09:25:20.697  gemini-live: function call(s) search_web          ← second call, SAME generation continues
 09:25:22.228  gemini-live: tool response sent for search_web (model_generating=True)
-09:25:23.592  turn-state: PROCESSING -> JARVIS_SPEAKING         ← the answer, spoken in place
+09:25:23.592  turn-state: PROCESSING -> NEXUS_SPEAKING         ← the answer, spoken in place
 09:25:39.350  🔇 Voice mute disabled (source=orb_dblclick_double)
 09:25:41.902  gemini-live: turn complete (function call, boundary withheld) — audio=18.6s transcript=365 chars function_calls=1
-              (no "Realtime echo tail armed", no "JARVIS_SPEAKING -> LISTENING" — ever)
+              (no "Realtime echo tail armed", no "NEXUS_SPEAKING -> LISTENING" — ever)
 09:25:53.470  📵 request_hangup — closing the voice session
-09:25:56.038  turn-state: JARVIS_SPEAKING -> IDLE
+09:25:56.038  turn-state: NEXUS_SPEAKING -> IDLE
 ```
 
 **Root cause.** BUG-160/165 taught the Gemini Live adapter to withhold the
@@ -12026,7 +12026,7 @@ provider never hears the user again. The session's turn-stall watchdog cannot
 rescue this: a turn that already produced audio is excused from it forever
 (`_output_samples_sent > 0`), by design.
 
-**Fix.** `jarvis/plugins/realtime/gemini_live.py`: a boundary is a tool
+**Fix.** `nexus/plugins/realtime/gemini_live.py`: a boundary is a tool
 boundary only while nothing has been spoken since the generation's most
 recent function call (`_gen_output_since_tool`, reset on every tool call,
 counting audio bytes and transcript chars afterwards). Both halves use the
@@ -12057,7 +12057,7 @@ the first off: "Alles klar. Wenn du nachher noch was brauchst, sag" — then <!-
 of that call had the shape; the transcript recorded each half as its own turn,
 the second with an empty `user_text`.
 
-**Timeline (`data/sessions.db` + `data/jarvis_desktop.log`, one turn).**
+**Timeline (`data/sessions.db` + `data/nexus_desktop.log`, one turn).**
 
 ```
 10:05:58.588  delivered a per-turn steering delta (turn; 642 chars)
@@ -12134,16 +12134,16 @@ edge whose cause is unknown. It is the wrong one for an edge whose cause is
 US, and the adapter knew the cause well enough to write it into the log. An
 attribution that is good enough to diagnose from is good enough to act on.
 
-## BUG-172: the Jarvis Bar is gone from the screen and a restart does not bring it back — the dev instance drew its own bar and switching that one off rewrote the shared config (HIGH, FIXED 2026-08-23)
+## BUG-172: the Nexus Bar is gone from the screen and a restart does not bring it back — the dev instance drew its own bar and switching that one off rewrote the shared config (HIGH, FIXED 2026-08-23)
 
 **Symptom (maintainer, 2026-08-23 evening).** "My bar is not shown any more."
-The slim on-screen Jarvis Bar had disappeared. Restarting the app did not bring
+The slim on-screen Nexus Bar had disappeared. Restarting the app did not bring
 it back: it came up without a bar every time.
 
-**Timeline (`data/jarvis_desktop.log` + `data-dev/jarvis_desktop.log`).**
+**Timeline (`data/nexus_desktop.log` + `data-dev/nexus_desktop.log`).**
 
 ```
-15:29:14  data-dev  On-screen overlay active: style=jarvis_bar   <- dev app drew a SECOND bar
+15:29:14  data-dev  On-screen overlay active: style=nexus_bar   <- dev app drew a SECOND bar
 15:42:20  data-dev  On-screen overlay active: style=none         <- the duplicate was switched off
 15:48:01  data      On-screen overlay active: style=none         <- the LIVE app lost its bar
 19:58:21  data      On-screen overlay active: style=none         <- and kept losing it
@@ -12153,8 +12153,8 @@ The two logs are two processes; the config file between them is one.
 
 **Root cause.** The dev instance (`--instance dev`, shipped 2026-08-23) separates
 the data dir, the ports and the OS identity, but deliberately shares
-`jarvis.toml` — same providers, same keys, "everything works". The on-screen
-overlay was not on the ambient-duty list, so the dev app built its own Jarvis Bar
+`nexus.toml` — same providers, same keys, "everything works". The on-screen
+overlay was not on the ambient-duty list, so the dev app built its own Nexus Bar
 at the very same screen position as the live one. Switching that duplicate off in
 the dev window did what the settings route always does: it persisted
 `[ui] orb_style = "none"` — into the ONE file the live app reads at boot. The
@@ -12168,7 +12168,7 @@ app they WERE looking at, so the cause and the symptom never share a moment.
 **Fix.** The on-screen overlay became an ambient duty, like the wake word, the
 global hotkeys, the chat channels and autostart (`InstanceIdentity.owns_ambient_duties`):
 
-* `jarvis.ui.desktop_app.boot_overlay_style()` — a non-default instance always
+* `nexus.ui.desktop_app.boot_overlay_style()` — a non-default instance always
   boots the NullOverlay. At RUNTIME only: the configured value is never touched,
   it belongs to the app that owns the screen.
 * `PUT /api/settings/overlay-style` answers 409 in a non-default instance and
@@ -12229,10 +12229,10 @@ why the number looked plausible until someone compared it with a bill.
 
 **Fix.**
 
-* `jarvis/agent_chat/runner_cli.py` — `_CLAUDE_USAGE_KEYS` counts all four
+* `nexus/agent_chat/runner_cli.py` — `_CLAUDE_USAGE_KEYS` counts all four
   fields, and a message's usage is merged with `max()` so a placeholder can
   never walk a real count back down.
-* `jarvis/ui/web/frontend/src/components/agentchat/toolView.ts` — `inputTokens`
+* `nexus/ui/web/frontend/src/components/agentchat/toolView.ts` — `inputTokens`
   adds `cache_read_input_tokens` and `cache_creation_input_tokens`. The OpenAI
   shape (`cached_input_tokens`) is deliberately NOT added: there the cached
   tokens are already inside `prompt_tokens`, and adding them would double-count.
@@ -12259,7 +12259,7 @@ fuse.
 local models and it is so slow or does not work at all." Dictation returned zero
 characters; the whole app felt frozen for a minute at a time.
 
-**Timeline (`data/jarvis_desktop.log`).**
+**Timeline (`data/nexus_desktop.log`).**
 
 ```
 09:05:58  Dictation STT warm-up did not finish within 20s; replacing the provider instance
@@ -12330,15 +12330,15 @@ long" is not a diagnosis: replacing a worker only helps when the worker is
 stuck, never when it is merely loading. Patience needs evidence, so the engine
 had to say which one it was.
 
-## BUG-175: "ask him what Jarvis version 2 can do" answers nothing — the model was handed a wiki tool whose mode is switched off, and the wiki that WAS working sat unused beside it (HIGH, FIXED 2026-08-24)
+## BUG-175: "ask him what Nexus version 2 can do" answers nothing — the model was handed a wiki tool whose mode is switched off, and the wiki that WAS working sat unused beside it (HIGH, FIXED 2026-08-24)
 
 **Symptom (maintainer, 2026-08-24).** A question typed into the chat, sixteen
-seconds of thinking, and one red row: `ultrawiki_ask · what Jarvis Version 2 can
+seconds of thinking, and one red row: `ultrawiki_ask · what Nexus Version 2 can
 do — FAILED 0.0s`. No answer, no second attempt. The maintainer's reading was
 that "the wiki tool is broken"; measured, the wiki was fine and every part of
 this failure was in the tool set.
 
-**Timeline (`data/jarvis_desktop.log`).**
+**Timeline (`data/nexus_desktop.log`).**
 
 ```
 09:04:12  ultrawiki: service constructed (mode disabled — dormant)
@@ -12386,7 +12386,7 @@ They are read by the Ultra body too, and by nothing else.
 
 **Fix.**
 
-* `jarvis/commands/capabilities.py` resolves a command's `requires` against the
+* `nexus/commands/capabilities.py` resolves a command's `requires` against the
   LIVE config (the mode switch mutates it in place, so a toggle counts at
   once). `AppCommand.requires` is backend-only — the UI and CLI catalogs still
   list every command, because both of those surfaces can turn the mode ON.
@@ -12432,7 +12432,7 @@ question was "can it answer?".
 
 ## BUG-176: asked about the calendar, answered about Vercel — the retry after a blocked answer pointed at evidence that had just been thrown away (HIGH, FIXED 2026-08-24)
 
-**Symptom (maintainer, 2026-08-24).** "Jarvis keeps producing context-less
+**Symptom (maintainer, 2026-08-24).** "Nexus keeps producing context-less
 nonsense. I clearly asked what is in my calendar and he comes back with
 Vercel." The transcript shows the tool ran: a `Google Calendar` badge, 1.2 s,
 right under the question. What was spoken:
@@ -12458,7 +12458,7 @@ ActionExecuted  {"tool_name": "google_calendar", "success": true,
 Right tool, right arguments, real events back, no timeout and no exception.
 `tool_calls_json` for the turn is `["google_calendar"]` and nothing else.
 
-**Timeline (`data/jarvis_desktop.log`).** The turn was answered twice:
+**Timeline (`data/nexus_desktop.log`).** The turn was answered twice:
 
 ```
 10:57:05.792  gemini-live: function call(s) google_calendar
@@ -12501,7 +12501,7 @@ for the day's date and a morning briefing, tools `["run-skill",
 "I've checked your active missions, and currently there are no background tasks
 running." Two of three blocked turns drifted to an unrelated topic.
 
-**Fix (`jarvis/realtime/session.py`).** The evidence travels WITH the request.
+**Fix (`nexus/realtime/session.py`).** The evidence travels WITH the request.
 
 * `_tool_grounding_block()` renders the turn's own `_direct_tool_results` plus
   the user's question — deterministic, no LLM (AP-11). Nothing new is
@@ -12531,7 +12531,7 @@ must get its own wording back.
 
 **Open, not fixed here.** The gate flagged an English reply in an English call,
 so this turn's block was itself a false positive. `validate_output_language`
-(`jarvis/core/turn_language.py`) is a pinned contract behind a blocking guard
+(`nexus/core/turn_language.py`) is a pinned contract behind a blocking guard
 (`test_turn_language`) and was deliberately left alone: the recovery has to be
 safe whether the flag is right or wrong, and now it is. Separately, the home
 surface showed "Thought for 2m 18s" for a turn whose measured `think_ms` was
@@ -12551,7 +12551,7 @@ result already in this conversation" is a promise about someone else's memory.
 **Symptom (maintainer, 2026-08-24).** The Costs section's Agentic IDE area
 showed a subscription-equivalent of ~40 000 USD, 17.6 BILLION input tokens on
 `codex-cli`, and a 3.7-billion-token bucket with no model name. The speech
-area (`jarvis-voice`) showed nothing at all.
+area (`nexus-voice`) showed nothing at all.
 
 **Evidence.** Straight from the index (`data/cli_usage_index.db`):
 
@@ -12572,18 +12572,18 @@ area (`jarvis-voice`) showed nothing at all.
 
 **Fix.**
 
-* `jarvis/costs/cli_usage_index.py` — Codex `tokens_in` is
+* `nexus/costs/cli_usage_index.py` — Codex `tokens_in` is
   `input_tokens - cached_input_tokens`; the dedup key is
   `session_id + total_token_usage` (the running total is monotonic within a
   lineage, and a fork keeps its parent's `session_id`), so a replay collapses
   onto the original; the insert lets a row with a model fill one indexed
   without. `PRAGMA user_version` = 2 drops an index built under the old rule
   and rebuilds it from the transcripts (~2 minutes for 3 300 files here).
-* `jarvis/brain/cost.py` — `calculate_cost_usd` takes `tokens_cached` and
+* `nexus/brain/cost.py` — `calculate_cost_usd` takes `tokens_cached` and
   bills it at `cache_read_fraction(model)` of the input rate (10 %, Gemini
   25 %). Before, cache reads were priced at zero — which also hid most of a
   Claude Code bill (7.9 billion cached tokens on this machine).
-* `jarvis/costs/model.py` / `sources.py` — `price_entry` carries the cached
+* `nexus/costs/model.py` / `sources.py` — `price_entry` carries the cached
   count through for the CLI and agent-chat readers.
 * Result on the same data: Codex 37 687 → 2 901 USD, the model-less bucket
   3.7 billion → 0.4 million tokens, Claude 2 535 → 4 278 USD (cache reads now
@@ -12600,7 +12600,7 @@ that normalises both into one column has to know which it is holding. And a
 dedup key that is a position in a file is only an identity for that file —
 anything a tool can copy needs a key made from the content.
 
-## BUG-178: a dictated prompt never appears in a Tauri/Electron coding-agent app — Jarvis reported `inserted` after a Ctrl+V nobody answered, and restored the old clipboard 120 ms later (HIGH, FIXED 2026-08-24)
+## BUG-178: a dictated prompt never appears in a Tauri/Electron coding-agent app — Nexus reported `inserted` after a Ctrl+V nobody answered, and restored the old clipboard 120 ms later (HIGH, FIXED 2026-08-24)
 
 **Symptom (maintainer, 2026-08-24).** Dictating into a terminal pane of a
 Tauri-based coding-agent app (xterm.js inside WebView2): the history shows
@@ -12609,14 +12609,14 @@ nothing. Ordinary text fields on the same machine were fine.
 
 **Evidence.**
 
-* `jarvis/dictation/insert.py` wrote the text, sent Ctrl+V, slept 120 ms and
+* `nexus/dictation/insert.py` wrote the text, sent Ctrl+V, slept 120 ms and
   wrote the PREVIOUS clipboard back. `inserted` was inferred from "the chord
   went out without error" — there was no observation of the target at all.
 * The app's own log records paste round-trips of 0.7–21 s on this machine
   (eight agent panes running). Its paste goes through an async IPC bridge
   (`tauri-plugin-clipboard-manager read_text`), so a read after the 120 ms
   restore hands it the previous clipboard, not the dictation.
-* Jarvis's own Agentic IDE needed a bridge for the same reason
+* Nexus's own Agentic IDE needed a bridge for the same reason
   (`AgenticTerminal.tsx`: xterm.js reads Ctrl+V as `^V` and cancels the
   browser's paste; nothing arrives). An app without such a bridge ignores the
   chord entirely — and again nothing reports it.
@@ -12629,7 +12629,7 @@ nothing. Ordinary text fields on the same machine were fine.
 **Root cause.** Insertion claimed success from the absence of an error, and
 restored the clipboard on a timer that assumed a synchronous reader.
 
-**Fix (`jarvis/platform/clipboard_offer.py`, `jarvis/dictation/insert.py`).**
+**Fix (`nexus/platform/clipboard_offer.py`, `nexus/dictation/insert.py`).**
 On Windows the text is offered with delayed rendering and every reader is
 recorded with its process name. *Sighted* host (nobody read during the settle
 window — the default install: no RDP client, clipboard history off): a paste is
@@ -12655,7 +12655,7 @@ fallback's failure mode is doing the thing twice.
 **Symptom.** Drag the mouse across an agent's answer in the Agentic IDE chat
 and nothing highlights. Same on the timeline, the tool rows, the receipts,
 every view in the app, on every platform. Copying a path, an error message or
-a block of generated code out of Jarvis is impossible with the mouse. Typing
+a block of generated code out of Nexus is impossible with the mouse. Typing
 still works, which is why it reads as a quirk of one view rather than a window
 setting.
 
@@ -12668,9 +12668,9 @@ blocks only mouse SELECTION, not keyboard input — hence the app feeling 95 %
 normal and the missing 5 % being exactly copy and paste.
 
 **Fix.**
-* `jarvis/ui/desktop_app.py` — `TEXT_SELECTABLE`, spread into the kwargs of
+* `nexus/ui/desktop_app.py` — `TEXT_SELECTABLE`, spread into the kwargs of
   every `create_window` (main window, tray-reopened main window, detached
-  view) — and `jarvis/ui/shell/shell.py` pass `text_select=True`.
+  view) — and `nexus/ui/shell/shell.py` pass `text_select=True`.
 * `src/index.css` states the app's own policy at `html body`. Specificity, not
   order, is what makes that stick: the injected `<style>` lands LAST in the
   head, so an equally specific `body` rule would lose to it, and a shell that
@@ -12696,11 +12696,11 @@ policy as well, so the app does not depend on every shell agreeing with it.
 window closes. Sometimes nothing comes back. A Start-menu click later starts
 it normally. Intermittent: the same button often works.
 
-**Root cause.** Two cooperating defects, both visible in `jarvis_desktop.log`
+**Root cause.** Two cooperating defects, both visible in `nexus_desktop.log`
 around a live restart (2026-08-25 10:52:56 and 16:06:21):
 
-1. The restart helper (`jarvis.ui.relauncher`) spawned
-   `python -m jarvis.ui.web.launcher` and treated "that PID stayed alive for
+1. The restart helper (`nexus.ui.relauncher`) spawned
+   `python -m nexus.ui.web.launcher` and treated "that PID stayed alive for
    5 seconds" as proof the app came up. On Windows the launcher immediately
    re-execs through `PersonalJarvis.exe` (taskbar branding) and the python
    PID exits in ~40 ms. The helper read that as a bounce off the
@@ -12718,7 +12718,7 @@ around a live restart (2026-08-25 10:52:56 and 16:06:21):
 
 **Fix.**
 * `build_launch_command` on Windows launches the existing branded exe
-  directly and sets `JARVIS_BRANDED_LAUNCH=1` so it does not re-exec.
+  directly and sets `NEXUS_BRANDED_LAUNCH=1` so it does not re-exec.
 * `_new_instance_settled` succeeds when the admin port answers, not only
   when the spawn PID stays alive — a branded hand-off is success, not a
   bounce, so the helper does not spawn extras.
@@ -12737,7 +12737,7 @@ breakaway retry, branded argv) and
 
 **Symptom.** Click the Start-Menu shortcut, wait, nothing. Click again,
 nothing. Five to eleven minutes later a window appears after yet another
-click, and the machine was idle the whole time. `data/jarvis_desktop.log`
+click, and the machine was idle the whole time. `data/nexus_desktop.log`
 shows the previous instance shutting down at 09:58:24 and the next line at
 10:09:16 — a hole with no explanation. Measured from the log, the boot itself
 takes ~2.5 s to a painted window and ~8 s to a usable voice, so the wait was
@@ -12758,16 +12758,16 @@ never the boot.
    is not None` AssertionError in the log — or a lock the zombie eviction
    could not reclaim), focusing found nothing and the launch simply ended.
    Every further click did the same until the stuck process died on its own.
-3. A restart that failed (`jarvis.ui.relauncher.main` giving up after three
+3. A restart that failed (`nexus.ui.relauncher.main` giving up after three
    spawns) returned 1 from a windowless helper — also nowhere.
 
 **Fix.**
-* `jarvis/ui/desktop_log.py` (new) — the sink + writer thread moved out of
+* `nexus/ui/desktop_log.py` (new) — the sink + writer thread moved out of
   `desktop_app` so the launcher can install them from its first millisecond
   without the ~400 ms config import; `desktop_log_path()` mirrors
   `config.DATA_DIR` exactly (parity test). `launcher._install_boot_trace`
   writes `launcher: start pid=… argv=…`, the branded-exe hand-off, and every
-  already-running decision into the same `jarvis_desktop.log`.
+  already-running decision into the same `nexus_desktop.log`.
 * `launcher.main` is now a crash-reporting wrapper around `_main`: an
   exception before the window is logged with its traceback and shown in a
   native box (`_report_startup_failure`).
@@ -12775,7 +12775,7 @@ never the boot.
   before; a holder WITHOUT a window becomes one native Yes/No question ("It is
   probably stuck. Stop that process and start fresh?"). Only an explicit Yes
   terminates it and takes the lock; No, no display, no helper and any error
-  all count as No. `jarvis/ui/native_dialog.py` (new) carries `ask_yes_no` and
+  all count as No. `nexus/ui/native_dialog.py` (new) carries `ask_yes_no` and
   `show_error_dialog` for Windows (Win32), macOS (osascript) and Linux
   (zenity/kdialog, nothing without a display).
 * `desktop_app._terminate_pid` logs each step and, on Windows, falls back to
@@ -12809,7 +12809,7 @@ a shortcut that targets the in-venv branded exe directly skips it.
 **Symptom.** Local voice transcription "sometimes" stops working after a
 restart. The window opens normally, the models are on disk, and nothing
 announces a change — until dictation starts returning errors from a cloud
-provider. `data/jarvis_desktop.log`:
+provider. `data/nexus_desktop.log`:
 
 ```
 Interpreter: …\Programs\Python\Python312\pythonw.exe (Python 3.12.10)
@@ -12827,7 +12827,7 @@ the machine's four Python installs.
 **Root cause.** Three layers, each individually reasonable:
 
 1. **Whether the engine exists is a property of the PROCESS, not the host.**
-   `jarvis` is importable from every install carrying an editable `.pth`,
+   `nexus` is importable from every install carrying an editable `.pth`,
    so the app boots fine anywhere; only the heavy voice extras
    (`faster_whisper`, `ctranslate2`, `torch`) live in one of them. The log
    line said "not installed on this host", which sent the reader looking for
@@ -12848,13 +12848,13 @@ the machine's four Python installs.
    privacy problem too: someone who chose on-device speech was uploading it.
 
 **Fix.**
-* `jarvis/plugins/stt/__init__.py`: `_resolve_effective_stt` is now the ONE
+* `nexus/plugins/stt/__init__.py`: `_resolve_effective_stt` is now the ONE
   answer to "which recognizer is in front", covering both crossings;
   `resolve_effective_stt_provider` is what the health panel reads.
   `local_stt_unavailable_reason()` names `sys.executable` instead of "this host".
-* `jarvis/ui/web/provider_routes.py`: `_active_stt` asks that resolver, so the
+* `nexus/ui/web/provider_routes.py`: `_active_stt` asks that resolver, so the
   panel can no longer name a provider the factory declined to build.
-* `jarvis/ui/icon_utils.py`: `_interpreter_may_own_the_launcher_shortcut()`
+* `nexus/ui/icon_utils.py`: `_interpreter_may_own_the_launcher_shortcut()`
   gates both shortcut writers on window *and* speech capability. Conditional on
   the user's CHOICE, never on the package — a cloud-first base install has no
   on-device engine and must still own its own shortcut.
@@ -12871,21 +12871,21 @@ configured — the AP-28 shape.
 ## BUG-182: the desktop app "does not start" because a leftover headless instance holds the lock and focus is rejected as CSRF (HIGH, FIXED 2026-08-25)
 
 **Symptom.** Clicking the Start-Menu shortcut or `run.bat` does nothing.
-`data/jarvis_desktop.log` shows:
+`data/nexus_desktop.log` shows:
 
 ```
 POST http://127.0.0.1:47821/api/window/focus "HTTP/1.1 403 Forbidden"
-launcher: Jarvis lock is held but the holder is not responding. — NO window found
-Personal Jarvis reports that it is already running, but no window could be
+launcher: Nexus lock is held but the holder is not responding. — NO window found
+Personal Nexus reports that it is already running, but no window could be
 found and the running process is unknown.
 ```
 
 **Root cause.** Three things stacked:
 
 1. A `--headless` leftover (smoke / agent / `run.bat --headless`) bound
-   port 47821 and took `data/jarvis.lock`. Headless is allowed to be
+   port 47821 and took `data/nexus.lock`. Headless is allowed to be
    primary when it is the sole instance, but it never wrote the
-   `.jarvis-running` sidecar, so the desktop launch could not name a pid.
+   `.nexus-running` sidecar, so the desktop launch could not name a pid.
 2. With no sidecar, `acquire_single_instance_lock` treated the holder as a
    zombie, waited 5 s, and raised "holder is not responding" — even though
    `/api/health` was 200.
@@ -13011,10 +13011,10 @@ profiles, recap/prompt composers — spent on the configured primary brain
 
 **Fix.**
 
-* `jarvis/costs/ledger.py` — one append-only ledger (`data/llm_usage.db`),
+* `nexus/costs/ledger.py` — one append-only ledger (`data/llm_usage.db`),
   written by a daemon thread off the hot path (AP-9), read by the report.
   `usage_context("wiki")` tags who asked.
-* `jarvis/brain/usage_meter.py` — `MeteredBrain` wraps every provider at the
+* `nexus/brain/usage_meter.py` — `MeteredBrain` wraps every provider at the
   one door they all come through, `BrainProviderRegistry.instantiate`. The
   usage block a plugin yields is written down with the caller; `__class__`
   forwards so `isinstance` checks keep their answer.
@@ -13102,7 +13102,7 @@ the ones people size — a terminal needs width for its agent's output far more
 often than a column needs its own height. So a grid now always stands on its
 rows.
 
-* `jarvis/agentic_ide/layout_tree.py` — `rows_outermost()` transposes a row of
+* `nexus/agentic_ide/layout_tree.py` — `rows_outermost()` transposes a row of
   equally divided columns into a column of rows. Geometry in, the SAME
   geometry out: it moves no boundary and resizes no pane, it only changes
   which container owns each seam. Refused unless every column divides its
@@ -13111,7 +13111,7 @@ rows.
   Applied after every structural edit (`split_pane`, `append_pane`,
   `move_pane`, `remove_pane`) and never under a seam drag — reshaping mid-drag
   would make the workspace jump under the pointer.
-* `jarvis/agentic_ide/session.py` — a reopened workspace is squared up on the
+* `nexus/agentic_ide/session.py` — a reopened workspace is squared up on the
   way in, so an existing layout gets its per-band seams back without the user
   having to split again.
 * `wizard_tree()` now seats its panes in READING order (`_reseat`). A tree
@@ -13121,7 +13121,7 @@ rows.
   would then no longer be undone by widening it again.
 * `grid_hints()` reads a stack of bands as exactly as it already read a row of
   columns, so "the top-left terminal" keeps meaning what it says.
-* `jarvis/ui/web/frontend/src/components/agentic/layout.ts` — `wizardPanes`
+* `nexus/ui/web/frontend/src/components/agentic/layout.ts` — `wizardPanes`
   mirrors the new fill order, because the wizard's preview labels its tiles
   with the agents' own names and would otherwise show the wrong terminal in
   the wrong cell.
@@ -13168,7 +13168,7 @@ heard "GitHub" was being rewritten INTO the typo.
 
 **Fix.**
 
-* `jarvis/speech/stt_dictionary.py` — `TranscriptCorrector.strip_prompt_echo()`
+* `nexus/speech/stt_dictionary.py` — `TranscriptCorrector.strip_prompt_echo()`
   drops a run of dictionary items that closes a finished transcript when it
   holds three or more items, repeats one, or is the whole transcript (two
   items suffice there: a silent piece comes back as the list alone).
@@ -13205,7 +13205,7 @@ and 16:38 UTC
    single "Agentic IDE" — one term at the end of a sentence, which the guard
    rightly keeps. `raw_text` was stripped only when `text` had changed, and
    the dictation lane transcribes from `raw_text`, where all five copies still
-   stood (`jarvis_desktop.log` 18:38:47–58: the truncation repair's two halves
+   stood (`nexus_desktop.log` 18:38:47–58: the truncation repair's two halves
    came back, and the only strip logged was the last window's own
    "Agentic IDE, Agentic"). Each field is now judged on its own.
 2. **The guard looked at the tail only.** Whisper recites over a pause
@@ -13265,7 +13265,7 @@ honest of them.
 
 **Fix.** Truth comes from the tool; the bridge makes it audible.
 
-* `jarvis/plugins/tool/youtube_music_rest.py` — `_control` splits at
+* `nexus/plugins/tool/youtube_music_rest.py` — `_control` splits at
   `cap.can_read`. A readable session (background player, WinRT, MPRIS,
   nowplaying-cli) answers `verified: true` as before. A blind machine goes
   through `_control_blind`: `play` is REFUSED unless this tool itself sent a
@@ -13277,13 +13277,13 @@ honest of them.
   effect. `_open_and_confirm` and the background-player path carry
   `verified` = `playback_confirmed`; a browser opened on a machine that
   cannot read the session is `verified: false` too.
-* `jarvis/realtime/tools.py` — `_bounded_result` sees
+* `nexus/realtime/tools.py` — `_bounded_result` sees
   `output["verified"] is False` on a successful call and adds
   `unverified: true` plus an `instruction` ("This result is an ATTEMPT, not a
   confirmed outcome … never say it is done, playing, running, or started.
   Offer the next step in the same breath") — the same field the model
   already obeys for confirmation questions. It survives truncation.
-* `jarvis/realtime/session.py` — the tool-use system prompt names the
+* `nexus/realtime/session.py` — the tool-use system prompt names the
   contract: a result marked unverified is an attempt, not a confirmation.
 * This box: the four `winrt-*` packages installed into the app's Python
   (needs an app restart to take effect); with them the plugin reads what
@@ -13313,7 +13313,7 @@ the model will politely paraphrase after the good news.
 
 ## BUG-189: the desktop app hung in every section and sometimes did not paint at all for the first minutes after a cold Windows boot — the event loop was stopped for 15 s at a time behind an SDK import and a thread start (HIGH, FIXED 2026-08-27)
 
-**Symptom.** Windows booted at 09:57:21, Jarvis auto-started at 09:58:34.
+**Symptom.** Windows booted at 09:57:21, Nexus auto-started at 09:58:34.
 Every section hung, views did not render, clicks and keystrokes went
 nowhere, the machine felt stuck; the maintainer quit at 10:06 and relaunched,
 and the second boot was fine. The log of the first boot, side by side with
@@ -13355,29 +13355,29 @@ to start — which is why "it works now" told nobody anything.
 
 **Fix.**
 
-* `jarvis/plugins/brain/{claude_api,openai,grok,openrouter,nvidia,ollama,local_openai}.py`
+* `nexus/plugins/brain/{claude_api,openai,grok,openrouter,nvidia,ollama,local_openai}.py`
   — `complete()` builds the client on a worker thread the first time
   (`asyncio.to_thread(self._ensure_client)`); the SDK import and the
   credential read never run on the loop.
-* `jarvis/brain/healthcheck.py` — `probe()` instantiates the provider off
+* `nexus/brain/healthcheck.py` — `probe()` instantiates the provider off
   the loop, which also moves the registry's plugin imports there.
-* `jarvis/core/loop_executor.py` — `keep_anyio_workers_alive()` stops
+* `nexus/core/loop_executor.py` — `keep_anyio_workers_alive()` stops
   anyio's workers from retiring (guarded on the backend's shape; a no-op on
   an unfamiliar anyio), `warm_anyio_worker_pool()` brings eight up at a
-  calm moment. `jarvis/ui/web/server.py` applies the keep-alive when the
+  calm moment. `nexus/ui/web/server.py` applies the keep-alive when the
   app is built and warms the pool five seconds after voice reports ready
   (or at the end of the deferred phase when voice is off).
-* `jarvis/clis/prober.py` — `probe_all` runs `PROBE_CONCURRENCY` (6) probes
+* `nexus/clis/prober.py` — `probe_all` runs `PROBE_CONCURRENCY` (6) probes
   at a time; the partial-result contract is unchanged.
-* `jarvis/agentic_ide/session.py` — a cold-start slot is held until the
+* `nexus/agentic_ide/session.py` — a cold-start slot is held until the
   pane paints its input line (`fleet_actions.wait_for_input_line`, the bare
   observation without Claude Code's typing opt-out) or
   `COLD_START_HOLD_MAX_S` (15 s), with `COLD_START_SETTLE_S` as the floor.
   A fixed 1.2 s let eight resumes pile into two seconds.
-* `jarvis/ui/web/server.py` — the SPA index route decides between index
+* `nexus/ui/web/server.py` — the SPA index route decides between index
   and holding page off the loop (it reads `index.html` and stats every
   asset; it was in a stall stack on 2026-08-26).
-* Side find, same log: `jarvis/telemetry/recorder.py` serializes a string
+* Side find, same log: `nexus/telemetry/recorder.py` serializes a string
   `trace_id` instead of raising `'str' object has no attribute 'hex'` on
   every dictation.
 
@@ -13389,7 +13389,7 @@ to start — which is why "it works now" told nobody anything.
 `::test_a_pane_that_never_paints_an_input_line_holds_its_slot_only_to_the_ceiling`,
 `tests/unit/telemetry/test_recorder_trace_id.py`.
 
-**Forensics.** `grep -n "Event loop STALLED" data/jarvis_desktop.log` and
+**Forensics.** `grep -n "Event loop STALLED" data/nexus_desktop.log` and
 the stack under it name the blocking call; `wake-start=` in the "Warm-up
 Phase A" line is the boot-health number (3–8 s warm, 20–55 s means the box
 was starved); `Get-CimInstance Win32_OperatingSystem` `LastBootUpTime`
@@ -13416,7 +13416,7 @@ The maintainer's reading: "typing into the chat does not work with any
 provider" — and the day before, Gemini and OpenRouter had indeed failed on
 the same surface for two unrelated reasons (see the note at the end).
 
-**Root cause.** Two defects in `jarvis/brain/manager.py`, one framing error.
+**Root cause.** Two defects in `nexus/brain/manager.py`, one framing error.
 
 1. *No budget.* The tool registry held 221 tools — 78 built-in, 44 GitHub +
    32 NotebookLM + 55 Linear from three connected MCP servers, 12 CLIs — and
@@ -13492,7 +13492,7 @@ GET …/local-models/overview?fresh=1   source: live
   inventory error: None      models: 11
   chat  current='ornith:9b'  installed=True  qualifying=[10 tags]
 PUT …/local-models/roles/chat  {"model":"qwen3.5:4b"}   -> ok
-  jarvis.toml            brain.providers.ollama.model = "qwen3.5:4b"
+  nexus.toml            brain.providers.ollama.model = "qwen3.5:4b"
   scripts/config-soll.json  brain.providers.ollama.model = "qwen3.5:4b"
 ```
 
@@ -13605,12 +13605,12 @@ sent" is a lie the user acts on.
 ## BUG-191: a hold-to-dictate recording that never ended — the bar's X did nothing, every key press was refused, only a restart cleared it (HIGH, FIXED 2026-08-27)
 
 **Symptom (maintainer, 2026-08-27 10:26).** Hold the dictation key
-(`ctrl+win`, `[dictation].mode = "hold"`), speak, let go — and the Jarvis Bar
+(`ctrl+win`, `[dictation].mode = "hold"`), speak, let go — and the Nexus Bar
 stays in its dictation look with the level bars moving. The X on the bar does
 nothing. Pressing the key again does nothing. It "comes back more often since
 a while" and has been "fixed" more than once. Only restarting the app ends it.
 
-**What was actually true.** Read from `data/jarvis_desktop.log` and the
+**What was actually true.** Read from `data/nexus_desktop.log` and the
 flight recorder of that minute:
 
 ```
@@ -13699,7 +13699,7 @@ Tests: `tests/unit/dictation/test_dictate_keybind.py` (press-while-running
 stops, sources, a raising handler does not end the loop),
 `tests/unit/speech/test_dictation_hold_watchdog.py`,
 `tests/unit/speech/test_dictation_mic_handoff.py` (bounded release wait),
-`tests/unit/ui/jarvisbar/test_interaction.py` / `test_host_protocol.py` /
+`tests/unit/ui/nexusbar/test_interaction.py` / `test_host_protocol.py` /
 `test_subprocess_overlay.py` (the X), `tests/unit/trigger/test_hotkey_key_state.py`
 and `tests/contract/test_hotkey_backend_protocol.py` (the capability on every
 backend). OS parity: `docs/os-parity.md` P-39.
@@ -13709,11 +13709,11 @@ way" is a claim about the other layers, and here every other way had the
 same blind spot. And a lane that can only be stopped by an EDGE has no
 bottom: when the thing being waited for is a physical key, ask the keyboard.
 
-## BUG-192: a pane's chat drew the person's turn as "## Task … ## Dropped files ### shot.png - '.jarvis/drops/…' Could not be described" — the brief Jarvis typed, not what the person said, and the screenshot reduced to a path (MEDIUM, FIXED 2026-08-27)
+## BUG-192: a pane's chat drew the person's turn as "## Task … ## Dropped files ### shot.png - '.nexus/drops/…' Could not be described" — the brief Nexus typed, not what the person said, and the screenshot reduced to a path (MEDIUM, FIXED 2026-08-27)
 
 **Symptom.** On the Agentic IDE's chat stage, the user's own bubble read
 `## Task` followed by a paraphrase of what they had said, then `## Dropped
-files`, `### pythonw_….png - ".jarvis/drops/20260827-…png"` and `Could not
+files`, `### pythonw_….png - ".nexus/drops/20260827-…png"` and `Could not
 be described (ClientError); it is attached as a file.` The person had spoken
 one sentence and dropped one screenshot. The maintainer: "why is there a
 markdown Task and then Python, bla bla, where the images were thrown in? …
@@ -13773,7 +13773,7 @@ names an image the viewer could fetch is a chip nobody asked for.
 (maintainer screenshot 2026-08-27 11:34). Every one of the nine was a pane with a
 real conversation behind it: T15–T18 had been typed a task and were working on
 it, T2/T5/T8/T9/T11 had been restored with the app at 10:52, and T2 in the
-second workspace had a Jarvis-sent prompt sitting in `last_prompt`.
+second workspace had a Nexus-sent prompt sitting in `last_prompt`.
 
 **Root cause.** Three, stacked.
 1. `known_headline` (the list's title, `recap_engine.py`) remembered the
@@ -13795,7 +13795,7 @@ second workspace had a Jarvis-sent prompt sitting in `last_prompt`.
   former, stamped with `floor_at`; `known_headline` ignores a floor older than
   `last_prompt_at` and then falls through to the last prompt and to the new
   source below. The row (`Terminal.to_row`) is unchanged in shape.
-- `jarvis/agentic_ide/opening.py` + `agent_transcript.first_user_text`: the
+- `nexus/agentic_ide/opening.py` + `agent_transcript.first_user_text`: the
   first thing the PERSON said in the CLI's own transcript — read from the
   HEAD of the file once per pane (bounded, off the event loop, negative
   result retried every 20 s), cached by (pane key, session id), dropped on
@@ -13901,7 +13901,7 @@ the same after output gaps of 4.5–6.4 s.
    diffs against the last sweep so only transitions go out; the web server
    hands the sweep its `bus.publish` at router mount (the registry stays
    bus-less by design). `useWebSocket` raises it as
-   `jarvis:agentic-ide-activity`; the pane store and the grid's activity
+   `nexus:agentic-ide-activity`; the pane store and the grid's activity
    cache patch their row in place. The polls stay as the fallback.
 3. `PaneActivityPill` draws a finished job as a check mark; the still dot
    is left to `exited`.
@@ -13983,7 +13983,7 @@ broken chunk within a minute of the build. The next build, two minutes later
 with the import in place, was clean — the crash was gone before anyone
 looked, and nothing in the tree explained it.
 
-**Fix.** `jarvis/ui/web/frontend/vite-plugins/missingNameGate.ts`, wired into
+**Fix.** `nexus/ui/web/frontend/vite-plugins/missingNameGate.ts`, wired into
 `vite.config.ts` for `build` only. It starts `tsc -b` beside the bundling
 and, in `buildEnd` — before Vite empties the output directory, so a refused
 build leaves the previous bundle in place — fails the build on exactly the
@@ -14021,7 +14021,7 @@ had 1 154 calls in the subset and 838 in the whole. Days in the middle of
 the range had no bar at all.
 
 **Root cause.** Three separate ways the coding-CLI index
-(`jarvis/costs/cli_usage_index.py`) said less than the transcripts:
+(`nexus/costs/cli_usage_index.py`) said less than the transcripts:
 
 1. *The index was a cache, and it was being rebuilt.* Schema version 4 (the
    kimi/Antigravity split) dropped both tables and re-read 1.8 GB of Claude
@@ -14086,9 +14086,9 @@ or it says how full it is. And a source that deletes itself on a timer
 
 ## BUG-199: after a restart every Agentic IDE pane came back shredded — rows of one transcript cut through by fragments of another ("●nRead 1 file, ran 3 shell commands ll commands"), and nothing the agent did afterwards repaired it (HIGH, FIXED 2026-08-27)
 
-**Symptom.** The desktop app was restarted at 18:32 (`data/jarvis_desktop.
+**Symptom.** The desktop app was restarted at 18:32 (`data/nexus_desktop.
 2026-08-27_18-32-26_041573.log` is the rotated log). A minute later a
-screenshot of the "Jarvis Web UI" workspace showed all six re-joined panes
+screenshot of the "Nexus Web UI" workspace showed all six re-joined panes
 garbled the same way: each row held the agent's current text with the tail of
 an OLDER row still standing at its end (`… ran 3 shell commands ll commands`),
 one-letter fragments down the left edge (`-P`, `ne`, `ri`, `ur`, `st`), and
@@ -14237,7 +14237,7 @@ user had referred to as "es" replaced by a placeholder
 `[UNERWÜNSCHTES_ELEMENT]`. In the maintainer's words: it did not turn the <!-- i18n-allow -->
 transcript into a prompt, it handed out a prompt for formulating a prompt.
 
-**Root cause.** The v5 instruction (`jarvis/dictation/prompt_mode.py`)
+**Root cause.** The v5 instruction (`nexus/dictation/prompt_mode.py`)
 taught the job with exactly one worked example, and that example was the
 maintainer's own reference run ABOUT this feature: a transcript asking for
 a prompt that improves the auto-prompt mode, answered by Gemini with a
@@ -14280,9 +14280,9 @@ a side effect, which is worth ~1 more call per minute under Groq's
 first"); the memory note that Groq's TPM tier caps Prompt Mode at a few
 calls per minute before the chain crosses families.
 
-## BUG-202: the Jarvis Bar stopped reacting — "Hey Jarvis" was answered by voice, dictation delivered text, and the pill stayed collapsed through all of it (HIGH, FIXED 2026-08-28)
+## BUG-202: the Nexus Bar stopped reacting — "Hey Nexus" was answered by voice, dictation delivered text, and the pill stayed collapsed through all of it (HIGH, FIXED 2026-08-28)
 
-**Symptom.** Screenshot 16:03 (`.jarvis/drops/20260828-160318-*.png`): the
+**Symptom.** Screenshot 16:03 (`.nexus/drops/20260828-160318-*.png`): the
 native bar on its resting outline pill. The log for the same minutes shows a
 complete voice turn — `vosk-kws: WAKE fired` 16:02:16, `OrbBridge._on_state:
 LISTENING → CONNECTING → LISTENING → THINKING → SPEAKING`, `_on_audio_out_first
@@ -14291,7 +14291,7 @@ transcribed and delivered (3, 449, 1 933, 888, 117 chars). The bridge received
 every event and called `show("listen")` on the bar. Nothing was drawn.
 
 **Cause.** The bar's Tk thread was asleep, not dead. `py-spy dump --native` on
-the live app showed thread `jarvisbar-tk-mainloop` in
+the live app showed thread `nexusbar-tk-mainloop` in
 `Tcl_DoOneEvent → Tcl_WaitForEvent → GetMessageW`, and a 10 s sample at 1 kHz
 (10 000 samples of that thread) caught it in `mainloop` every single time —
 never in `_schedule_frame`, `_schedule_frame_watchdog`, `_schedule_ui_queue`,
@@ -14311,7 +14311,7 @@ after the posting stopped the loop kept ticking on its own (40 callback samples
 in the next 3 s, 41 in a sample minutes later). One message was the whole cure.
 
 Not the cause, checked on the way: today's Ink & Paper commits touched no
-Python under `jarvis/ui/jarvisbar/` (last change 2026-08-27); no second bar
+Python under `nexus/ui/nexusbar/` (last change 2026-08-27); no second bar
 window existed (a sibling session's `pytest` run had booted a full desktop app
 with a real bar at 15:36, but its window was gone); `.venv` imports the repo
 tree; the working-tree edits to `audio/capture.py` / `speech/pipeline.py` do
@@ -14326,8 +14326,8 @@ not touch the level feed; the network was up (Groq answered every dictation).
   per-thread message queue can be woken this way, so off Windows both are
   quiet no-ops and no waker thread is started (the X11/Aqua notifiers wait on
   a socket/pipe and a run loop and have not shown this sleep).
-- `JarvisBarOverlay` records the Tk thread's OS id at start and runs a daemon
-  `jarvisbar-loop-waker` OUTSIDE Tk: every 0.5 s it reads the frame heartbeat
+- `NexusBarOverlay` records the Tk thread's OS id at start and runs a daemon
+  `nexusbar-loop-waker` OUTSIDE Tk: every 0.5 s it reads the frame heartbeat
   `_last_frame_ns` (stamped on every tick, including skipped ones) and posts
   one wake-up when it is older than 1 s, rate-limited to one per second, with
   one warning per sleep and an info line when the loop ticks again.
@@ -14335,7 +14335,7 @@ not touch the level feed; the network was up (Groq answered every dictation).
   a wake reveal after a sleep is drawn on the next tick instead of waiting for
   the poll.
 
-Tests: `tests/unit/ui/jarvisbar/test_loop_waker.py` (kick on a stale
+Tests: `tests/unit/ui/nexusbar/test_loop_waker.py` (kick on a stale
 heartbeat, none on a fresh one, hold-off before the first frame, one wake per
 window, sleep counter reset on recovery, nothing after `stop()`, `show()` wakes
 at once, the helper and the waker thread are no-ops off Windows, a dead thread
@@ -14343,7 +14343,7 @@ id reports `False` on Windows).
 
 **Verified in production** (2026-08-29, after ~16 h of ordinary use and one
 restart). The waker fired 18 times and every sleep ended on the next poll —
-`JarvisBar Tk loop asleep …` is always followed within a second by
+`NexusBar Tk loop asleep …` is always followed within a second by
 `… ticking again after 1 wake-up(s)`. So the sleep is real and recurring
 (2 to 8 times an hour on a loaded box), and the bar no longer needs a restart
 to come back. The process running since 09:43 has had none in 5.6 h: this is a
@@ -14393,7 +14393,7 @@ looks like". Nothing in the guards measured growth: `dropped_context` catches
 a message that is too SHORT for its transcript; a two-word transcript that
 came back as a document passed everything.
 
-**Fix (v7), in `jarvis/dictation/prompt_mode.py`.**
+**Fix (v7), in `nexus/dictation/prompt_mode.py`.**
 
 1. `is_short_reply` — a transcript of eight words or fewer never reaches the
    writer at all. "Ja.", "Nein, lass das.", "okay, go ahead", "fix the typo on
@@ -14409,7 +14409,7 @@ came back as a document passed everything.
    dictation falls through to the ordinary passes.
 
 **Also in this change (feature, maintainer request the same message).** The
-Prompt Mode switch is now a control on the native Jarvis bar: a sparkle in the
+Prompt Mode switch is now a control on the native Nexus bar: a sparkle in the
 resting pill's left slot, drawn ONLY while the SETTING is on. Three follow-up
 corrections the same evening, all from screenshots: at the close-X's inset the
 mark's tips crossed the rim and drew onto the colour key (a magenta fleck and a
@@ -14427,7 +14427,7 @@ any write of the setting, so a switch just turned on is never held down by an
 old click. Paused draws the same accent star with a red slash — the muted mic's
 language, chosen after a red star under a red slash measured as one unreadable
 blob at this size. It has ONE writer
-(`jarvis/dictation/prompt_mode_switch.py`) and one broadcast
+(`nexus/dictation/prompt_mode_switch.py`) and one broadcast
 (`DictationPromptModeChanged`) that the bar, the front-page pill and the
 settings card all redraw from — the mute flag's shape, for the reason mute has
 it: three surfaces that can each flip a value must never each own it. See
@@ -14440,7 +14440,7 @@ it: three surfaces that can each flip a value must never each own it. See
 **Symptom (maintainer, 2026-08-28).** "I switched the local models on, then off
 again to get the provider back, and I don't know why they still work in the
 background." The app ran fine for most of an afternoon and then froze — the
-window, the Jarvis bar, everything — for stretches of 15 to 41 seconds.
+window, the Nexus bar, everything — for stretches of 15 to 41 seconds.
 
 **What the box showed while it was happening.** 14.9 of 16.3 GB of graphics
 memory in use, held by three model servers, with a hosted realtime provider
@@ -14449,7 +14449,7 @@ memory in use, held by three model servers, with a hosted realtime provider
 | holder | memory |
 | --- | --- |
 | the local realtime speech stack (Qwen3-TTS) | 5.4 GB |
-| `ornith:9b-voice-32k` on Jarvis' own Ollama | 3.0 GB (`UNTIL: 2 hours from now`) |
+| `ornith:9b-voice-32k` on Nexus' own Ollama | 3.0 GB (`UNTIL: 2 hours from now`) |
 | a vision model on a SECOND Ollama | 3.3 GB |
 
 Free RAM was 5.9 of 31.7 GB with 81 GB committed, so the machine was paging.
@@ -14457,26 +14457,26 @@ Free RAM was 5.9 of 31.7 GB with 81 GB committed, so the machine was paging.
 **Three causes, none of them the local models "misbehaving".**
 
 1. **`in_use()` asked whether a role was CONFIGURED, not whether anything was
-   SELECTED.** `jarvis/local_models/autostart.py` counted any writable role
+   SELECTED.** `nexus/local_models/autostart.py` counted any writable role
    holding a model tag as "local models are in use". The Ollama card keeps its
    picks when the user switches away — that is what a card is for — so
    `[brain.providers.ollama] model = "deepseek-r1:14b"` made the answer "in
    use" permanently. The boot task started the server every launch and warmed
    the chat pick with a 30-minute keep-alive, whatever the active brain was.
 2. **A switch away from the local server did nothing.** `_ready_local_server`
-   in `jarvis/brain/app_control.py` fired `autostart.kick` on a switch TO the
+   in `nexus/brain/app_control.py` fired `autostart.kick` on a switch TO the
    local server and returned early on every other provider. `unload_model`
    existed but only the Unload button and an assistant tool ever called it, so
    picking a hosted provider changed who answers and freed nothing.
 3. **`[voice] local_idle_release_minutes` was `0`** — documented as "keep
-   everything loaded while Jarvis runs". The supervisor's idle release, the one
+   everything loaded while Nexus runs". The supervisor's idle release, the one
    mechanism that would have caught the other two, was switched off.
 
 **Two amplifiers found in the same pass.** A second `ollama serve` (from the
-Ollama tray app) was bound to `0.0.0.0:11434` and `[::]:11434` while Jarvis'
+Ollama tray app) was bound to `0.0.0.0:11434` and `[::]:11434` while Nexus'
 own server held `127.0.0.1:11434`. Windows accepts both binds, so there was no
 error and no clue: a client resolving `localhost` to `::1` reached the tray
-server, one using `127.0.0.1` reached Jarvis'. `ollama ps` listed one model
+server, one using `127.0.0.1` reached Nexus'. `ollama ps` listed one model
 while the card held two, and the older "ollama-inventory: localhost did not
 answer" lines belong to the same split. Separately, the app inherits
 `BelowNormal` priority from the autostart task, which is what turned a paging
@@ -14493,7 +14493,7 @@ machine into 29-second freezes (three of the seven stalls that afternoon sat in
    holding it warm all day.
 2. `autostart.release()` / `release_once()` — the mirror of `kick()`: unload
    every model `/api/ps` reports, then stop the server via
-   `ollama_runtime.stop_server()`, which only ever touches the pid Jarvis
+   `ollama_runtime.stop_server()`, which only ever touches the pid Nexus
    recorded. It refuses while `in_use` still holds (a local voice on a hosted
    brain still needs the server) and never stops a remote one.
 3. `_ready_local_server` became `_sync_local_server`: `kick` on a switch to the
@@ -14553,7 +14553,7 @@ still loading read as ready.
 **Related.** BUG-174 (the other local-models defect whose symptom was "voice on
 local models is unusably slow after a restart" — same stack, different half).
 
-## BUG-205: the provider card offered Jarvis's own derived models as a brain, and the Local models section then called a running model "Not downloaded" (HIGH, FIXED 2026-08-28)
+## BUG-205: the provider card offered Nexus's own derived models as a brain, and the Local models section then called a running model "Not downloaded" (HIGH, FIXED 2026-08-28)
 
 **Symptom.** The Ollama card's model picker listed five tags the Local models
 section does not show. Choosing one — say `ornith:9b-voice-32k` — saved fine and
@@ -14565,8 +14565,8 @@ way back to the tag that was actually configured.
 without the parity test that pattern owes).
 
 * The section builds from `ollama_inventory.cached_snapshot().models`, which
-  drops Jarvis's OWN derived models via `is_hidden_alias`: the per-model Tune
-  profiles (`<base>-jarvis-<8 hex>`) and the voice brain's bounded-context copy
+  drops Nexus's OWN derived models via `is_hidden_alias`: the per-model Tune
+  profiles (`<base>-nexus-<8 hex>`) and the voice brain's bounded-context copy
   (`<base>-voice-<N>k`). Neither is a download a user chose; both are artifacts
   the app created from one.
 * `GET /api/providers/{id}/models` built from the server's raw tag list. Its one
@@ -14717,14 +14717,14 @@ installed on the machine and working.
 * `cli_routes._install_methods_of` answers that case by inventing a
   pseudo-method named `manual` whose "command" is the documentation URL. The
   Install button renders from that list, so it appeared, and pressing it opened
-  a web page. `jarvisctl` was in the same state.
+  a web page. `nexusctl` was in the same state.
 
 **Fix.**
 
 * The catalog entry is now `gws` — npm package `@googleworkspace/cli`, binary
   `gws`, `gws auth login` / `logout` / `status`, and risk patterns written for
-  its `gws <service> <resource> <method>` grammar. `jarvisctl` installs from
-  PyPI (`personal-jarvis`). Every rename target that had its own anti-drift
+  its `gws <service> <resource> <method>` grammar. `nexusctl` installs from
+  PyPI (`personal-nexus`). Every rename target that had its own anti-drift
   guard moved with it: `CLI_VENDORS` in `CliLogo.tsx`, `LOGOS.md`,
   `PLUGIN_CLI_OVERLAP`, and the starter prompts in all three locales.
 * New parse strategy `json_token_valid`: `gws auth status` prints a full
@@ -14772,7 +14772,7 @@ covers the whole window and only closes on completion, so the app was
 unreachable from there on.
 
 **Root cause.** `POST /api/settings/wake-word/activation` was the only settings
-route that turned a failed `jarvis.toml` write into a 500:
+route that turned a failed `nexus.toml` write into a 500:
 
 ```python
 except Exception as exc:  # noqa: BLE001 — surface a clean 500, never a stack
@@ -14781,7 +14781,7 @@ except Exception as exc:  # noqa: BLE001 — surface a clean 500, never a stack
 
 Every sibling writer — `put_ui_language`, `put_wake_word`, `put_appearance` —
 catches the same failure, logs it and answers 200 with `persisted: false`.
-Reproduced against a `jarvis.toml` that is not valid UTF-8 (a Notepad edit on
+Reproduced against a `nexus.toml` that is not valid UTF-8 (a Notepad edit on
 Windows) and against broken TOML: step 02's language write answered 200
 `persisted: false`, step 04's phrase write answered 200, and the activation call
 answered **500** in both cases — `'utf-8' codec can't decode byte 0xe9` and
@@ -14819,7 +14819,7 @@ activation advances but reports the gap).
 **Related.** AP-23 (assume an arbitrary downloader, never the maintainer) — the
 write never fails on a maintainer box, so the one inconsistent error path stayed
 invisible until someone else's config file was unreadable. Note the remaining
-sharp edge this exposed, not fixed here: an unwritable `jarvis.toml` silently
+sharp edge this exposed, not fixed here: an unwritable `nexus.toml` silently
 discards *every* in-app setting, because best-effort persistence is what all
 these routes do. Only the onboarding dead end is closed.
 
@@ -14832,7 +14832,7 @@ amplifier — three of seven event-loop stalls that afternoon sat in
 `GetQueuedCompletionStatus`, i.e. the loop was idle and simply **not
 scheduled** — and recorded it as unfixed.
 
-**Root cause.** The logon Scheduled Task ("Personal Jarvis Autostart") was
+**Root cause.** The logon Scheduled Task ("Personal Nexus Autostart") was
 registered without `-Priority`, so Task Scheduler applied its default (7):
 the launched process runs at `BELOW_NORMAL_PRIORITY_CLASS`, and every
 descendant — launcher, backend, WebView2 browser processes, PTY panes,
@@ -14848,7 +14848,7 @@ from an already-demoted pane.
 
 * `build_register_task_script` passes `-Priority 5` (Normal) — new and
   re-registered tasks start the tree at Normal
-  (`jarvis/autostart/windows.py`).
+  (`nexus/autostart/windows.py`).
 * `process_utils.ensure_normal_process_priority()` runs first thing in the
   launcher: if the process inherited BelowNormal/Idle it raises itself to
   Normal before anything is spawned. Never demotes, quiet no-op off Windows
@@ -14881,7 +14881,7 @@ sixteen minutes. Words that only resemble a dictionary term also arrive as
 the term, and the whole lane feels laggy.
 
 **Root cause.** Two things stacked. A user-scope environment variable
-(`JARVIS__STT__PROVIDER=groq-api`) overrode the `faster-whisper` the config
+(`NEXUS__STT__PROVIDER=groq-api`) overrode the `faster-whisper` the config
 file names, so every dictation ran on cloud Whisper — 208 of 208 history
 rows that day — even though the local engine was installed in the app's
 interpreter. The dictation lane then handed the STT dictionary
@@ -14919,7 +14919,7 @@ opt-out rides the same cross-family chain).
 once a day but at 10:15, 20:49, 15:04, 11:18 — never at 07:30 — and every
 time it was three sentences of greeting ("Good morning. It's Wednesday, a
 fresh start…"), no calendar, no mail, no news. The recurring Automations
-(`jarvis/tasks`) drifted the same way: a daily 07:30 task that once fired
+(`nexus/tasks`) drifted the same way: a daily 07:30 task that once fired
 late re-armed at "then + 24 h" and stayed late for good.
 
 **Root cause.** Three things stacked.
@@ -14941,7 +14941,7 @@ late re-armed at "then + 24 h" and stayed late for good.
    did not know what day it was although its prompts say the date is in
    context.
 
-**Fix.** One misfire policy for every scheduler (`jarvis/core/misfire.py`,
+**Fix.** One misfire policy for every scheduler (`nexus/core/misfire.py`,
 `MISFIRE_GRACE_S` = 30 min): a slot later than that is **missed** — recorded
 as a `missed` workflow run (dated at the slot, with the reason) or a `missed`
 task step, `WorkflowScheduled(reason="missed")` on the bus, the schedule
@@ -14985,7 +14985,7 @@ constant, not a config field nobody reads).
 measured at **0.57 s** for the same audio from the same box, so the wait was
 never the network.
 
-**Root cause.** The on-device final pass (`jarvis/dictation/local_final.py`,
+**Root cause.** The on-device final pass (`nexus/dictation/local_final.py`,
 built the day before) is the only module that drives faster-whisper DIRECTLY;
 every STT *plugin* normalises the recognition setting `"auto"` away before the
 call (`groq_api._detect_or`, `fwhisper`, `gemini_api`, `deepgram_api`), and
@@ -15078,11 +15078,11 @@ warm, measured directly.
    spawn lock for the whole load.
 
 **Fix.**
-1. `wake_whisper_is_consumed()` (`jarvis/plugins/stt/__init__.py`) resolves the
+1. `wake_whisper_is_consumed()` (`nexus/plugins/stt/__init__.py`) resolves the
    wake plan INSIDE the prefetch thread and skips the load where nothing would
    adopt it; an unreadable plan prefetches anyway, reproducing the old
    behaviour rather than risking a slower wake for the hosts that need it.
-2. `detector_gates_the_backend()` (`jarvis/ui/desktop_app.py`) gates on the
+2. `detector_gates_the_backend()` (`nexus/ui/desktop_app.py`) gates on the
    capability, never an engine name (AP-21): a detector that reports warmth AND
    will actually be started is one worth waiting for. It also signals
    `signal_wake_model_expected()` on that path. Every ceiling stays — 12 s on
@@ -15127,7 +15127,7 @@ native engine is replaced, never waited on), AP-26 (nothing initialises on the
 boot critical path — this removes work from it), AP-30 (every new skip branch
 logs its reason).
 
-## BUG-215: the whole PC became unusable after time away, then healed itself — Jarvis emptied the machine's ephemeral-port pool (HIGH, FIXED 2026-09-03)
+## BUG-215: the whole PC became unusable after time away, then healed itself — Nexus emptied the machine's ephemeral-port pool (HIGH, FIXED 2026-09-03)
 
 **Symptom.** The maintainer came back to the machine after a while away and
 could barely operate it: windows unresponsive, the start menu dead, the browser
@@ -15159,7 +15159,7 @@ reported running out of was ephemeral ports.
 **Why that reads as "the whole computer is broken".** Every outbound connection
 borrows a port from a pool the OS owns, and a *closed* connection keeps its port
 through TIME_WAIT — 120 s on Windows, against a default pool of 16 384. Drain
-the pool and nothing on the machine can open a socket: not Jarvis, not Explorer,
+the pool and nothing on the machine can open a socket: not Nexus, not Explorer,
 not the start menu, not the browser. And then TIME_WAIT expires, the pool
 refills, and the evidence is gone. Windows throttles event 4231 to roughly one
 an hour, so the entry usually lands in the wrong minute and never names a
@@ -15180,7 +15180,7 @@ and no jitter**:
 | `components/agentic/paneSocket.ts` | **one socket per terminal pane**, each reconnecting immediately on wake; no jitter |
 | `store/agentChat.ts` | flat 1 500 ms retry, **no cap, no backoff, no attempt limit** |
 | `lib/realtimeTransportBroker.ts` | exponential and capped, but no jitter |
-| `jarvis/plugins/realtime/openai_realtime.py:2293` | flat 2 s step, up to 60 attempts in a 120 s window |
+| `nexus/plugins/realtime/openai_realtime.py:2293` | flat 2 s step, up to 60 attempts in a 120 s window |
 
 Multiply by the panes in a workspace, by the open windows, and by the two app
 instances that run on this box (prod + dev). A search for jitter over the whole
@@ -15205,7 +15205,7 @@ as long as a voice server lived.
 
 **Fix.**
 
-1. `jarvis/ui/web/frontend/src/lib/connectBudget.ts` — one shared speed limit
+1. `nexus/ui/web/frontend/src/lib/connectBudget.ts` — one shared speed limit
    for every socket the tab opens. Two mechanisms, both needed: full jitter
    (`jitteredDelay`) so clients that started together do not stay together, and
    a token bucket (`requestConnect`, 6 connects/s with a burst of 8) so that
@@ -15215,8 +15215,8 @@ as long as a voice server lived.
 2. All four socket clients now go through it, and waking **queues** a reconnect
    instead of opening one from the event handler. `store/agentChat.ts` also
    gained the backoff and the cap it never had.
-3. Connections are reused rather than rebuilt: `jarvis/core/http_pool.py`
-   (promoted from `jarvis/plugins/tool/_http_pool.py`, now with explicit
+3. Connections are reused rather than rebuilt: `nexus/core/http_pool.py`
+   (promoted from `nexus/plugins/tool/_http_pool.py`, now with explicit
    `httpx.Limits`) backs the Ollama inventory, the desktop health probe and the
    local-realtime readiness probe. `DEFAULT_SNAPSHOT_MAX_AGE_S` is 60 s — longer
    than any poll that reads it, which is the only way a cache helps — and safe
@@ -15225,7 +15225,7 @@ as long as a voice server lived.
 4. `supervisor._port_open` closes with `SO_LINGER = 0`, so the kernel sends RST
    instead of FIN and the probe leaves **no** TIME_WAIT at all. Nothing about an
    "is anyone listening" check wants a graceful shutdown.
-5. `jarvis/core/socket_budget.py` — the watchdog that makes the next occurrence
+5. `nexus/core/socket_budget.py` — the watchdog that makes the next occurrence
    diagnosable instead of invisible. Off the event loop (like
    `core/loop_watchdog.py`, and for the same reason), one census every 30 s,
    armed by both entry points. It reads the ceiling per platform, warns at 60 %
@@ -15249,7 +15249,7 @@ including a `netsh` that answers in German and in Japanese, because `netsh`
 translates its own field names and a label-matching parser reports "no limit" on
 most of the install base. `tests/unit/core/test_socket_budget_watchdog.py` pins
 when the watchdog speaks and what it says.
-`jarvis/ui/web/frontend/src/lib/connectBudget.test.ts` pins that twenty clients
+`nexus/ui/web/frontend/src/lib/connectBudget.test.ts` pins that twenty clients
 waking together are paced to the budget and that none of them is dropped.
 `tests/unit/ui/test_desktop_health_probe.py` gained the boot-wait case.
 `paneSocket.test.ts` now pins that waking does NOT connect in the handler's own
@@ -15269,8 +15269,8 @@ while this cause was left standing), `docs/os-parity.md` (the ceilings table).
 
 ## BUG-216: the installed macOS app did not show up in Spotlight (MEDIUM, FIXED 2026-09-16)
 
-**Symptom.** `~/Applications/Personal Jarvis.app` was installed, launchable and
-listed by `lsregister -dump`, yet typing "Personal Jarvis" into Spotlight found
+**Symptom.** `~/Applications/Personal Nexus.app` was installed, launchable and
+listed by `lsregister -dump`, yet typing "Personal Nexus" into Spotlight found
 nothing.
 
 **Root cause, two layers.**
@@ -15278,22 +15278,22 @@ nothing.
 1. *Product.* The 2026-08-16 fix (BUG-138 pass) assumed Spotlight answers from
    the LaunchServices database and stopped at `lsregister`. It does not: the
    Spotlight search field reads the per-volume metadata store kept by `mds`.
-   The bundle is built in a hidden `.jarvis-native-*` directory and renamed into
+   The bundle is built in a hidden `.nexus-native-*` directory and renamed into
    place, and nothing ever asked Spotlight to import it. The docstring claiming
    "announce to LaunchServices so Spotlight can find it" was simply wrong.
 2. *Machine.* On the reporting Mac (macOS 15.7) the Spotlight index had
    stalled: `mdutil -s /` said "Indexing enabled", yet `mdfind` returned no
    item changed in the preceding four days. Every app installed or updated
-   since 2026-09-12 (Excel, PowerPoint, Claude, Personal Jarvis) was missing
+   since 2026-09-12 (Excel, PowerPoint, Claude, Personal Nexus) was missing
    from search while older apps were found, and freshly created files stayed
    unindexed even after `mdimport`. No app can repair that; the index has to
    be rebuilt with `sudo mdutil -E /`.
 
-**Fix.** `jarvis/setup/macos_search_index.py`: every install/repair path already
+**Fix.** `nexus/setup/macos_search_index.py`: every install/repair path already
 calls `register_with_launch_services`, which now also runs `mdimport` on the
 bundle and checks the indexing switch of the volume holding it (`df -P`, then
 `mdutil -s`). Indexing switched off logs a WARNING with the exact repair
-command. `python -m jarvis --doctor` gained `macos-spotlight`: indexing off →
+command. `python -m nexus --doctor` gained `macos-spotlight`: indexing off →
 warn + `mdutil -i on`; import requested and the bundle still not listed after
 20 s → warn "index looks stalled" + `sudo mdutil -E /`; indexed → ok.
 
@@ -15328,7 +15328,7 @@ blocks `lsregister`), `tests/unit/diagnostics/test_doctor_diagnostics.py`
 > `AppleEvents` in the reset sweep, the 120 s wait) and the `/Applications`
 > follow-up stand. The history below is kept as written.
 
-**Symptom.** After an update or reinstall, Personal Jarvis asked for
+**Symptom.** After an update or reinstall, Personal Nexus asked for
 Microphone, Screen Recording, Accessibility, Input Monitoring and Input
 Control all over again. The "Music / Spotify" Automation dialog appeared in
 the middle of a dictation, sometimes on every voice session, and no
@@ -15360,14 +15360,14 @@ shows the exact moment: a bundle-format rebuild followed by five
 
 **Fix.**
 
-- `jarvis/setup/macos_signing_identity.py` creates a self-signed
-  code-signing certificate once per user ("Personal Jarvis Local Signing"),
+- `nexus/setup/macos_signing_identity.py` creates a self-signed
+  code-signing certificate once per user ("Personal Nexus Local Signing"),
   imports it into the login keychain with codesign access and trusts it for
   code signing in the user domain — the one step macOS guards with a
   password dialog, so only the installer (`--create-signing-identity`) may
   run it; the app itself only looks the identity up. `macos_app_bundle`
   signs with it, and the TCC identity is now the designated requirement
-  (`identifier "com.personal-jarvis.desktop" and certificate leaf = H"…"`)
+  (`identifier "com.personal-nexus.desktop" and certificate leaf = H"…"`)
   instead of the CDHash: verified on macOS 15.7.4 — two differently built
   bundles, same requirement. A rebuild resets nothing anymore. A healthy
   ad-hoc bundle is re-signed in place once (same files, atomic swap) at the
@@ -15420,17 +15420,17 @@ An existing per-user install is moved over once with a plain rename, so its
 bytes, code signature and therefore every TCC grant survive (TCC never pins a
 path, BUG-161); a running app is followed to its new path instead of being
 rebuilt. Uninstall clears both folders, and the Keychain ownership check in
-`jarvis/core/control_key.py` and `jarvis permissions` accept both locations.
+`nexus/core/control_key.py` and `nexus permissions` accept both locations.
 Guard: `tests/unit/setup/test_macos_app_location.py`.
 
 ## BUG-218: after the move to /Applications the app no longer started at login, and other loose ends of "a normal Mac app" (HIGH, FIXED 2026-09-17)
 
 **Symptom.** Checked on a real Mac the day after BUG-216's follow-up moved the
 bundle into `/Applications`: the LaunchAgent still read
-`open -W -a ~/Applications/Personal Jarvis.app`, a path that no longer existed.
+`open -W -a ~/Applications/Personal Nexus.app`, a path that no longer existed.
 Login autostart was silently dead. Finder's "Get Info" showed version 2.1.0 on
 a 2.2.1 install. `lsregister -dump` listed about eighty
-`Personal Jarvis.app` bundles under the product's bundle id — all in pytest
+`Personal Nexus.app` bundles under the product's bundle id — all in pytest
 temp directories.
 
 **Cause.** Four independent gaps around the bundle's life cycle:
@@ -15441,7 +15441,7 @@ temp directories.
    the app from coming up at login, so the self-heal could never fire by
    itself.
 2. *Same name, different app.* The notarized DMG build is also
-   `Personal Jarvis.app` in `/Applications`, under its own bundle id. The
+   `Personal Nexus.app` in `/Applications`, under its own bundle id. The
    managed installer would have taken it for a broken bundle of its own and
    rebuilt over it; the uninstaller would have deleted it. The no-venv fallback
    in `install/uninstall.sh` only knew `~/Applications` and left the
@@ -15454,7 +15454,7 @@ temp directories.
    `launchctl load` under the product's own label.
 
 **Fix.** `ensure_macos_app_bundle` now ends by calling
-`jarvis.autostart.macos.retarget_launch_agent`, which rewrites the bundle path
+`nexus.autostart.macos.retarget_launch_agent`, which rewrites the bundle path
 of an EXISTING entry (autostart that is off stays off) and deliberately does
 not `launchctl load` — RunAtLoad would start the app in the middle of the
 installer run. `_is_foreign_bundle` keeps a same-named app with another bundle
@@ -15474,13 +15474,13 @@ for every suite.
 
 **Known limit.** Spotlight answers from the per-volume metadata store. On the
 Mac this was verified on, 71 of 72 apps in `/Applications` were missing from
-it — a stalled system index that only `sudo mdutil -E /` repairs; `jarvis
+it — a stalled system index that only `sudo mdutil -E /` repairs; `nexus
 doctor` names it. No app can fix that without an administrator password.
 
 **Follow-up 2026-09-17 (installed, and still nowhere to be seen).** The user
 reported the app missing from the Dock and from Spotlight. Two separate causes.
 *Dock:* no installer path ever added a tile, so a finished install was only
-startable by someone who already knew where it lived. `jarvis/setup/macos_dock.py`
+startable by someone who already knew where it lived. `nexus/setup/macos_dock.py`
 adds the tile once per install (`--pin-to-dock`, passed by the installer only);
 a marker remembers it, so a user who drags the app out keeps it out, a
 same-named DMG build's tile is never touched, and uninstall removes ours so no
@@ -15502,7 +15502,7 @@ Every Agentic IDE workspace was closed.
 **Cause.** A coding agent ran `scripts/preflight.ps1` inside its own linked
 git worktree. Check 2 ran `pip install -e .` there, which repins the ONE
 editable install in the user's site-packages — the same pin the installed
-desktop app imports `jarvis` through. Nothing changed while the app kept
+desktop app imports `nexus` through. Nothing changed while the app kept
 running (its code was already in memory); the next launch, a day later,
 imported the worktree's branch and pinned the working directory to that
 worktree, so it read the worktree's empty `data/` folder: no setup state
@@ -15523,12 +15523,12 @@ session.
 
 ## BUG-220: "look at my screen" / an appshot of the front window sent the model a black picture (MEDIUM, FIXED 2026-09-29)
 
-**Symptom.** Asking Jarvis to look at the window in front answered as if the
-screen were empty; the captured image of the Personal Jarvis window was one
+**Symptom.** Asking Nexus to look at the window in front answered as if the
+screen were empty; the captured image of the Personal Nexus window was one
 flat dark colour.
 
 **Cause.** Window-scoped captures use the native window-only backend
-(`jarvis.platform.window_capture.grab_window`). For some GPU-composited
+(`nexus.platform.window_capture.grab_window`). For some GPU-composited
 windows — WebView2 apps, the desktop app itself among them — it returns a
 frame that is a single colour (measured: every pixel luma 10) instead of
 failing, and the service handed that frame on as a successful capture.
@@ -15555,7 +15555,7 @@ thread triggered a GC pass that collected a `LockedRecognizer`; its `__del__`
 handed the native recognizer to the release pool with a second `submit` —
 which waited forever for the lock its own thread already held.
 
-**Fix.** `jarvis/plugins/wake/vosk_native.py` hands dead recognizers to a
+**Fix.** `nexus/plugins/wake/vosk_native.py` hands dead recognizers to a
 plain daemon worker through a `queue.SimpleQueue` (documented reentrant and
 safe in destructors); `__del__` only enqueues and takes no lock. The worker is
 started in ordinary code (`LockedRecognizer.__init__`, `release_recognizer`).
@@ -15586,8 +15586,8 @@ and the module table of the archive frozen into its executable, read with
 PyInstaller's own reader):
 
 1. **Identity.** `SystemPermissionPort` accepted exactly one bundle id,
-   `com.personal-jarvis.desktop`, the managed local bundle. The `.dmg` build
-   (`jarvis.spec`) has its own id, `ai.personaljarvis.desktop` — deliberately
+   `com.personal-nexus.desktop`, the managed local bundle. The `.dmg` build
+   (`nexus.spec`) has its own id, `ai.personaljarvis.desktop` — deliberately
    different, because BUG-218 keeps the managed installer from rebuilding over
    it. Run against the port with every grant present, the `.dmg` identity gave
    `stable=False`, all six features `identity_ready=False`,
@@ -15605,7 +15605,7 @@ PyInstaller's own reader):
    reads "unavailable" for good, and the voice gate has nothing to open on.
 3. **`LSBackgroundOnly` in the published `Info.plist`.** PyInstaller sets it to
    true whenever the last executable of the `COLLECT` is a console one, and the
-   `jarvis` CLI is. LaunchServices reads the key as "this app has no Dock icon,
+   `nexus` CLI is. LaunchServices reads the key as "this app has no Dock icon,
    no menu bar and no windows". Whether the published app showed its window
    regardless has not been observed.
 
@@ -15614,9 +15614,9 @@ instead of the way a user does.
 
 **Fix.**
 
-- `jarvis.core.branding.MACOS_DMG_BUNDLE_ID` names the second legitimate
+- `nexus.core.branding.MACOS_DMG_BUNDLE_ID` names the second legitimate
   identity; `permissions.ACCEPTED_BUNDLE_IDS` is what the identity gate, the
-  `jarvis permissions` CLI and the UI's "expected id" now use. Anything else
+  `nexus permissions` CLI and the UI's "expected id" now use. Anything else
   (Terminal, Python, an app that merely shares the name) is still refused.
 - `tccutil reset` targets the id of the app that is RUNNING, and `reset` refuses
   outright from any process that is not the installed app (it used to fall back
@@ -15624,9 +15624,9 @@ instead of the way a user does.
   scoped to one bundle id, so resetting the managed id would have left the
   `.dmg` app's own rows untouched (the documented behaviour of `tccutil`; not
   observed).
-- `jarvis permissions request|open-settings` find the `.dmg` app instead of
+- `nexus permissions request|open-settings` find the `.dmg` app instead of
   reporting "app not found" (`installed_macos_app_bundle_path`).
-- `jarvis.spec` collects `AVFoundation` on macOS and sets `LSBackgroundOnly` to
+- `nexus.spec` collects `AVFoundation` on macOS and sets `LSBackgroundOnly` to
   `False` explicitly; the macOS job installs `.[desktop,desktop-macos,dev]`.
 - `scripts/ci/check_frozen_macos_app.py` runs on the built `.app` in the macOS
   job and fails the build when the bundle id is not the accepted one, the plist
@@ -15643,7 +15643,7 @@ instead of the way a user does.
 **Guards.** `tests/unit/platform/test_permissions.py` (the `.dmg` identity is
 stable and gets its buttons back, foreign ids are refused, reset hits the right
 id and refuses from a stranger), `tests/unit/setup/test_macos_dmg_identity.py`
-(the literal in `jarvis.spec` equals the branding constant, the two ids stay
+(the literal in `nexus.spec` equals the branding constant, the two ids stay
 distinct, the lookup), `tests/unit/cli_ctl/test_commands_permissions.py`,
 `tests/unit/ci/test_check_frozen_macos_app.py`,
 `tests/unit/packaging/test_frozen_browser_smoke.py` (the decision, and `boot()`
@@ -15653,7 +15653,7 @@ itself against a stand-in app).
 AVFoundation: the new `.dmg` tests fail on the old code, and the probe fails on
 the published image. On macOS CI runners: a branch dispatch of "Desktop
 installers" (run 36923225371, commit 43eeb7ae, no release published) built the
-image with the new `jarvis.spec` and `desktop-macos` extra on both the Apple
+image with the new `nexus.spec` and `desktop-macos` extra on both the Apple
 Silicon (`macos-15`) and the Intel (`macos-15-intel`) runner; on both,
 `check_frozen_macos_app.py` passed, and the smoke booted the frozen app twice and
 read its permission status from it: microphone `granted`, bundle id
@@ -15667,11 +15667,11 @@ executable directly, not through LaunchServices), the permission prompts
 themselves, Gatekeeper and notarization (the runs were ad-hoc signed: no Apple
 secrets).
 
-**Known limits, not changed here.** `Contents/MacOS/jarvis` (the CLI inside the
+**Known limits, not changed here.** `Contents/MacOS/nexus` (the CLI inside the
 bundle) resolves to the same main bundle, so started from a terminal it would be
 read as the app although macOS attributes that process to the terminal — the
 same for the managed bundle. The Control key's Keychain-ownership migration
-(`jarvis/core/control_key.py`) recognises only the managed bundle id, so for the
+(`nexus/core/control_key.py`) recognises only the managed bundle id, so for the
 `.dmg` app that step is skipped and an item created by an earlier ad-hoc build
 may ask once more (read from the code; not observed).
 
@@ -15697,7 +15697,7 @@ permission again.
 
     NOTICE: APPLE_SIGNING_IDENTITY is not set - ad-hoc signing this build. It is
     NOT notarized; macOS will refuse the first double-click ...
-    codesign --force --deep -s - .../Personal Jarvis.app
+    codesign --force --deep -s - .../Personal Nexus.app
     NOTICE: this build is ad-hoc signed and unnotarized - suitable for local
     testing, not for public download.
 
@@ -15828,7 +15828,7 @@ and per-0.25 s probes; a tap callback that overran its deadline and was disabled
 
 **Fix (stages, all revertible).**
 
-- `jarvis/platform/permission_service.py` is the single just-in-time layer: `check`
+- `nexus/platform/permission_service.py` is the single just-in-time layer: `check`
   (silent, never prompts) and `ensure` / `ensure_async` / `ensure_all` (interactive, only
   from a user gesture), one coalesced episode per (pane family, feature), a backend
   watcher that publishes `PermissionResolved` on a grant, and the `PermissionNeeded` /
@@ -15836,7 +15836,7 @@ and per-0.25 s probes; a tap callback that overran its deadline and was disabled
   touching the port. Consumers receive it through the `PermissionGate` protocol.
 - Features ask at their gesture: microphone at dictation, push-to-talk, a voice session,
   the wake-word switch and the mic self-test; Screen Recording at the first
-  user-started capture; Accessibility when Jarvis first types, clicks or focuses;
+  user-started capture; Accessibility when Nexus first types, clicks or focuses;
   Input Monitoring when the user saves a global shortcut (a background listener has no
   "on use" moment; `PUT /api/settings/keybinds` asks, the onboarding Call-shortcut click asks
   once); Automation when the user switches "Mute music while dictating" on with a player
@@ -15872,7 +15872,7 @@ macOS-shaped and a non-macOS host), `tests/unit/platform/test_permission_service
 `tests/unit/platform/test_fake_tcc.py` (a stateful TCC simulator with an ordered call
 log), `tests/unit/platform/test_no_legacy_permission_api.py` (a ratchet: the deleted
 wall, its readiness aggregate, the identity-reset marker and the Automation consent
-file must not return to `jarvis/`, `scripts/` or `.github/`),
+file must not return to `nexus/`, `scripts/` or `.github/`),
 `tests/unit/platform/test_permission_characterization.py` (what must survive; its last
 test fails if a `test_legacy_*` test, one that would pin the removed wall, comes back),
 `tests/unit/platform/test_permission_agent_boundary.py` and
@@ -15902,7 +15902,7 @@ ONE toast with one action after a user-started use failed (`PermissionNeeded`, `
 `phase="blocked"`, owner window, once per episode and again on the next try; the wake word tells a denied microphone once per
 session). The service, routes, snapshot v2, events and the boot rule are unchanged. Input Monitoring
 is asked when a shortcut is saved; the way back from a stuck "denied" is the switch in System
-Settings or the local `jarvis permissions reset <permission>` (macOS only; the HTTP reset route
+Settings or the local `nexus permissions reset <permission>` (macOS only; the HTTP reset route
 still refuses scripts). The Info.plist strings became target-neutral and gained German and
 Spanish `InfoPlist.strings` in both bundles. Details: ADR-0038 "Amendment: the UI is reduced to a
 toast". Prevention addition: a new permission surface of our own around the OS dialog (card, note,

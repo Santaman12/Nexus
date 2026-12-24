@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.ui.jarvisbar.modes import MODES
-from jarvis.ui.pets.state_machine import MODE_STATES, PetStateMachine
-from jarvis.ui.pets.states import (
+from nexus.ui.nexusbar.modes import MODES
+from nexus.ui.pets.state_machine import MODE_STATES, PetStateMachine
+from nexus.ui.pets.states import (
     ACTION_HOLD_SECONDS,
     ACTION_STATES,
     ONE_SHOT_SECONDS,

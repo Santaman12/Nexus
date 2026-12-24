@@ -7,7 +7,7 @@ dispatch — a release never happens by itself) and runnable locally::
     python scripts/ci/cut_release.py --bump patch      # 2.3.2 -> 2.3.3
     python scripts/ci/cut_release.py --version 2.4.0
 
-The package version in ``pyproject.toml`` and ``jarvis/__init__.py`` stays
+The package version in ``pyproject.toml`` and ``nexus/__init__.py`` stays
 synchronized with the workspace entry in ``uv.lock``. The CHANGELOG takes the ``[Unreleased]``
 notes when there are any; otherwise it is built from the Conventional Commit
 subjects since the previous tag (feat -> Added, fix -> Fixed, perf/refactor ->
@@ -91,7 +91,7 @@ def apply(version: str, notes: str, today: str, root: Path = REPO_ROOT) -> None:
     text = pyproject.read_text(encoding="utf-8")
     text = re.sub(r'(?m)^version = "[^"]+"', f'version = "{version}"', text, count=1)
     pyproject.write_bytes(text.encode("utf-8"))
-    init = root / "jarvis" / "__init__.py"
+    init = root / "nexus" / "__init__.py"
     text = init.read_text(encoding="utf-8")
     text = re.sub(r'__version__ = "[^"]+"', f'__version__ = "{version}"', text, count=1)
     init.write_bytes(text.encode("utf-8"))
@@ -99,12 +99,12 @@ def apply(version: str, notes: str, today: str, root: Path = REPO_ROOT) -> None:
     if lockfile.exists():
         text = lockfile.read_text(encoding="utf-8")
         text, count = re.subn(
-            r'(?m)(^\[\[package\]\]\nname = "personal-jarvis"\nversion = ")[^"]+',
+            r'(?m)(^\[\[package\]\]\nname = "personal-nexus"\nversion = ")[^"]+',
             lambda match: match.group(1) + version,
             text,
         )
         if count != 1:
-            raise SystemExit("uv.lock must contain one personal-jarvis workspace package")
+            raise SystemExit("uv.lock must contain one personal-nexus workspace package")
         lockfile.write_bytes(text.encode("utf-8"))
     changelog = root / "CHANGELOG.md"
     head, _body, rest = split_unreleased(changelog.read_text(encoding="utf-8"))
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
 
     current, package = versions()
     if current != package:
-        raise SystemExit(f"version drift: pyproject {current} vs jarvis {package}")
+        raise SystemExit(f"version drift: pyproject {current} vs nexus {package}")
     new = args.version or bump(current, args.bump)
     if not re.fullmatch(r"\d+\.\d+\.\d+", new):
         raise SystemExit(f"not a SemVer version: {new}")

@@ -25,7 +25,7 @@ On a stock v1.0.3 install a user configures a hard proper-noun wake phrase
    `None`; the `vosk_kws` branch of `resolve_wake_plan` is skipped
    (`wake_phrase.py:416-443`).
 2. **The openWakeWord feature backbones are not shipped.**
-   `jarvis/assets/wakeword/{melspectrogram,embedding_model}.onnx` exist on the
+   `nexus/assets/wakeword/{melspectrogram,embedding_model}.onnx` exist on the
    maintainer's disk but are **untracked** — `.gitignore:64` excludes all
    `*.onnx` and whitelists only `silero_vad.onnx`. `bundled_wakeword_models()`
    returns `None` in any clean checkout (`assets/__init__.py:51-57`), so
@@ -42,7 +42,7 @@ On a stock v1.0.3 install a user configures a hard proper-noun wake phrase
    mic and unrecognizable word — pass setup unnoticed.
 5. **Secondary: the CPU `stt_match` path wedges.** 8 s → 20 s hangs + self-heal
    rebuild on the CUDA-less box (AP-24/BUG-036), even though `cpu_threads=2` is
-   already pinned (`jarvis/plugins/stt/__init__.py:694`).
+   already pinned (`nexus/plugins/stt/__init__.py:694`).
 
 This is a textbook AP-23 failure: built and tested against the maintainer's
 machine, where the assets happen to sit on disk; broken for every downloader.
@@ -74,8 +74,8 @@ machine, where the assets happen to sit on disk; broken for every downloader.
 
 ### B1 — Vosk model provisioning (the core fix)
 
-New helper module `jarvis/speech/wake_model_fetch.py` (pure download/extract; no
-heavy imports, no `jarvis.*` cycle beyond config):
+New helper module `nexus/speech/wake_model_fetch.py` (pure download/extract; no
+heavy imports, no `nexus.*` cycle beyond config):
 
 - **Language → model map** (Apache-2.0, verified 2026-07-08 against
   `alphacephei.com/vosk/models`):
@@ -91,7 +91,7 @@ heavy imports, no `jarvis.*` cycle beyond config):
   `<memory.data_dir>/wake_models/vosk/<lang>/` (the resolver accepts a model one
   level down via its `am/` / `conf/model.conf` probe,
   `wake_constants.py:202-208`). Data dir is `cfg.memory.data_dir` (env seam
-  `JARVIS__MEMORY__DATA_DIR`), **not** `paths.user_data_dir()`.
+  `NEXUS__MEMORY__DATA_DIR`), **not** `paths.user_data_dir()`.
 - **HTTP:** `httpx` (repo standard), explicit timeout, streamed to a tempfile,
   atomic `os.replace` of the extracted dir; stdlib `zipfile` for extraction
   (no zip helper exists to reuse). Idempotent: a present, resolvable model is a
@@ -99,9 +99,9 @@ heavy imports, no `jarvis.*` cycle beyond config):
 - **Language selection:** `cfg.stt.language` (`config.py:307`), first BCP-47
   segment; `"auto"`/unset → `DEFAULT_LOCALE` (`turn_language.py:46`, `"en"`).
 - **Two invocation seams, mirroring the Whisper precedent:**
-  1. **Setup:** extend `prefetch_all()` (`jarvis/setup/prefetch.py`) with a Vosk
+  1. **Setup:** extend `prefetch_all()` (`nexus/setup/prefetch.py`) with a Vosk
      step — best-effort, honest note on failure, returns nonzero only for the
-     installer summary. Reached via `python -m jarvis --prefetch`.
+     installer summary. Reached via `python -m nexus --prefetch`.
   2. **Runtime lazy safety net:** an off-boot task (register on
      `_heavy_backend_bg`, `desktop_app.py:1688/1748`, behind the live wake
      listener) that fetches the model once if missing. Never on the boot
@@ -114,11 +114,11 @@ heavy imports, no `jarvis.*` cycle beyond config):
 ### B2 — Ship the openWakeWord backbones
 
 - Whitelist the two word-agnostic feature models in `.gitignore` (mirroring the
-  existing `!jarvis/assets/vad/silero_vad.onnx` line) and `git add -f` them:
+  existing `!nexus/assets/vad/silero_vad.onnx` line) and `git add -f` them:
   `melspectrogram.onnx` + `embedding_model.onnx` (~2.4 MB total). No branded /
   `hey_*` model is added (2026-07-07 spec §2.1 — those stay deleted).
 - Package-data glob `assets/**/*` already ships them once tracked.
-- Guard test: `jarvis/assets/wakeword/` contains ONLY the two word-agnostic
+- Guard test: `nexus/assets/wakeword/` contains ONLY the two word-agnostic
   models — no `hey_*`/brand ONNX — so this whitelist can never smuggle a branded
   model back in.
 
@@ -129,7 +129,7 @@ In `resolve_wake_plan` (`wake_phrase.py:445-483`), when the resolved engine is
 - Set `degraded=True` and emit a `log.warning` naming the weakness and the remedy
   ("install the Vosk model for `<lang>` to make `<phrase>` reliable").
 - Surface the same message on the WakeWordPlan `message` so the desktop wake step
-  / settings show it. The default "Hey Jarvis"-class phrase served by a real
+  / settings show it. The default "Hey Nexus"-class phrase served by a real
   engine is unaffected. This does not change the honest `engine="none"` degrade
   (block 4 of the resolver) — it upgrades the *silent* `stt_match` case to a loud
   one. Guarded by a new case in `tests/unit/speech/test_wake_plan_*`.
@@ -202,7 +202,7 @@ implementation, verify **behavior, not just green tests**:
    `data/wake_models/vosk/de/` now resolves via `resolve_vosk_model_path`.
 2. Re-resolve the wake plan; confirm `engine=vosk_kws` (not `stt_match`).
 3. Speak the configured phrase; confirm it fires (log shows a wake, not
-   `matched=0`), via `python -m jarvis.speech.diagnose` + the live desktop app.
+   `matched=0`), via `python -m nexus.speech.diagnose` + the live desktop app.
 
 ## 7. Risks / rollout
 

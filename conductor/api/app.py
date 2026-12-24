@@ -1,6 +1,6 @@
 """Standalone FastAPI app — for ``python -m conductor serve``.
 
-In embedded mode (Jarvis has a web server), only ``router`` is imported
+In embedded mode (Nexus has a web server), only ``router`` is imported
 from ``routes.py``; this app here is the entry point for a standalone
 Conductor deployment.
 """

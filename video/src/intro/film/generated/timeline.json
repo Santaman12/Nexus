@@ -10,7 +10,7 @@
         {
           "id": "open_1",
           "kind": "narration",
-          "text": "This is Personal Jarvis.",
+          "text": "This is Personal Nexus.",
           "file": "vo-film/open_1.mp3",
           "localStart": 8,
           "dur": 50
@@ -170,7 +170,7 @@
         {
           "id": "out_1",
           "kind": "narration",
-          "text": "Personal Jarvis. Free, and open source.",
+          "text": "Personal Nexus. Free, and open source.",
           "file": "vo-film/out_1.mp3",
           "localStart": 8,
           "dur": 92

@@ -1,4 +1,4 @@
-"""Unit tests for the cross-platform uninstaller (jarvis/setup/uninstall.py).
+"""Unit tests for the cross-platform uninstaller (nexus/setup/uninstall.py).
 
 Safety: every test drives tmp_path directories or fakes — NOTHING here deletes a
 real install, the real keyring, or the real autostart entry. The removal helpers
@@ -14,16 +14,16 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.setup import uninstall
-from jarvis.setup.uninstall import UninstallPlan
+from nexus.setup import uninstall
+from nexus.setup.uninstall import UninstallPlan
 
 
 def _fake_plan(
-    tmp: Path, *, is_jarvis: bool = True, keys: list[str] | None = None
+    tmp: Path, *, is_nexus: bool = True, keys: list[str] | None = None
 ) -> UninstallPlan:
     return UninstallPlan(
         install_dir=tmp,
-        is_jarvis_install=is_jarvis,
+        is_nexus_install=is_nexus,
         autostart_supported=True,
         autostart_entry=str(tmp / "autostart.entry"),
         keyring_keys=list(keys or []),
@@ -54,17 +54,17 @@ def _record_steps(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 # ---------------------------------------------------------------- guard
-def test_looks_like_jarvis_install_true(tmp_path: Path) -> None:
-    (tmp_path / "jarvis").mkdir()
+def test_looks_like_nexus_install_true(tmp_path: Path) -> None:
+    (tmp_path / "nexus").mkdir()
     (tmp_path / "pyproject.toml").write_text(
-        "[project]\nname='personal-jarvis'\n", encoding="utf-8"
+        "[project]\nname='personal-nexus'\n", encoding="utf-8"
     )
-    assert uninstall._looks_like_jarvis_install(tmp_path) is True
+    assert uninstall._looks_like_nexus_install(tmp_path) is True
 
 
-def test_looks_like_jarvis_install_false_for_random_dir(tmp_path: Path) -> None:
+def test_looks_like_nexus_install_false_for_random_dir(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
-    assert uninstall._looks_like_jarvis_install(tmp_path) is False
+    assert uninstall._looks_like_nexus_install(tmp_path) is False
 
 
 def test_build_plan_reflects_real_repo(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -73,20 +73,20 @@ def test_build_plan_reflects_real_repo(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(uninstall, "_keyring_keys_present", lambda: [])
     monkeypatch.setattr(uninstall, "_find_running_instances", lambda _p: [])
     plan = uninstall.build_plan()
-    from jarvis.core import config as cfg
+    from nexus.core import config as cfg
 
     assert plan.install_dir == Path(cfg.PROJECT_ROOT).resolve()
-    # The repo we run from IS a Jarvis install.
-    assert plan.is_jarvis_install is True
-    assert plan.config_file == plan.install_dir / "jarvis.toml"
+    # The repo we run from IS a Nexus install.
+    assert plan.is_nexus_install is True
+    assert plan.config_file == plan.install_dir / "nexus.toml"
     assert plan.data_dir == plan.install_dir / "data"
 
 
 # ---------------------------------------------------------------- refusal
-def test_run_uninstall_refuses_non_jarvis_dir(
+def test_run_uninstall_refuses_non_nexus_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _use_plan(monkeypatch, _fake_plan(tmp_path, is_jarvis=False))
+    _use_plan(monkeypatch, _fake_plan(tmp_path, is_nexus=False))
     called = _record_steps(monkeypatch)
 
     rc = uninstall.run_uninstall(assume_yes=True)
@@ -175,7 +175,7 @@ def test_bootstrap_fallbacks_remove_registration_without_the_venv() -> None:
 
 def test_bootstraps_stop_the_running_app_and_retry_the_delete() -> None:
     """Regression guard for the locked-folder uninstall failure: a still-running
-    Jarvis process kept venv files locked on Windows, so the final
+    Nexus process kept venv files locked on Windows, so the final
     ``Remove-Item -Recurse`` died with a red PermissionDenied stacktrace. Both
     bootstraps must stop processes running out of the install dir, retry the
     delete, and end with an honest plain-language message instead of a crash."""
@@ -183,7 +183,7 @@ def test_bootstraps_stop_the_running_app_and_retry_the_delete() -> None:
     windows = (root / "install" / "uninstall.ps1").read_text(encoding="utf-8")
     posix = (root / "install" / "uninstall.sh").read_text(encoding="utf-8")
 
-    assert "Stop-JarvisProcesses" in windows
+    assert "Stop-NexusProcesses" in windows
     assert "$Attempt" in windows  # retry loop around the folder delete
     assert "Could not fully remove" in windows  # honest failure message
     assert "run this uninstaller again" in windows
@@ -313,7 +313,7 @@ def test_keyring_keys_present_darwin_never_reads_secret_values(
     """When the attributes-only probe answers, no decrypting read may happen."""
     import keyring
 
-    from jarvis.setup.wizard import SECRETS
+    from nexus.setup.wizard import SECRETS
 
     target = SECRETS[0].key
 
@@ -334,7 +334,7 @@ def test_keyring_keys_present_still_sees_file_fallback_copies(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A key saved to the 0600 file store (Keychain declined) must be removed too."""
-    from jarvis.setup.wizard import SECRETS
+    from nexus.setup.wizard import SECRETS
 
     target = SECRETS[0].key
 
@@ -387,7 +387,7 @@ def _start_fake_install_process(fake_dir: Path) -> subprocess.Popen[bytes]:
     bin_dir.mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":
         source = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "ping.exe"
-        target = bin_dir / "jarvis-fake.exe"
+        target = bin_dir / "nexus-fake.exe"
         shutil.copy2(source, target)
         args = [str(target), "-n", "60", "127.0.0.1"]
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -400,7 +400,7 @@ def _start_fake_install_process(fake_dir: Path) -> subprocess.Popen[bytes]:
     source_str = shutil.which("sleep")
     if source_str is None:
         pytest.skip("no 'sleep' binary available")
-    target = bin_dir / "jarvis-fake"
+    target = bin_dir / "nexus-fake"
     shutil.copy2(source_str, target)
     target.chmod(0o755)
     return subprocess.Popen(  # noqa: S603 — self-copied system binary
@@ -462,11 +462,11 @@ def test_windows_self_deleter_writes_batch_and_spawns(
     monkeypatch.setattr(uninstall.subprocess, "Popen", _FakePopen)
     monkeypatch.setattr(uninstall.tempfile, "gettempdir", lambda: str(tmp_path))
 
-    target = tmp_path / "somewhere" / ".personal-jarvis"
+    target = tmp_path / "somewhere" / ".personal-nexus"
     uninstall._spawn_windows_self_deleter(target)
 
     # A batch was written and cmd was invoked on it.
-    bats = list(tmp_path.glob("jarvis_uninstall_*.bat"))
+    bats = list(tmp_path.glob("nexus_uninstall_*.bat"))
     assert len(bats) == 1
     body = bats[0].read_text(encoding="utf-8")
     assert str(target) in body

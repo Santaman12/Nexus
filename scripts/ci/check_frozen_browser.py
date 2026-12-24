@@ -30,10 +30,10 @@ from websockets.sync.client import connect
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from jarvis.core.config_writer import _WRITE_LOCK, _atomic_write  # noqa: E402
-from jarvis.core.instance import DEV_PORT_OFFSET  # noqa: E402
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS, wait_procs  # noqa: E402
-from jarvis.platform.permissions import ACCEPTED_BUNDLE_IDS  # noqa: E402
+from nexus.core.config_writer import _WRITE_LOCK, _atomic_write  # noqa: E402
+from nexus.core.instance import DEV_PORT_OFFSET  # noqa: E402
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS, wait_procs  # noqa: E402
+from nexus.platform.permissions import ACCEPTED_BUNDLE_IDS  # noqa: E402
 
 
 def isolated_env(profile: Path, port: int, key: str) -> dict[str, str]:
@@ -66,14 +66,14 @@ def isolated_env(profile: Path, port: int, key: str) -> dict[str, str]:
         "XDG_DATA_HOME",
     ):
         env[name] = str(profile)
-    config = profile / "jarvis.toml"
+    config = profile / "nexus.toml"
     with _WRITE_LOCK:
         _atomic_write(config, f"[ui]\nadmin_api_port = {port - DEV_PORT_OFFSET}\n")
     env.update(
-        JARVIS_INSTANCE="dev",
-        JARVIS_CONFIG=str(config),
-        JARVIS_DATA_DIR=str(profile / "data"),
-        JARVIS_CONTROL_API_KEY=key,
+        NEXUS_INSTANCE="dev",
+        NEXUS_CONFIG=str(config),
+        NEXUS_DATA_DIR=str(profile / "data"),
+        NEXUS_CONTROL_API_KEY=key,
         PYTHON_KEYRING_BACKEND="keyring.backends.null.Keyring",
         PYTHONIOENCODING="utf-8",
     )
@@ -164,7 +164,7 @@ def check_macos_permissions(port: int, key: str) -> dict:
 def capture_frame(port: int, key: str, output: Path) -> dict:
     started = time.monotonic()
     with connect(
-        f"ws://127.0.0.1:{port}/api/society/agents/jarvis/browser/live",
+        f"ws://127.0.0.1:{port}/api/society/agents/nexus/browser/live",
         additional_headers={"Authorization": f"Bearer {key}"},
         open_timeout=10,
     ) as viewer:

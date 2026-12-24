@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.kontrollierer.orchestrator import (
+from nexus.missions.kontrollierer.orchestrator import (
     Kontrollierer,
     _real_diff_is_empty,
 )

@@ -1,6 +1,6 @@
 """AI Pointer smoke test — verify the deictic gate + cursor-element resolution live.
 
-Run with the Jarvis Python (the interpreter the app actually uses). On Windows:
+Run with the Nexus Python (the interpreter the app actually uses). On Windows:
 
     & "C:\\Program Files\\Python311\\python.exe" scripts/pointer_smoke.py
 
@@ -27,9 +27,9 @@ try:  # cp1252-safe output on a Windows console (AGENTS.md Windows note)
 except Exception:
     pass
 
-from jarvis.pointer.context import resolve_pointer_context  # noqa: E402
-from jarvis.pointer.intent import is_pointing_intent  # noqa: E402
-from jarvis.pointer.turn import resolve_turn_pointer  # noqa: E402
+from nexus.pointer.context import resolve_pointer_context  # noqa: E402
+from nexus.pointer.intent import is_pointing_intent  # noqa: E402
+from nexus.pointer.turn import resolve_turn_pointer  # noqa: E402
 
 _GATE_CASES = [
     ("was ist das da?", True),

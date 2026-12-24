@@ -8,18 +8,18 @@ from typing import Any
 
 import pytest
 
-from jarvis.control.cancel import CancelToken
-from jarvis.core.bus import EventBus
-from jarvis.core.events import MessageSent, PermissionNeeded
-from jarvis.tasks.scheduler import TaskScheduler, _match_filter
-from jarvis.tasks.schema import (
+from nexus.control.cancel import CancelToken
+from nexus.core.bus import EventBus
+from nexus.core.events import MessageSent, PermissionNeeded
+from nexus.tasks.scheduler import TaskScheduler, _match_filter
+from nexus.tasks.schema import (
     SpeakAction,
     TaskSpec,
     TriggerAfterDelay,
     TriggerAtTime,
     TriggerOnEvent,
 )
-from jarvis.tasks.store import TaskStore
+from nexus.tasks.store import TaskStore
 
 
 class FakeRunner:

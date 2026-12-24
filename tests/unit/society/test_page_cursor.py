@@ -1,6 +1,6 @@
 """The real Chrome window gets the agent arrow, and can hide it again."""
 
-from jarvis.society.browser.page_cursor import ARM_SOURCE, CURSOR_SCRIPT, arm_cursor, install_cursor
+from nexus.society.browser.page_cursor import ARM_SOURCE, CURSOR_SCRIPT, arm_cursor, install_cursor
 
 
 class Frame:
@@ -38,7 +38,7 @@ async def test_cursor_is_prepared_for_later_pages_and_can_be_shown() -> None:
     assert context.scripts == [CURSOR_SCRIPT]
     assert context.page.frame.calls[0][0] == CURSOR_SCRIPT
     assert context.page.frame.calls[1] == (ARM_SOURCE, True)
-    assert "dataset.jarvisCursor" in CURSOR_SCRIPT
+    assert "dataset.nexusCursor" in CURSOR_SCRIPT
     assert "mousemove" in CURSOR_SCRIPT
 
 

@@ -24,9 +24,9 @@ import threading
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ShowWindowRequested
-from jarvis.ui.desktop_app import DesktopApp
+from nexus.core.bus import EventBus
+from nexus.core.events import ShowWindowRequested
+from nexus.ui.desktop_app import DesktopApp
 
 
 def test_handler_is_coroutine_for_bus_dispatch() -> None:
@@ -115,7 +115,7 @@ async def test_focus_window_now_completes_the_visibility_dance(
         lambda: overlay_restored.append(True)
     )
     monkeypatch.setattr(
-        "jarvis.ui.desktop_app._bring_window_to_front_by_title",
+        "nexus.ui.desktop_app._bring_window_to_front_by_title",
         lambda _title: True,
     )
 
@@ -173,7 +173,7 @@ def test_launcher_focus_does_not_fall_back_to_a_quitting_window(
     import sys
     from types import ModuleType
 
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
     fake_httpx = ModuleType("httpx")
     fake_httpx.post = lambda *_a, **_k: _Reply(  # type: ignore[attr-defined]

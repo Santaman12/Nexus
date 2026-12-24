@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import remote
-from jarvis.computers import remote_os
+from nexus.agentic_ide import remote
+from nexus.computers import remote_os
 
 
 def _posix_shell() -> str | None:
@@ -149,7 +149,7 @@ async def test_bring_back_applies_the_servers_work_when_nothing_changed_here(
     assert outcome.applied, outcome.message
     assert (project / "app.py").read_text(encoding="utf-8") == "print('done on the vps')\n"
     assert (project / "vps.txt").is_file()
-    assert outcome.branch and outcome.branch.startswith("jarvis/my-vps/")
+    assert outcome.branch and outcome.branch.startswith("nexus/my-vps/")
     assert _git(project, "rev-parse", "--verify", outcome.branch)
 
 
@@ -183,7 +183,7 @@ async def test_second_offload_backs_up_the_servers_unsaved_state(
 
     await remote.push_code(pool, project)
 
-    backups = _git(Path(placement.remote_folder), "for-each-ref", "refs/jarvis/backup")
+    backups = _git(Path(placement.remote_folder), "for-each-ref", "refs/nexus/backup")
     assert backups, "the server's own edits were kept before being replaced"
 
 
@@ -204,8 +204,8 @@ async def test_folder_without_git_travels_as_a_tarball(tmp_path: Path, copies: N
 
 
 def test_claude_project_dir_matches_the_cli_convention() -> None:
-    assert remote.claude_project_dir("/root/jarvis-workspaces/app-1a2b3c") == (
-        "-root-jarvis-workspaces-app-1a2b3c"
+    assert remote.claude_project_dir("/root/nexus-workspaces/app-1a2b3c") == (
+        "-root-nexus-workspaces-app-1a2b3c"
     )
 
 
@@ -282,11 +282,11 @@ def test_a_branch_name_taken_in_the_same_second_gets_a_counter(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(remote, "time", types.SimpleNamespace(strftime=lambda _f: "20260930-1200"))
-    first = remote._free_branch(project, "jarvis/vps")
+    first = remote._free_branch(project, "nexus/vps")
     _git(project, "branch", first)
 
-    assert first == "jarvis/vps/20260930-1200"
-    assert remote._free_branch(project, "jarvis/vps") == "jarvis/vps/20260930-1200-2"
+    assert first == "nexus/vps/20260930-1200"
+    assert remote._free_branch(project, "nexus/vps") == "nexus/vps/20260930-1200-2"
 
 
 async def test_preflight_names_every_missing_command(tmp_path: Path) -> None:

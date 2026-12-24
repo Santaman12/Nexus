@@ -32,10 +32,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.config import DictationConfig
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.bus import EventBus
+from nexus.core.config import DictationConfig
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 BYTES_PER_SECOND = 16_000 * 2
 

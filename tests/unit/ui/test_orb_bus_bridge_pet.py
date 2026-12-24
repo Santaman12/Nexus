@@ -5,7 +5,7 @@ the bridge reaches through ``getattr``. These tests use a real ``EventBus`` and
 a hand-written pet surface and pin: the speaker-mute mirror, the shortcut, the
 one-shot outcomes, the thinking card (pet only — real thinking, never the
 transcript or the reply), the pen control, the per-surface re-wiring on a
-live swap, and that the pet is never hidden when Jarvis goes idle.
+live swap, and that the pet is never hidden when Nexus goes idle.
 """
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import runtime_refs
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core import runtime_refs
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ActionExecuted,
     ActionProposed,
     AnnouncementRequested,
@@ -26,10 +26,10 @@ from jarvis.core.events import (
     AudioOutFirst,
     ComposeRequested,
     ErrorOccurred,
-    JarvisAgentAnnouncement,
-    JarvisAgentBackgroundCompleted,
-    JarvisAgentTaskCompleted,
-    JarvisAgentTaskStarted,
+    NexusAgentAnnouncement,
+    NexusAgentBackgroundCompleted,
+    NexusAgentTaskCompleted,
+    NexusAgentTaskStarted,
     PetVisibilityToggleRequested,
     ReasoningSummaryUpdated,
     ResponseGenerated,
@@ -288,7 +288,7 @@ def test_a_swapped_in_surface_gets_every_callback_and_the_live_mutes(monkeypatch
         (SpeechSpoken(text="Too slow.", spoken_kind="timeout"), "error"),
         (SpeechSpoken(text="Offline.", spoken_kind="unavailable"), "error"),
         (SpeechSpoken(text="Can't hear.", spoken_kind="stt_unavailable"), "error"),
-        (JarvisAgentBackgroundCompleted(success=True), "success"),
+        (NexusAgentBackgroundCompleted(success=True), "success"),
         (ErrorOccurred(layer="brain", message="boom", recoverable=False), "error"),
         (VoiceSessionEnded(session_id="s", hangup_reason="error"), "error"),
     ],
@@ -304,7 +304,7 @@ async def test_outcomes_play_the_one_shot(event, expected: str) -> None:
     "event",
     [
         SpeechSpoken(text="Hello.", spoken_kind="reply"),
-        JarvisAgentBackgroundCompleted(success=False),
+        NexusAgentBackgroundCompleted(success=False),
         VoiceSessionEnded(session_id="s", hangup_reason="hotkey"),
         VoiceSessionEnded(session_id="s", hangup_reason="idle_timeout"),
     ],
@@ -339,7 +339,7 @@ async def test_the_card_reaches_only_a_surface_that_wants_it(fast_card) -> None:
     await bus.publish(SystemStateChanged(previous="IDLE", new_state="THINKING"))
     await bus.publish(ReasoningSummaryUpdated(response_id="r", text=_PLAN))
     await bus.publish(ActionProposed(tool_name="web_search", rationale="Checking the news"))
-    await bus.publish(JarvisAgentTaskStarted(utterance="Build a site"))
+    await bus.publish(NexusAgentTaskStarted(utterance="Build a site"))
     await asyncio.sleep(0.06)
     assert bar.of("status") == []
     assert bar.of("clear") == []
@@ -429,7 +429,7 @@ async def test_transcripts_replies_and_spoken_lines_never_reach_the_card(fast_ca
     await bus.publish(AssistantTextDelta(channel="voice", text="It is sunny.", done=True))
     await bus.publish(ResponseGenerated(text="It is sunny."))
     await bus.publish(
-        JarvisAgentAnnouncement(action="eine Flask-App baut", target="auf Port 8000")  # i18n-allow
+        NexusAgentAnnouncement(action="eine Flask-App baut", target="auf Port 8000")  # i18n-allow
     )
     await asyncio.sleep(0.06)
     assert pet.of("status") == []
@@ -457,7 +457,7 @@ async def test_the_end_of_thinking_takes_the_card_down(fast_card, next_state: st
     assert len(pet.of("clear")) == 1
 
 
-async def test_a_thought_while_jarvis_already_talks_clears_itself(fast_card) -> None:
+async def test_a_thought_while_nexus_already_talks_clears_itself(fast_card) -> None:
     pet = _Pet()
     _bridge_, bus = _bridge(pet)
     await bus.publish(SystemStateChanged(previous="IDLE", new_state="SPEAKING"))
@@ -470,9 +470,9 @@ async def test_a_thought_while_jarvis_already_talks_clears_itself(fast_card) -> 
 async def test_an_agent_task_keeps_its_card_until_it_is_done(fast_card) -> None:
     pet = _Pet()
     _bridge_, bus = _bridge(pet)
-    started = JarvisAgentTaskStarted(utterance="Improve the Jarvis agents")
+    started = NexusAgentTaskStarted(utterance="Improve the Nexus agents")
     await bus.publish(started)
-    assert pet.of("status")[-1] == ("status", "Improve the Jarvis agents", "Working …")
+    assert pet.of("status")[-1] == ("status", "Improve the Nexus agents", "Working …")
 
     # The turn that asked for it ends; the agent works on.
     await bus.publish(SystemStateChanged(previous="IDLE", new_state="SPEAKING"))
@@ -481,8 +481,8 @@ async def test_an_agent_task_keeps_its_card_until_it_is_done(fast_card) -> None:
     await asyncio.sleep(0.06)
     assert pet.of("clear") == []
 
-    await bus.publish(JarvisAgentTaskCompleted(trace_id=started.trace_id, success=True))
-    assert pet.of("status")[-1] == ("status", "Improve the Jarvis agents", "Done")
+    await bus.publish(NexusAgentTaskCompleted(trace_id=started.trace_id, success=True))
+    assert pet.of("status")[-1] == ("status", "Improve the Nexus agents", "Done")
     await asyncio.sleep(0.06)
     assert len(pet.of("clear")) == 1
 
@@ -490,8 +490,8 @@ async def test_an_agent_task_keeps_its_card_until_it_is_done(fast_card) -> None:
 async def test_a_completion_under_another_trace_still_releases_the_card(fast_card) -> None:
     pet = _Pet()
     _bridge_, bus = _bridge(pet)
-    await bus.publish(JarvisAgentTaskStarted(utterance="Build a site"))
-    await bus.publish(JarvisAgentTaskCompleted(success=False))
+    await bus.publish(NexusAgentTaskStarted(utterance="Build a site"))
+    await bus.publish(NexusAgentTaskCompleted(success=False))
     assert pet.of("status")[-1] == ("status", "Build a site", "Failed")
     await asyncio.sleep(0.06)
     assert len(pet.of("clear")) == 1
@@ -502,7 +502,7 @@ async def test_a_lost_completion_does_not_pin_the_card_forever(fast_card) -> Non
     bridge, bus = _bridge(pet)
     clock = _Clock()
     bridge._clock = clock  # noqa: SLF001 — the task age is measured on it
-    await bus.publish(JarvisAgentTaskStarted(utterance="Build a site"))
+    await bus.publish(NexusAgentTaskStarted(utterance="Build a site"))
     await bus.publish(SystemStateChanged(previous="IDLE", new_state="LISTENING"))
     assert pet.of("clear") == []
     clock.now += bus_bridge.PET_CARD_TASK_MAX_S + 1
@@ -625,7 +625,7 @@ async def test_outcomes_are_throttled_but_an_error_after_a_success_shows() -> No
     bridge, bus = _bridge(pet)
     clock = _Clock()
     bridge._clock = clock  # noqa: SLF001 — the throttle's clock
-    await bus.publish(JarvisAgentBackgroundCompleted(success=True))
+    await bus.publish(NexusAgentBackgroundCompleted(success=True))
     clock.now += 1.0
     await bus.publish(SpeechSpoken(text="Done.", spoken_kind="action_done"))
     clock.now += 0.5
@@ -673,7 +673,7 @@ def test_a_gesture_after_the_backend_loop_stopped_is_dropped() -> None:
 
 
 # ---------------------------------------------------------------------------
-# action states: what Jarvis is doing inside a turn
+# action states: what Nexus is doing inside a turn
 # ---------------------------------------------------------------------------
 
 
@@ -697,7 +697,7 @@ async def test_only_the_pet_hears_about_actions() -> None:
     surface = _Surface()
     _bridge_, bus = _bridge(surface)
     await bus.publish(ActionProposed(tool_name="search_web"))
-    await bus.publish(JarvisAgentTaskStarted(utterance="Build a site"))
+    await bus.publish(NexusAgentTaskStarted(utterance="Build a site"))
     assert surface.of("action") == []
     assert surface.of("busy") == []
 
@@ -705,11 +705,11 @@ async def test_only_the_pet_hears_about_actions() -> None:
 async def test_the_pet_works_while_an_agent_task_runs() -> None:
     pet = _Pet()
     _bridge_, bus = _bridge(pet)
-    started = JarvisAgentTaskStarted(utterance="Build a site")
+    started = NexusAgentTaskStarted(utterance="Build a site")
     await bus.publish(started)
-    await bus.publish(JarvisAgentTaskStarted(utterance="Write the docs"))
+    await bus.publish(NexusAgentTaskStarted(utterance="Write the docs"))
     assert pet.of("busy") == [("busy", True)]  # sent once, on the flip
-    await bus.publish(JarvisAgentTaskCompleted(success=True, trace_id=started.trace_id))
+    await bus.publish(NexusAgentTaskCompleted(success=True, trace_id=started.trace_id))
     assert pet.of("busy") == [("busy", True)]  # one task still runs
-    await bus.publish(JarvisAgentTaskCompleted(success=True))
+    await bus.publish(NexusAgentTaskCompleted(success=True))
     assert pet.of("busy") == [("busy", True), ("busy", False)]

@@ -15,10 +15,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import remote
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import Registry
-from jarvis.computers import remote_os, remote_terminal
+from nexus.agentic_ide import remote
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import Registry
+from nexus.computers import remote_os, remote_terminal
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -44,7 +44,7 @@ def far(monkeypatch: pytest.MonkeyPatch) -> RemotePool:
     monkeypatch.setattr(remote_terminal, "pool_for", lambda computer_id: pool)
 
     async def push_code(_pool: object, folder: Path) -> remote.Placement:
-        return remote.Placement("/home/u/jarvis-workspaces/app-1", "f" * 40, (".env",))
+        return remote.Placement("/home/u/nexus-workspaces/app-1", "f" * 40, (".env",))
 
     monkeypatch.setattr(remote, "push_code", push_code)
     return pool
@@ -54,8 +54,8 @@ def far(monkeypatch: pytest.MonkeyPatch) -> RemotePool:
 def client(
     far: RemotePool, monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
 ) -> tuple[TestClient, Registry]:
-    from jarvis.agentic_ide import recents
-    from jarvis.ui.web import agentic_ide_routes
+    from nexus.agentic_ide import recents
+    from nexus.ui.web import agentic_ide_routes
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)

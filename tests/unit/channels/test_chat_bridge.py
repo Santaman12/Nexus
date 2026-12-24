@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.channels.base import ChannelMessage, ChannelSession
-from jarvis.channels.chat_bridge import ChannelChatBridge
-from jarvis.core.bus import EventBus
-from jarvis.core.events import Event, MessageSent
+from nexus.channels.base import ChannelMessage, ChannelSession
+from nexus.channels.chat_bridge import ChannelChatBridge
+from nexus.core.bus import EventBus
+from nexus.core.events import Event, MessageSent
 
 
 class _QueueChannel:

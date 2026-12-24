@@ -1,11 +1,11 @@
-/** Source snapshot: jarvis/ui/web/frontend/src/components/society/AgentSymbol.tsx; SHA-256 A15A7F08309EF91AF64D8B59E2C70D373C98F2B029D5A5058B242823EF24828D. Only the local appearance import differs. */
+/** Source snapshot: nexus/ui/web/frontend/src/components/society/AgentSymbol.tsx; SHA-256 A15A7F08309EF91AF64D8B59E2C70D373C98F2B029D5A5058B242823EF24828D. Only the local appearance import differs. */
 /**
  * Flat bot silhouettes and eye placement adapted from Nous Research's
  * hermes-agent, apps/desktop/src/plugins/hermes-bots/avatar.tsx.
  * Source revision: 4a2bd7406ee3e09bd30a42cf9a7b970aac6edf9e.
  * Copyright (c) 2025 Nous Research. MIT license; see THIRD_PARTY_NOTICES.txt.
  *
- * Jarvis adaptation: stable ID-based appearance, static SVG, no SDK, face
+ * Nexus adaptation: stable ID-based appearance, static SVG, no SDK, face
  * clock, generated image, model download or WebGL context in the roster.
  */
 

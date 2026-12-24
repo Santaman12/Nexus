@@ -1,7 +1,7 @@
 # Wake-word sensitivity & latency fix (2026-06-30)
 
 Make wake-word detection trigger reliably at **normal speaking volume** (no
-shouting) for **any** user-configured wake word, and make the Jarvis-Bar appear
+shouting) for **any** user-configured wake word, and make the Nexus-Bar appear
 **instantly**, on Windows and Linux without breaking macOS parity.
 
 ## The two symptoms and their root cause
@@ -21,25 +21,25 @@ shouting) for **any** user-configured wake word, and make the Jarvis-Bar appear
 2. **"~0.5 s delay before the bar appears."** The bar was **not** created
    on-demand (already pre-created and merely shown), but:
    - openWakeWord's `start()` loaded the ONNX model without a warm-up inference,
-     so the **first** real "Hey Jarvis" frame paid the onnxruntime cold-start;
+     so the **first** real "Hey Nexus" frame paid the onnxruntime cold-start;
    - the custom-word detector polled every 0.3 s, adding avoidable reaction lag.
 
 ## The fix
 
-- **New shared input AGC** — `jarvis/audio/wake_normalizer.py`
+- **New shared input AGC** — `nexus/audio/wake_normalizer.py`
   (`AdaptiveWakeNormalizer`): one reusable, amplify-only, capped normalizer with
   an **adaptive noise floor** (EMA over quiet frames, like
   `mic_level.LevelNormalizer`). On a quiet mic the floor settles low so a quiet
   wake rises above it and is amplified; flat digital silence and steady
   sub-floor hiss are returned unchanged, so the AGC can never manufacture an
   ambient false-fire band. Pure numpy — no OS-specific code.
-- **openWakeWord** (`jarvis/plugins/wake/openwakeword_provider.py`):
+- **openWakeWord** (`nexus/plugins/wake/openwakeword_provider.py`):
   `WakeGainNormalizer` now delegates to the shared adaptive normalizer
   (floor 0.02 → adaptive-from-0.006, gain cap 20 dB → 30 dB). `start()` now runs
   one throwaway inference to pay the cold-start off the wake path. The pinned
   0.15 activation threshold and the amplify-only + sub-floor guards are
   unchanged, so quiet wakes are lifted **without** widening the false-fire band.
-- **RollingWhisperWake** (`jarvis/speech/rolling_whisper_wake.py`): peak gate
+- **RollingWhisperWake** (`nexus/speech/rolling_whisper_wake.py`): peak gate
   0.012 → 0.008 (still well above the ~0.0046 idle-hiss level that stays gated),
   poll interval 0.3 s → 0.2 s.
 
@@ -89,9 +89,9 @@ byte-identical results. The reveal path is Tk on every OS (pre-created window,
 
 ## Changed files
 
-- `jarvis/audio/wake_normalizer.py` (new)
-- `jarvis/plugins/wake/openwakeword_provider.py`
-- `jarvis/speech/rolling_whisper_wake.py`
+- `nexus/audio/wake_normalizer.py` (new)
+- `nexus/plugins/wake/openwakeword_provider.py`
+- `nexus/speech/rolling_whisper_wake.py`
 - `tests/unit/audio/test_wake_normalizer.py` (new)
 - `tests/unit/plugins/wake/test_openwakeword_quiet_mic.py` (new)
 - `tests/unit/speech/test_rolling_whisper_wake_quiet_mic.py` (new)

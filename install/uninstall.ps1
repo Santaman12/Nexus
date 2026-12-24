@@ -1,18 +1,18 @@
-# Personal Jarvis - Windows uninstaller
+# Personal Nexus - Windows uninstaller
 #
-# Usage (from PowerShell), on a machine where Jarvis is installed:
-#   & "$env:USERPROFILE\.personal-jarvis\install\uninstall.ps1"
-#   & "$env:USERPROFILE\.personal-jarvis\install\uninstall.ps1" --dry-run   # preview
-#   & "$env:USERPROFILE\.personal-jarvis\install\uninstall.ps1" --yes       # no prompt
+# Usage (from PowerShell), on a machine where Nexus is installed:
+#   & "$env:USERPROFILE\.personal-nexus\install\uninstall.ps1"
+#   & "$env:USERPROFILE\.personal-nexus\install\uninstall.ps1" --dry-run   # preview
+#   & "$env:USERPROFILE\.personal-nexus\install\uninstall.ps1" --yes       # no prompt
 #
 # It removes four things a plain folder-delete would miss:
-#   1. the install folder (~\.personal-jarvis)
+#   1. the install folder (~\.personal-nexus)
 #   2. the Start-menu launcher and Installed Apps registration
 #   3. the login-autostart entry (a logon scheduled task / Startup shortcut)
 #   4. the API keys saved in the OS keychain (Windows Credential Manager, service
-#      "personal-jarvis")
+#      "personal-nexus")
 #
-# Heavy logic lives in `python -m jarvis --uninstall` (cross-platform, tested).
+# Heavy logic lives in `python -m nexus --uninstall` (cross-platform, tested).
 # This bootstrap runs that for the autostart + keys (it asks for confirmation),
 # then removes the folder itself from OUTSIDE the venv so the running python.exe
 # never locks its own tree.
@@ -34,7 +34,7 @@ function Write-Ok([string]$Text)    { Write-Host "$Green    $Chk$Rst $Dim$Text$R
 function Write-Note([string]$Text)  { Write-Host "$Dim      $Text$Rst" }
 function Write-Err([string]$Text)   { Write-Host "$Red    $Crs $Text$Rst" }
 
-function Stop-JarvisProcesses([string]$Root) {
+function Stop-NexusProcesses([string]$Root) {
     # Any process whose executable lives inside the install dir is the app
     # itself (tray, server, worker). Windows keeps a running .exe and every
     # loaded .dll/.pyd locked, so the folder delete fails with "access denied"
@@ -55,20 +55,20 @@ function Stop-JarvisProcesses([string]$Root) {
     foreach ($p in $Procs) {
         try { Wait-Process -Id $p.Id -Timeout 10 -ErrorAction SilentlyContinue } catch {}
     }
-    Write-Ok "Stopped the running Jarvis app ($($Procs.Count) process(es))."
+    Write-Ok "Stopped the running Nexus app ($($Procs.Count) process(es))."
 }
 
-# Standalone fallback projections of jarvis/core/branding.py. These remain
+# Standalone fallback projections of nexus/core/branding.py. These remain
 # available even when a broken venv prevents importing the installed package.
-$DefaultInstallDirName = '.personal-jarvis'
-$WindowsShortcutFileName = 'Personal Jarvis.lnk'
-$WindowsUninstallRegistrySubkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalJarvis'
+$DefaultInstallDirName = '.personal-nexus'
+$WindowsShortcutFileName = 'Personal Nexus.lnk'
+$WindowsUninstallRegistrySubkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalNexus'
 $WindowsAppUserModelId = 'PersonalJarvis.PersonalJarvis'
 
-$InstallDir = if ($env:JARVIS_INSTALL_DIR) { $env:JARVIS_INSTALL_DIR } else { Join-Path $env:USERPROFILE $DefaultInstallDirName }
+$InstallDir = if ($env:NEXUS_INSTALL_DIR) { $env:NEXUS_INSTALL_DIR } else { Join-Path $env:USERPROFILE $DefaultInstallDirName }
 $VenvPython = Join-Path $InstallDir '.venv\Scripts\python.exe'
 
-Write-Step 'Uninstall Personal Jarvis'
+Write-Step 'Uninstall Personal Nexus'
 Write-Note $InstallDir
 
 $DryRun    = $args -contains '--dry-run'
@@ -83,7 +83,7 @@ if (-not (Test-Path -LiteralPath $InstallDir)) {
 #            keeping the folder so we can delete it below.
 $Rc = 0
 if (Test-Path -LiteralPath $VenvPython) {
-    & $VenvPython -m jarvis --uninstall --keep-folder @args
+    & $VenvPython -m nexus --uninstall --keep-folder @args
     $Rc = $LASTEXITCODE
 } else {
     Write-Err 'Python environment missing - skipping autostart/key cleanup.'
@@ -117,7 +117,7 @@ if ($Rc -ne 0) {
 #    a final failure says plainly WHY instead of a red stacktrace.
 if (-not $DryRun) {
     Set-Location -LiteralPath $env:USERPROFILE
-    Stop-JarvisProcesses $InstallDir
+    Stop-NexusProcesses $InstallDir
     $Deleted = $false
     for ($Attempt = 1; $Attempt -le 5; $Attempt++) {
         try {
@@ -126,16 +126,16 @@ if (-not $DryRun) {
             break
         } catch {
             if (-not (Test-Path -LiteralPath $InstallDir)) { $Deleted = $true; break }
-            Stop-JarvisProcesses $InstallDir
+            Stop-NexusProcesses $InstallDir
             Start-Sleep -Seconds 2
         }
     }
     if (-not $Deleted -and (Test-Path -LiteralPath $InstallDir)) {
         Write-Err "Could not fully remove $InstallDir - a program is still using files inside it."
-        Write-Note 'Close every Jarvis window (including the tray icon near the clock) and any terminal opened inside that folder, then run this uninstaller again.'
+        Write-Note 'Close every Nexus window (including the tray icon near the clock) and any terminal opened inside that folder, then run this uninstaller again.'
         Write-Note 'Signing out of Windows and back in also releases leftover file locks.'
         exit 3
     }
     Write-Ok "Removed $InstallDir"
-    Write-Step 'Done. Personal Jarvis has been uninstalled.'
+    Write-Step 'Done. Personal Nexus has been uninstalled.'
 }

@@ -1,6 +1,6 @@
 @echo off
-REM Personal Jarvis — Windows Launcher
-REM Startet Jarvis im User-Context (kein Admin nötig)
+REM Personal Nexus — Windows Launcher
+REM Startet Nexus im User-Context (kein Admin nötig)
 
 setlocal
 cd /d "%~dp0"
@@ -18,21 +18,21 @@ if exist "scripts\check-working-tree.ps1" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\check-working-tree.ps1"
 )
 
-REM Starte Jarvis Desktop-App (Phase 1a: FastAPI + pywebview + React).
+REM Starte Nexus Desktop-App (Phase 1a: FastAPI + pywebview + React).
 REM --debug → Console sichtbar, --headless → nur Backend ohne Fenster,
 REM --dev → Frontend aus Vite-Dev-Server (Port 5173) statt dist/.
 if "%1"=="--debug" (
     REM --debug ist batch-lokal: Console sichtbar + Verbose-Logging.
     REM Weiterreichen an den Launcher wuerde argparse-Fehler ausloesen.
-    set JARVIS_DEBUG=1
-    python -m jarvis.ui.web.launcher
+    set NEXUS_DEBUG=1
+    python -m nexus.ui.web.launcher
 ) else if "%1"=="--headless" (
-    python -m jarvis.ui.web.launcher --headless
+    python -m nexus.ui.web.launcher --headless
 ) else if "%1"=="--dev" (
-    set JARVIS_DEV=1
-    python -m jarvis.ui.web.launcher --dev
+    set NEXUS_DEV=1
+    python -m nexus.ui.web.launcher --dev
 ) else (
-    start "" pythonw -m jarvis.ui.web.launcher
+    start "" pythonw -m nexus.ui.web.launcher
 )
 
 endlocal

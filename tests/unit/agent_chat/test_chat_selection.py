@@ -7,11 +7,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore, ChatSelection
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web import agent_chat_routes
-from jarvis.ui.web.society_routes import router as society_router
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore, ChatSelection
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web import agent_chat_routes
+from nexus.ui.web.society_routes import router as society_router
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def app(tmp_path, monkeypatch):
 
     monkeypatch.setattr(agent_chat_routes, "_live_cli_models", no_live_models)
     monkeypatch.setattr(agent_chat_routes, "_cli_installed", lambda runner: False)
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: False)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: False)
     application = FastAPI()
     application.include_router(agent_chat_routes.router)
     application.include_router(society_router)
@@ -46,10 +46,10 @@ def test_selection_survives_restart_without_creating_a_chat(tmp_path: Path):
 def test_legacy_choice_comes_from_the_last_user_chat_not_background_activity():
     store = AgentChatStore()
     earlier = store.create_session(
-        provider="openai", model="earlier", effort="", cwd="", surface="jarvis"
+        provider="openai", model="earlier", effort="", cwd="", surface="nexus"
     )
     latest = store.create_session(
-        provider="ollama", model="last-used", effort="", cwd="", surface="jarvis"
+        provider="ollama", model="last-used", effort="", cwd="", surface="nexus"
     )
     ide = store.create_session(
         provider="openai-codex", model="ide", effort="", cwd="", surface="agent"
@@ -82,7 +82,7 @@ def test_pick_catalog_and_voice_created_agent_share_the_exact_model(app, provide
         pick = {"provider": provider, "model": model, "effort": ""}
         response = client.put("/api/agent-chat/selection", json=pick)
         assert response.status_code == 200, response.text
-        catalog = client.get("/api/agent-chat/catalog?surface=jarvis").json()
+        catalog = client.get("/api/agent-chat/catalog?surface=nexus").json()
         assert catalog["selection"] == {**pick, "account_id": ""}
         assert client.get("/api/agent-chat/catalog?surface=agent").json()["selection"] is None
         # A voice tool call carries no Society chat header.
@@ -91,8 +91,8 @@ def test_pick_catalog_and_voice_created_agent_share_the_exact_model(app, provide
         agent = response.json()["agent"]
         assert (agent["provider"], agent["model"]) == (provider, model)
         runtime = app.state.society
-        from jarvis.society.chat_binding import ensure_session
-        from jarvis.society.roster import AgentRecord
+        from nexus.society.chat_binding import ensure_session
+        from nexus.society.roster import AgentRecord
 
         bound = ensure_session(app.state.agent_chat, SimpleNamespace(), AgentRecord.from_row(agent))
         assert (bound.provider, bound.model) == (provider, model)
@@ -152,14 +152,14 @@ def test_unavailable_selection_store_never_falls_back_to_a_different_model(app):
 
 
 def test_chat_account_is_preserved_on_new_session(app, tmp_path, monkeypatch):
-    from jarvis import agent_accounts
+    from nexus import agent_accounts
 
     monkeypatch.setattr(agent_accounts, "resolve", lambda value: SimpleNamespace(platform="codex"))
     with TestClient(app) as client:
         response = client.post(
             "/api/agent-chat/sessions",
             json={
-                "surface": "jarvis",
+                "surface": "nexus",
                 "provider": "openai-codex",
                 "model": "chat-model",
                 "account_id": "chosen-account",
@@ -176,13 +176,13 @@ def test_selection_contract_matches_sql_api_and_frontend(app):
     import re
     from dataclasses import fields
 
-    from jarvis.ui.web.agent_chat_routes import ChatSelectionBody
+    from nexus.ui.web.agent_chat_routes import ChatSelectionBody
 
     keys = {field.name for field in fields(ChatSelection)}
     assert keys == set(ChatSelectionBody.model_fields)
-    columns = app.state.agent_chat.store._conn.execute("PRAGMA table_info(jarvis_chat_selection)")
+    columns = app.state.agent_chat.store._conn.execute("PRAGMA table_info(nexus_chat_selection)")
     assert {column["name"] for column in columns} - {"id"} == keys
-    source = Path("jarvis/ui/web/frontend/src/lib/agentChatApi.ts").read_text(encoding="utf-8")
+    source = Path("nexus/ui/web/frontend/src/lib/agentChatApi.ts").read_text(encoding="utf-8")
     body = re.search(r"export interface ChatSelection \{([^}]+)\}", source).group(1)
     assert set(re.findall(r"^\s*(\w+)\??:", body, re.MULTILINE)) == keys
     operation = app.openapi()["paths"]["/api/agent-chat/selection"]["put"]
@@ -190,8 +190,8 @@ def test_selection_contract_matches_sql_api_and_frontend(app):
     assert operation["summary"]
 
 
-def test_society_creator_keeps_its_own_seat_even_when_jarvis_selected_another(app):
-    app.state.agent_chat.store.save_chat_selection(ChatSelection("openai-codex", "jarvis-model"))
+def test_society_creator_keeps_its_own_seat_even_when_nexus_selected_another(app):
+    app.state.agent_chat.store.save_chat_selection(ChatSelection("openai-codex", "nexus-model"))
     with TestClient(app) as client:
         creator = client.post(
             "/api/society/agents",
@@ -204,7 +204,7 @@ def test_society_creator_keeps_its_own_seat_even_when_jarvis_selected_another(ap
         response = client.post(
             "/api/society/agents",
             json={"name": "Child"},
-            headers={"X-Jarvis-Chat-Session": f"society:{creator['agent_id']}"},
+            headers={"X-Nexus-Chat-Session": f"society:{creator['agent_id']}"},
         )
     assert response.status_code == 200, response.text
     child = response.json()["agent"]
@@ -216,7 +216,7 @@ def test_switching_provider_clears_the_previous_subscription_account(app, tmp_pa
     session = svc.create_session(
         provider="openai-codex",
         model="chat-model",
-        surface="jarvis",
+        surface="nexus",
         cwd=str(tmp_path),
         account_id="codex-account",
     )
@@ -237,7 +237,7 @@ def test_switching_provider_clears_the_previous_subscription_account(app, tmp_pa
 def test_opening_history_and_other_surfaces_do_not_replace_selection(app, tmp_path):
     store = app.state.agent_chat.store
     old = store.create_session(
-        provider="openai", model="old", effort="", surface="jarvis", cwd=str(tmp_path)
+        provider="openai", model="old", effort="", surface="nexus", cwd=str(tmp_path)
     )
     selection = ChatSelection("openai-codex", "gpt-5.4")
     store.save_chat_selection(selection)
@@ -257,8 +257,8 @@ def test_opening_history_and_other_surfaces_do_not_replace_selection(app, tmp_pa
 
 
 async def test_chat_send_keeps_its_pick_when_global_worker_differs(app, tmp_path, monkeypatch):
-    from jarvis.agent_chat import service
-    from jarvis.core import runtime_refs, task_agent
+    from nexus.agent_chat import service
+    from nexus.core import runtime_refs, task_agent
 
     seen = []
 
@@ -291,7 +291,7 @@ async def test_chat_send_keeps_its_pick_when_global_worker_differs(app, tmp_path
         provider="openai-codex",
         model="chat-model",
         effort="high",
-        surface="jarvis",
+        surface="nexus",
         cwd=str(tmp_path),
     )
     await svc.send(session.session_id, "Hello")

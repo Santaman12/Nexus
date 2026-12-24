@@ -5,7 +5,7 @@ Status: Accepted
 
 ## Context
 
-Users need an unmistakable, always-visible signal that Jarvis is
+Users need an unmistakable, always-visible signal that Nexus is
 controlling their mouse and keyboard: a colored glow around the monitor
 edges plus an "Esc to cancel" hint — the screen-edge affordance modern
 agent desktops have made familiar. Two prior states existed:
@@ -24,14 +24,14 @@ agent desktops have made familiar. Two prior states existed:
 ## Decision
 
 - **Delete the OS-Level subsystem entirely** (`OS-Level/`,
-  `tests/overlay/`, and its glue in `jarvis/overlay/` — commit
-  eb91e393). The live parts of `jarvis/overlay/` (surface ladder,
+  `tests/overlay/`, and its glue in `nexus/overlay/` — commit
+  eb91e393). The live parts of `nexus/overlay/` (surface ladder,
   drop targets, virtual/system cursor) stay.
-- **Rebuild the indicator from scratch as `jarvis/cu/indicator`**, a
-  minimal PySide6 sidecar process (`python -m jarvis.cu.indicator`):
+- **Rebuild the indicator from scratch as `nexus/cu/indicator`**, a
+  minimal PySide6 sidecar process (`python -m nexus.cu.indicator`):
   QPainter gradients only — no QtWebEngine, no web frontend, no IPC
   server stack. One frameless, click-through, always-on-top,
-  never-activating window per monitor; soft breathing Jarvis-gold glow;
+  never-activating window per monitor; soft breathing Nexus-gold glow;
   localized "Esc to cancel" pill on the primary screen; JSON-lines
   stdin/stdout protocol; exits on parent EOF.
 - **Lifecycle events, not polling**: `CUControlStarted`/`CUControlEnded`
@@ -45,13 +45,13 @@ agent desktops have made familiar. Two prior states existed:
   arms a global Escape binding through the existing cross-platform
   `HotkeyTrigger` backends and cancels ALL active missions via the same
   CU-scoped token registry the voice hangup uses (engine exit 130,
-  honest "cancelled"). A Jarvis-synthesized Esc is stamped by the
+  honest "cancelled"). A Nexus-synthesized Esc is stamped by the
   actuation layer and ignored (`self_input`). Escape stays armed even
   when the visual is disabled — it is a safety affordance.
 - **Capture hygiene**: on Windows the sidecar windows carry
   `WDA_EXCLUDEFROMCAPTURE`, so neither CU's own perception frames nor
   user screenshots/recordings contain the border
-  (`JARVIS_CU_INDICATOR_CAPTURABLE=1` re-enables capture for visual
+  (`NEXUS_CU_INDICATOR_CAPTURABLE=1` re-enables capture for visual
   verification). On macOS/Linux, where no such API exists, a fail-open
   capture guard blanks the border for the split second of each CU frame
   grab.
@@ -63,7 +63,7 @@ agent desktops have made familiar. Two prior states existed:
 
 ## Consequences
 
-- A user always sees when Jarvis drives their machine and can stop it
+- A user always sees when Nexus drives their machine and can stop it
   with one key — on Windows, macOS, and Linux-X11 alike.
 - The dormant overlay tech debt (87 tracked files + glue) is gone; the
   mascot/cursor-trail features it bundled would need a fresh design if
@@ -81,7 +81,7 @@ agent desktops have made familiar. Two prior states existed:
   dragged in QtWebEngine + a TS build chain + a WS/SHM IPC stack for
   what a single QPainter paint routine does, was Windows-scoped by
   design, and the maintainer explicitly chose a from-scratch rebuild.
-- **Tk (like the orb/JarvisBar)**: no per-pixel alpha (color-key only →
+- **Tk (like the orb/NexusBar)**: no per-pixel alpha (color-key only →
   jagged glow), macOS Tk is main-thread-only (BUG-057), and click-through
   needs per-OS hacks — three fragile paths instead of one.
 - **Per-OS native windows (ctypes/pyobjc/X11)**: zero new dependencies

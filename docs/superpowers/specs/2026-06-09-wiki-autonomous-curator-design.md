@@ -11,7 +11,7 @@
 
 The Knowledge Wiki was designed as an **autonomous long-term memory** — "the LLM is the wiki's editor; knowledge is compiled once and maintained continuously" (ADR-0013) — but in production it behaves as a **desktop-activity logger plus 16 frozen hand-seeded demo pages**. Every load-bearing claim below was adversarially re-verified against source (`confirmed`):
 
-1. **No real selection layer.** The only "is this worth remembering" gate is one sentence in the curator's system prompt — `"When in doubt: write the note"` (`jarvis/memory/wiki/prompt.py:72-74`). No score, no NER, no embeddings, no confidence threshold on the write path.
+1. **No real selection layer.** The only "is this worth remembering" gate is one sentence in the curator's system prompt — `"When in doubt: write the note"` (`nexus/memory/wiki/prompt.py:72-74`). No score, no NER, no embeddings, no confidence threshold on the write path.
 2. **Wrong autonomous source.** Session pages are built from awareness L2 episodes whose only raw signal is **window focus** (process name + window title), summarised by a chain of 2–3 LLM passes, each token-capped. The rollup cap (`max_output_tokens=600`, `config.py:610-618`) cuts the paragraph mid-sentence. Result: **39 of 57 session pages (68%) truncated**; content-free "user was in Windows Terminal" notes; one page leaked the prompt template as its body (`_archive/sessions/2026-06-02-rkffieuk.md`).
 3. **The value-creating hop was never built.** The designed flow episodes → sessions → durable entity/concept/project pages stops at "write session page". `session_rollup.py` has no promotion step; `log.md` is 100% `merge | session rollup` with **zero autonomous entity/concept/project creates** since the 2026-05-12..15 seed window.
 4. **Structured-profile capture was removed, not replaced.** The legacy Curator (autonomous `data/workspace/{USER.md,SOUL.md,people/*.md}` structured clusters) was soft-disabled 2026-05-17; its replacement only writes free-form prose, and a separate **brain-must-consciously-call** `update-profile` tool was added 2026-05-30 to fill the gap.
@@ -55,7 +55,7 @@ Conversation turn (voice TranscriptFinal / chat user+assistant turn)
 STAGE 1 — Extractor  (cheap dedicated model, tiny prompt, ADD-only)
         │  emits 0..N candidate atomic facts → append to a SQLite journal
         ▼
-   candidate journal  (data/jarvis.db table; survives restart)
+   candidate journal  (data/nexus.db table; survives restart)
         │  (debounced / idle-triggered, batched — CuratorScheduler-gated)
         ▼
 STAGE 2 — Consolidator  (cheap dedicated model, body-aware judge)
@@ -75,8 +75,8 @@ STAGE 2 — Consolidator  (cheap dedicated model, body-aware judge)
 
 | Unit | Role | Seam |
 |------|------|------|
-| `ConversationFactExtractor` (new) | Stage 1: cheap-model extraction of candidate atomic facts from a conversation turn → journal. ADD-only. | new module `jarvis/memory/wiki/extractor.py`; invoked from `voice_bridge.py` (and a chat hook) |
-| `CandidateJournal` (new) | Durable append-only queue of candidate facts (SQLite table in `data/jarvis.db`, cross-platform, FTS5 already present). | new `jarvis/memory/wiki/journal.py` + migration |
+| `ConversationFactExtractor` (new) | Stage 1: cheap-model extraction of candidate atomic facts from a conversation turn → journal. ADD-only. | new module `nexus/memory/wiki/extractor.py`; invoked from `voice_bridge.py` (and a chat hook) |
+| `CandidateJournal` (new) | Durable append-only queue of candidate facts (SQLite table in `data/nexus.db`, cross-platform, FTS5 already present). | new `nexus/memory/wiki/journal.py` + migration |
 | `Consolidator` (replaces blind curator path) | Stage 2: drains journal, body-aware ADD/UPDATE/NOOP/INVALIDATE judge against k-nearest pages, maintains living profile + topic graph. | extends `curator.py` / `curator_llm.py`; **passes page bodies into the prompt** (undo `del repo`) |
 | `WikiModelConfig` surfacing | Reuse `WikiCuratorConfig.provider/model` via the single `_resolve_provider_and_model` hook (drives both stages). Cheap default. | `curator_llm.py:63-81`, `config.py:553-571` |
 | Wiki settings card (new) | Frontend provider/model picker for the wiki; backend setter mirrors `provider_routes.py` + `config_writer`. | `ApiKeysView.tsx` + `ProviderSwitcher.tsx` + `useProviders.ts`; new route in `settings_routes.py`/control API |
@@ -102,7 +102,7 @@ STAGE 2 — Consolidator  (cheap dedicated model, body-aware judge)
 - **Body-aware UPDATE** prevents the blind-regenerate content loss.
 - **Invalidate-not-delete** (Zep): contradictions set frontmatter `valid_until` + a `superseded-by` wikilink — auditable, Git-diffable history; nothing is silently erased.
 - Keep existing safety: `AtomicWriter` backup→validate→rollback, `_MAX_UPDATES_PER_INGEST=30`, `_VALID_OPERATIONS` allowlist, 30s concurrent-edit lock, never-touch `_archive/`, backup dir outside watchdog scope (AP-13), synchronous reload-test.
-- **Scheduler cooldown + VaultLock** wired so concurrent ingests / parallel Jarvis processes don't race the vault (after the `time.monotonic`→`time.time` fix).
+- **Scheduler cooldown + VaultLock** wired so concurrent ingests / parallel Nexus processes don't race the vault (after the `time.monotonic`→`time.time` fix).
 - **New wire-format vocab** (the `invalidate` operation; curator decision reasons ADD/UPDATE/NOOP/INVALIDATE if surfaced to UI/telemetry) follows the **five-layer enum pattern** (`docs/anti-drift-three-layer.md`) + a parity test (AP-4 / BUG-008 defense).
 
 ## 6. Cross-platform (binding — CLOUD.md doctrine)
@@ -144,7 +144,7 @@ STAGE 2 — Consolidator  (cheap dedicated model, body-aware judge)
 - Parity test for the new `invalidate` enum (Python ↔ SQL ↔ Pydantic ↔ TS ↔ UI).
 - Cross-platform: the base path must import + boot on a fresh `python:3.11-slim` Linux container with no extras (CI matrix).
 - Regression: curator/extractor never invoked on the voice critical path (assert background-task only).
-- **Maintainer acceptance = end-to-end test of the running feature** (D5): talk to Jarvis, confirm real facts land as clean, deduped, growing, cross-linked pages with no truncation/dangling links, and that the living profile fills in over a few conversations — on the user-chosen Wiki model.
+- **Maintainer acceptance = end-to-end test of the running feature** (D5): talk to Nexus, confirm real facts land as clean, deduped, growing, cross-linked pages with no truncation/dangling links, and that the living profile fills in over a few conversations — on the user-chosen Wiki model.
 
 ## 10. Risks / open items
 

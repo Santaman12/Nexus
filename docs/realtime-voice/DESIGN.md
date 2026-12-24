@@ -20,7 +20,7 @@ records the single decision and why.
 
 ## 1. Goal & non-goals
 
-**Goal.** Let a user switch a running Jarvis into a realtime speech-to-speech
+**Goal.** Let a user switch a running Nexus into a realtime speech-to-speech
 conversation where one provider model does listening + reasoning + speaking over
 a single WebSocket with server-side VAD and native function-calling — while
 preserving every safety and routing invariant the pipeline mode guarantees
@@ -66,7 +66,7 @@ Two facts drive the whole safety and language design:
 ## 3. Architecture overview (the one reconciled design)
 
 ```
-                       ┌─────────────────────────── jarvis/realtime/ (may import jarvis.*) ───────────────────────────┐
+                       ┌─────────────────────────── nexus/realtime/ (may import nexus.*) ───────────────────────────┐
  desktop mic ─┐        │  RealtimeSessionEngine (transport-neutral turn loop)                                          │
  (MicCapture) │        │    audio_source  ─► provider.send_audio                                                        │
               ├─audio─►│    provider events ─► ScrubHoldGate ─► sink.play / send_binary   ◄─ audio out ─┐              │
@@ -76,23 +76,23 @@ Two facts drive the whole safety and language design:
                        │    RealtimeNameMap (MCP slash↔wire) · latency marks · stall guard  │              │              │
                        └───────────────────────────────────────────────────────────────────┼──────────────┘              │
                                                                                             │                             │
-              jarvis/plugins/realtime/ (must NOT import jarvis.*, entry-point group "jarvis.realtime")                    │
+              nexus/plugins/realtime/ (must NOT import nexus.*, entry-point group "nexus.realtime")                    │
                  openai_realtime.py (RealtimeProvider)      gemini_live.py (RealtimeProvider)                             │
 ```
 
 **Home & layering.**
-- `jarvis/realtime/` — the orchestrator package (engine, tool bridge, scrub gate,
-  name map, factory, two surface adapters). It **may** import `jarvis.*`.
-- `jarvis/plugins/realtime/` — the provider plugins, discovered via a **new
-  `jarvis.realtime` entry-point group**. Per the structural plugin rule they
-  **must not** import `jarvis.*`.
+- `nexus/realtime/` — the orchestrator package (engine, tool bridge, scrub gate,
+  name map, factory, two surface adapters). It **may** import `nexus.*`.
+- `nexus/plugins/realtime/` — the provider plugins, discovered via a **new
+  `nexus.realtime` entry-point group**. Per the structural plugin rule they
+  **must not** import `nexus.*`.
 - This mirrors the existing plugin/orchestrator split used by channels, and
-  keeps `jarvis/speech/pipeline.py` and `jarvis/browser_voice/` unchanged except
+  keeps `nexus/speech/pipeline.py` and `nexus/browser_voice/` unchanged except
   for a single mode branch each.
 
 **New plugin group + two-tier capability.**
-- Add `"jarvis.realtime"` to `PLUGIN_GROUPS` (`jarvis/core/protocols.py:380`);
-  `jarvis/core/registry.py` is fully generic and needs zero changes.
+- Add `"nexus.realtime"` to `PLUGIN_GROUPS` (`nexus/core/protocols.py:380`);
+  `nexus/core/registry.py` is fully generic and needs zero changes.
 - Provider capability follows the existing two-tier pattern: a **static**
   `supports_realtime: bool` flag (like `supports_tools`/`supports_vision`) plus a
   **runtime** `async can_open_duplex_session() -> bool` probe (like
@@ -103,7 +103,7 @@ Two facts drive the whole safety and language design:
   vocabulary, so "start voice mode" / "modo de voz en vivo" is not falsely
   refused. (SR input vocabulary — multilingual tokens are allowed here.)
 
-**Core contracts** (single source, in `jarvis/realtime/protocol.py`):
+**Core contracts** (single source, in `nexus/realtime/protocol.py`):
 
 ```python
 RealtimeEventType = Literal[
@@ -156,7 +156,7 @@ the engine (AP-21).
 
 ### 4.1 Safety — the load-bearing audio-HOLD scrub gate
 
-`scrub_for_voice` (`jarvis/brain/output_filter.py:442`) is regex-only (AP-11,
+`scrub_for_voice` (`nexus/brain/output_filter.py:442`) is regex-only (AP-11,
 ADR-0010) and today runs on text before TTS. A duplex model speaks audio
 directly, so safety is **three layers, in priority order**:
 
@@ -227,7 +227,7 @@ bridge never invents a second tool list.
    asserts pending-confirm survival across reconnect (review major #11).
 5. **Fire-and-forget + async completion.** `spawn_worker`/`computer_use` return
    an immediate spoken ACK (the call is closed with the ACK); the minutes-later
-   completion arrives on `JarvisAgentBackgroundCompleted` and is injected as a
+   completion arrives on `NexusAgentBackgroundCompleted` and is injected as a
    **new spoken turn** through a shared `speak_injected_turn` primitive that
    reuses the existing announcement policy (mute guard, `scrub_for_voice`,
    language resolution, floor-deferral).
@@ -290,7 +290,7 @@ input, fail closed to the classic pipeline (review major #7).
   from a dry probe so the UI can show "realtime unavailable — no OpenAI/Google
   key". A Voice-settings toggle drives it. The new routes must stay CLI-reachable
   (`check_cli_coverage.py`).
-- **Resolution (capability-gated, AP-21):** iterate registered `jarvis.realtime`
+- **Resolution (capability-gated, AP-21):** iterate registered `nexus.realtime`
   providers whose `supports_realtime` is true and whose key is present, ordered by
   `[brain.realtime]` preference, skipping dead/keyless — **never** a hardcoded
   name pair.
@@ -320,37 +320,37 @@ honest and in-app.
 ## 6. Integration points & migration path
 
 **New files** (all additive):
-- `jarvis/realtime/__init__.py`, `protocol.py`, `engine.py`, `scrub_gate.py`,
+- `nexus/realtime/__init__.py`, `protocol.py`, `engine.py`, `scrub_gate.py`,
   `tool_bridge.py`, `name_map.py`, `factory.py`, `desktop_adapter.py`,
   `browser_adapter.py`
-- `jarvis/plugins/realtime/__init__.py`, `openai_realtime.py`, `gemini_live.py`
-- `jarvis/ui/web/frontend/src/audio/pcm-worklet.ts` (**first-class Phase-1
+- `nexus/plugins/realtime/__init__.py`, `openai_realtime.py`, `gemini_live.py`
+- `nexus/ui/web/frontend/src/audio/pcm-worklet.ts` (**first-class Phase-1
   deliverable** — `/ws/audio` is built but frontend-unwired; without it neither
   the browser surface nor the headless-VPS path works)
 - Tests: `tests/unit/realtime/*`, `tests/contract/test_realtime_provider_contract.py`
 
 **Minimal edits to existing files** (mode branch + declarations only):
-- `jarvis/core/protocols.py` — add the Protocols/event union + `"jarvis.realtime"`
+- `nexus/core/protocols.py` — add the Protocols/event union + `"nexus.realtime"`
   in `PLUGIN_GROUPS`.
-- `pyproject.toml` — `[project.entry-points."jarvis.realtime"]` (then
+- `pyproject.toml` — `[project.entry-points."nexus.realtime"]` (then
   `pip install -e . --no-deps`).
-- `jarvis/core/config.py` — `VoiceConfig.mode`; `BrainConfig.realtime:
+- `nexus/core/config.py` — `VoiceConfig.mode`; `BrainConfig.realtime:
   BrainTierConfig | None`; remove the dead flag.
-- `jarvis/core/config_writer.py` — `set_voice_mode`.
-- `jarvis/core/capabilities.py` + `capabilities_seed.py` — add `realtime` source +
+- `nexus/core/config_writer.py` — `set_voice_mode`.
+- `nexus/core/capabilities.py` + `capabilities_seed.py` — add `realtime` source +
   the seed.
-- `jarvis/core/events.py` — three `LatencyPhase` members.
-- `jarvis/speech/pipeline.py` — `_realtime_session()` sibling selected at the
+- `nexus/core/events.py` — three `LatencyPhase` members.
+- `nexus/speech/pipeline.py` — `_realtime_session()` sibling selected at the
   `_state_loop` seam (`:4736`) on `self._config.voice.mode`; local VAD/barge off in
   realtime.
-- `jarvis/speech/watchdog.py:125` — pass `config=config` (the crash-restart root
+- `nexus/speech/watchdog.py:125` — pass `config=config` (the crash-restart root
   omits it today, so the fork would silently never fire there).
-- `jarvis/browser_voice/route.py:44` — branch `_build_browser_session` on
+- `nexus/browser_voice/route.py:44` — branch `_build_browser_session` on
   `cfg.voice.mode`; `/ws/audio` route + receive loop untouched.
-- `jarvis/ui/web/settings_routes.py` — the two voice-mode routes.
+- `nexus/ui/web/settings_routes.py` — the two voice-mode routes.
 - `docs/adr/0011` amendment + a new realtime ADR.
 
-**Migration:** existing `jarvis.toml` needs no change (mode defaults to
+**Migration:** existing `nexus.toml` needs no change (mode defaults to
 `pipeline`); the retired flag is removed under `extra="allow"` after confirming no
 reader references it.
 
@@ -443,7 +443,7 @@ pipeline / dead-provider skip); Gemini reconnect duration budget met.
 **Phase 5 — Desktop surface + in-app switch.** `_realtime_session()` sibling +
 `watchdog.py` config fix + `set_voice_mode` + settings routes + UI toggle
 (half-duplex on desktop per §8.3). *Exit:* in-app switch takes effect on the next
-session without a `jarvis.toml` hand-edit; CLI coverage gate green.
+session without a `nexus.toml` hand-edit; CLI coverage gate green.
 
 **Stability SLOs to define per provider before GA:** acceptable reconnect rate on
 long sessions, socket-idle/response-stall thresholds, dropped-frame ceiling before

@@ -1,4 +1,4 @@
-"""Standalone benchmark: 3x back-to-back calls to the Jarvis-Agent SDK brain."""
+"""Standalone benchmark: 3x back-to-back calls to the Nexus-Agent SDK brain."""
 import asyncio
 import sys
 import time
@@ -8,10 +8,10 @@ OUT = Path(__file__).resolve().parent.parent / "data" / "warm_keep_bench.log"
 
 
 async def main():
-    from jarvis.core.protocols import BrainMessage, BrainRequest
-    from jarvis.plugins.brain.jarvis_agent_sdk import JarvisAgentSDKBrain
+    from nexus.core.protocols import BrainMessage, BrainRequest
+    from nexus.plugins.brain.nexus_agent_sdk import NexusAgentSDKBrain
 
-    brain = JarvisAgentSDKBrain(model="haiku")
+    brain = NexusAgentSDKBrain(model="haiku")
     lines: list[str] = []
 
     async def once(txt: str) -> tuple[float, str]:

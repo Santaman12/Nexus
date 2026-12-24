@@ -17,14 +17,14 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     BrainManager,
     _extract_leaked_spawn_call,
     _looks_like_tool_use_leak,
     _render_recovered_tool_output,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 # Canonical fragments of the leak-recovery "couldn't execute" fallback. A
 # recovered read tool that produced a usable result must NEVER speak these.
@@ -69,7 +69,7 @@ def test_extract_ignores_normal_text_and_other_tools() -> None:
 
 
 def _manager_with_fake_spawn(captured: dict) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
 
     class _FakeExecutor:
@@ -154,7 +154,7 @@ _SEARCH_OUTPUT = {
 
 
 def _manager_with_fake_tool(captured: dict, *, name: str, output: object) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
 
     class _FakeExecutor:
@@ -354,7 +354,7 @@ _DISHONEST_CLI_FRAGMENTS = ("nichts gefunden", "couldn't find anything")
 def _manager_with_failing_tool(
     captured: dict, *, name: str, output: object, error: str
 ) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
 
     class _FailingExecutor:

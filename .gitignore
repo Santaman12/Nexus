@@ -18,7 +18,7 @@ boot-latest.json
 boot-baseline.json
 
 # Config-Drift-Guard temp backups (never commit)
-jarvis.toml.tmp
+nexus.toml.tmp
 *.toml.tmp
 *.key
 secrets/
@@ -48,25 +48,25 @@ build/
 # EXCEPTION: the built web UI ships IN the repo — a fresh clone/installer must
 # have a servable frontend without a Node toolchain (public installs relied on
 # this on every v1.0.x release). Rebuilt + committed as part of each release.
-!jarvis/ui/web/dist/
-!jarvis/ui/web/dist/**
+!nexus/ui/web/dist/
+!nexus/ui/web/dist/**
 
 # Installer-managed-install marker: written by install/installer.py at install
 # time to opt a checkout into in-app self-update. Must NEVER be committed — a
 # manual clone or a dev tree must not look like a managed install (else the
-# in-app updater could git-reset --hard it). See jarvis/ui/web/update_routes.py.
-.jarvis-managed-install
+# in-app updater could git-reset --hard it). See nexus/ui/web/update_routes.py.
+.nexus-managed-install
 # Atomic in-app update handoff/result files. They are local lifecycle state and
 # must never make a source checkout look like an update is pending.
-.jarvis-update-pending.json
-.jarvis-update-pending.json.tmp
-.jarvis-update-result.json
-.jarvis-update-result.json.tmp
+.nexus-update-pending.json
+.nexus-update-pending.json.tmp
+.nexus-update-result.json
+.nexus-update-result.json.tmp
 
-# Jarvis Runtime-Daten (nie committen)
+# Nexus Runtime-Daten (nie committen)
 data/*
 data/**/
-# The dev instance's runtime data (jarvis/core/instance.py) — same rule as data/.
+# The dev instance's runtime data (nexus/core/instance.py) — same rule as data/.
 data-dev/
 *.db
 *.sqlite
@@ -77,19 +77,19 @@ data-dev/
 *.onnx
 models/
 # ...but the Silero VAD model we deliberately BUNDLE and ship in-repo is tracked
-# (jarvis/audio/vad.py loads it): it must ship in the base wheel so end-of-speech
+# (nexus/audio/vad.py loads it): it must ship in the base wheel so end-of-speech
 # detection works out-of-the-box on a fresh install — it is NOT an ignored
 # user/cache model. Scoped to the exact file so nearby *.onnx (user-trained custom
 # wake models, Whisper cache) stay ignored. The word-agnostic openWakeWord feature
-# backbones under jarvis/assets/wakeword/ are likewise deliberately tracked — see
+# backbones under nexus/assets/wakeword/ are likewise deliberately tracked — see
 # their own whitelist note below.
-!jarvis/assets/vad/silero_vad.onnx
+!nexus/assets/vad/silero_vad.onnx
 # The word-agnostic openWakeWord feature backbones are deliberately BUNDLED and
-# shipped in-repo (jarvis/assets/__init__.py loads them for user-trained custom
+# shipped in-repo (nexus/assets/__init__.py loads them for user-trained custom
 # wake models). Scoped to the exact files so nearby *.onnx (user-trained custom
 # wake models, Whisper cache) stay ignored. No branded hey_* model is tracked.
-!jarvis/assets/wakeword/melspectrogram.onnx
-!jarvis/assets/wakeword/embedding_model.onnx
+!nexus/assets/wakeword/melspectrogram.onnx
+!nexus/assets/wakeword/embedding_model.onnx
 
 # Audio-Blobs + Flight-Recorder-Traces
 blobs/
@@ -99,7 +99,7 @@ logs/
 # Stray screenshots & test artefacts (UI captures, GitHub shots, debug frames,
 # Browser-MCP screenshots, smoke-test backend logs). Root-level images are
 # throwaway scratch and must never be committed. Load-bearing images live under
-# jarvis/ui/web/frontend/public, jarvis/ui/web/dist, assets/icons, the mascot
+# nexus/ui/web/frontend/public, nexus/ui/web/dist, assets/icons, the mascot
 # art, and OS-Level/.../mascot-fallback.png — never at the repo root.
 /*.png
 /*.jpg
@@ -127,7 +127,7 @@ Screen Shot *
 # the working directory under its original name, so they appear in subdirectories
 # too and the root-only "/*.png" rules above miss them.
 #
-# Verified 2026-08-28: two such captures (jarvis/ui/web/frontend/pythonw_*.png)
+# Verified 2026-08-28: two such captures (nexus/ui/web/frontend/pythonw_*.png)
 # did reach the public history this way before the first of these rules existed.
 # Written without an extension so the .gif and .mp4 variants are covered as well;
 # checked against `git ls-files` — no tracked path starts with any of these.
@@ -139,8 +139,8 @@ ChatGPT_*
 Discord_*
 Hermes_*
 explorer_*
-PersonalJarvis_*
-PersonalJarvisDev_*
+PersonalNexus_*
+PersonalNexusDev_*
 bridgespace-tauri_*
 # Phone photos synced in from a camera roll (Google Pixel naming).
 PXL_*
@@ -158,20 +158,20 @@ ChatGPT Image *
 
 # Canonical home for development/verification screenshots (see AGENTS.md).
 # The app's boot sweep consolidates stray root captures here and auto-prunes
-# them after 10 days (jarvis/core/screenshots.py). Folder is created on boot.
+# them after 10 days (nexus/core/screenshots.py). Folder is created on boot.
 /screenshots/
 
 # Sub-Agent-Sandbox-Outputs (Research-/Demo-Drops, kein Projekt-Code)
 examples/
 github-research/
-# The marketing website is its OWN git repo living in personaljarvisweb/, so one
+# The marketing website is its OWN git repo living in personalnexusweb/, so one
 # folder holds both projects. Ignored on purpose: without this line git
 # records it as a gitlink and leaks the site's path and commit ids into
 # this public repo. Never remove it; never stage anything under it.
-personaljarvisweb/
-# Phase-6 worker-isolation parent (worktrees + per-mission Jarvis-Agent state).
+personalnexusweb/
+# Phase-6 worker-isolation parent (worktrees + per-mission Nexus-Agent state).
 # Each mission gets a fresh `git worktree` under here; never commit.
-jarvis-agent-outputs/
+nexus-agent-outputs/
 # Legacy name kept so any existing sub-agents-outputs/ stays ignored (2026-06-29 rename).
 sub-agents-outputs/
 
@@ -185,8 +185,8 @@ wiki/wiki-backups/
 scripts/_*.png
 scripts/_*.json
 scripts/_flow_in_browser.png
-jarvis/assets/browser/wheels/
-jarvis/assets/browser/requirements-bundled.lock
+nexus/assets/browser/wheels/
+nexus/assets/browser/requirements-bundled.lock
 
 # IDE / OS
 .vscode/
@@ -224,7 +224,7 @@ Desktop.ini
 *.tsbuildinfo
 
 # Standalone sibling project — versioned in its own repo
-jarvis-promo-video/
+nexus-promo-video/
 
 # Obsidian transient workspace state (plugin configs ARE committed)
 wiki/obsidian-vault/.obsidian/workspace.json
@@ -242,14 +242,14 @@ git-worktree-status.csv
 # Downloads/Open-Source-Privacy-Separation.md for the full plan.
 # ============================================================
 
-# Personal config instance — ship jarvis.toml.example instead. Jarvis already
-# boots with NO jarvis.toml (pure Pydantic defaults, core/config.py).
-/jarvis.toml
+# Personal config instance — ship nexus.toml.example instead. Nexus already
+# boots with NO nexus.toml (pure Pydantic defaults, core/config.py).
+/nexus.toml
 # Per-user MCP server config — ship mcp.json.example instead.
 /mcp.json
 
 # Personal knowledge-vault CONTENT. The vault self-creates on first run
-# (jarvis/memory/wiki/integration.py seeds schema.md); only the empty skeleton
+# (nexus/memory/wiki/integration.py seeds schema.md); only the empty skeleton
 # (schema.md, README.md, 00-index/, 99-templates/) ships as a seed.
 wiki/obsidian-vault/sessions/
 wiki/obsidian-vault/_archive/
@@ -280,7 +280,7 @@ wiki/obsidian-vault/.obsidian/hotkeys.json
 /scratch/
 
 # Misc per-user state the code may write into the repo tree.
-# Anchored to the repo root so it does NOT also match the tracked `jarvis/state/`
+# Anchored to the repo root so it does NOT also match the tracked `nexus/state/`
 # package (an unanchored `state/` silently dropped it from a fresh-clone release).
 /state/
 
@@ -291,9 +291,9 @@ wiki/obsidian-vault/.obsidian/hotkeys.json
 # the ad-hoc `verify_*.py` probes that land here. Never part of a release.
 /.bridge/
 /.bridgespace/
-# Pre-release dist backups (a snapshot copy of jarvis/ui/web/dist taken before a
+# Pre-release dist backups (a snapshot copy of nexus/ui/web/dist taken before a
 # UI rework). The live build output is dist/, not these dated backup siblings.
-jarvis/ui/web/dist._predockpolish/
+nexus/ui/web/dist._predockpolish/
 # Computer-Use restore points (plain no-git file snapshots taken before risky CU
 # work, with a restore script). Local safety nets, never committed.
 /cu-restore-points/
@@ -324,7 +324,7 @@ video/reel/
 # Captured during a local-only commit pass — these never belong in history.
 # ============================================================
 
-# Atomic-config-writer / manual backups of the personal jarvis.toml & friends.
+# Atomic-config-writer / manual backups of the personal nexus.toml & friends.
 # May carry provider picks or personal config — keep strictly local.
 *.bak
 /.backups/
@@ -339,7 +339,7 @@ video/reel/
 # (render output is already covered by video/out/ + video/public/ above).
 video/*.png
 
-# Misplaced root-level duplicate of jarvis/voice/action_phrases.py.
+# Misplaced root-level duplicate of nexus/voice/action_phrases.py.
 /action_phrases.py
 # Empty stray file (accidental version-string artifact).
 /0.26.0
@@ -351,14 +351,14 @@ video/*.png
 /progress.md
 /progress-*.md
 /progress_*.md
-/jarvis-agents-rename-handoff.md
-/jarvis-antwortverhalten-fixes.md
+/nexus-agents-rename-handoff.md
+/nexus-antwortverhalten-fixes.md
 /voice-assistant-system-prompt.md
 # Editor-generated untitled notes (personal scratch) — a Google Docs export keeps
 # the placeholder title as its filename. Matched in EVERY directory, not just the
 # root: five of these reached the public history, and four of the paths that
 # carried them were subdirectories (Aufgaben/, ReviewSubagent/, SubAgentenSt/,
-# "Jarvis  Long-Term Memory/"), which a root-anchored rule cannot see.
+# "Nexus  Long-Term Memory/"), which a root-anchored rule cannot see.
 # i18n-allow: literal filename a German-locale editor generates
 Unbenanntes Dokument*
 Untitled document*
@@ -413,9 +413,9 @@ Untitled document*
 
 # Agentic-IDE drop staging: files a user drags onto a pane land here, including
 # screenshots and clipboard images. The runtime writes a child .gitignore
-# (jarvis/agentic_ide/drops.py) but swallows a write failure, so anchor it here
+# (nexus/agentic_ide/drops.py) but swallows a write failure, so anchor it here
 # too rather than relying on a best-effort side effect.
-/.jarvis/
+/.nexus/
 
 # Personal knowledge-vault write paths that fill at runtime. The contact mirror
 # and daily-note writers create these on first use; only the empty skeleton
@@ -430,7 +430,7 @@ wiki/obsidian-vault/90-attachments/*
 
 # ============================================================
 # Marketing material — LOCAL ONLY, never distributed (maintainer directive
-# 2026-08-06). Personal Jarvis ships a product, not a marketing project: launch
+# 2026-08-06). Personal Nexus ships a product, not a marketing project: launch
 # drafts, campaign copy and readiness audits are the maintainer's own working
 # notes, carry no value for anyone downloading the repo, and publishing a launch
 # plan before the launch is itself the leak. The paths stay on disk and keep

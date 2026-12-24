@@ -4,10 +4,10 @@ Forensic 2026-06-27 08:49: a voice "switch the worker from antigravity to codex"
 was buffered by the delegation grace and dispatched off the main loop (the
 completion timer). The whole ~24 s turn (think + speak) therefore ran ALONGSIDE
 the idle window that was armed at the user's utterance, so the 30 s window
-expired 6 s after Jarvis finished — the session hung up before the user could
+expired 6 s after Nexus finished — the session hung up before the user could
 respond. "Only with CLI" because tool turns are the slow ones.
 
-Fix: stamp the moment Jarvis stops speaking (SPEAKING -> LISTENING) and let the
+Fix: stamp the moment Nexus stops speaking (SPEAKING -> LISTENING) and let the
 idle loop grant ONE fresh window while within that grace.
 """
 from __future__ import annotations
@@ -18,9 +18,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core.bus import EventBus
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 @dataclass
@@ -46,7 +46,7 @@ def _pipeline() -> SpeechPipeline:
 async def test_speaking_to_listening_stamps_answer_floor() -> None:
     pipe = _pipeline()
     pipe._last_answer_floor_monotonic = None
-    await pipe._set_turn_state(TurnTakingState.JARVIS_SPEAKING)
+    await pipe._set_turn_state(TurnTakingState.NEXUS_SPEAKING)
     await pipe._set_turn_state(TurnTakingState.LISTENING)
     assert pipe._last_answer_floor_monotonic is not None
 

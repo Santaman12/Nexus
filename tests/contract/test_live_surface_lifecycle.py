@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import BrowserVoiceRequested, SystemStateChanged
-from jarvis.live import runtime
-from jarvis.live.session import LiveVoiceSession
+from nexus.core.bus import EventBus
+from nexus.core.events import BrowserVoiceRequested, SystemStateChanged
+from nexus.live import runtime
+from nexus.live.session import LiveVoiceSession
 
 
 @pytest.mark.asyncio
@@ -116,8 +116,8 @@ async def test_hangup_before_handoff_does_not_start_browser(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_new_input_recovers_after_task_cancellation(tmp_path):
-    from jarvis.live.state import LiveLedger
-    from jarvis.live.tools import LiveTools
+    from nexus.live.state import LiveLedger
+    from nexus.live.tools import LiveTools
 
     ledger = LiveLedger(tmp_path / "live.sqlite3")
     try:

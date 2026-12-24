@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class _FakeTTS:

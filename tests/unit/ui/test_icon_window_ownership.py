@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui import icon_utils
+from nexus.ui import icon_utils
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only window identity")
@@ -45,7 +45,7 @@ def test_title_icon_setter_rejects_a_foreign_same_title_window(
     )
 
     assert not icon_utils.set_window_icon_by_title(
-        "Personal Jarvis", ico, expected_pid=os.getpid()
+        "Personal Nexus", ico, expected_pid=os.getpid()
     )
     assert applied == []
 

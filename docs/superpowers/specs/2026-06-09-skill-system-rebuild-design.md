@@ -2,26 +2,26 @@
 
 **Date:** 2026-06-09
 **Status:** Approved direction (4 user decisions captured below), autonomous execution
-**Scope:** `jarvis/skills/`, `jarvis/plugins/tool/run_skill.py`, `jarvis/brain/manager.py` (routing guard + prompt), `jarvis/speech/pipeline.py` (direct-trigger path), builtin skill content migration, tests.
+**Scope:** `nexus/skills/`, `nexus/plugins/tool/run_skill.py`, `nexus/brain/manager.py` (routing guard + prompt), `nexus/speech/pipeline.py` (direct-trigger path), builtin skill content migration, tests.
 
 ---
 
 ## 1. Problem statement
 
-The maintainer has **never observed a single skill invocation** in real usage, despite 18 skills loading correctly at boot. Live-log forensics confirms this: the current `data/jarvis_desktop.log` contains zero `run-skill` executions and zero direct-trigger hits. Skills are a flagship feature ("we need skills for every plugin and for many tasks") and are currently effectively dead.
+The maintainer has **never observed a single skill invocation** in real usage, despite 18 skills loading correctly at boot. Live-log forensics confirms this: the current `data/nexus_desktop.log` contains zero `run-skill` executions and zero direct-trigger hits. Skills are a flagship feature ("we need skills for every plugin and for many tasks") and are currently effectively dead.
 
 ## 2. Diagnosis (evidence-backed)
 
 A 17-gate trace of the utterance→skill path identified three root causes plus one design-level flaw:
 
 **RC1 — Force-spawn intercepts skill utterances (primary).**
-`BrainManager._should_force_spawn` (`jarvis/brain/manager.py:2785-2798`) evaluates *before* the brain ever sees the system prompt. Action-verb utterances ("starte die Morgenroutine") match the spawn heuristic / `_is_generic_subagent_work` and are dispatched to a Jarvis-Agents mission. The brain — and therefore the `run-skill` tool — never gets a chance. Non-plugin builtins (morning-routine, deep-work-mode) register no capability at all, so the capability registry classifies them as "action with no capability" → generic Jarvis-Agent work → force-spawn.
+`BrainManager._should_force_spawn` (`nexus/brain/manager.py:2785-2798`) evaluates *before* the brain ever sees the system prompt. Action-verb utterances ("starte die Morgenroutine") match the spawn heuristic / `_is_generic_subagent_work` and are dispatched to a Nexus-Agents mission. The brain — and therefore the `run-skill` tool — never gets a chance. Non-plugin builtins (morning-routine, deep-work-mode) register no capability at all, so the capability registry classifies them as "action with no capability" → generic Nexus-Agent work → force-spawn.
 
 **RC2 — Boot race silently removes the AVAILABLE SKILLS section.**
 `set_skill_context()` runs late (`desktop_app.py:1509`, inside `_start_speech_and_orb`). If the first utterance arrives before that — or if context wiring fails (broad `except` at `desktop_app.py:1459-1521`) — `try_get_skill_context()` returns `None` and `_build_system_prompt` (`manager.py:1268-1280`) silently omits the skills section. The LLM then has no reason to ever choose `run-skill`.
 
 **RC3 — Skill "execution" silently does nothing and reports success.**
-`SkillRunner` (`jarvis/skills/runner.py:203-374`) is a macro player: it Jinja-renders the body and executes `TOOL: name {json}` lines against a mini tool registry built from no-arg-constructible `jarvis.tool` entry points (`desktop_app.py:1491-1502`). Builtin skills reference MCP-style tools (`gmail-mcp/list_unread`, `fetch-mcp/fetch_weather`) that can never exist in that registry. Every step is silently skipped (`continue` at `runner.py:303`), the result is `success=True, steps_count=0`, and the voice path speaks the first 400 chars of raw Markdown (`pipeline.py:1705-1706`).
+`SkillRunner` (`nexus/skills/runner.py:203-374`) is a macro player: it Jinja-renders the body and executes `TOOL: name {json}` lines against a mini tool registry built from no-arg-constructible `nexus.tool` entry points (`desktop_app.py:1491-1502`). Builtin skills reference MCP-style tools (`gmail-mcp/list_unread`, `fetch-mcp/fetch_weather`) that can never exist in that registry. Every step is silently skipped (`continue` at `runner.py:303`), the result is `success=True, steps_count=0`, and the voice path speaks the first 400 chars of raw Markdown (`pipeline.py:1705-1706`).
 
 **Design flaw — skills are macros, not model instructions.**
 The skill body's prose never reaches the LLM. The professional standard (Anthropic Agent Skills) treats SKILL.md as *instructions the model loads and follows with its own tools*; deterministic scripts are bundled resources the model chooses to run. Our system inverts this and loses all of the model's intelligence.
@@ -80,7 +80,7 @@ New optional frontmatter field `execution: inline | mission` (default `inline`).
 All 18 builtins get: pushy third-person `description` with "Use when…" trigger terms (English, per output-language policy), optional `when_to_use`, body rewritten as imperative instructions for the brain referencing only *real* router-tier tools and real connected integrations (no fictional `gmail-mcp/*` names), ≤500 lines. `morning-routine` and `deep-work-mode` are rewritten as full instruction skills; the 12 plugin-pairing skills keep their pairing frontmatter (`plugin_id`, `intent_verbs/objects`, voice patterns) and get short instruction bodies ("check the plugin's tools, then …"). `memory-save` stays disabled (B5 wiki owns that path). Existing schema fields are kept additively (`schema_version: "1"` unchanged); new fields are optional → old user skills keep parsing.
 
 ### AD-S8 — Bootstrap re-sync
-The user-dir copies under `%LOCALAPPDATA%\Jarvis\skills` were copied once and never updated when builtins change (`bootstrap.py` only fills gaps). Bump `.bootstrap-version` to `3` and add a content-refresh rule: a builtin's user copy is overwritten **only if** its `SKILL.md` hash matches a known previously-shipped hash (i.e., the user never edited it); user-edited copies are left alone and logged. Mechanism: bootstrap writes a `.shipped-hashes.json` manifest (skill name → SHA-256 of the SKILL.md it shipped) on every copy/refresh; for the one-time v2→v3 migration, a static map of the v2 builtin hashes (computed from the pre-migration repo state) is embedded in `bootstrap.py`.
+The user-dir copies under `%LOCALAPPDATA%\Nexus\skills` were copied once and never updated when builtins change (`bootstrap.py` only fills gaps). Bump `.bootstrap-version` to `3` and add a content-refresh rule: a builtin's user copy is overwritten **only if** its `SKILL.md` hash matches a known previously-shipped hash (i.e., the user never edited it); user-edited copies are left alone and logged. Mechanism: bootstrap writes a `.shipped-hashes.json` manifest (skill name → SHA-256 of the SKILL.md it shipped) on every copy/refresh; for the one-time v2→v3 migration, a static map of the v2 builtin hashes (computed from the pre-migration repo state) is embedded in `bootstrap.py`.
 
 ### AD-S9 — Explicit heavy-work trigger outranks the skill match (2026-06-10)
 AD-S3's "skills win over force-spawn" was aimed at the verb/marker *heuristic*, not at the user explicitly naming the execution vehicle. When the utterance contains an explicit heavy-work trigger phrase (`force_spawn_phrases`: "Sub-Agent", "OpenClaw", "spawne", "deep dive", …), the mission path owns the turn: `generate()` clears `_skill_turn_match` (both the TriggerMatcher probe and the pending-trigger path) and `_should_force_spawn` checks the trigger pattern *before* the skill guard, in every `force_spawn_mode`. Live bug 2026-06-10 14:34: "Ich möchte, dass du für mich einen Sub-Agent spawnst … Gmail …" matched the `plugin-gmail` pairing skill, AD-S3 disarmed force-spawn, and the turn ran as a mute inline skill turn (no mission, no ACK, idle hang-up). <!-- i18n-allow: quoted German voice command from the live incident -->
@@ -90,16 +90,16 @@ Guards: `tests/unit/brain/test_skill_routing_guard.py::{test_explicit_spawn_trig
 
 | Area | Change |
 |---|---|
-| `jarvis/skills/schema.py` | + `when_to_use: str \| None`, + `execution: Literal["inline","mission"]` (default inline); fields additive |
-| `jarvis/plugins/tool/run_skill.py` | Returns rendered instructions (AD-S1), `resource` arg (AD-S2 L3), mission flag passthrough (AD-S5), `SkillInvoked` event |
-| `jarvis/skills/prompt_injection.py` | when_to_use in bullets, per-entry + total char budget, updated framing text |
-| `jarvis/brain/manager.py` | Skill-aware routing guard before force-spawn + smalltalk override (AD-S3); forced-skill turn injection (AD-S4); mission interception (AD-S5); WARNING on omitted section (AD-S6) |
-| `jarvis/speech/pipeline.py` + `jarvis/ui/desktop_app.py` | Direct-trigger hooks mark forced-skill turn instead of macro-running (AD-S4) |
-| `jarvis/brain/factory.py` | `set_skill_context` at build time (AD-S6) |
-| `jarvis/skills/runner.py` | Honesty fix for legacy macro path; render() reused for body rendering |
-| `jarvis/skills/bootstrap.py` | Version-3 refresh rule (AD-S8) |
-| `jarvis/skills/builtin/**` | Content migration (AD-S7) |
-| `jarvis/core/events.py` or `skills/schema.py` | `SkillInvoked` frozen event |
+| `nexus/skills/schema.py` | + `when_to_use: str \| None`, + `execution: Literal["inline","mission"]` (default inline); fields additive |
+| `nexus/plugins/tool/run_skill.py` | Returns rendered instructions (AD-S1), `resource` arg (AD-S2 L3), mission flag passthrough (AD-S5), `SkillInvoked` event |
+| `nexus/skills/prompt_injection.py` | when_to_use in bullets, per-entry + total char budget, updated framing text |
+| `nexus/brain/manager.py` | Skill-aware routing guard before force-spawn + smalltalk override (AD-S3); forced-skill turn injection (AD-S4); mission interception (AD-S5); WARNING on omitted section (AD-S6) |
+| `nexus/speech/pipeline.py` + `nexus/ui/desktop_app.py` | Direct-trigger hooks mark forced-skill turn instead of macro-running (AD-S4) |
+| `nexus/brain/factory.py` | `set_skill_context` at build time (AD-S6) |
+| `nexus/skills/runner.py` | Honesty fix for legacy macro path; render() reused for body rendering |
+| `nexus/skills/bootstrap.py` | Version-3 refresh rule (AD-S8) |
+| `nexus/skills/builtin/**` | Content migration (AD-S7) |
+| `nexus/core/events.py` or `skills/schema.py` | `SkillInvoked` frozen event |
 
 Out of scope (explicitly): SkillsView UI redesign, skill marketplace/catalog changes, the `ask`-tier voice confirmation TODO (tracked separately — the outer ToolExecutor confirmation pipeline still applies per tool call), retro-translating committed German content.
 
@@ -118,7 +118,7 @@ Implementation addendum (2026-06-10, completion pass):
 
 ## 9. Testing strategy (TDD)
 
-- **Routing guard:** utterances like "starte die Morgenroutine", "Jarvis bitte starte die Morgenroutine", "good morning, run my morning routine" must NOT force-spawn and MUST offer `run-skill` (+ steering hint). Hard negatives: e2e force-spawn hard-negatives (schick/trag/sende/bestelle/poste) keep spawning; smalltalk stays smalltalk.
+- **Routing guard:** utterances like "starte die Morgenroutine", "Nexus bitte starte die Morgenroutine", "good morning, run my morning routine" must NOT force-spawn and MUST offer `run-skill` (+ steering hint). Hard negatives: e2e force-spawn hard-negatives (schick/trag/sende/bestelle/poste) keep spawning; smalltalk stays smalltalk.
 - **Prompt injection:** budget caps, when_to_use rendering, WARNING-on-omit, section present at first turn after factory build (boot-race regression test).
 - **run-skill:** returns instructions; resource loading incl. traversal rejection; mission flag; draft/disabled refusal unchanged (AP-15); D9 still structural.
 - **Direct trigger:** match → forced-skill turn with body in context (no macro run, no raw-Markdown TTS); no-match → unchanged path.
@@ -129,8 +129,8 @@ Implementation addendum (2026-06-10, completion pass):
 
 ## 10. Live verification checklist (user, voice)
 
-1. "Jarvis, starte die Morgenroutine" → real briefing content (not a mission ACK, not Markdown read-aloud).
-2. "Guten Morgen Jarvis, wie sieht mein Tag aus?" → brain picks morning-routine via description (model-decided path).
+1. "Nexus, starte die Morgenroutine" → real briefing content (not a mission ACK, not Markdown read-aloud).
+2. "Guten Morgen Nexus, wie sieht mein Tag aus?" → brain picks morning-routine via description (model-decided path).
 3. "Aktiviere den Fokusmodus" → deep-work-mode runs inline.
 4. A long task phrased to hit a `mission` skill → optimistic ACK, then completion announcement.
 5. Skills UI: toggling a skill off prevents both paths; toggling on restores them.

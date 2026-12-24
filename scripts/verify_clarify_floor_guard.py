@@ -3,7 +3,7 @@ user who resumed speaking — replays the exact live incident (2026-06-17 14:47,
 session f6403ec0) WITHOUT a microphone, so the intermittent "interrupted me
 mid-sentence" bug can be verified every run instead of by luck.
 
-Live sequence being reproduced (from data/jarvis_desktop.log):
+Live sequence being reproduced (from data/nexus_desktop.log):
   1. user trails off on "...liegt sie im..." → VAD silence endpoint after ~3 s
   2. ContinuationBuffer holds it (reason=trailing_ellipsis) and FORCE-arms the
      clarify timer (2.5 s)
@@ -35,9 +35,9 @@ try:
 except Exception:  # noqa: BLE001 — best effort; older streams lack reconfigure
     pass
 
-from jarvis.speech.completion import REASON_TRAILING_ELLIPSIS, is_incomplete
-from jarvis.speech.continuation_buffer import ContinuationBuffer
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.speech.completion import REASON_TRAILING_ELLIPSIS, is_incomplete
+from nexus.speech.continuation_buffer import ContinuationBuffer
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 # The real transcript pair from the incident.
 TURN0 = "Was ist die größte Search-Engine der Welt und mit wie viel Prozent liegt sie im..."  # noqa: E501 - i18n-allow: real German voice transcript under test

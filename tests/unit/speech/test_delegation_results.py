@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from jarvis.core.delegation import ResultInbox, result_announcement
-from jarvis.speech.pipeline import TurnTakingState
+from nexus.core.delegation import ResultInbox, result_announcement
+from nexus.speech.pipeline import TurnTakingState
 from tests.unit.speech.test_realtime_announcement_bridge import _pipeline
 
 
@@ -20,7 +20,7 @@ def result(name="Scout", status="done"):
 
 @pytest.fixture(autouse=True)
 def quick_batch(monkeypatch):
-    monkeypatch.setattr("jarvis.core.delegation.BATCH_WINDOW_S", 0.005)
+    monkeypatch.setattr("nexus.core.delegation.BATCH_WINDOW_S", 0.005)
 
 
 @pytest.mark.asyncio
@@ -45,7 +45,7 @@ async def test_simultaneous_results_make_one_natural_live_request_with_both_task
 @pytest.mark.asyncio
 @pytest.mark.parametrize("state", [
     TurnTakingState.IDLE, TurnTakingState.USER_SPEAKING,
-    TurnTakingState.PROCESSING, TurnTakingState.JARVIS_SPEAKING,
+    TurnTakingState.PROCESSING, TurnTakingState.NEXUS_SPEAKING,
 ])
 async def test_result_waits_while_user_keeps_talking_or_another_answer_is_running(state):
     pipe, tts, player, live = _pipeline(accepted=True)

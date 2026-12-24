@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.tasks.runner import TaskRunner
-from jarvis.tasks.scheduler import TaskScheduler
-from jarvis.tasks.store import TaskStore
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.tasks.runner import TaskRunner
+from nexus.tasks.scheduler import TaskScheduler
+from nexus.tasks.store import TaskStore
+from nexus.ui.web.server import WebServer
 
 pytestmark = pytest.mark.phase5
 
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.phase5
 @pytest.fixture
 async def wired_server(tmp_path: Path):
     """WebServer mit TaskStore + Scheduler (ohne Runner-Dispatch)."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     server = WebServer(cfg, bus=bus)
@@ -157,7 +157,7 @@ def test_post_rejects_invalid_spec(wired_server) -> None:
 
 
 def test_service_unavailable_when_store_missing(tmp_path: Path) -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     server = WebServer(cfg, bus=bus)

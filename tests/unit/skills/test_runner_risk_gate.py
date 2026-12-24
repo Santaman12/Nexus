@@ -4,8 +4,8 @@ A skill's ``TOOL:`` line must never bypass the same risk-tier discipline
 every other tool invocation goes through. Before this fix, ``_check_risk``
 was a no-op whenever no ``safety_enforcer`` was injected — which was ALWAYS
 true, since none of the three production construction sites ever passed one
-(``jarvis/ui/desktop_app.py``, ``jarvis/brain/factory.py``,
-``jarvis/skills/cli.py``). These tests pin the fail-closed internal gate:
+(``nexus/ui/desktop_app.py``, ``nexus/brain/factory.py``,
+``nexus/skills/cli.py``). These tests pin the fail-closed internal gate:
 ``block`` refuses, ``ask`` refuses (skills/cron triggers have no interactive
 human to approve), ``safe``/``monitor`` still execute.
 """
@@ -16,11 +16,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import SafetyConfig
-from jarvis.core.protocols import ExecutionContext, ToolResult
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.skills.runner import SkillRunner
-from jarvis.skills.schema import (
+from nexus.core.config import SafetyConfig
+from nexus.core.protocols import ExecutionContext, ToolResult
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.skills.runner import SkillRunner
+from nexus.skills.schema import (
     Skill,
     SkillFrontmatter,
     SkillLifecycleState,
@@ -70,7 +70,7 @@ def _make_skill(tmp_path: Path, *, default_tier: str) -> Skill:
 
 def _runner_with_default_safety(tool: Any) -> SkillRunner:
     """A SkillRunner whose internal risk gate is pinned to plain
-    ``SafetyConfig()`` defaults — independent of whatever ``jarvis.toml``
+    ``SafetyConfig()`` defaults — independent of whatever ``nexus.toml``
     happens to be on the machine running the test."""
     runner = SkillRunner(
         registry=_StubRegistry(), tool_registry={"fake_tool": tool}, bus=None

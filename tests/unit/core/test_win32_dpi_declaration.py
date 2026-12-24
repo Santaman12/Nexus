@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import win32_dpi
+from nexus.core import win32_dpi
 
 
 class _Fn:

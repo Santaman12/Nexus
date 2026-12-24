@@ -7,9 +7,9 @@ from unittest.mock import patch
 import pytest
 import pytest_asyncio
 
-from jarvis.missions.event_bus import MissionBus
-from jarvis.missions.event_store import MissionEventStore
-from jarvis.missions.events import (
+from nexus.missions.event_bus import MissionBus
+from nexus.missions.event_store import MissionEventStore
+from nexus.missions.events import (
     CriticVerdictReady,
     EventEnvelope,
     MissionApproved,
@@ -17,7 +17,7 @@ from jarvis.missions.events import (
     MissionStateChanged,
     now_ms,
 )
-from jarvis.missions.ids import uuid7_str
+from nexus.missions.ids import uuid7_str
 
 
 # --- Fixtures ---
@@ -39,7 +39,7 @@ def _envelope(
     *,
     mission_id: str | None = None,
     prompt: str = "test",
-    actor: str = "hauptjarvis",
+    actor: str = "hauptnexus",
 ) -> EventEnvelope:
     return EventEnvelope(
         mission_id=mission_id or uuid7_str(),

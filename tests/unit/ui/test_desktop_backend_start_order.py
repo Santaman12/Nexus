@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.ui.desktop_app import DesktopApp
+from nexus.ui.desktop_app import DesktopApp
 
 
 class _FakeBus:
@@ -119,7 +119,7 @@ class _FakeLoop:
 
     def set_default_executor(self, executor: Any) -> None:
         # The backend hands the loop a prewarmed pool before anything awaits
-        # (``jarvis/core/loop_executor.py``); a fake loop has to accept it.
+        # (``nexus/core/loop_executor.py``); a fake loop has to accept it.
         self.default_executor = executor
 
     def run_until_complete(self, coro: Any) -> Any:
@@ -181,47 +181,47 @@ def test_desktop_voice_start_does_not_wait_for_brain_ready(monkeypatch, tmp_path
 
     _install_fake_module(
         monkeypatch,
-        "jarvis.speech.warmup_prefetch",
+        "nexus.speech.warmup_prefetch",
         start_wake_import_prefetch=lambda: None,
         start_tts_import_prefetch=lambda: None,
         start_anthropic_import_prefetch=lambda: None,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.audio.device_init",
+        "nexus.audio.device_init",
         start_audio_device_prefetch=lambda: None,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.ui.web.server",
+        "nexus.ui.web.server",
         WebServer=_FakeWebServer,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.ui.web.fast_bootstrap",
+        "nexus.ui.web.fast_bootstrap",
         FastBootstrap=_FakeBootstrap,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.state.chat_store",
+        "nexus.state.chat_store",
         ChatStore=_FakeChatStore,
         ChatMessage=type("ChatMessage", (), {}),
         default_chats_db_path=lambda _data_dir: tmp_path / "chats.db",
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.state.supervisor",
+        "nexus.state.supervisor",
         Supervisor=_FakeSupervisor,
         SupervisorState=type("SupervisorState", (), {}),
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.state.turn_trace",
+        "nexus.state.turn_trace",
         TurnTraceCollector=lambda _bus: SimpleNamespace(),
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.brain.factory",
+        "nexus.brain.factory",
         build_default_brain=lambda **_kwargs: (
             events.append("build_brain") or SimpleNamespace(active_provider="fake")
         ),
@@ -232,31 +232,31 @@ def test_desktop_voice_start_does_not_wait_for_brain_ready(monkeypatch, tmp_path
 
     _install_fake_module(
         monkeypatch,
-        "jarvis.brain.frontier_autoswitch",
+        "nexus.brain.frontier_autoswitch",
         apply_frontier_resolution=_no_switches,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.brain.frontier_resolver",
+        "nexus.brain.frontier_resolver",
         FrontierResolver=lambda **_kwargs: object(),
     )
     fake_mcp_state = _install_fake_module(
         monkeypatch,
-        "jarvis.mcp.state",
+        "nexus.mcp.state",
         get_enabled_names=lambda: [],
     )
-    fake_mcp_pkg = types.ModuleType("jarvis.mcp")
+    fake_mcp_pkg = types.ModuleType("nexus.mcp")
     fake_mcp_pkg.state = fake_mcp_state
     fake_mcp_pkg.__path__ = []  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "jarvis.mcp", fake_mcp_pkg)
+    monkeypatch.setitem(sys.modules, "nexus.mcp", fake_mcp_pkg)
     _install_fake_module(
         monkeypatch,
-        "jarvis.mcp.registry",
+        "nexus.mcp.registry",
         MCPRegistry=_FakeMCPRegistry,
     )
     _install_fake_module(
         monkeypatch,
-        "jarvis.core.runtime_refs",
+        "nexus.core.runtime_refs",
         set_mcp_registry=lambda _registry: None,
     )
 
@@ -265,7 +265,7 @@ def test_desktop_voice_start_does_not_wait_for_brain_ready(monkeypatch, tmp_path
 
     _install_fake_module(
         monkeypatch,
-        "jarvis.workflows",
+        "nexus.workflows",
         WorkflowRunner=lambda **_kwargs: object(),
         WorkflowScheduler=lambda **_kwargs: object(),
         WorkflowStore=lambda _path: _FakeWorkflowStore(),
@@ -318,7 +318,7 @@ def test_desktop_voice_start_does_not_wait_for_brain_ready(monkeypatch, tmp_path
     finally:
         _FakeWebServer.events = None
 
-    # Serve-WAKE-first contract: the Jarvis-Bar / wake listener must arm as soon
+    # Serve-WAKE-first contract: the Nexus-Bar / wake listener must arm as soon
     # as the backend loop is serving — BEFORE the heavy ``server.start()`` _init_*
     # chain (mission/wiki/session/channel) AND before the BrainManager build. The
     # window appears, then the wake word, then the rest, all overlapping. A slow

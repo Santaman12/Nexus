@@ -3,4 +3,4 @@
 # editors and agents build their @-file pickers with ripgrep, and a git-ignored
 # folder vanishes from them too. Un-hide it for those tools only; git itself
 # never reads this file, so the site still cannot be staged from here.
-!personaljarvisweb/
+!personalnexusweb/

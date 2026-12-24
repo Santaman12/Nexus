@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from jarvis.society.companion import CompanionAppearance, validate_avatar_companion
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web.society_routes import router
+from nexus.society.companion import CompanionAppearance, validate_avatar_companion
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web.society_routes import router
 
 CASES = json.loads((Path(__file__).parent / "fixtures/agent-companion.json").read_text())
 

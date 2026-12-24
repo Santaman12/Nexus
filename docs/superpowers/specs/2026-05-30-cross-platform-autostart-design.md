@@ -2,8 +2,8 @@
 
 - **Date:** 2026-05-30
 - **Status:** Approved (brainstorming) → ready for implementation plan
-- **Author:** Jarvis-Agent (brainstorming session)
-- **Scope:** Make Jarvis start automatically at login on Windows, macOS, and
+- **Author:** Nexus-Agent (brainstorming session)
+- **Scope:** Make Nexus start automatically at login on Windows, macOS, and
   Linux; default ON; user-toggleable in Settings; self-healing against stale
   paths. Headless/VPS = graceful no-op.
 
@@ -11,16 +11,16 @@
 
 ## 1. Problem
 
-The user reports: *"Sometimes after a reboot Jarvis does not start automatically,
-and then 'Hey Jarvis' obviously cannot work either."*
+The user reports: *"Sometimes after a reboot Nexus does not start automatically,
+and then 'Hey Nexus' obviously cannot work either."*
 
 Today's reality in the repo:
 
 1. **Two divergent, Windows-only autostart paths**, both default OFF:
    - `scripts/install_shortcuts.py` writes a full `shell:startup\Personal
-     Jarvis.lnk` (via `WScript.Shell`).
-   - `jarvis/setup/wizard.py::_install_autostart()` writes a crude
-     `Startup\Jarvis.bat` fallback.
+     Nexus.lnk` (via `WScript.Shell`).
+   - `nexus/setup/wizard.py::_install_autostart()` writes a crude
+     `Startup\Nexus.bat` fallback.
    These two disagree on file name and mechanism, and neither runs on
    macOS/Linux.
 2. **The wizard asks with default "No"** (`wizard.py:489`,
@@ -46,21 +46,21 @@ working Settings toggle, that self-heals path drift on every boot.
 - **Self-healing**: on every boot, if `enabled=true` and the entry is
   missing/stale, recreate it; if `enabled=false` and present, remove it.
 - The autostart entry launches the **full voice app** (`-m
-  jarvis.ui.web.launcher`), so "Hey Jarvis" works after boot.
+  nexus.ui.web.launcher`), so "Hey Nexus" works after boot.
 - Zero new hard dependencies. Headless/VPS base install still boots and the
   autostart manager degrades to a logged no-op (AD-6).
 - Wizard installs autostart cross-platform (default Yes).
 
 **Non-Goals**
 
-- Process-crash robustness on boot (stale `jarvis.lock`, the "silent pipeline
+- Process-crash robustness on boot (stale `nexus.lock`, the "silent pipeline
   init crash" class). Out of scope; flagged as a separate follow-up. This design
   guarantees the *entry exists and points at the right install*, not that the
   launched process never crashes.
 - Boot-without-login on Linux (systemd `--user` + linger). Linux uses the XDG
   `.desktop` login-autostart path (decided in brainstorming). A systemd unit may
   be documented later but is not built here.
-- Running Jarvis as a Windows Service (forbidden — AP-17, SYSTEM has no mic).
+- Running Nexus as a Windows Service (forbidden — AP-17, SYSTEM has no mic).
 
 ## 3. Architecture — the 7th cross-platform port
 
@@ -70,11 +70,11 @@ a `detect_platform()`/capability factory + a graceful logged null-fallback
 (AD-5/AD-6). The Windows behaviour is preserved (reuses the proven
 `WScript.Shell` path from `install_shortcuts.py`, AD-7 spirit).
 
-New feature package `jarvis/autostart/` (parallel to `jarvis/admin/`,
-`jarvis/terminal/`, `jarvis/overlay/`):
+New feature package `nexus/autostart/` (parallel to `nexus/admin/`,
+`nexus/terminal/`, `nexus/overlay/`):
 
 ```
-jarvis/autostart/
+nexus/autostart/
   __init__.py     # public API: AutostartManager, make_autostart_manager,
                   # reconcile_autostart, resolve_launch_spec
   protocol.py     # AutostartManager Protocol + AutostartStatus dataclass
@@ -99,8 +99,8 @@ group.**
 @dataclass(frozen=True, slots=True)
 class LaunchSpec:
     program: str        # absolute interpreter path (pythonw.exe / python3)
-    args: tuple[str, ...]   # ("-m", "jarvis.ui.web.launcher")
-    working_dir: str    # PROJECT_ROOT, resolved from jarvis.__file__
+    args: tuple[str, ...]   # ("-m", "nexus.ui.web.launcher")
+    working_dir: str    # PROJECT_ROOT, resolved from nexus.__file__
     minimized: bool     # window hint (Windows WindowStyle, others ignore)
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +126,7 @@ callers (reconcile + route) wrap in try/except.
 `resolve_launch_spec(cfg) -> LaunchSpec` derives everything **at runtime** from
 the running package:
 
-- `working_dir` = `PROJECT_ROOT` derived from `Path(jarvis.__file__)` (NOT a
+- `working_dir` = `PROJECT_ROOT` derived from `Path(nexus.__file__)` (NOT a
   stored absolute string). This is what kills the stale-path class for
   autostart — the entry always targets the clone that is actually running.
 - `program`:
@@ -134,8 +134,8 @@ the running package:
     strategy (project `.venv` → `sys.executable` sibling → `where pythonw.exe`).
     GUI subsystem → no console window (BUG-012 hygiene).
   - **macOS/Linux:** `sys.executable`.
-- `args` = `("-m", "jarvis.ui.web.launcher")` — the full voice + Orb desktop app
-  (voice enabled by default; this is what makes "Hey Jarvis" available after
+- `args` = `("-m", "nexus.ui.web.launcher")` — the full voice + Orb desktop app
+  (voice enabled by default; this is what makes "Hey Nexus" available after
   boot). NOT `--headless`.
 - `minimized` from `cfg.autostart.start_minimized` (default True; Windows maps it
   to `WindowStyle=7`, others ignore it).
@@ -147,15 +147,15 @@ entry back and comparing the encoded command.
 ### 3.3 Per-OS implementations
 
 - **Windows (`windows.py`)** — entry: `%APPDATA%\Microsoft\Windows\Start
-  Menu\Programs\Startup\Personal Jarvis.lnk`. Created via the same
+  Menu\Programs\Startup\Personal Nexus.lnk`. Created via the same
   PowerShell + `WScript.Shell` snippet as `install_shortcuts.py`
   (`create_shortcut`). `status()` reads the `.lnk` target+args back via
   `WScript.Shell.CreateShortcut(path)` and compares against the spec.
-  `uninstall()` deletes the `.lnk` (and the legacy `Jarvis.bat`/`Jarvis.lnk`
+  `uninstall()` deletes the `.lnk` (and the legacy `Nexus.bat`/`Nexus.lnk`
   names, to clean up the old wizard hack). `supported=True` when
   `display_present`.
 - **macOS (`macos.py`)** — entry:
-  `~/Library/LaunchAgents/com.personal-jarvis.autostart.plist`,
+  `~/Library/LaunchAgents/com.personal-nexus.autostart.plist`,
   `RunAtLoad=true`, `ProgramArguments=[program, *args]`, `WorkingDirectory`,
   `RunAtLoad`. **LaunchAgent (per-user), not a LaunchDaemon** — the agent runs in
   the user's GUI session so it keeps microphone access. `install()` writes the
@@ -164,10 +164,10 @@ entry back and comparing the encoded command.
   plist `ProgramArguments`/`WorkingDirectory`. `uninstall()` best-effort
   `launchctl unload` + delete the plist.
 - **Linux (`linux.py`)** — entry:
-  `~/.config/autostart/personal-jarvis.desktop` (respects
+  `~/.config/autostart/personal-nexus.desktop` (respects
   `$XDG_CONFIG_HOME`). Standard freedesktop `[Desktop Entry]`:
-  `Type=Application`, `Exec=<program> -m jarvis.ui.web.launcher`,
-  `X-GNOME-Autostart-enabled=true`, `Hidden=false`, `Name=Personal Jarvis`.
+  `Type=Application`, `Exec=<program> -m nexus.ui.web.launcher`,
+  `X-GNOME-Autostart-enabled=true`, `Hidden=false`, `Name=Personal Nexus`.
   `status()` parses `Exec=`. `uninstall()` deletes the file. `supported` requires
   `display_present` (a headless Linux box has no login session to autostart a GUI
   into).
@@ -212,13 +212,13 @@ the user asked for. A user who manually deletes the entry while `enabled=true`
 gets it recreated next boot; the Settings toggle is the intended off-switch (a
 decision made in brainstorming).
 
-**Call site:** in the launcher boot sequence (`jarvis/ui/web/launcher.py`), after
+**Call site:** in the launcher boot sequence (`nexus/ui/web/launcher.py`), after
 config load, before/around server start. It is a handful of file ops; never on
 the hot path; the result is logged (one line) and otherwise ignored.
 
 ## 5. Config
 
-New model in `jarvis/core/config.py`:
+New model in `nexus/core/config.py`:
 
 ```python
 class AutostartConfig(BaseModel):
@@ -229,10 +229,10 @@ class AutostartConfig(BaseModel):
     start_minimized: bool = True    # Windows WindowStyle=7; others ignore
 ```
 
-Added to `JarvisConfig`:
+Added to `NexusConfig`:
 `autostart: AutostartConfig = Field(default_factory=AutostartConfig)`.
 
-`jarvis/core/config_writer.py`: new `set_autostart(enabled: bool) -> None`,
+`nexus/core/config_writer.py`: new `set_autostart(enabled: bool) -> None`,
 atomic write of `[autostart].enabled`, mirroring `set_reply_language` /
 `set_ptt_hotkey` (lock + tempfile + BOM-safe, AP-7).
 
@@ -244,8 +244,8 @@ Reuses the established route pattern (live-apply + best-effort persist).
 ```json
 { "enabled": true, "supported": true, "installed": true,
   "matches_spec": true, "platform": "win32",
-  "resolved_command": "…pythonw.exe -m jarvis.ui.web.launcher",
-  "entry_path": "…\\Startup\\Personal Jarvis.lnk", "detail": "…" }
+  "resolved_command": "…pythonw.exe -m nexus.ui.web.launcher",
+  "entry_path": "…\\Startup\\Personal Nexus.lnk", "detail": "…" }
 ```
 
 `PUT /api/settings/autostart` body `{ "enabled": bool, "persist": true }`:
@@ -260,7 +260,7 @@ the OS cannot honour it (mirrors the wake-word `degraded` honesty contract).
 
 ## 7. UI
 
-`jarvis/ui/web/frontend/src/views/SettingsView.tsx`: a new panel "Start at login"
+`nexus/ui/web/frontend/src/views/SettingsView.tsx`: a new panel "Start at login"
 with a toggle, mirroring the existing Wake-Word / Hotkey panels:
 
 - Reads `GET /api/settings/autostart` on mount.
@@ -272,14 +272,14 @@ with a toggle, mirroring the existing Wake-Word / Hotkey panels:
 
 ## 8. Wizard + legacy cleanup
 
-- `jarvis/setup/wizard.py::step_finalize`: prompt default flips to **Yes**;
+- `nexus/setup/wizard.py::step_finalize`: prompt default flips to **Yes**;
   installation goes through the new port (cross-platform) via
   `reconcile_autostart` or a direct `manager.install(spec)`; on "no",
   `config_writer.set_autostart(False)`. The crude Windows-only
   `_install_autostart()` `.bat` hack is removed. Touched copy is English (Output
   Language Policy; step 5 is already English).
 - `scripts/install_shortcuts.py`: the **autostart branch delegates** to
-  `jarvis.autostart` (one Windows autostart implementation, not two). The desktop
+  `nexus.autostart` (one Windows autostart implementation, not two). The desktop
   double-click icon shortcut + icon generation stay in this script (separate
   concern). `--no-autostart` maps to `set_autostart(False)`; `--uninstall` also
   calls `manager.uninstall()`.
@@ -291,7 +291,7 @@ CI-provable on **any** OS (pure logic / text writes into a temp `HOME`):
 - `factory` routing per platform (monkeypatch `detect_capabilities`); null on
   `display_present=False`; null on unknown platform.
 - `resolve_launch_spec`: `pythonw` selection on win, `sys.executable` on posix;
-  `working_dir` derived from `jarvis.__file__`; args correct.
+  `working_dir` derived from `nexus.__file__`; args correct.
 - `reconcile_autostart` decision table (all six rows).
 - Linux `.desktop` writer: file contents (`Exec=`, `X-GNOME-Autostart-enabled`),
   round-trip `status()` parse, `matches_spec` flips on a drifted `Exec=`.
@@ -324,18 +324,18 @@ a real device, per CLAUDE.md verification-honesty rule):
 ## 11. Files
 
 **New**
-- `jarvis/autostart/{__init__,protocol,command,windows,macos,linux,null,factory}.py`
+- `nexus/autostart/{__init__,protocol,command,windows,macos,linux,null,factory}.py`
 - `tests/unit/autostart/test_{factory,command,reconcile,linux,macos,config_route}.py`
 
 **Modified**
-- `jarvis/core/config.py` (+`AutostartConfig`, +`JarvisConfig.autostart`)
-- `jarvis/core/config_writer.py` (+`set_autostart`)
-- `jarvis/ui/web/settings_routes.py` (+autostart GET/PUT)
-- `jarvis/ui/web/launcher.py` (call `reconcile_autostart` at boot)
-- `jarvis/setup/wizard.py` (cross-platform install, default Yes, drop `.bat` hack)
+- `nexus/core/config.py` (+`AutostartConfig`, +`NexusConfig.autostart`)
+- `nexus/core/config_writer.py` (+`set_autostart`)
+- `nexus/ui/web/settings_routes.py` (+autostart GET/PUT)
+- `nexus/ui/web/launcher.py` (call `reconcile_autostart` at boot)
+- `nexus/setup/wizard.py` (cross-platform install, default Yes, drop `.bat` hack)
 - `scripts/install_shortcuts.py` (delegate autostart branch to the port)
-- `jarvis/ui/web/frontend/src/views/SettingsView.tsx` (+panel)
-- `jarvis/ui/web/frontend/src/i18n/locales/{de,en,es}.json` (+keys)
+- `nexus/ui/web/frontend/src/views/SettingsView.tsx` (+panel)
+- `nexus/ui/web/frontend/src/i18n/locales/{de,en,es}.json` (+keys)
 - `scripts/drift-guard*` / `config-soll.json` (learn `[autostart]`) — if applicable <!-- i18n-allow: literal filename identifier -->
 - `CLAUDE.md` cross-platform table (+row "Autostart" — optional polish)
 
@@ -353,15 +353,15 @@ a real device, per CLAUDE.md verification-honesty rule):
 *promptly*" as out of scope: the original design guaranteed only that *an entry
 exists and points at the right install*. In practice the `shell:startup` `.lnk` is
 processed by Explorer's **serialized, throttled** Windows 11 startup queue (~one
-item every ~30 s). On a machine with many startup programs the Jarvis shortcut
-fired **4-8 minutes after login** (measured 2026-06-09: login 14:43:28, Jarvis up
+item every ~30 s). On a machine with many startup programs the Nexus shortcut
+fired **4-8 minutes after login** (measured 2026-06-09: login 14:43:28, Nexus up
 14:50:47; the sibling Ollama `.lnk` in the same Startup folder fired 14:52). The
 user reasonably read this as "autostart is broken". Forensics in
 `MEMORY.md → project_bug_autostart_*`.
 
 **Decision (supersedes the Windows row of §3.3).** Windows autostart now uses a
 **per-user logon Scheduled Task** (Task Scheduler is a separate subsystem, not
-subject to the Explorer startup throttle → Jarvis starts within seconds of login).
+subject to the Explorer startup throttle → Nexus starts within seconds of login).
 macOS (`RunAtLoad` LaunchAgent) and Linux (XDG `.desktop`) already fire promptly
 at login and are **unchanged** — the throttle is Windows-only.
 
@@ -376,7 +376,7 @@ Therefore:
   `AutostartManager.install(spec, *, interactive=False)` / `uninstall(*, interactive=False)`
   keyword carries this; macOS/Linux/null ignore it.
 - Registration runs the privileged script via `Start-Process -Verb RunAs -Wait`;
-  the task runs Jarvis **non-elevated** (`RunLevel=Limited` → microphone access,
+  the task runs Nexus **non-elevated** (`RunLevel=Limited` → microphone access,
   the AP-17 "no Windows Service" rule). The login user is *baked* into the task
   (so it targets the original user, not whoever approves UAC).
 - The silent **boot reconcile** (`interactive=False`) never prompts. If the task
@@ -387,7 +387,7 @@ Therefore:
 
 **Visibility.** `[autostart].start_minimized` now defaults to **False** — the
 autostart launch opens the desktop window **visibly** (user choice 2026-06-09), so
-"I turned on the PC" produces a visible Jarvis, not a silent tray icon.
+"I turned on the PC" produces a visible Nexus, not a silent tray icon.
 
 **Tests.** `tests/unit/autostart/test_windows_task.py` (pure script builders +
 decision logic with injected fakes — CI-provable anywhere);

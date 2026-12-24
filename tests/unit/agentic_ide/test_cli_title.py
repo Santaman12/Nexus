@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import cli_title, recap_engine
-from jarvis.agentic_ide.agent_sessions import ResumeHandle
-from jarvis.agentic_ide.screen import ScreenBuffer
-from jarvis.agentic_ide.session import Terminal
+from nexus.agentic_ide import cli_title, recap_engine
+from nexus.agentic_ide.agent_sessions import ResumeHandle
+from nexus.agentic_ide.screen import ScreenBuffer
+from nexus.agentic_ide.session import Terminal
 
 
 @pytest.fixture(autouse=True)
@@ -76,27 +76,27 @@ def test_a_title_split_across_two_reads_is_still_read() -> None:
         ("⠹ Fix login test", "Fix login test"),
         ("✳ Claude Code", ""),
         ("codex", ""),
-        ("⠇ Personal Jarvis", ""),
+        ("⠇ Personal Nexus", ""),
         ("C:\\windows\\system32\\cmd.exe ", ""),
         ("/usr/bin/zsh", ""),
         ("", ""),
     ],
 )
 def test_a_window_title_is_cleaned_and_program_names_are_dropped(raw: str, expected: str) -> None:
-    names = ("claude", "Claude Code", "Personal Jarvis")
+    names = ("claude", "Claude Code", "Personal Nexus")
     assert cli_title.clean_window_title(raw, names=names) == expected
 
 
 def test_a_pane_takes_its_live_window_title() -> None:
-    term = _pane(folder="/work/Personal Jarvis")
+    term = _pane(folder="/work/Personal Nexus")
     term.transcript.feed("\x1b]0;⠐ Terminal titles from the CLI\x07")
 
     assert cli_title.title_for(term) == "Terminal titles from the CLI"
 
 
 def test_codex_naming_only_its_folder_is_not_a_title() -> None:
-    term = _pane(agent="codex", display_name="Codex", folder="/work/Personal Jarvis")
-    term.transcript.feed("\x1b]0;⠋ Personal Jarvis\x07")
+    term = _pane(agent="codex", display_name="Codex", folder="/work/Personal Nexus")
+    term.transcript.feed("\x1b]0;⠋ Personal Nexus\x07")
 
     assert cli_title.title_for(term) == ""
 
@@ -191,10 +191,10 @@ def test_model_recaps_are_off_unless_switched_on(monkeypatch) -> None:
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "jarvis.core.config.load_config", lambda: SimpleNamespace(agentic_ide=SimpleNamespace())
+        "nexus.core.config.load_config", lambda: SimpleNamespace(agentic_ide=SimpleNamespace())
     )
     assert recap_engine._enabled() is False  # noqa: SLF001
 
-    from jarvis.core.config import AgenticIdeConfig
+    from nexus.core.config import AgenticIdeConfig
 
     assert AgenticIdeConfig().smart_recaps is False

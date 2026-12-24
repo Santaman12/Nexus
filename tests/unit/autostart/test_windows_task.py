@@ -2,7 +2,7 @@
 
 The Windows autostart was upgraded from a throttled ``shell:startup`` ``.lnk`` to
 a **per-user logon scheduled task** (Task Scheduler is not subject to the Windows
-11 startup-app throttle, so Jarvis starts within seconds of login instead of the
+11 startup-app throttle, so Nexus starts within seconds of login instead of the
 4-8 minutes the .lnk took on a machine with many startup programs).
 
 Registering a task needs a one-time elevation (UAC); reading its state does not.
@@ -20,8 +20,8 @@ autostart still works (just possibly delayed) — covered by ``test_windows_scri
 
 from __future__ import annotations
 
-from jarvis.autostart.protocol import LaunchSpec
-from jarvis.autostart.windows import (
+from nexus.autostart.protocol import LaunchSpec
+from nexus.autostart.windows import (
     TASK_NAME,
     WindowsAutostart,
     _TaskInfo,
@@ -33,12 +33,12 @@ from jarvis.autostart.windows import (
 
 _SPEC = LaunchSpec(
     program=r"C:\Python\pythonw.exe",
-    args=("-m", "jarvis.ui.web.launcher"),
-    working_dir=r"C:\Users\u\Personal Jarvis",
+    args=("-m", "nexus.ui.web.launcher"),
+    working_dir=r"C:\Users\u\Personal Nexus",
 )
 _MATCHING_INFO = _TaskInfo(
     execute=_SPEC.program,
-    arguments="-m jarvis.ui.web.launcher",
+    arguments="-m nexus.ui.web.launcher",
     working_dir=_SPEC.working_dir,
 )
 
@@ -53,14 +53,14 @@ def test_register_script_has_action_trigger_principal() -> None:
     assert "Register-ScheduledTask" in script
     assert "New-ScheduledTaskAction" in script
     assert r"-Execute 'C:\Python\pythonw.exe'" in script
-    assert "-m jarvis.ui.web.launcher" in script
-    assert r"C:\Users\u\Personal Jarvis" in script
+    assert "-m nexus.ui.web.launcher" in script
+    assert r"C:\Users\u\Personal Nexus" in script
     assert "AtLogOn" in script
     assert TASK_NAME in script
 
 
 def test_register_script_runs_nonelevated_as_the_login_user() -> None:
-    # RunLevel Limited = the launched Jarvis is NOT elevated (mic access, AP-17),
+    # RunLevel Limited = the launched Nexus is NOT elevated (mic access, AP-17),
     # and the principal is the *captured* login user (not whoever approves UAC).
     script = build_register_task_script(TASK_NAME, _SPEC, user_id=r"DOM\alice")
     assert "Limited" in script
@@ -95,28 +95,28 @@ def test_query_script_emits_sentinel_lines() -> None:
 def test_register_script_escapes_apostrophes_in_paths() -> None:
     # An unescaped apostrophe closes the single-quoted PowerShell literal early,
     # so the whole script fails to parse. For a login like O'Brien — or a folder
-    # named "Ruben's Jarvis" — task registration, task query and shortcut I/O
+    # named "Ruben's Nexus" — task registration, task query and shortcut I/O
     # then all fail and autostart silently never works on that machine.
     spec = LaunchSpec(
         program=r"C:\Users\O'Brien\.venv\Scripts\pythonw.exe",
-        args=("-m", "jarvis.ui.web.launcher"),
-        working_dir=r"C:\Users\O'Brien\Ruben's Jarvis",
+        args=("-m", "nexus.ui.web.launcher"),
+        working_dir=r"C:\Users\O'Brien\Ruben's Nexus",
     )
     script = build_register_task_script(TASK_NAME, spec, user_id=r"DOM\O'Brien")
     assert r"-Execute 'C:\Users\O''Brien\.venv\Scripts\pythonw.exe'" in script
-    assert r"Ruben''s Jarvis" in script
+    assert r"Ruben''s Nexus" in script
     assert r"-UserId 'DOM\O''Brien'" in script
     # Every line closes each literal it opens.
     assert all(line.count("'") % 2 == 0 for line in script.splitlines())
 
 
 def test_query_and_unregister_scripts_escape_apostrophes() -> None:
-    weird = "Personal Jarvis' Autostart"
+    weird = "Personal Nexus' Autostart"
     for script in (
         build_query_task_script(weird),
         build_unregister_task_script(weird),
     ):
-        assert "Personal Jarvis'' Autostart" in script
+        assert "Personal Nexus'' Autostart" in script
         assert all(line.count("'") % 2 == 0 for line in script.splitlines())
 
 
@@ -124,8 +124,8 @@ def test_parse_task_query_roundtrips_register_fields() -> None:
     out = parse_task_query(build_fake_query_output())
     assert out is not None
     assert out.execute == r"C:\Python\pythonw.exe"
-    assert out.arguments == "-m jarvis.ui.web.launcher"
-    assert out.working_dir == r"C:\Users\u\Personal Jarvis"
+    assert out.arguments == "-m nexus.ui.web.launcher"
+    assert out.working_dir == r"C:\Users\u\Personal Nexus"
     assert out.enabled is True
 
 
@@ -169,13 +169,13 @@ def test_parse_task_query_treats_a_missing_state_as_enabled() -> None:
 def build_fake_query_output(
     *,
     execute: str = r"C:\Python\pythonw.exe",
-    arguments: str = "-m jarvis.ui.web.launcher",
-    working_dir: str = r"C:\Users\u\Personal Jarvis",
+    arguments: str = "-m nexus.ui.web.launcher",
+    working_dir: str = r"C:\Users\u\Personal Nexus",
     state: str | None = "Ready",
 ) -> str:
     import base64
 
-    from jarvis.autostart.windows import _QUERY_SENTINEL
+    from nexus.autostart.windows import _QUERY_SENTINEL
 
     fields = [execute, arguments, working_dir]
     if state is not None:
@@ -251,7 +251,7 @@ def test_status_reports_scheduled_task_when_present_and_matching() -> None:
 def test_status_reports_drift_when_task_points_elsewhere() -> None:
     other = _TaskInfo(
         execute=r"C:\Old\pythonw.exe",
-        arguments="-m jarvis.ui.web.launcher",
+        arguments="-m nexus.ui.web.launcher",
         working_dir=r"C:\Old",
     )
     mgr, _ = _mk(task_info=other)
@@ -276,7 +276,7 @@ def test_status_not_installed_when_neither_present() -> None:
 
 def test_install_interactive_registers_task_and_drops_shortcut() -> None:
     # User-initiated enable: prompt for UAC, register the task, and remove the
-    # throttled fallback shortcut so Jarvis never double-starts.
+    # throttled fallback shortcut so Nexus never double-starts.
     mgr, calls = _mk(task_info=None, elevate_ok=True, shortcut_present=True)
     st = mgr.install(_SPEC, interactive=True)
     assert "elevate_register" in calls
@@ -307,7 +307,7 @@ def test_install_noninteractive_keeps_fallback_when_task_is_stale() -> None:
     # fallback so autostart still works until the user re-enables instant start.
     stale = _TaskInfo(
         execute=r"C:\Old\pythonw.exe",
-        arguments="-m jarvis.ui.web.launcher",
+        arguments="-m nexus.ui.web.launcher",
         working_dir=r"C:\Old",
     )
     mgr, calls = _mk(task_info=stale)
@@ -340,7 +340,7 @@ def test_uninstall_noninteractive_never_elevates() -> None:
 def test_uninstall_reports_the_task_that_survived_the_silent_path() -> None:
     # Removing the task needs elevation, which the boot reconcile must not
     # prompt for. Reporting "Autostart disabled." anyway was a lie: the logon
-    # task kept starting Jarvis every login while Settings showed the toggle
+    # task kept starting Nexus every login while Settings showed the toggle
     # off, with nothing to explain the mismatch.
     mgr, _ = _mk(task_info=_MATCHING_INFO, shortcut_present=True)
     st = mgr.uninstall(interactive=False)
@@ -367,7 +367,7 @@ def test_uninstall_reports_disabled_once_the_task_is_really_gone() -> None:
 def test_install_drops_a_leftover_shortcut_when_the_task_already_matches() -> None:
     # A boot whose task query transiently failed (a failed query reads as "no
     # task") writes the .lnk fallback; nothing removed it once the task became
-    # visible again, so Jarvis started TWICE at login — via the task and via
+    # visible again, so Nexus started TWICE at login — via the task and via
     # the Explorer startup queue.
     mgr, calls = _mk(task_info=_MATCHING_INFO, shortcut_present=True)
     mgr.install(_SPEC, interactive=False)
@@ -382,7 +382,7 @@ def test_truncated_shortcut_readback_is_drift_not_a_match(monkeypatch) -> None:
     import subprocess
     from pathlib import Path
 
-    from jarvis.autostart import windows as win_mod
+    from nexus.autostart import windows as win_mod
 
     bare = LaunchSpec(program=r"C:\Python\pythonw.exe", args=(), working_dir="")
     encoded = base64.b64encode(bare.program.encode("utf-8")).decode("ascii")
@@ -407,7 +407,7 @@ def test_truncated_shortcut_readback_is_drift_not_a_match(monkeypatch) -> None:
 
 _DISABLED_INFO = _TaskInfo(
     execute=_SPEC.program,
-    arguments="-m jarvis.ui.web.launcher",
+    arguments="-m nexus.ui.web.launcher",
     working_dir=_SPEC.working_dir,
     enabled=False,
 )
@@ -454,7 +454,7 @@ def test_elevated_launcher_quotes_a_temp_path_with_spaces(monkeypatch) -> None:
     import os
     import subprocess
 
-    from jarvis.autostart import windows as win_mod
+    from nexus.autostart import windows as win_mod
 
     spaced = r"C:\Users\John Doe\AppData\Local\Temp\tmp_autostart.ps1"
     fd = os.open(os.devnull, os.O_WRONLY)
@@ -484,7 +484,7 @@ def test_elevated_launcher_fails_safe_on_a_null_exit_code(monkeypatch) -> None:
     import os
     import subprocess
 
-    from jarvis.autostart import windows as win_mod
+    from nexus.autostart import windows as win_mod
 
     fd = os.open(os.devnull, os.O_WRONLY)
     monkeypatch.setattr(win_mod.tempfile, "mkstemp", lambda suffix="": (fd, "x.ps1"))

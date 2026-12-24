@@ -4,7 +4,7 @@
 This gate models the two installer phases users actually receive:
 
 1. the universal, hash-pinned ``requirements.txt`` base install;
-2. that base plus the advertised ``personal-jarvis[full]`` profile.
+2. that base plus the advertised ``personal-nexus[full]`` profile.
 
 For every supported CPython/OS/architecture cell, uv produces a target-specific
 PEP 751 lock. Only packages whose markers are active in that cell are checked.
@@ -718,7 +718,7 @@ def _compile_command(
     profile: str,
 ) -> list[str]:
     sources = [str(REQUIREMENTS_TXT), str(PYPROJECT)]
-    extra_flags: list[str] = ["--no-emit-package", "personal-jarvis"]
+    extra_flags: list[str] = ["--no-emit-package", "personal-nexus"]
     if profile == "full":
         extra_flags.extend(("--extra", "full"))
     return [
@@ -892,7 +892,7 @@ def _requirements_diff(expected: bytes, actual: bytes) -> str:
 
 
 def _verify_reproducible_requirements() -> str | None:
-    with tempfile.TemporaryDirectory(prefix="jarvis-requirements-recompile-") as raw_dir:
+    with tempfile.TemporaryDirectory(prefix="nexus-requirements-recompile-") as raw_dir:
         workspace = Path(raw_dir)
         generated = workspace / "requirements.txt"
         shutil.copyfile(PYPROJECT, workspace / "pyproject.toml")
@@ -977,7 +977,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Resolving and dry-running {len(cells)} advertised target cells "
         f"with at most {args.jobs} concurrent uv workers..."
     )
-    with tempfile.TemporaryDirectory(prefix="jarvis-portable-install-") as raw_workspace:
+    with tempfile.TemporaryDirectory(prefix="nexus-portable-install-") as raw_workspace:
         workspace = Path(raw_workspace)
         results: list[CellResult] = []
         with ThreadPoolExecutor(max_workers=args.jobs) as executor:

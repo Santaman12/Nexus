@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from jarvis.autostart.factory import make_autostart_manager
-from jarvis.autostart.linux import LinuxAutostart
-from jarvis.autostart.macos import MacOSAutostart
-from jarvis.autostart.null import NullAutostart
-from jarvis.autostart.windows import WindowsAutostart
+from nexus.autostart.factory import make_autostart_manager
+from nexus.autostart.linux import LinuxAutostart
+from nexus.autostart.macos import MacOSAutostart
+from nexus.autostart.null import NullAutostart
+from nexus.autostart.windows import WindowsAutostart
 
 from .conftest import make_caps
 

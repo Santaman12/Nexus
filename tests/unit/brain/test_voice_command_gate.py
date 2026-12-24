@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.voice_command_gate import match_voice_command
+from nexus.brain.voice_command_gate import match_voice_command
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ def test_explicit_reply_language_switch_still_matches(text: str, target: str) ->
 
 
 def test_cancel_and_depth_still_work() -> None:
-    assert match_voice_command("jarvis stopp").kind == "cancel"
+    assert match_voice_command("nexus stopp").kind == "cancel"
     assert match_voice_command("denk gründlich").kind == "depth_deep"  # i18n-allow: German speech-input test vocabulary
     assert match_voice_command("nimm haiku").kind == "depth_fast"
 
@@ -163,7 +163,7 @@ def test_cancel_recognizes_halt() -> None:
 
 
 def test_halt_midsentence_is_not_cancel() -> None:
-    # "das ist halt so" must NOT cancel — halt only at sentence start / after jarvis (i18n-allow)
+    # "das ist halt so" must NOT cancel — halt only at sentence start / after nexus (i18n-allow)
     m = match_voice_command("das ist halt so")  # i18n-allow: German speech-input test vocabulary
     assert m is None or m.kind != "cancel"
 

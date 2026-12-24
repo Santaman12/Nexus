@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.wake_phrase import compile_wake_matcher
+from nexus.speech.wake_phrase import compile_wake_matcher
 
 
 @pytest.mark.parametrize(
@@ -45,10 +45,10 @@ def test_double_letter_and_ph_folding() -> None:
     assert compile_wake_matcher("Sophie").search("Sofie") is not None  # ph -> f
 
 
-def test_prefixed_jarvis_phrase_keeps_bare_word_guard_under_folding() -> None:
-    # "Hey Jarvis" runs the same fuzzy/folded path as every phrase (design
+def test_prefixed_nexus_phrase_keeps_bare_word_guard_under_folding() -> None:
+    # "Hey Nexus" runs the same fuzzy/folded path as every phrase (design
     # 2026-07-07). The prefix requirement keeps the bare core word silent.
-    m = compile_wake_matcher("Hey Jarvis")
-    assert m.search("hey jarvis") is not None
-    assert m.search("jarvis") is None       # bare jarvis still rejected
+    m = compile_wake_matcher("Hey Nexus")
+    assert m.search("hey nexus") is not None
+    assert m.search("nexus") is None       # bare nexus still rejected
     assert m.search("marco") is None

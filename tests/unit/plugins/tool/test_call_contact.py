@@ -2,7 +2,7 @@
 
 ``call-contact`` is the integrator's headline glue: it consumes BOTH frozen
 contracts — Contract 1 (``ContactStore.find_by_alias`` -> phone) and Contract 2
-(``jarvis.telephony.outbound.place_call`` -> places a real outbound call and
+(``nexus.telephony.outbound.place_call`` -> places a real outbound call and
 speaks an opening). Both are stubbed here so B is testable before Chunk A/C land.
 
 Risk tier ``ask``: dialing a real person is consequential, so the
@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-import jarvis.plugins.tool.call_contact as call_contact_mod
-from jarvis.plugins.tool.call_contact import CallContactTool
+import nexus.plugins.tool.call_contact as call_contact_mod
+from nexus.plugins.tool.call_contact import CallContactTool
 
 
 # --------------------------------------------------------------------------- #
@@ -128,7 +128,7 @@ async def test_call_resolves_phone_and_places_call() -> None:
 
 @pytest.mark.asyncio
 async def test_message_becomes_the_spoken_opening() -> None:
-    """A user-provided message is what Jarvis speaks first to the callee."""
+    """A user-provided message is what Nexus speaks first to the callee."""
     store = _FakeStore([_FakeContact(name="Christoph", phones=["+4915112345678"])])
     pc = _RecordingPlaceCall()
     await _tool(store=store, place_call=pc).execute(
@@ -238,7 +238,7 @@ async def test_engine_absent_degrades_gracefully(monkeypatch) -> None:
 # --------------------------------------------------------------------------- #
 # ``_default_call_config`` — real config-shape resolution (finding 11)
 #
-# ``JarvisConfig`` has no top-level ``telephony`` field; Twilio lives under
+# ``NexusConfig`` has no top-level ``telephony`` field; Twilio lives under
 # ``integrations.twilio`` (config.py:~1398) and its field is ``phone_number``,
 # not ``from_number`` (config.py:~1350). Before the fix, ``_default_call_config``
 # always returned ``None`` even when Twilio was fully configured, so the "call
@@ -258,17 +258,17 @@ class _FakeIntegrationsCfg:
 
 
 @dataclass
-class _FakeJarvisConfig:
+class _FakeNexusConfig:
     integrations: _FakeIntegrationsCfg = field(default_factory=_FakeIntegrationsCfg)
 
 
 def test_default_call_config_resolves_when_twilio_is_configured(monkeypatch) -> None:
-    """A fake config shaped like the real ``JarvisConfig`` (Twilio under
+    """A fake config shaped like the real ``NexusConfig`` (Twilio under
     ``integrations.twilio``, field ``phone_number``) must resolve a full call
     config — no longer a false "not set up"."""
-    import jarvis.core.config as real_cfg
+    import nexus.core.config as real_cfg
 
-    fake_config = _FakeJarvisConfig()
+    fake_config = _FakeNexusConfig()
     monkeypatch.setattr(real_cfg, "load_config", lambda: fake_config)
     monkeypatch.setattr(
         real_cfg,
@@ -291,9 +291,9 @@ def test_default_call_config_reads_secret_via_the_real_credential_key(monkeypatc
     key (see config.py TwilioConfig docstring + telephony_routes.py
     ``_AUTH_TOKEN_KEY``), not under the ENV var name. Resolution must use that
     real key so a token saved via the Telephony UI/wizard is actually found."""
-    import jarvis.core.config as real_cfg
+    import nexus.core.config as real_cfg
 
-    fake_config = _FakeJarvisConfig()
+    fake_config = _FakeNexusConfig()
     monkeypatch.setattr(real_cfg, "load_config", lambda: fake_config)
 
     def _fake_get_secret(key: str, env_fallback: str | None = None) -> str | None:
@@ -313,9 +313,9 @@ def test_default_call_config_returns_none_when_twilio_genuinely_unconfigured(mon
     """A real config shape with Twilio present but not filled in (no phone
     number, no secret) must still degrade to ``None`` — the honest no-op case
     is preserved, not just "any config object is truthy"."""
-    import jarvis.core.config as real_cfg
+    import nexus.core.config as real_cfg
 
-    fake_config = _FakeJarvisConfig()
+    fake_config = _FakeNexusConfig()
     fake_config.integrations.twilio.phone_number = ""
     monkeypatch.setattr(real_cfg, "load_config", lambda: fake_config)
     monkeypatch.setattr(real_cfg, "get_secret", lambda key, env_fallback=None: None)
@@ -330,9 +330,9 @@ def test_default_call_config_returns_none_when_twilio_disabled(monkeypatch) -> N
     disabled integration with 409; the resolver must not be more permissive and
     let a real call go out on an "off" switch, gated only by the ask-tier
     confirm."""
-    import jarvis.core.config as real_cfg
+    import nexus.core.config as real_cfg
 
-    fake_config = _FakeJarvisConfig()
+    fake_config = _FakeNexusConfig()
     fake_config.integrations.twilio.enabled = False  # everything else stays filled
     monkeypatch.setattr(real_cfg, "load_config", lambda: fake_config)
     monkeypatch.setattr(

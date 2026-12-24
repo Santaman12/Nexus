@@ -23,7 +23,7 @@ import asyncio
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.realtime.session import (
+from nexus.realtime.session import (
     _DELEGATE_DECLARATION,
     RealtimeVoiceSession,
     _DelegateTurnState,
@@ -264,7 +264,7 @@ async def test_an_empty_reason_fragment_is_never_refused_on_vacuous_evidence() -
 
 
 async def test_the_provider_tool_call_path_refuses_the_fragment_too() -> None:
-    """The same fragment arriving as a provider ``jarvis_action`` call.
+    """The same fragment arriving as a provider ``nexus_action`` call.
 
     It plans as requiring the orchestrator, so ``_order_already_executing``
     (built for a turn that asked nothing of its own) lets it through — the

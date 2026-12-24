@@ -2,7 +2,7 @@
 """Generate the README-film voiceover and a deterministic timeline.
 
 Same pipeline as gen_vo_promo.py, with one addition: per-line / per-kind VOICE
-and RATE overrides, so the narrator (en-US-AndrewNeural) and Jarvis's spoken
+and RATE overrides, so the narrator (en-US-AndrewNeural) and Nexus's spoken
 replies (a distinct British "butler" voice) can differ inside one script.
 
 Resolution order for a line's voice/rate:

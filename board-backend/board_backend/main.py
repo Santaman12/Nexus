@@ -35,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     session_factory = make_session_factory(engine)
 
     app = FastAPI(
-        title="Jarvis Board Federation Backend",
+        title="Nexus Board Federation Backend",
         version=__version__,
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",

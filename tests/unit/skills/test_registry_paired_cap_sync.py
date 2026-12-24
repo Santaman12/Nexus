@@ -22,9 +22,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.capabilities import _reset_registry_for_tests, get_registry
-from jarvis.skills.plugin_coupling import PAIRED_CAP_PREFIX
-from jarvis.skills.registry import SkillRegistry
+from nexus.core.capabilities import _reset_registry_for_tests, get_registry
+from nexus.skills.plugin_coupling import PAIRED_CAP_PREFIX
+from nexus.skills.registry import SkillRegistry
 
 
 @pytest.fixture

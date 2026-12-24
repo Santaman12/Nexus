@@ -126,7 +126,7 @@ class SignedAuth:
 async def require_signed_request(
     request: Request,
     x_pubkey: str = Header(..., alias="X-Pubkey"),
-    x_jarvis_sig: str = Header(..., alias="X-Jarvis-Sig"),
+    x_nexus_sig: str = Header(..., alias="X-Nexus-Sig"),
     settings: Settings = Depends(get_settings),
 ) -> SignedAuth:
     """Signature check + replay protection.
@@ -156,7 +156,7 @@ async def require_signed_request(
     # 2. Signature verify
     if not verify_with_recanonicalize(
         pubkey_hex=x_pubkey,
-        signature_hex=x_jarvis_sig,
+        signature_hex=x_nexus_sig,
         parsed_payload=payload,
     ):
         raise HTTPException(status_code=401, detail="invalid signature")
@@ -236,7 +236,7 @@ class FederationAuth:
 async def require_federation_signed(
     request: Request,
     x_pubkey: str = Header(..., alias="X-Pubkey"),
-    x_jarvis_sig: str = Header(..., alias="X-Jarvis-Sig"),
+    x_nexus_sig: str = Header(..., alias="X-Nexus-Sig"),
     settings: Settings = Depends(get_settings),
 ) -> FederationAuth:
     """Like ``require_signed_request``, but **without** an identity requirement.
@@ -259,7 +259,7 @@ async def require_federation_signed(
 
     if not verify_with_recanonicalize(
         pubkey_hex=x_pubkey,
-        signature_hex=x_jarvis_sig,
+        signature_hex=x_nexus_sig,
         parsed_payload=payload,
     ):
         raise HTTPException(status_code=401, detail="invalid signature")

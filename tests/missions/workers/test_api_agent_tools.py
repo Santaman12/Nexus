@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.workers import api_agent_tools as aat
-from jarvis.missions.workers.api_agent_tools import (
+from nexus.missions.workers import api_agent_tools as aat
+from nexus.missions.workers.api_agent_tools import (
     WORKER_TOOL_SPECS,
     execute_worker_tool,
     execute_worker_tool_async,
@@ -240,29 +240,29 @@ def test_command_environment_keeps_safe_portability_without_proxy_credentials(
     assert staged_ca.read_text(encoding="ascii") == "PUBLIC CA\n"
 
 
-def test_frozen_python_never_resolves_to_jarvis_executable(
+def test_frozen_python_never_resolves_to_nexus_executable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    jarvis_exe = str(Path("C:/Program Files/Jarvis/Jarvis.exe"))
+    nexus_exe = str(Path("C:/Program Files/Nexus/Nexus.exe"))
     monkeypatch.setattr(aat.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(aat.sys, "executable", jarvis_exe)
-    monkeypatch.setattr(aat.shutil, "which", lambda *_args, **_kwargs: jarvis_exe)
+    monkeypatch.setattr(aat.sys, "executable", nexus_exe)
+    monkeypatch.setattr(aat.shutil, "which", lambda *_args, **_kwargs: nexus_exe)
 
-    with pytest.raises(aat.CommandPolicyError, match="Jarvis.exe will never"):
+    with pytest.raises(aat.CommandPolicyError, match="Nexus.exe will never"):
         aat._resolve_program("python", {"PATH": "unused"})
 
 
 def test_frozen_python_uses_a_distinct_path_interpreter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    jarvis_exe = str(Path("C:/Program Files/Jarvis/Jarvis.exe"))
+    nexus_exe = str(Path("C:/Program Files/Nexus/Nexus.exe"))
     real_python = str(Path("C:/Python311/python.exe"))
     monkeypatch.setattr(aat.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(aat.sys, "executable", jarvis_exe)
+    monkeypatch.setattr(aat.sys, "executable", nexus_exe)
 
     def _which(candidate: str, **_kwargs: object) -> str | None:
         if candidate == "python":
-            return jarvis_exe
+            return nexus_exe
         if candidate == "python3":
             return real_python
         return None
@@ -398,7 +398,7 @@ async def test_windows_noop_job_fails_before_target_start(
         "from pathlib import Path\nPath('started.txt').write_text('bad')\n",
         encoding="utf-8",
     )
-    from jarvis.missions.isolation.job_object import AlwaysOpenJobObject
+    from nexus.missions.isolation.job_object import AlwaysOpenJobObject
 
     monkeypatch.setattr(
         aat,
@@ -453,7 +453,7 @@ async def test_windows_breakaway_retry_is_contained_or_fails_before_target(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The generic worker retry cannot bypass the strict command gate."""
-    from jarvis.missions.workers import process_utils
+    from nexus.missions.workers import process_utils
 
     marker = tmp_path / "started.txt"
     (tmp_path / "target.py").write_text(

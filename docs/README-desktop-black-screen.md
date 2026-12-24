@@ -6,7 +6,7 @@ Area: Desktop app, pywebview/WebView2, React frontend
 
 ## Symptom
 
-After clicking through multiple sections in the Jarvis desktop app, the window
+After clicking through multiple sections in the Nexus desktop app, the window
 turned into a black screen. Restarting the desktop app did not reliably recover
 the UI.
 
@@ -26,21 +26,21 @@ keep stale HTML after frontend rebuilds.
 
 ## Fix
 
-- `jarvis/ui/web/frontend/src/components/ViewErrorBoundary.tsx`
+- `nexus/ui/web/frontend/src/components/ViewErrorBoundary.tsx`
   - Added a reusable React error boundary.
   - A crashed section now shows a recovery panel instead of blacking out the
     whole app.
 
-- `jarvis/ui/web/frontend/src/components/layout/MainView.tsx`
+- `nexus/ui/web/frontend/src/components/layout/MainView.tsx`
   - Wrapped sections in `ViewErrorBoundary`.
   - Changed `TerminalView` to lazy-then-persistent mounting: it is created only
     after the Terminal section is opened for the first time, then kept mounted
     to preserve PTY/xterm state.
 
-- `jarvis/ui/web/frontend/src/main.tsx`
+- `nexus/ui/web/frontend/src/main.tsx`
   - Wrapped the whole app in a root error boundary as a final safety net.
 
-- `jarvis/ui/web/server.py`
+- `nexus/ui/web/server.py`
   - `index.html` is now served with:
     `Cache-Control: no-store, max-age=0`
   - This prevents WebView2 from reusing stale app shell HTML after rebuilds.
@@ -63,14 +63,14 @@ Do not remove these protections:
 Run:
 
 ```bash
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm run build
 ```
 
 Run:
 
 ```bash
-python -m compileall jarvis/ui/web/server.py
+python -m compileall nexus/ui/web/server.py
 ```
 
 Optional server check:
@@ -78,8 +78,8 @@ Optional server check:
 ```bash
 python - <<'PY'
 from fastapi.testclient import TestClient
-from jarvis.core.config import load_config
-from jarvis.ui.web.server import WebServer
+from nexus.core.config import load_config
+from nexus.ui.web.server import WebServer
 
 client = TestClient(WebServer(load_config()).app)
 r = client.get("/")
@@ -93,8 +93,8 @@ PY
 
 If the black screen appears again:
 
-1. Restart Jarvis completely from the tray menu.
-2. If the UI still stays black, open `data/jarvis_desktop.log`.
-3. Search for `Jarvis view crashed` in the WebView console if debug mode is on.
+1. Restart Nexus completely from the tray menu.
+2. If the UI still stays black, open `data/nexus_desktop.log`.
+3. Search for `Nexus view crashed` in the WebView console if debug mode is on.
 4. Check the most recently opened section first, especially Terminal or any
    canvas-heavy view.

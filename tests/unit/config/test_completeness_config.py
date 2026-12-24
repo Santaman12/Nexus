@@ -7,7 +7,7 @@ Coverage:
 - signal_mode Literal validation (only "auto", "earcon", "spoken" accepted).
 - pending_discard_s rejects zero and negative values.
 - Empty block parses with defaults applied.
-- The real jarvis.toml loads successfully and exposes .speech.completeness.
+- The real nexus.toml loads successfully and exposes .speech.completeness.
 - extra="allow": unknown keys do NOT raise.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from pydantic import ValidationError
 
 def _make_completeness(**kwargs):
     """Return a CompletenessConfig, importing lazily so the test is isolated."""
-    from jarvis.core.config import CompletenessConfig
+    from nexus.core.config import CompletenessConfig
     return CompletenessConfig(**kwargs)
 
 
@@ -118,7 +118,7 @@ class TestPendingDiscardS:
 class TestEmptyBlock:
     def test_empty_dict_applies_defaults(self) -> None:
         """Simulates an empty [speech.completeness] TOML block."""
-        from jarvis.core.config import CompletenessConfig
+        from nexus.core.config import CompletenessConfig
         cfg = CompletenessConfig.model_validate({})
         assert cfg.enabled is True
         assert cfg.signal_mode == "auto"
@@ -146,40 +146,40 @@ class TestExtraAllow:
 
 class TestSpeechConfigNesting:
     def test_speech_config_has_completeness(self) -> None:
-        from jarvis.core.config import SpeechConfig, CompletenessConfig
+        from nexus.core.config import SpeechConfig, CompletenessConfig
         cfg = SpeechConfig()
         assert isinstance(cfg.completeness, CompletenessConfig)
 
     def test_speech_config_completeness_defaults(self) -> None:
-        from jarvis.core.config import SpeechConfig
+        from nexus.core.config import SpeechConfig
         cfg = SpeechConfig()
         assert cfg.completeness.pending_discard_s == 8.0
 
     def test_speech_config_extra_allow(self) -> None:
-        from jarvis.core.config import SpeechConfig
+        from nexus.core.config import SpeechConfig
         # Must not raise with unknown top-level key
         cfg = SpeechConfig.model_validate({"completeness": {}, "unknown_field": 42})
         assert cfg.completeness.enabled is True
 
 
 # ---------------------------------------------------------------------------
-# JarvisConfig integration: .speech.completeness attribute path
+# NexusConfig integration: .speech.completeness attribute path
 # ---------------------------------------------------------------------------
 
-class TestJarvisConfigIntegration:
-    def test_jarvis_config_has_speech_attribute(self) -> None:
-        from jarvis.core.config import JarvisConfig, SpeechConfig
-        cfg = JarvisConfig()
+class TestNexusConfigIntegration:
+    def test_nexus_config_has_speech_attribute(self) -> None:
+        from nexus.core.config import NexusConfig, SpeechConfig
+        cfg = NexusConfig()
         assert isinstance(cfg.speech, SpeechConfig)
 
-    def test_jarvis_config_speech_completeness_path(self) -> None:
-        from jarvis.core.config import JarvisConfig, CompletenessConfig
-        cfg = JarvisConfig()
+    def test_nexus_config_speech_completeness_path(self) -> None:
+        from nexus.core.config import NexusConfig, CompletenessConfig
+        cfg = NexusConfig()
         assert isinstance(cfg.speech.completeness, CompletenessConfig)
 
-    def test_jarvis_config_completeness_defaults_via_root(self) -> None:
-        from jarvis.core.config import JarvisConfig
-        cfg = JarvisConfig()
+    def test_nexus_config_completeness_defaults_via_root(self) -> None:
+        from nexus.core.config import NexusConfig
+        cfg = NexusConfig()
         assert cfg.speech.completeness.enabled is True
         assert cfg.speech.completeness.signal_mode == "auto"
         assert cfg.speech.completeness.pending_discard_s == 8.0
@@ -188,25 +188,25 @@ class TestJarvisConfigIntegration:
 
 
 # ---------------------------------------------------------------------------
-# Real jarvis.toml round-trip
+# Real nexus.toml round-trip
 # ---------------------------------------------------------------------------
 
 class TestRealTomlLoad:
-    def test_jarvis_toml_loads_without_error(self) -> None:
-        """The real jarvis.toml must parse successfully after the [speech.completeness] block is added."""
-        from jarvis.core.config import load_config, DEFAULT_CONFIG_FILE
+    def test_nexus_toml_loads_without_error(self) -> None:
+        """The real nexus.toml must parse successfully after the [speech.completeness] block is added."""
+        from nexus.core.config import load_config, DEFAULT_CONFIG_FILE
         if not DEFAULT_CONFIG_FILE.exists():
-            pytest.skip("jarvis.toml not found — skipping real-file round-trip")
+            pytest.skip("nexus.toml not found — skipping real-file round-trip")
         cfg = load_config(DEFAULT_CONFIG_FILE)
         # Must not raise; [speech.completeness] block must be reachable
         assert cfg.speech is not None
         assert cfg.speech.completeness is not None
 
-    def test_jarvis_toml_completeness_values(self) -> None:
-        """Values in jarvis.toml [speech.completeness] match the spec defaults."""
-        from jarvis.core.config import load_config, DEFAULT_CONFIG_FILE
+    def test_nexus_toml_completeness_values(self) -> None:
+        """Values in nexus.toml [speech.completeness] match the spec defaults."""
+        from nexus.core.config import load_config, DEFAULT_CONFIG_FILE
         if not DEFAULT_CONFIG_FILE.exists():
-            pytest.skip("jarvis.toml not found")
+            pytest.skip("nexus.toml not found")
         cfg = load_config(DEFAULT_CONFIG_FILE)
         c = cfg.speech.completeness
         assert c.enabled is True

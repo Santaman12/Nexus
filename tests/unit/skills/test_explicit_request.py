@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.skills.explicit_request``.
+"""Unit tests for ``nexus.skills.explicit_request``.
 
 The resolver is the deterministic form of the doctrine in
 ``autofire_policy``: the user naming a skill is a sanctioned path to ANY
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from jarvis.skills.explicit_request import resolve_explicit_skill_request
-from jarvis.skills.match_eval import BAND_FIRE, SOURCE_TRIGGER
+from nexus.skills.explicit_request import resolve_explicit_skill_request
+from nexus.skills.match_eval import BAND_FIRE, SOURCE_TRIGGER
 
 
 @dataclass
@@ -60,7 +60,7 @@ def test_german_use_verb_and_kebab_name() -> None:
 
 def test_spoken_name_without_hyphens_resolves() -> None:
     hit = resolve_explicit_skill_request(
-        "Jarvis, starte den Skill Morning Routine", _REGISTRY  # i18n-allow
+        "Nexus, starte den Skill Morning Routine", _REGISTRY  # i18n-allow
     )
     assert hit is not None
     assert hit[0].name == "morning-routine"
@@ -150,7 +150,7 @@ def test_informational_questions_never_execute() -> None:
         "wofür benutzt man den skill morning-routine",  # i18n-allow
         "wie nutze ich den skill deep-work-mode",  # i18n-allow
         "warum startet der skill morning-routine nicht",  # i18n-allow
-        "hey jarvis, how do I run the gcloud skill",
+        "hey nexus, how do I run the gcloud skill",
     ]
     for utterance in questions:
         assert resolve_explicit_skill_request(utterance, _REGISTRY) is None, utterance

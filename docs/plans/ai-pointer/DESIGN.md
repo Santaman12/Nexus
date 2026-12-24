@@ -8,7 +8,7 @@ Status: **implemented + verified** (2026-06-01) · Platforms: Windows / macOS / 
   null fallback, region-crop math + encode, element-at-point resolver wrappers
   (fakes), context resolver + timeout, `inspect-pointer` tool, ROUTER_TOOLS
   wiring, deictic push into `BrainManager.generate()`, `[pointer]` config — all
-  green on the full Jarvis Python (266 in the feature + touched-area sweep) and
+  green on the full Nexus Python (266 in the feature + touched-area sweep) and
   graceful-skip on the cloud-first base (no extras). `ruff` clean; `mypy` clean
   modulo baseline missing-stub notes for optional native packages.
 - **Windows live, VERIFIED:** native UIA `ElementFromPoint` resolves real
@@ -24,7 +24,7 @@ Original status: **proposed** · Date: 2026-06-01 · Platforms: Windows / macOS 
 
 ## 1. Goal
 
-Jarvis understands **what the user's mouse cursor is pointing at** and answers
+Nexus understands **what the user's mouse cursor is pointing at** and answers
 deictic questions ("what is *this*?", "was ist *das da*?") about the on-screen
 element under the cursor — primarily via the **OS accessibility tree**, not by
 guessing from a full-screen screenshot, and **only** when the utterance signals
@@ -63,15 +63,15 @@ accessibility tree; the crop is a scoped fallback for unlabeled pixels.
 
 | # | Unit | File | Responsibility | Depends on |
 |---|------|------|----------------|------------|
-| 1 | `PointerElement` | `jarvis/vision/pointer_types.py` | frozen dataclass: name, role, value, bounds, app_name, window_title, has_text, source | — |
-| 2 | Intent gate | `jarvis/pointer/intent.py` | `is_pointing_intent(text) -> bool` — fast regex deictic detector + negative guard | config |
-| 3 | Mouse backend | `jarvis/platform/mouse.py` | `MouseBackend` protocol + `make_mouse_backend()` (Win ctypes / Mac+Linux pynput / null) | platform seam |
-| 4 | Element-at-point | `jarvis/vision/element_at_point.py` | `make_pointer_resolver()` → per-OS point query → `PointerElement \| None` | tree caps |
-| 5 | Region crop | extend `jarvis/vision/screenshot.py` | `capture_region(bbox) -> bytes` (PIL crop around point) | mss/PIL |
-| 6 | Context resolver | `jarvis/pointer/context.py` | `PointerContext` + `resolve_pointer_context()` — compose 3→4→(5) with a hard timeout; render a compact text block + optional `ImageBlock` | 1,3,4,5 |
-| 7 | Pull tool | `jarvis/plugins/tool/inspect_pointer.py` | `inspect_pointer` router-tier tool (risk `safe`) for the chat path / explicit calls | 6 |
-| 8 | Push injection | edit `jarvis/brain/manager.py` | on a gated turn, attach the pointer block to that single turn's prompt | 2,6 |
-| 9 | Config | edit `jarvis/core/config.py` | `[pointer]` section: enabled, patterns, crop radius, timeout | — |
+| 1 | `PointerElement` | `nexus/vision/pointer_types.py` | frozen dataclass: name, role, value, bounds, app_name, window_title, has_text, source | — |
+| 2 | Intent gate | `nexus/pointer/intent.py` | `is_pointing_intent(text) -> bool` — fast regex deictic detector + negative guard | config |
+| 3 | Mouse backend | `nexus/platform/mouse.py` | `MouseBackend` protocol + `make_mouse_backend()` (Win ctypes / Mac+Linux pynput / null) | platform seam |
+| 4 | Element-at-point | `nexus/vision/element_at_point.py` | `make_pointer_resolver()` → per-OS point query → `PointerElement \| None` | tree caps |
+| 5 | Region crop | extend `nexus/vision/screenshot.py` | `capture_region(bbox) -> bytes` (PIL crop around point) | mss/PIL |
+| 6 | Context resolver | `nexus/pointer/context.py` | `PointerContext` + `resolve_pointer_context()` — compose 3→4→(5) with a hard timeout; render a compact text block + optional `ImageBlock` | 1,3,4,5 |
+| 7 | Pull tool | `nexus/plugins/tool/inspect_pointer.py` | `inspect_pointer` router-tier tool (risk `safe`) for the chat path / explicit calls | 6 |
+| 8 | Push injection | edit `nexus/brain/manager.py` | on a gated turn, attach the pointer block to that single turn's prompt | 2,6 |
+| 9 | Config | edit `nexus/core/config.py` | `[pointer]` section: enabled, patterns, crop radius, timeout | — |
 
 ### Data flow (a gated turn)
 
@@ -106,7 +106,7 @@ concrete noun:
   does **not** fire. Implemented as a "demonstrative + noun" veto regex evaluated
   before the positive match.
 
-Patterns live under `[pointer]` in `jarvis.toml`, built with the same regex
+Patterns live under `[pointer]` in `nexus.toml`, built with the same regex
 builders used by `[brain.routing]` (`_build_verb_pattern` family). Pure function,
 regex only — no LLM, microsecond cost, safe on the hot path's edge.
 
@@ -125,7 +125,7 @@ brain still reads the actual question.
 - `pynput` is already in the `[desktop]` extra; Windows uses stdlib `ctypes`.
   Windows UIA point query uses `comtypes`/`uiautomation` (Windows-only, lazy
   import inside the function body — HN-7). **No new hard dependency.**
-- Capability probe `has_cursor` added to `jarvis/platform/probes.py`.
+- Capability probe `has_cursor` added to `nexus/platform/probes.py`.
 
 ## 7. Verification honesty (per SIGNOFF-LOG convention)
 

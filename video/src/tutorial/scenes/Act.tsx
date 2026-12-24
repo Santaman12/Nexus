@@ -38,7 +38,7 @@ export const Act: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
         <SpokenCommand
           text="open the browser and check my pull requests."
           speaker="user"
-          wake="Hey Jarvis"
+          wake="Hey Nexus"
           delay={a2}
           size={36}
         />

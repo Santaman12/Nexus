@@ -37,13 +37,13 @@ export const Delegate: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
         <SpokenCommand
           text="research the EV market and build me a report."
           speaker="user"
-          wake="Hey Jarvis"
+          wake="Hey Nexus"
           delay={d2}
           size={34}
         />
         <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
           <AgentCard
-            title="Jarvis-Agent"
+            title="Nexus-Agent"
             task="EV market — deep research report"
             delay={d3}
             doneAt={d4 + 4}

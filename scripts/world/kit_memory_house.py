@@ -115,7 +115,7 @@ def build_memory_house(k) -> bpy.types.Object:
     root = k.new_root(
         "memory-house",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "memory-house",
                 "footprint": [8, 6],

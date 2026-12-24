@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.audio.ducking.controller import AudioDuckController
-from jarvis.audio.ducking.protocol import DuckPermissionReport
+from nexus.audio.ducking.controller import AudioDuckController
+from nexus.audio.ducking.protocol import DuckPermissionReport
 
 
 class FakeDucker:

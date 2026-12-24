@@ -16,8 +16,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from jarvis.brain import ollama_inventory, ollama_overview, ollama_pull, ollama_runtime
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain import ollama_inventory, ollama_overview, ollama_pull, ollama_runtime
+from nexus.core.config import BrainProviderConfig, NexusConfig
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 ROOT = "http://localhost:11434"
@@ -27,8 +27,8 @@ def _names(directory: Path) -> list[str]:
     return [p.name for p in directory.iterdir()]
 
 
-def _cfg() -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg() -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["ollama"] = BrainProviderConfig(model="qwen3.5:4b")
     return cfg
 
@@ -50,7 +50,7 @@ def _status(running: bool) -> dict:
 def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeOllamaServer:
     ollama_inventory._reset_for_tests()
     ollama_overview._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     server = FakeOllamaServer()
     server.add("qwen3.5:4b", size=3_400_000_000, capabilities=("completion", "tools", "vision"))
     server.add("qwen3-embedding:4b", size=2_500_000_000, capabilities=("embedding",))
@@ -195,7 +195,7 @@ async def test_fresh_skips_memo_and_disk(fake) -> None:
 
 
 def test_a_malformed_snapshot_is_ignored(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     path = ollama_overview.snapshot_path()
     assert ollama_overview.load_snapshot() is None
     path.write_text("{not json", encoding="utf-8")

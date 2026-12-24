@@ -28,9 +28,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeSpawnTool:
@@ -50,7 +50,7 @@ class _InertExecutor:
 
 def _manager() -> BrainManager:
     """Strict-mode (production default) manager with the spawn tool wired."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "strict"
     return BrainManager(
         config=config,
@@ -91,7 +91,7 @@ _FEATURE_REFERENCES = [
 
 @pytest.mark.parametrize("utterance", _FEATURE_REFERENCES)
 def test_feature_reference_predicate_matches(utterance: str) -> None:
-    from jarvis.brain.manager import _is_spawn_feature_reference
+    from nexus.brain.manager import _is_spawn_feature_reference
 
     assert _is_spawn_feature_reference(utterance) is True
 
@@ -124,6 +124,6 @@ def test_explicit_spawn_command_still_force_spawns(utterance: str) -> None:
 
 @pytest.mark.parametrize("utterance", _EXPLICIT_COMMANDS)
 def test_explicit_command_is_not_a_feature_reference(utterance: str) -> None:
-    from jarvis.brain.manager import _is_spawn_feature_reference
+    from nexus.brain.manager import _is_spawn_feature_reference
 
     assert _is_spawn_feature_reference(utterance) is False

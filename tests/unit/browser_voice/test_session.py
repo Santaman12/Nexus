@@ -13,9 +13,9 @@ import asyncio
 import math
 import struct
 
-from jarvis.browser_voice.audio import STT_SAMPLE_RATE
-from jarvis.browser_voice.session import BrowserVoiceSession
-from jarvis.core.protocols import AudioChunk
+from nexus.browser_voice.audio import STT_SAMPLE_RATE
+from nexus.browser_voice.session import BrowserVoiceSession
+from nexus.core.protocols import AudioChunk
 from tests.fakes.fake_telephony_stack import FakeBrain, FakeSTT, FakeTTS
 
 
@@ -143,10 +143,10 @@ async def test_full_turn_streams_binary_tts_back():
 
 async def test_transcript_control_frame_sent():
     sink = _Sink()
-    session = _make_session(sink, stt=FakeSTT(["Hallo Jarvis"]))
+    session = _make_session(sink, stt=FakeSTT(["Hallo Nexus"]))
     await _drive_one_utterance(session)
     tr = sink.json_of("transcript")
-    assert tr and tr[0]["text"] == "Hallo Jarvis" and tr[0]["is_final"] is True
+    assert tr and tr[0]["text"] == "Hallo Nexus" and tr[0]["is_final"] is True
 
 
 async def test_brain_receives_transcript():

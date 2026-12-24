@@ -18,14 +18,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.dictation import polish
-from jarvis.dictation.polish import POLISH_STATUSES, polish_transcript
-from jarvis.dictation.polish_client import (
+from nexus.dictation import polish
+from nexus.dictation.polish import POLISH_STATUSES, polish_transcript
+from nexus.dictation.polish_client import (
     POLISH_FAMILIES,
     PolishFamily,
     PolishProviderError,
 )
-from jarvis.dictation.polish_prompt import RAW_OPEN_DELIMITER
+from nexus.dictation.polish_prompt import RAW_OPEN_DELIMITER
 
 # Two real families so a cross-family assertion means what it says: the chain
 # genuinely walks from one credential family to a DIFFERENT one (AP-22).
@@ -530,7 +530,7 @@ def test_the_status_vocabulary_is_a_usable_set() -> None:
 
 
 async def test_a_config_with_no_polish_fields_at_all_is_simply_off() -> None:
-    """An install whose ``jarvis.toml`` predates the feature must not silently
+    """An install whose ``nexus.toml`` predates the feature must not silently
     acquire it — and must not crash reading keys that are not there."""
 
     class _LegacyConfig:

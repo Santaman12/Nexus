@@ -1,9 +1,9 @@
-"""Tests for the contact-change notification seam (jarvis/contacts/notify.py)."""
+"""Tests for the contact-change notification seam (nexus/contacts/notify.py)."""
 from __future__ import annotations
 
 import pytest
 
-from jarvis.contacts import notify
+from nexus.contacts import notify
 
 
 @pytest.fixture(autouse=True)

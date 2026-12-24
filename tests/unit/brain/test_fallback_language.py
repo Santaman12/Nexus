@@ -1,7 +1,7 @@
 """Spoken fallback phrases must match the user's language (live bug 2026-06-10 23:13).
 
 Both German replies the user heard on English turns were HARDCODED German
-fallback strings, not LLM output (data/jarvis_desktop.log):
+fallback strings, not LLM output (data/nexus_desktop.log):
 
 - 23:13:24 the tool_use_loop anti-silence fallback (tool not in the router
   tool set) spoke the German anti-silence phrase on the English turn
@@ -17,14 +17,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.tool_use_loop import (
+from nexus.brain.manager import BrainManager
+from nexus.brain.tool_use_loop import (
     _anti_silence_phrase,
     _meta_debug_ack_phrase,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
 
 _EN_ANTI_SILENCE = "I can't do that right now — I'm missing the right tool for it."
 _DE_ANTI_SILENCE_MARKER = "mir fehlt dafür das passende Werkzeug"  # i18n-allow: German TTS phrase
@@ -48,7 +48,7 @@ class _NullExecutor:
 
 
 def _manager(reply_language: str = "auto") -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.reply_language = reply_language
     return BrainManager(
         config=config,

@@ -36,7 +36,7 @@ export const VoiceChat: React.FC = () => {
           <Sequence from={104} layout="none">
             <SpokenCommand
               text="Three meetings, and your report’s due at five."
-              speaker="jarvis"
+              speaker="nexus"
               size={36}
             />
           </Sequence>

@@ -38,7 +38,7 @@ needs "your new job worked", least of all right after boot, when every seed
 job runs for the first time).
 
 This module deliberately produces **structured facts, never a sentence**.
-Conductor is a standalone tool with no Jarvis import and no notion of the
+Conductor is a standalone tool with no Nexus import and no notion of the
 user's language; the embedding host renders the wording and picks the locale.
 See ``Runner._emit`` for how the facts leave the package.
 """

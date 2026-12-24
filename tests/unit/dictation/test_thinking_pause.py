@@ -17,9 +17,9 @@ from typing import Any
 
 import numpy as np
 
-from jarvis.core.config import DictationConfig
-from jarvis.core.protocols import Transcript
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.config import DictationConfig
+from nexus.core.protocols import Transcript
+from nexus.speech.pipeline import SpeechPipeline
 
 RATE = 16_000
 BYTES_PER_S = RATE * 2

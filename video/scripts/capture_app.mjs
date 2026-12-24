@@ -44,7 +44,7 @@ const evalJs = (call, expr) =>
   call("Runtime.evaluate", { expression: expr, returnByValue: true }).then((r) => r.result.value);
 
 async function main() {
-  const profile = mkdtempSync(join(tmpdir(), "jarvis-cap-"));
+  const profile = mkdtempSync(join(tmpdir(), "nexus-cap-"));
   const chrome = spawn(CHROME, [
     "--headless=new",
     `--remote-debugging-port=${PORT}`,

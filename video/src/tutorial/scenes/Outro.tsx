@@ -39,7 +39,7 @@ export const Outro: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
             transform: `translateY(${interpolate(repoIn, [0, 1], [20, 0])}px)`,
           }}
         >
-          github.com/<span style={{ color: COLORS.primary }}>PersonalJarvis</span>
+          github.com/<span style={{ color: COLORS.primary }}>PersonalNexus</span>
         </div>
         <Subtitle delay={o3 + 18} size={26}>
           Link in the description. Say the word.

@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +46,7 @@ def _isolate_best_effort_layers(
 @pytest.fixture
 def fresh_toml(tmp_path: Path) -> Path:
     """A fresh-install config: ``[brain]`` exists, ``[brain.providers]`` does not."""
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
     return p
 
@@ -76,7 +76,7 @@ def test_set_brain_provider_model_on_config_without_brain_table(
     tmp_path: Path,
 ) -> None:
     """Even a config with no [brain] block at all must accept a model pin."""
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text("# fresh, empty config\n", encoding="utf-8")
 
     config_writer.set_brain_provider_model(

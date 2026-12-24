@@ -3,7 +3,7 @@
 When the user fires a force-spawn-worker, the worker runs silently for
 the duration of the mission. Per the 2026-05-12 calibration, the
 Spawn-ACK is suppressed -- but Audit-1 found the resulting 40-90 s
-silence leaves the user unable to tell whether Jarvis is working or
+silence leaves the user unable to tell whether Nexus is working or
 stuck. The user chose Watchdog (90 s threshold) on 2026-05-17.
 
 These tests pin the contract:
@@ -22,16 +22,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.ack_brain.spawn_announcement import STILL_RUNNING_PHRASES
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.brain.ack_brain.spawn_announcement import STILL_RUNNING_PHRASES
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     AnnouncementRequested,
-    JarvisAgentAnnouncement,
-    JarvisAgentBackgroundCompleted,
+    NexusAgentAnnouncement,
+    NexusAgentBackgroundCompleted,
     VoiceMuteToggleRequested,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 # Every "still on it" heartbeat phrase across de/en/es — the watchdog now picks
 # a varied, language-resolved reassurance instead of the old fixed
@@ -97,10 +97,10 @@ async def test_completion_within_window_cancels_watchdog() -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.02)  # let the watchdog task get scheduled
 
-    await bus.publish(JarvisAgentBackgroundCompleted(success=True, summary="ok"))
+    await bus.publish(NexusAgentBackgroundCompleted(success=True, summary="ok"))
     await asyncio.sleep(0.05)
 
     progress = _heartbeats(announcements)
@@ -120,7 +120,7 @@ async def test_no_completion_triggers_watchdog_phrase() -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     # Wait long enough for the watchdog timer to fire.
     await asyncio.sleep(0.3)
 
@@ -148,7 +148,7 @@ async def test_watchdog_respects_mute() -> None:
     await bus.publish(VoiceMuteToggleRequested(source="test"))
     assert pipe.is_muted is True
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.3)
 
     progress = _heartbeats(announcements)
@@ -169,12 +169,12 @@ async def test_multiple_spawns_each_get_a_watchdog() -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="A", target="a"))
-    await bus.publish(JarvisAgentAnnouncement(action="B", target="b"))
+    await bus.publish(NexusAgentAnnouncement(action="A", target="a"))
+    await bus.publish(NexusAgentAnnouncement(action="B", target="b"))
     assert len(pipe._spawn_watchdog_tasks) == 2
 
     # Complete only the first spawn -- the second's watchdog stays alive.
-    await bus.publish(JarvisAgentBackgroundCompleted(success=True, summary="A done"))
+    await bus.publish(NexusAgentBackgroundCompleted(success=True, summary="A done"))
     await asyncio.sleep(0.3)
 
     progress = _heartbeats(announcements)
@@ -192,17 +192,17 @@ async def test_finish_after_response_stays_listening_while_spawn_in_flight() -> 
 
     The fix re-uses the existing ``_spawn_watchdog_tasks`` FIFO as the
     canonical 'spawns in flight' tracker: as long as at least one spawn
-    has not yet emitted ``JarvisAgentBackgroundCompleted``, the turn is not
+    has not yet emitted ``NexusAgentBackgroundCompleted``, the turn is not
     semantically complete and the pipeline must stay LISTENING.
     """
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=60.0)
     # Single-turn-mode: without the fix, _finish_after_response hangs up.
     pipe._continue_listening_after_response = False
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.02)
     assert len(pipe._spawn_watchdog_tasks) == 1, "spawn must be tracked"
 
@@ -220,12 +220,12 @@ async def test_finish_after_response_stays_listening_while_spawn_in_flight() -> 
     )
     assert pipe._session_end_reason is None, (
         "_session_end_reason must NOT be set to HANGUP_TURN_COMPLETE -- the "
-        "turn is not complete until JarvisAgentBackgroundCompleted fires."
+        "turn is not complete until NexusAgentBackgroundCompleted fires."
     )
 
     # After the mission completes the watchdog is popped; a follow-up turn
     # then respects single-turn-mode again.
-    await bus.publish(JarvisAgentBackgroundCompleted(success=True, summary="ok"))
+    await bus.publish(NexusAgentBackgroundCompleted(success=True, summary="ok"))
     await asyncio.sleep(0.05)
     assert pipe._spawn_watchdog_tasks == []
 
@@ -244,10 +244,10 @@ async def test_completion_after_watchdog_fires_is_still_clean() -> None:
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.02)
 
-    await bus.publish(JarvisAgentAnnouncement(action="x", target="y"))
+    await bus.publish(NexusAgentAnnouncement(action="x", target="y"))
     await asyncio.sleep(0.2)  # watchdog fires
     # Completing afterwards must not raise.
-    await bus.publish(JarvisAgentBackgroundCompleted(success=True, summary="ok"))
+    await bus.publish(NexusAgentBackgroundCompleted(success=True, summary="ok"))
     await asyncio.sleep(0.05)
     assert pipe._spawn_watchdog_tasks == []
 
@@ -257,7 +257,7 @@ async def test_fired_watchdog_self_removes_from_inflight_list() -> None:
     """Bound for the idle-timeout / finish-after-response override.
 
     In production a *successful* background mission never publishes
-    ``JarvisAgentBackgroundCompleted`` — the readback travels the MissionAnnouncer
+    ``NexusAgentBackgroundCompleted`` — the readback travels the MissionAnnouncer
     path (MissionApproved → AnnouncementRequested), and ``_on_background_completed``
     (the only code that pops ``_spawn_watchdog_tasks``) fires solely on the crash
     path. So the watchdog is never *cancelled*; it simply *fires* after the delay.
@@ -269,7 +269,7 @@ async def test_fired_watchdog_self_removes_from_inflight_list() -> None:
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.05)
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.02)
     assert len(pipe._spawn_watchdog_tasks) == 1, "spawn must arm a watchdog"
 
@@ -298,7 +298,7 @@ async def test_finish_after_response_hangs_up_once_watchdog_has_fired() -> None:
     pipe = _pipeline(bus, watchdog_delay_s=0.05)
     pipe._continue_listening_after_response = False  # single-turn mode
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.02)
     assert await pipe._finish_after_response(barged=False) is True  # in flight
 
@@ -327,7 +327,7 @@ async def test_heartbeat_repeats_and_varies_until_capped() -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="eine grosse Analyse", target=""))
+    await bus.publish(NexusAgentAnnouncement(action="eine grosse Analyse", target=""))
     await asyncio.sleep(0.3)
 
     beats = _heartbeats(announcements)
@@ -352,7 +352,7 @@ async def test_heartbeat_follows_conversation_language(lang: str) -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="x", target="y"))
+    await bus.publish(NexusAgentAnnouncement(action="x", target="y"))
     await asyncio.sleep(0.2)
 
     beats = _heartbeats(announcements)
@@ -364,7 +364,7 @@ async def test_heartbeat_follows_conversation_language(lang: str) -> None:
 @pytest.mark.asyncio
 async def test_completion_readback_cancels_pending_heartbeat() -> None:
     """When the mission delivers its answer (a ``kind="completion"`` readback),
-    any pending 'still on it' heartbeat must be cancelled — Jarvis must not
+    any pending 'still on it' heartbeat must be cancelled — Nexus must not
     reassure AFTER the result has already been spoken."""
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.3)  # first beat not due yet
@@ -372,7 +372,7 @@ async def test_completion_readback_cancels_pending_heartbeat() -> None:
     announcements: list[AnnouncementRequested] = []
     bus.subscribe(AnnouncementRequested, lambda ev: announcements.append(ev))
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.02)
     assert len(pipe._spawn_watchdog_tasks) == 1
 
@@ -399,13 +399,13 @@ async def test_heartbeat_dropped_not_deferred_while_user_holds_floor() -> None:
     spoken, not deferred. kind="progress" is "droppable when stale", so a stale
     'still on it' can never be parked and flushed after the user finishes
     speaking or after the mission answer (AD-OE5 / completion-overlap)."""
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.03)
     pipe._turn_state = TurnTakingState.USER_SPEAKING  # user holds the floor
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.2)  # heartbeat fires into _on_announcement
 
     assert pipe._player.plays == [], "heartbeat was spoken over the user"
@@ -420,18 +420,18 @@ async def test_heartbeat_dropped_not_deferred_while_turn_is_processing() -> None
     """A background heartbeat must not speak during a new foreground turn.
 
     Live regression 2026-06-25: a Notion research mission heartbeat fired while
-    Jarvis was processing a simple election question. The user heard "still on
+    Nexus was processing a simple election question. The user heard "still on
     it" instead of immediate progress on the foreground answer, and the shared
     audio progress counter polluted that turn's playback watchdog. A progress
     beat is ephemeral, so it is dropped rather than queued.
     """
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.03)
     pipe._turn_state = TurnTakingState.PROCESSING
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.2)  # heartbeat fires into _on_announcement
 
     assert pipe._player.plays == [], "heartbeat was spoken during a foreground turn"
@@ -445,7 +445,7 @@ async def test_heartbeat_dropped_not_deferred_while_turn_is_processing() -> None
 async def test_heartbeat_not_spoken_into_idle_no_active_session() -> None:
     """A 'still on it' heartbeat must NOT be spoken while the state is IDLE —
     there is NO active voice session (the user hung up / walked away). Speaking a
-    background-mission reassurance into an idle machine is Jarvis 'talking out of
+    background-mission reassurance into an idle machine is Nexus 'talking out of
     nowhere'.
 
     Live bug 2026-07-01 (voice session 21:27–21:29): a force-spawn armed a
@@ -455,13 +455,13 @@ async def test_heartbeat_not_spoken_into_idle_no_active_session() -> None:
     while the user is actively LISTENING; in every other state — including IDLE —
     it is dropped (kind="progress" is droppable when stale).
     """
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.03)
     pipe._turn_state = TurnTakingState.IDLE  # no active session
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.2)  # heartbeat fires into _on_announcement
 
     assert pipe._player.plays == [], (
@@ -479,13 +479,13 @@ async def test_heartbeat_still_spoken_while_listening_in_active_session() -> Non
     session waiting (LISTENING), the reassurance is STILL spoken. The idle fix
     must only silence 'out of nowhere' beats — never the legitimate in-session
     'still on it' the heartbeat exists to provide (design 2026-06-19)."""
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     bus = EventBus()
     pipe = _pipeline(bus, watchdog_delay_s=0.03)
     pipe._turn_state = TurnTakingState.LISTENING  # user actively waiting
 
-    await bus.publish(JarvisAgentAnnouncement(action="bauen", target="x"))
+    await bus.publish(NexusAgentAnnouncement(action="bauen", target="x"))
     await asyncio.sleep(0.2)  # heartbeat fires into _on_announcement
 
     assert pipe._player.plays == ["play"], (

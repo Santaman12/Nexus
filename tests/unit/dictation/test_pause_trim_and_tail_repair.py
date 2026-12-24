@@ -21,11 +21,11 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.audio.capture import MicrophoneCapture
-from jarvis.core.config import DictationConfig
-from jarvis.core.events import DictationCompleted
-from jarvis.dictation.segment import compress_pauses, speech_runs
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.audio.capture import MicrophoneCapture
+from nexus.core.config import DictationConfig
+from nexus.core.events import DictationCompleted
+from nexus.dictation.segment import compress_pauses, speech_runs
+from nexus.speech.pipeline import SpeechPipeline
 
 BYTES_PER_SECOND = 16_000 * 2
 

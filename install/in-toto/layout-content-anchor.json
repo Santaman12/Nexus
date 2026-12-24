@@ -63,7 +63,7 @@
         ["ALLOW", "payload-commit.txt.cosign.sig"],
         ["ALLOW", "payload-commit.txt.mldsa.sig"],
         ["ALLOW", "checksums.txt"],
-        ["ALLOW", "personal-jarvis-installers.intoto.jsonl"],
+        ["ALLOW", "personal-nexus-installers.intoto.jsonl"],
         ["DISALLOW", "*"]
       ],
       "pubkeys": ["github-actions-sign-installer-yml-tag-push"],

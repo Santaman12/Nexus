@@ -17,13 +17,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
-from jarvis.skills import match_log, relevance
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
+from nexus.skills import match_log, relevance
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 
 class _FakeSpawnTool:
@@ -115,7 +115,7 @@ UNRELATED_UTTERANCE = "wie ist das wetter in berlin"  # i18n-allow
 def _make_manager(
     *, shadow: bool = False, enabled: bool = True, min_band: str = "fire"
 ) -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.skills.relevance_enabled = enabled
     config.skills.relevance_shadow = shadow
     config.skills.auto_fire_min_band = min_band

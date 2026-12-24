@@ -1,6 +1,6 @@
 """The session's ``surface`` — one enum in three languages, and the migration.
 
-``"jarvis"`` is the front page's chat (Jarvis with a keyboard), ``"agent"`` a
+``"nexus"`` is the front page's chat (Nexus with a keyboard), ``"agent"`` a
 plain coding-agent session (the Agentic IDE's chat mode). The value crosses
 Python -> SQLite -> Pydantic -> TypeScript, so the four spellings are pinned
 against each other here (AP-4) instead of trusted to stay in step by hand.
@@ -13,12 +13,12 @@ import sqlite3
 from pathlib import Path
 from typing import get_args
 
-from jarvis.agent_chat import store as store_mod
-from jarvis.agent_chat.store import DEFAULT_SURFACE, SURFACES, AgentChatStore
-from jarvis.ui.web import agent_chat_routes
+from nexus.agent_chat import store as store_mod
+from nexus.agent_chat.store import DEFAULT_SURFACE, SURFACES, AgentChatStore
+from nexus.ui.web import agent_chat_routes
 
 _ROOT = Path(__file__).resolve().parents[3]
-_TS_API = _ROOT / "jarvis" / "ui" / "web" / "frontend" / "src" / "lib" / "agentChatApi.ts"
+_TS_API = _ROOT / "nexus" / "ui" / "web" / "frontend" / "src" / "lib" / "agentChatApi.ts"
 
 
 def test_python_and_pydantic_spell_the_surface_the_same():
@@ -68,23 +68,23 @@ def test_old_rows_read_as_agent_sessions(tmp_path: Path):
 
 def test_the_store_lists_one_surface_at_a_time():
     store = AgentChatStore(":memory:")
-    jarvis = store.create_session(
-        provider="openai", model="m", effort="", cwd=".", surface="jarvis"
+    nexus = store.create_session(
+        provider="openai", model="m", effort="", cwd=".", surface="nexus"
     )
     agent = store.create_session(provider="openai", model="m", effort="", cwd=".")
     assert agent.surface == "agent"
-    assert [s.session_id for s in store.list_sessions(surface="jarvis")] == [jarvis.session_id]
+    assert [s.session_id for s in store.list_sessions(surface="nexus")] == [nexus.session_id]
     assert [s.session_id for s in store.list_sessions(surface="agent")] == [agent.session_id]
-    assert {s.session_id for s in store.list_sessions()} == {jarvis.session_id, agent.session_id}
-    assert jarvis.to_dict()["surface"] == "jarvis"
+    assert {s.session_id for s in store.list_sessions()} == {nexus.session_id, agent.session_id}
+    assert nexus.to_dict()["surface"] == "nexus"
 
 
 def test_a_session_never_changes_its_surface():
     store = AgentChatStore(":memory:")
-    s = store.create_session(provider="openai", model="m", effort="", cwd=".", surface="jarvis")
+    s = store.create_session(provider="openai", model="m", effort="", cwd=".", surface="nexus")
     store.update_session(s.session_id, surface="agent", title="renamed")
     after = store.get_session(s.session_id)
-    assert after is not None and after.surface == "jarvis" and after.title == "renamed"
+    assert after is not None and after.surface == "nexus" and after.title == "renamed"
 
 
 def test_an_unknown_surface_is_refused():

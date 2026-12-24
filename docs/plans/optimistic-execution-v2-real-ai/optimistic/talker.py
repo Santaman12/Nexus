@@ -1,4 +1,4 @@
-"""Talker — "Main Jarvis", the blitzschnelle front-of-house (v2, session-aware).
+"""Talker — "Main Nexus", the blitzschnelle front-of-house (v2, session-aware).
 
 Same optimistic contract as v1 (AD-OE1: ACK before dispatch; AD-OE3: dumb tools
 never wake the worker; AD-OE2: the Talker never awaits the heavy work), now

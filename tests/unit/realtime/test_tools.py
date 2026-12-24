@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.realtime.tools import RealtimeToolBridge
-from jarvis.safety.tool_executor import VOICE_CONFIRM_SENTINEL
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.realtime.tools import RealtimeToolBridge
+from nexus.safety.tool_executor import VOICE_CONFIRM_SENTINEL
 
 
 class FakeTool:
@@ -166,11 +166,11 @@ async def test_vertex_toolset_prefix_resolves_to_the_declared_tool():
     in this session.", and the model spoke that error. The prefix is a
     transport artifact; the declared tool must still run.
     """
-    from jarvis.realtime.tools import canonical_tool_wire_name
+    from nexus.realtime.tools import canonical_tool_wire_name
 
     assert canonical_tool_wire_name("default:run_shell") == "run_shell"
     assert canonical_tool_wire_name("open_app") == "open_app"
-    assert canonical_tool_wire_name("default:jarvis_action") == "jarvis_action"
+    assert canonical_tool_wire_name("default:nexus_action") == "nexus_action"
 
     bridge, tool, executor = _bridge()
     await bridge.handle_user_transcript("Open Calculator")
@@ -383,7 +383,7 @@ def _spawn_bridge():
 
 @pytest.fixture(autouse=True)
 def _fresh_spawn_offer_window():
-    from jarvis.brain.spawn_gate import OFFER_WINDOW
+    from nexus.brain.spawn_gate import OFFER_WINDOW
 
     OFFER_WINDOW.disarm()
     yield

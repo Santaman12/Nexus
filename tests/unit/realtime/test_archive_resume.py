@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.realtime.session import RealtimeVoiceSession
 from tests.unit.state.test_chats_routes import _client, _make_app
 
 from .test_session import FakeProvider, _cfg
@@ -19,7 +19,7 @@ from .test_session import FakeProvider, _cfg
 
 def desktop_facade(brain: BrainManager) -> Any:
     """Exercise the actual nested desktop facade without starting native UI/audio."""
-    source = Path(__file__).resolve().parents[3] / "jarvis/ui/desktop_app.py"
+    source = Path(__file__).resolve().parents[3] / "nexus/ui/desktop_app.py"
     tree = ast.parse(source.read_text(encoding="utf-8-sig"))
     facade = next(
         node
@@ -41,7 +41,7 @@ def desktop_facade(brain: BrainManager) -> Any:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("surface", ["desktop", "browser"])
 async def test_resume_route_seeds_provider_and_delegate_once(surface: str) -> None:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "fake"
     brain = BrainManager(config=config, bus=EventBus(), tools={})
     app, _ = await _make_app(with_session=True)
@@ -97,7 +97,7 @@ async def test_resume_route_seeds_provider_and_delegate_once(surface: str) -> No
 
 
 def test_clearing_history_discards_pending_voice_context() -> None:
-    brain = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    brain = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     brain.seed_history([("user", "Old archive")])
     brain.clear_history()
     assert brain.take_voice_history_seed() == ()
@@ -107,7 +107,7 @@ def test_clearing_history_discards_pending_voice_context() -> None:
 
 
 def test_desktop_speak_seed_reaches_shared_brain() -> None:
-    brain = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    brain = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     facade = desktop_facade(brain)
     facade.seed_history([("user", "Resume this exact conversation")])
     assert [(message.role, message.content) for message in facade.take_voice_history_seed()] == [
@@ -117,7 +117,7 @@ def test_desktop_speak_seed_reaches_shared_brain() -> None:
 
 
 def test_bound_chat_answers_every_call_without_an_explicit_seed() -> None:
-    brain = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    brain = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     chat: list[tuple[str, str]] = [("user", "first call"), ("assistant", "first answer")]
     brain.set_voice_history_source(lambda: list(chat))
     assert [(m.role, m.content) for m in brain.take_voice_history_seed()] == chat
@@ -138,7 +138,7 @@ def test_bound_chat_answers_every_call_without_an_explicit_seed() -> None:
 
 
 def test_failing_history_source_starts_the_call_fresh() -> None:
-    brain = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    brain = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
 
     def broken() -> list[tuple[str, str]]:
         raise RuntimeError("store gone")

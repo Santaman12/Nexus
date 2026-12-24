@@ -2,7 +2,7 @@
 
 > Status: **foundation (Wave-2-SA-1).** The keypair + TUF root metadata are
 > generated and committed. Workflow + verifier integration is built by
-> follow-up Jarvis-Agents (Wave-2-SA-2 through SA-5).
+> follow-up Nexus-Agents (Wave-2-SA-2 through SA-5).
 >
 > **Key custody update (2026-07-03).** The offline-ceremony keys were rotated
 > and the encrypt-at-rest scheme was removed. The private key is no longer
@@ -179,7 +179,7 @@ detached Ed25519 signature using stock `cryptography` or `nacl`.
 
 ## 3. The verifier contract (built by Wave-2-SA-2)
 
-This document specifies the contract the follow-up Jarvis-Agents must
+This document specifies the contract the follow-up Nexus-Agents must
 implement. Reproduced here so the foundation is self-contained.
 
 For each released artefact `<asset>`, the Wave 2 install-verify script
@@ -326,7 +326,7 @@ thing to protect.
 
 Wave 3 fixes this with a published TUF refresh metadata channel + a
 threshold-key recovery key held by an independent project (e.g. the
-Sigstore project, or a separate "Personal Jarvis disaster-recovery"
+Sigstore project, or a separate "Personal Nexus disaster-recovery"
 GitHub org owned by different people from the maintainer set).
 
 ---
@@ -408,7 +408,7 @@ top-level root metadata. Why does Wave 2 only do 2-of-2?
   That is a far rarer attack and substantially more expensive to defend
   (key ceremonies are not free — see the Sigstore Nov 2024 ceremony's
   10-hour video recording).
-- **Personal Jarvis maintainer count.** Today the repo has **one**
+- **Personal Nexus maintainer count.** Today the repo has **one**
   maintainer. A 3-of-N threshold cannot be operationally satisfied
   without inviting trustees who do not work on the project. That is
   legitimate (Sigstore does it; the Tor Project does it; Let's Encrypt
@@ -429,7 +429,7 @@ own offline ceremony.
 
 This document, the keypair, and the TUF root together satisfy these
 checks (all run inside this branch's HEAD before commit — the next
-Jarvis-Agent should re-run them as sanity checks):
+Nexus-Agent should re-run them as sanity checks):
 
 ```bash
 # 1. Public key committed as a blob

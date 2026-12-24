@@ -4,10 +4,10 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import ResponseGenerated
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import ResponseGenerated
 
 
 @pytest.mark.asyncio
@@ -19,7 +19,7 @@ async def test_response_side_effects_preserve_trace_id() -> None:
         seen.append(event)
 
     bus.subscribe(ResponseGenerated, _capture)
-    manager = BrainManager(config=JarvisConfig(), bus=bus, tools={})
+    manager = BrainManager(config=NexusConfig(), bus=bus, tools={})
     trace_id = uuid4()
 
     await manager._record_response_side_effects(  # noqa: SLF001

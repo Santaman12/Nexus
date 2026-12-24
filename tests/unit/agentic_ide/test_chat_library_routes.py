@@ -14,8 +14,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import library
-from jarvis.ui.web.chat_library_routes import router
+from nexus.agentic_ide import library
+from nexus.ui.web.chat_library_routes import router
 
 
 @pytest.fixture
@@ -204,7 +204,7 @@ def test_destructive_routes_declare_themselves(client: TestClient) -> None:
         "/api/chat-library/projects/{project_id}",
         "/api/chat-library/projects/{project_id}/chats/{chat_id}",
     ):
-        assert schema[path]["delete"]["x-jarvis-dangerous"] is True
+        assert schema[path]["delete"]["x-nexus-dangerous"] is True
 
 
 def test_project_order_survives_a_reorder_and_a_reopen(client: TestClient, tmp_path: Path) -> None:
@@ -266,7 +266,7 @@ def test_invalid_project_order_is_rejected_without_mutation(
 def test_reveal_opens_the_stored_project_folder(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.platform import open_path
+    from nexus.platform import open_path
 
     opened: list[Path] = []
     monkeypatch.setattr(open_path, "open_file", lambda path: opened.append(path) or True)
@@ -291,8 +291,8 @@ def test_reveal_refuses_an_unknown_project(client: TestClient) -> None:
 def test_launchers_list_only_what_is_available(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.agentic_ide import project_links
-    from jarvis.ui.web import outputs_routes
+    from nexus.agentic_ide import project_links
+    from nexus.ui.web import outputs_routes
 
     monkeypatch.setattr(
         outputs_routes,

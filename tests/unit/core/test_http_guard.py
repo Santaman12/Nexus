@@ -11,7 +11,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from jarvis.core.http_guard import (
+from nexus.core.http_guard import (
     BlockedDestination,
     InsecureRedirect,
     https_only,
@@ -34,7 +34,7 @@ def _redirecting(target: str) -> httpx.MockTransport:
 @pytest.mark.parametrize(
     "target",
     [
-        "http://127.0.0.1:8765/api/anything",  # the user's own Jarvis
+        "http://127.0.0.1:8765/api/anything",  # the user's own Nexus
         "http://169.254.169.254/latest/meta-data/",  # cloud metadata
         "http://192.168.1.1/admin",  # the router on the LAN
     ],

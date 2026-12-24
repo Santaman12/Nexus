@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
-# Personal Jarvis - POSIX launcher (macOS + Linux). Parity twin of run.bat.
+# Personal Nexus - POSIX launcher (macOS + Linux). Parity twin of run.bat.
 #
 # Usage: ./run.sh [--debug|--headless|--dev]
 #   --debug     verbose logging, foreground console
 #   --headless  API/WS backend only, no desktop window or voice
 #   --dev       frontend served from the Vite dev server (port 5173)
 #
-# Runs in the foreground (Ctrl+C stops Jarvis); append `&` to detach.
+# Runs in the foreground (Ctrl+C stops Nexus); append `&` to detach.
 set -u
 cd "$(dirname "$0")" || exit 1
 
@@ -36,15 +36,15 @@ case "${1:-}" in
     --debug)
         # --debug is launcher-local: visible console + verbose logging.
         # Forwarding it to the launcher would trip argparse (see run.bat).
-        JARVIS_DEBUG=1 exec "$PY" -m jarvis.ui.web.launcher
+        NEXUS_DEBUG=1 exec "$PY" -m nexus.ui.web.launcher
         ;;
     --headless)
-        exec "$PY" -m jarvis.ui.web.launcher --headless
+        exec "$PY" -m nexus.ui.web.launcher --headless
         ;;
     --dev)
-        JARVIS_DEV=1 exec "$PY" -m jarvis.ui.web.launcher --dev
+        NEXUS_DEV=1 exec "$PY" -m nexus.ui.web.launcher --dev
         ;;
     *)
-        exec "$PY" -m jarvis.ui.web.launcher
+        exec "$PY" -m nexus.ui.web.launcher
         ;;
 esac

@@ -1,6 +1,6 @@
 """Steady-state wedge accounting: slow calls must not tear the model down.
 
-Live forensic 2026-07-02 (data/jarvis_desktop.log 08:21-08:26): ONE
+Live forensic 2026-07-02 (data/nexus_desktop.log 08:21-08:26): ONE
 transcription slower than the 8 s poll cap started a self-perpetuating deaf
 cycle. Old accounting: the timeout counted as failure #1, the very next poll
 hit ``TranscribeBusy`` (the SAME abandoned call still holding the model lock)
@@ -24,9 +24,9 @@ import re
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.stt.fwhisper import TranscribeBusy
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.stt.fwhisper import TranscribeBusy
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
 
 
 def _loud_chunk(marker: int, n: int = 1600) -> AudioChunk:

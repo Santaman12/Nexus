@@ -5,7 +5,7 @@ Why this exists
 ---------------
 The Local models section has three moving parts that only ever meet on a real
 user's box: the Ollama server (detected, started and pulled from), the role
-picks written into ``jarvis.toml``, and the provider card that reads the SAME
+picks written into ``nexus.toml``, and the provider card that reads the SAME
 config key from the other side. Every one of those legs is unit-tested with
 fakes, and exactly ONE hardware profile — NVIDIA on Windows — has ever been
 run live. Apple Silicon and AMD are, as of 2026-08-28, untested on metal.
@@ -28,7 +28,7 @@ What it checks
                      stopped / running), the binary path, and the models
                      directory, all per-OS.
 3. **inventory**   — what the server lists, and how many of those entries are
-                     Jarvis's own hidden aliases rather than real downloads.
+                     Nexus's own hidden aliases rather than real downloads.
 4. **roles**       — every slot, its config key, its pick, and whether that
                      pick is actually on disk.
 5. **card parity** — the check the two surfaces exist to pass: every model the
@@ -87,7 +87,7 @@ def _hardware() -> Check:
     it is a WARN rather than a FAIL: the models still run, the verdicts just
     fall back to system RAM and will read a discrete AMD card as absent.
     """
-    from jarvis.hardware.detection import system_ram_gb, usable_accelerator_gb
+    from nexus.hardware.detection import system_ram_gb, usable_accelerator_gb
 
     accel, source = usable_accelerator_gb()
     ram = system_ram_gb()
@@ -127,7 +127,7 @@ def _hardware() -> Check:
 
 def _runtime() -> Check:
     """The three-state truth about the server on this OS."""
-    from jarvis.brain import ollama_runtime
+    from nexus.brain import ollama_runtime
 
     status = ollama_runtime.runtime_status()
     facts = {
@@ -155,7 +155,7 @@ def _runtime() -> Check:
 
 async def _inventory(root: str) -> Check:
     """Downloads the section shows, and the aliases it deliberately hides."""
-    from jarvis.brain import ollama_inventory as inventory
+    from nexus.brain import ollama_inventory as inventory
 
     try:
         snapshot = await inventory.cached_snapshot(root)
@@ -177,14 +177,14 @@ async def _inventory(root: str) -> Check:
     return Check(
         "inventory",
         OK,
-        f"{len(visible)} download(s) visible, {len(hidden)} Jarvis-internal alias(es) hidden.",
+        f"{len(visible)} download(s) visible, {len(hidden)} Nexus-internal alias(es) hidden.",
         facts,
     )
 
 
 async def _roles(root: str, cfg: Any) -> Check:
     """Every slot with its pick, and whether that pick is on disk."""
-    from jarvis.brain import ollama_roles
+    from nexus.brain import ollama_roles
 
     try:
         states, error = await ollama_roles.list_roles(root, cfg)
@@ -223,11 +223,11 @@ async def _card_parity(root: str) -> Check:
     """The provider card must not offer what the section hides.
 
     The card builds its picker from the server's raw ``/v1/models``; the
-    section folds Jarvis's own derived tags away. A tag on only one side is a
+    section folds Nexus's own derived tags away. A tag on only one side is a
     pick the user can make on the card and then see reported as "Not
     downloaded" on the section — the two surfaces disagreeing about one box.
     """
-    from jarvis.brain import ollama_inventory as inventory
+    from nexus.brain import ollama_inventory as inventory
 
     try:
         snapshot = await inventory.cached_snapshot(root)
@@ -257,12 +257,12 @@ async def _card_parity(root: str) -> Check:
 
 def _autostart(cfg: Any) -> Check:
     """Whether a fresh boot brings the server up with no click."""
-    from jarvis.local_models import autostart
+    from nexus.local_models import autostart
 
     wanted, why = autostart.should_autostart(cfg)
     facts = {"autostart": wanted, "reason": why}
     if wanted:
-        return Check("autostart", OK, f"The server comes up with Jarvis ({why}).", facts)
+        return Check("autostart", OK, f"The server comes up with Nexus ({why}).", facts)
     return Check(
         "autostart",
         WARN,
@@ -275,8 +275,8 @@ def _autostart(cfg: Any) -> Check:
 
 async def run(server: str | None) -> list[Check]:
     """Every check, in the order a reader wants them."""
-    from jarvis.brain.ollama_pull import server_root
-    from jarvis.core import config as config_mod
+    from nexus.brain.ollama_pull import server_root
+    from nexus.core import config as config_mod
 
     cfg = config_mod.load_config()
     root = server or server_root()

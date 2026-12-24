@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import MessageSent
-from jarvis.ui.web.schema import WSCommand
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import MessageSent
+from nexus.ui.web.schema import WSCommand
+from nexus.ui.web.server import WebServer
 
 
 async def test_mission_inject_publishes_message_sent() -> None:
@@ -15,7 +15,7 @@ async def test_mission_inject_publishes_message_sent() -> None:
     seen: list[MessageSent] = []
     bus.subscribe(MessageSent, lambda e: seen.append(e))  # type: ignore[arg-type]
 
-    srv = WebServer(JarvisConfig(), bus=bus)
+    srv = WebServer(NexusConfig(), bus=bus)
     cmd = WSCommand(
         type="command",
         action="mission.inject",
@@ -43,7 +43,7 @@ async def test_mission_inject_empty_payload_publishes_nothing() -> None:
     seen: list[MessageSent] = []
     bus.subscribe(MessageSent, lambda e: seen.append(e))  # type: ignore[arg-type]
 
-    srv = WebServer(JarvisConfig(), bus=bus)
+    srv = WebServer(NexusConfig(), bus=bus)
     cmd = WSCommand(type="command", action="mission.inject", payload={})
     await srv._handle_command("sess-1", cmd, asyncio.Lock())
     await asyncio.sleep(0)

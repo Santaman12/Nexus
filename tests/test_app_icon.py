@@ -39,7 +39,7 @@ from scripts.make_gigi_app_icon import (
 
 MASCOT = (
     Path(__file__).resolve().parents[1]
-    / "jarvis"
+    / "nexus"
     / "ui"
     / "web"
     / "frontend"

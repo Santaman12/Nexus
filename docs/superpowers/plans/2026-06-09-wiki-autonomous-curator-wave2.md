@@ -4,7 +4,7 @@
 
 **Goal:** Build the two-stage conversation-fed curator — a cheap ADD-only fact extractor feeding a durable SQLite candidate journal, and a body-aware consolidator that judges each candidate ADD/UPDATE/NOOP/INVALIDATE against the actual bodies of the k-nearest pages — plus the living user profile, invalidate-not-delete history, the wired `CuratorScheduler` (after the `VaultLock` wall-clock fix), telemetry quality counters, and a deterministic self-documentation page `memory.md` that refreshes on every consolidation run.
 
-**Architecture:** Conversation turns (voice `TranscriptFinal` + chat/channel `MessageSent(role="user")`) flow fire-and-forget into Stage 1 (`ConversationFactExtractor`, cheap model via the existing `_resolve_provider_and_model` hook) which appends atomic candidate facts to `wiki_candidate_journal` in `data/jarvis.db`. Stage 2 (`Consolidator`) drains the journal in batches under `CuratorScheduler` (cooldown + `VaultLock`), retrieves k-nearest pages via FTS5/BM25 (`VaultSearch`) + slug overlap, shows their FULL bodies to the judge, and applies decisions through the existing Wave-1 write pipeline (`WikiCurator` link demotion → `AtomicWriter` secret guard/backup/validate/rollback/FTS upsert). Contradictions set `valid_until` + `superseded-by` frontmatter — nothing is deleted.
+**Architecture:** Conversation turns (voice `TranscriptFinal` + chat/channel `MessageSent(role="user")`) flow fire-and-forget into Stage 1 (`ConversationFactExtractor`, cheap model via the existing `_resolve_provider_and_model` hook) which appends atomic candidate facts to `wiki_candidate_journal` in `data/nexus.db`. Stage 2 (`Consolidator`) drains the journal in batches under `CuratorScheduler` (cooldown + `VaultLock`), retrieves k-nearest pages via FTS5/BM25 (`VaultSearch`) + slug overlap, shows their FULL bodies to the judge, and applies decisions through the existing Wave-1 write pipeline (`WikiCurator` link demotion → `AtomicWriter` secret guard/backup/validate/rollback/FTS upsert). Contradictions set `valid_until` + `superseded-by` frontmatter — nothing is deleted.
 
 **Tech Stack:** Python 3.11, sqlite3/FTS5 (no new base dependency — CLOUD.md doctrine), Pydantic v2, pytest `asyncio_mode=auto`, fakes in-test (no `unittest.mock` for components).
 
@@ -14,8 +14,8 @@
 
 ## Binding cross-task decisions
 
-1. **One model hook for both stages (spec §4.1/D3):** the extractor and the consolidator both resolve provider/model through `jarvis.memory.wiki.curator_llm._resolve_provider_and_model(cfg.memory.wiki.curator, root_cfg)` — the same `[memory.wiki.curator]` pair the Wiki settings card writes. No second provider config.
-2. **Decision vocab is consolidator-level, writer ops stay frozen.** `add|update|noop|invalidate` live in the new `jarvis/memory/wiki/constants.py` (single source) + SQL CHECK + Pydantic `Literal` + parity test. An INVALIDATE decision **materialises as an AtomicWriter `update`** (frontmatter `valid_until` + `superseded-by` on the superseded page); `AtomicWriter.ALLOWED_OPERATIONS` and `curator_llm._VALID_OPERATIONS` are NOT extended — this avoids widening the legacy blind-curator contract that Wave 2 supersedes. (Documented deviation from spec §8-Wave-2.3 wording; the on-disk semantics are identical and the five-layer discipline is applied to the journal vocab where it actually crosses layers: Python ↔ SQL ↔ Pydantic. No TS layer exists for these strings — they surface only as telemetry counter names.)
+1. **One model hook for both stages (spec §4.1/D3):** the extractor and the consolidator both resolve provider/model through `nexus.memory.wiki.curator_llm._resolve_provider_and_model(cfg.memory.wiki.curator, root_cfg)` — the same `[memory.wiki.curator]` pair the Wiki settings card writes. No second provider config.
+2. **Decision vocab is consolidator-level, writer ops stay frozen.** `add|update|noop|invalidate` live in the new `nexus/memory/wiki/constants.py` (single source) + SQL CHECK + Pydantic `Literal` + parity test. An INVALIDATE decision **materialises as an AtomicWriter `update`** (frontmatter `valid_until` + `superseded-by` on the superseded page); `AtomicWriter.ALLOWED_OPERATIONS` and `curator_llm._VALID_OPERATIONS` are NOT extended — this avoids widening the legacy blind-curator contract that Wave 2 supersedes. (Documented deviation from spec §8-Wave-2.3 wording; the on-disk semantics are identical and the five-layer discipline is applied to the journal vocab where it actually crosses layers: Python ↔ SQL ↔ Pydantic. No TS layer exists for these strings — they surface only as telemetry counter names.)
 3. **Wave-2 writes reuse the Wave-1 pipeline.** `WikiCurator` gains one public method `apply_external_updates(updates, *, source_label, verb)` = dangling-link demotion → `writer.apply` → `log.md` entry. The consolidator and the profile/self-doc writers call it (or `AtomicWriter` directly for the deterministic `memory.md`) — never raw file writes (AP-3).
 4. **AP-9 is non-negotiable:** extractor and consolidator only ever run inside `asyncio.create_task` background tasks; the bus handlers return immediately. B3 ships the regression test.
 5. **Lock fix FIRST (spec §10):** `VaultLock` writes `time.time()` (wall clock) into the lock file before the scheduler is wired (B4).
@@ -26,9 +26,9 @@
 ### Task B1: `constants.py` + `CandidateJournal` + migration 0005
 
 **Files:**
-- Create: `jarvis/memory/wiki/constants.py`
-- Create: `jarvis/memory/migrations/0005_wiki_candidate_journal.sql`
-- Create: `jarvis/memory/wiki/journal.py`
+- Create: `nexus/memory/wiki/constants.py`
+- Create: `nexus/memory/migrations/0005_wiki_candidate_journal.sql`
+- Create: `nexus/memory/wiki/journal.py`
 - Test: `tests/unit/memory/wiki/test_candidate_journal.py`, `tests/unit/memory/wiki/test_curator_decision_parity.py`
 
 **constants.py** (single source of truth, BUG-008 defense):
@@ -54,7 +54,7 @@ CandidateStatus = Literal["pending", "consolidated", "rejected", "skipped"]
 CURATOR_DECISIONS: tuple[str, ...] = ("add", "update", "noop", "invalidate")
 CuratorDecision = Literal["add", "update", "noop", "invalidate"]
 
-# Runtime drift assertions (mirror jarvis/memory/constants.py pattern).
+# Runtime drift assertions (mirror nexus/memory/constants.py pattern).
 assert set(CANDIDATE_STATUSES) == set(CandidateStatus.__args__)  # type: ignore[attr-defined]
 assert set(CURATOR_DECISIONS) == set(CuratorDecision.__args__)  # type: ignore[attr-defined]
 ```
@@ -126,15 +126,15 @@ Commit: `feat(wiki): durable candidate journal + decision vocab (Wave-2 Stage-1 
 ### Task B2: `ConversationFactExtractor` (Stage 1, ADD-only)
 
 **Files:**
-- Create: `jarvis/memory/wiki/extractor.py`
-- Modify: `jarvis/core/config.py` — new `ExtractorConfig` (`enabled: bool = True`, `min_user_chars: int = 12`, `max_output_tokens: int = 800`, `timeout_s: float = 30.0`, `ConfigDict(extra="allow")`) + field `extractor: ExtractorConfig` on `WikiMemoryConfig` (AP-16).
+- Create: `nexus/memory/wiki/extractor.py`
+- Modify: `nexus/core/config.py` — new `ExtractorConfig` (`enabled: bool = True`, `min_user_chars: int = 12`, `max_output_tokens: int = 800`, `timeout_s: float = 30.0`, `ConfigDict(extra="allow")`) + field `extractor: ExtractorConfig` on `WikiMemoryConfig` (AP-16).
 - Test: `tests/unit/memory/wiki/test_extractor.py`
 
 Extractor contract:
 
 ```python
 class ConversationFactExtractor:
-    def __init__(self, *, config: JarvisConfig, journal: CandidateJournal, registry: BrainProviderRegistry | None = None) -> None: ...
+    def __init__(self, *, config: NexusConfig, journal: CandidateJournal, registry: BrainProviderRegistry | None = None) -> None: ...
     async def extract_and_journal(self, user_text: str, assistant_text: str, *, source_label: str, turn_hash: str) -> int:
         """One cheap LLM call -> 0..N CandidateFacts -> journal.append. Returns count."""
 ```
@@ -151,9 +151,9 @@ Commit: `feat(wiki): Stage-1 conversation fact extractor (cheap model, ADD-only,
 ### Task B3: Conversation observer wiring (voice + chat) — AP-9 pinned
 
 **Files:**
-- Modify: `jarvis/memory/wiki/voice_bridge.py` — `VoiceFactBridge` gains optional `extractor: ConversationFactExtractor | None`; both ack + aggressive paths route to `_spawn_extract` (fire-and-forget `asyncio.create_task` calling `extractor.extract_and_journal`) when an extractor is present; legacy `curator.ingest` path kept as fallback when `extractor is None` (`WikiIntegrationConfig.fallback_to_direct_ingest` posture). Add subscription to `MessageSent` (`jarvis/core/events.py:290`) filtering `role == "user"` so desktop chat + Discord/Telegram channels feed the same journal; pair with the next `ResponseGenerated` like the voice path.
+- Modify: `nexus/memory/wiki/voice_bridge.py` — `VoiceFactBridge` gains optional `extractor: ConversationFactExtractor | None`; both ack + aggressive paths route to `_spawn_extract` (fire-and-forget `asyncio.create_task` calling `extractor.extract_and_journal`) when an extractor is present; legacy `curator.ingest` path kept as fallback when `extractor is None` (`WikiIntegrationConfig.fallback_to_direct_ingest` posture). Add subscription to `MessageSent` (`nexus/core/events.py:290`) filtering `role == "user"` so desktop chat + Discord/Telegram channels feed the same journal; pair with the next `ResponseGenerated` like the voice path.
 - Dedupe: module-level helper `_turn_hash(text) -> str` (sha1 of casefolded/whitespace-collapsed text) + a bounded LRU (`collections.OrderedDict`, max 128) inside the bridge — voice turns surface on BOTH `TranscriptFinal` and `MessageSent` (`server.py:1017`), so a hash seen recently is skipped; `journal.seen_turn` is the durable second line of defense.
-- Modify: `jarvis/memory/wiki/integration.py` — `bootstrap_wiki_integration` constructs `CandidateJournal` + `ConversationFactExtractor` (guarded; on any failure falls back to direct-ingest mode with a logged English message) and passes the extractor into `VoiceFactBridge`.
+- Modify: `nexus/memory/wiki/integration.py` — `bootstrap_wiki_integration` constructs `CandidateJournal` + `ConversationFactExtractor` (guarded; on any failure falls back to direct-ingest mode with a logged English message) and passes the extractor into `VoiceFactBridge`.
 - Test: `tests/unit/memory/wiki/test_conversation_observer.py` —
   1. voice turn → fact lands in journal (FakeBrain-driven extractor), `curator.ingest` NOT called;
   2. chat `MessageSent(role="user")` + `ResponseGenerated` → journal;
@@ -168,11 +168,11 @@ Commit: `feat(wiki): conversation observer feeds extractor journal (voice + chat
 ### Task B4: `VaultLock` wall-clock fix, then `CuratorScheduler` wiring
 
 **Files:**
-- Modify: `jarvis/memory/wiki/lock.py` — lock-file content switches from `time.monotonic()` to `time.time()` (lines 111, 167) and `_steal_if_stale` compares with `time.time()` (line 139). The `acquire` deadline loop (lines 58–65) KEEPS `time.monotonic()` (in-process timeout — correct usage). Update module docstring: monotonic timestamps in the file are meaningless across process restarts/reboots (the monotonic clock restarts at 0), so a stale lock from a crashed previous boot could appear "fresh" forever or "from the future". Tolerate-and-steal: a parsed timestamp that is > 60 s in the FUTURE is treated as corrupt (pre-fix monotonic remnant) and stolen.
-- Modify: `jarvis/core/config.py` — `SchedulerConfig` gains `consolidate_after_candidates: int = 8` (journal-pressure threshold; `ConfigDict(extra="allow")` present).
-- Modify: `jarvis/memory/wiki/scheduler.py` — `TriggerSource` gains `JOURNAL = "journal"`; constructor gains optional `consolidator=None`; `_do_trigger` routes `JOURNAL` (cooldown-honouring, lock-guarded) to `await self._consolidator.run_once()` and returns its label; without a consolidator the JOURNAL source skips with `skip_reason="no_consolidator"`.
-- Modify: `jarvis/ui/web/server.py:~1753` — replace `scheduler_factory=None` with a real factory building `CuratorScheduler(curator=..., lock=VaultLock(cfg.memory.wiki.scheduler.lock_path, stale_after_seconds=cfg.memory.wiki.scheduler.lock_stale_after_seconds), config=cfg.memory.wiki.scheduler, consolidator=...)`; consolidator injected in B5 (B4 wires with `consolidator=None`).
-- Modify: `jarvis/memory/wiki/integration.py` — after a journal append, the observer checks `journal.backlog_count() >= cfg.memory.wiki.scheduler.consolidate_after_candidates` and fires `asyncio.create_task(scheduler.trigger(TriggerSource.JOURNAL))` (guarded, background-only).
+- Modify: `nexus/memory/wiki/lock.py` — lock-file content switches from `time.monotonic()` to `time.time()` (lines 111, 167) and `_steal_if_stale` compares with `time.time()` (line 139). The `acquire` deadline loop (lines 58–65) KEEPS `time.monotonic()` (in-process timeout — correct usage). Update module docstring: monotonic timestamps in the file are meaningless across process restarts/reboots (the monotonic clock restarts at 0), so a stale lock from a crashed previous boot could appear "fresh" forever or "from the future". Tolerate-and-steal: a parsed timestamp that is > 60 s in the FUTURE is treated as corrupt (pre-fix monotonic remnant) and stolen.
+- Modify: `nexus/core/config.py` — `SchedulerConfig` gains `consolidate_after_candidates: int = 8` (journal-pressure threshold; `ConfigDict(extra="allow")` present).
+- Modify: `nexus/memory/wiki/scheduler.py` — `TriggerSource` gains `JOURNAL = "journal"`; constructor gains optional `consolidator=None`; `_do_trigger` routes `JOURNAL` (cooldown-honouring, lock-guarded) to `await self._consolidator.run_once()` and returns its label; without a consolidator the JOURNAL source skips with `skip_reason="no_consolidator"`.
+- Modify: `nexus/ui/web/server.py:~1753` — replace `scheduler_factory=None` with a real factory building `CuratorScheduler(curator=..., lock=VaultLock(cfg.memory.wiki.scheduler.lock_path, stale_after_seconds=cfg.memory.wiki.scheduler.lock_stale_after_seconds), config=cfg.memory.wiki.scheduler, consolidator=...)`; consolidator injected in B5 (B4 wires with `consolidator=None`).
+- Modify: `nexus/memory/wiki/integration.py` — after a journal append, the observer checks `journal.backlog_count() >= cfg.memory.wiki.scheduler.consolidate_after_candidates` and fires `asyncio.create_task(scheduler.trigger(TriggerSource.JOURNAL))` (guarded, background-only).
 - Tests: `tests/unit/memory/wiki/test_lock.py` additions — (a) stale wall-clock lock from a "previous boot" (write `pid;<time.time()-9999>`) is stolen; (b) fresh wall-clock lock is not; (c) future-dated timestamp (monotonic remnant) is stolen. `tests/unit/memory/wiki/test_scheduler.py` additions — JOURNAL trigger runs the consolidator under cooldown; no consolidator → skip.
 
 Commit: `fix(wiki): cross-process VaultLock staleness uses wall clock; wire CuratorScheduler with journal-pressure trigger`.
@@ -182,14 +182,14 @@ Commit: `fix(wiki): cross-process VaultLock staleness uses wall clock; wire Cura
 ### Task B5: `Consolidator` (Stage 2, body-aware judge + invalidate)
 
 **Files:**
-- Create: `jarvis/memory/wiki/consolidator.py`
-- Modify: `jarvis/memory/wiki/curator.py` — add public `apply_external_updates(self, updates, *, source_label, verb="consolidate") -> WriteResult` (= `_demote_dangling_links` → `writer.apply` → `log.append_log_entry(verb=verb, ...)`); the consolidator uses it so every Wave-1 guardrail applies.
-- Modify: `jarvis/memory/wiki/prompt.py` — add `build_consolidator_prompt(candidates, neighbours)`: per candidate the k-nearest pages with their FULL bodies (undoing the `del repo` blindness), the decision contract (JSON array of `{candidate_id, decision: add|update|noop|invalidate, target, new_body, reason}`), the page-type templates from `schema.md`, the living-profile section list, and the hard rules: UPDATE must preserve all existing facts/sections of the page it edits (smallest correct edit); INVALIDATE names the superseded page and the superseding slug; links follow create-or-refuse.
+- Create: `nexus/memory/wiki/consolidator.py`
+- Modify: `nexus/memory/wiki/curator.py` — add public `apply_external_updates(self, updates, *, source_label, verb="consolidate") -> WriteResult` (= `_demote_dangling_links` → `writer.apply` → `log.append_log_entry(verb=verb, ...)`); the consolidator uses it so every Wave-1 guardrail applies.
+- Modify: `nexus/memory/wiki/prompt.py` — add `build_consolidator_prompt(candidates, neighbours)`: per candidate the k-nearest pages with their FULL bodies (undoing the `del repo` blindness), the decision contract (JSON array of `{candidate_id, decision: add|update|noop|invalidate, target, new_body, reason}`), the page-type templates from `schema.md`, the living-profile section list, and the hard rules: UPDATE must preserve all existing facts/sections of the page it edits (smallest correct edit); INVALIDATE names the superseded page and the superseding slug; links follow create-or-refuse.
 - Consolidator contract:
 
 ```python
 class Consolidator:
-    def __init__(self, *, config: JarvisConfig, journal: CandidateJournal, curator: WikiCurator, search: VaultSearch, repo: PageRepository, vault_root: Path, registry=None, batch_limit: int = 20, k_nearest: int = 4) -> None: ...
+    def __init__(self, *, config: NexusConfig, journal: CandidateJournal, curator: WikiCurator, search: VaultSearch, repo: PageRepository, vault_root: Path, registry=None, batch_limit: int = 20, k_nearest: int = 4) -> None: ...
     async def run_once(self) -> str:
         """Drain one batch: retrieve -> judge -> apply -> mark -> refresh self-doc. Returns a source label."""
 ```
@@ -207,9 +207,9 @@ Commit: `feat(wiki): Stage-2 body-aware consolidator (add/update/noop/invalidate
 ### Task B6: Living profile (D4)
 
 **Files:**
-- Create: `jarvis/memory/wiki/profile.py` — `PROFILE_SECTIONS = ("Identity", "Preferences", "Work style", "Values", "Relationships", "Active projects", "Decisions")` + `ensure_profile_skeleton(vault_root, slug, *, curator) -> bool`: loads `entities/<slug>.md`, appends any MISSING `## <section>` headings (existing content byte-preserved), writes via `curator.apply_external_updates(verb="update")`. Idempotent.
-- Modify: `jarvis/memory/wiki/integration.py` — call `ensure_profile_skeleton` once at bootstrap (guarded, uses `cfg.memory.wiki.session_rollup.user_entity_slug`).
-- Modify: `jarvis/memory/wiki/prompt.py` — consolidator prompt names the profile page + sections as the preferred UPDATE target for identity/preference/person facts.
+- Create: `nexus/memory/wiki/profile.py` — `PROFILE_SECTIONS = ("Identity", "Preferences", "Work style", "Values", "Relationships", "Active projects", "Decisions")` + `ensure_profile_skeleton(vault_root, slug, *, curator) -> bool`: loads `entities/<slug>.md`, appends any MISSING `## <section>` headings (existing content byte-preserved), writes via `curator.apply_external_updates(verb="update")`. Idempotent.
+- Modify: `nexus/memory/wiki/integration.py` — call `ensure_profile_skeleton` once at bootstrap (guarded, uses `cfg.memory.wiki.session_rollup.user_entity_slug`).
+- Modify: `nexus/memory/wiki/prompt.py` — consolidator prompt names the profile page + sections as the preferred UPDATE target for identity/preference/person facts.
 - Test: `tests/unit/memory/wiki/test_profile.py` — skeleton added once, idempotent re-run, existing Summary/Facts preserved.
 
 Commit: `feat(wiki): living user profile skeleton + consolidator targeting (D4)`.
@@ -219,10 +219,10 @@ Commit: `feat(wiki): living user profile skeleton + consolidator targeting (D4)`
 ### Task B7: Self-documentation page `memory.md` (deterministic, refreshes)
 
 **Files:**
-- Create: `jarvis/memory/wiki/self_doc.py` — `render_memory_page(*, vault_root, journal, telemetry_snapshot, now) -> str` (pure) + `refresh_memory_page(*, vault_root, writer, repo, journal) -> None`. Page = root-level `memory.md`, frontmatter `type: meta` (precedent: `schema.md`), sections: "How my memory works" (static explainer of the two-stage pipeline), "Live status" (page counts per type via dir glob, journal backlog, last-refresh timestamp, ADD/UPDATE/NOOP/INVALIDATE totals from the telemetry snapshot), "Recently updated" (10 newest non-archive pages by mtime as `[[wikilinks]]`). **No LLM call.** Write via `AtomicWriter.apply` (`update` op when the file exists, `create` otherwise).
-- Modify: `jarvis/memory/wiki/consolidator.py` — `run_once` ends with `refresh_memory_page` (guarded best-effort).
-- Modify: `jarvis/ui/web/server.py` — `_init_wiki_boot_index` tail also calls `refresh_memory_page` (guarded) so the page exists from first boot.
-- Verify/extend `jarvis/memory/wiki/page.py` validation: a root-level `type: meta` page must parse `is_schema_valid=True` (schema.md is the precedent); add a unit case; extend `REQUIRED_KEYS`/dir-derivation only if the test proves it necessary.
+- Create: `nexus/memory/wiki/self_doc.py` — `render_memory_page(*, vault_root, journal, telemetry_snapshot, now) -> str` (pure) + `refresh_memory_page(*, vault_root, writer, repo, journal) -> None`. Page = root-level `memory.md`, frontmatter `type: meta` (precedent: `schema.md`), sections: "How my memory works" (static explainer of the two-stage pipeline), "Live status" (page counts per type via dir glob, journal backlog, last-refresh timestamp, ADD/UPDATE/NOOP/INVALIDATE totals from the telemetry snapshot), "Recently updated" (10 newest non-archive pages by mtime as `[[wikilinks]]`). **No LLM call.** Write via `AtomicWriter.apply` (`update` op when the file exists, `create` otherwise).
+- Modify: `nexus/memory/wiki/consolidator.py` — `run_once` ends with `refresh_memory_page` (guarded best-effort).
+- Modify: `nexus/ui/web/server.py` — `_init_wiki_boot_index` tail also calls `refresh_memory_page` (guarded) so the page exists from first boot.
+- Verify/extend `nexus/memory/wiki/page.py` validation: a root-level `type: meta` page must parse `is_schema_valid=True` (schema.md is the precedent); add a unit case; extend `REQUIRED_KEYS`/dir-derivation only if the test proves it necessary.
 - Test: `tests/unit/memory/wiki/test_self_doc.py` — page created at first refresh; second refresh updates "Live status" (timestamp/backlog change) without duplicating sections; wikilinks resolve (run `dangling_link_targets` over the rendered page == `[]`); never touches `_archive/`.
 
 Commit: `feat(wiki): deterministic self-documentation page memory.md, refreshed at boot + per consolidation run`.
@@ -231,7 +231,7 @@ Commit: `feat(wiki): deterministic self-documentation page memory.md, refreshed 
 
 ### Task B8: Telemetry quality counters
 
-**Files:** `jarvis/memory/wiki/telemetry.py` (`DEFAULT_COUNTERS` += `wiki_candidates_extracted`, `wiki_consolidator_add`, `wiki_consolidator_update`, `wiki_consolidator_noop`, `wiki_consolidator_invalidate`, `wiki_consolidator_runs`), `tests/unit/memory/wiki/test_telemetry.py` (snapshot contains the six at 0). Auto-exposed by `GET /api/wiki/telemetry` (`wiki_routes.py:596`).
+**Files:** `nexus/memory/wiki/telemetry.py` (`DEFAULT_COUNTERS` += `wiki_candidates_extracted`, `wiki_consolidator_add`, `wiki_consolidator_update`, `wiki_consolidator_noop`, `wiki_consolidator_invalidate`, `wiki_consolidator_runs`), `tests/unit/memory/wiki/test_telemetry.py` (snapshot contains the six at 0). Auto-exposed by `GET /api/wiki/telemetry` (`wiki_routes.py:596`).
 
 Commit: `feat(wiki): consolidator quality counters in DEFAULT_COUNTERS`.
 

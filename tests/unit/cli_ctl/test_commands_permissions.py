@@ -10,8 +10,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
-from jarvis.platform.permissions import ACCEPTED_BUNDLE_IDS
+from nexus.cli_ctl.__main__ import app
+from nexus.platform.permissions import ACCEPTED_BUNDLE_IDS
 
 runner = CliRunner()
 
@@ -35,7 +35,7 @@ def test_request_with_yes_uses_permission_path(monkeypatch, capture_api):
     # unstubbed helper honestly aborts when no installed app bundle exists,
     # which is not what THIS test is about (it pins the API path).
     monkeypatch.setattr(
-        "jarvis.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
+        "nexus.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
         lambda: None,
     )
     result = runner.invoke(
@@ -62,7 +62,7 @@ def test_request_sends_no_body_because_the_installed_app_is_the_only_grantee(
     monkeypatch, capture_api
 ):
     monkeypatch.setattr(
-        "jarvis.cli_ctl.commands.permissions._activate_macos_app_for_tcc", lambda: None
+        "nexus.cli_ctl.commands.permissions._activate_macos_app_for_tcc", lambda: None
     )
 
     result = runner.invoke(app, ["permissions", "request", "microphone", "--yes"])
@@ -87,7 +87,7 @@ def test_request_has_no_outside_app_option(capture_api):
 def test_request_refuses_clearly_without_the_installed_app_and_sends_nothing(
     monkeypatch, tmp_path, capture_api
 ):
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
     monkeypatch.setattr(module, "detect_platform", lambda: "darwin")
     monkeypatch.setattr(module, "_installed_macos_app", lambda: tmp_path / "Missing.app")
@@ -97,14 +97,14 @@ def test_request_refuses_clearly_without_the_installed_app_and_sends_nothing(
     assert result.exit_code == 1
     assert capture_api["calls"] == []
     message = " ".join(result.output.split())
-    assert "installed Personal Jarvis app was not found" in message
+    assert "installed Personal Nexus app was not found" in message
     assert "nothing was requested" in message
 
 
 def test_request_activates_app_after_confirmation(monkeypatch, capture_api):
     calls: list[str] = []
     monkeypatch.setattr(
-        "jarvis.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
+        "nexus.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
         lambda: calls.append("activate"),
     )
 
@@ -119,7 +119,7 @@ def test_request_activates_app_after_confirmation(monkeypatch, capture_api):
 def test_open_settings_with_yes_uses_permission_path(monkeypatch, capture_api):
     # Same macOS-proofing as test_request_with_yes_uses_permission_path.
     monkeypatch.setattr(
-        "jarvis.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
+        "nexus.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
         lambda: None,
     )
     result = runner.invoke(
@@ -143,7 +143,7 @@ def test_request_dry_run_sends_nothing(capture_api):
 def test_request_dry_run_does_not_activate_app(monkeypatch, capture_api):
     calls: list[str] = []
     monkeypatch.setattr(
-        "jarvis.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
+        "nexus.cli_ctl.commands.permissions._activate_macos_app_for_tcc",
         lambda: calls.append("activate"),
     )
 
@@ -158,9 +158,9 @@ def test_request_dry_run_does_not_activate_app(monkeypatch, capture_api):
 
 def _activate_with_frontmost(monkeypatch, tmp_path, frontmost_id: str):
     """Run the macOS activation helper against a fake frontmost app."""
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
     bundle.mkdir()
     commands: list[list[str]] = []
     frontmost = SimpleNamespace(bundleIdentifier=lambda: frontmost_id)
@@ -193,7 +193,7 @@ def test_macos_activation_targets_canonical_bundle_and_waits_for_identity(
     monkeypatch, tmp_path, bundle_id
 ):
     # Both the managed bundle and the downloaded .dmg app are the installed app;
-    # the .dmg one used to be refused here, so `jarvis permissions request`
+    # the .dmg one used to be refused here, so `nexus permissions request`
     # failed on a Mac that only has the downloaded app.
     module, bundle, commands = _activate_with_frontmost(monkeypatch, tmp_path, bundle_id)
 
@@ -240,9 +240,9 @@ class _TccutilRecorder:
 
 def _macos_with_app(monkeypatch, tmp_path, bundle_id: str | None):
     """Pretend to be macOS with an installed app carrying ``bundle_id`` (None: no app)."""
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
-    app_dir = tmp_path / "Personal Jarvis.app"
+    app_dir = tmp_path / "Personal Nexus.app"
     if bundle_id is not None:
         (app_dir / "Contents").mkdir(parents=True)
         (app_dir / "Contents" / "Info.plist").write_bytes(
@@ -256,13 +256,13 @@ def _macos_with_app(monkeypatch, tmp_path, bundle_id: str | None):
 
 
 def test_reset_is_registered_in_the_command_index() -> None:
-    from jarvis.cli_ctl.command_index import COMMAND_INDEX
+    from nexus.cli_ctl.command_index import COMMAND_INDEX
 
     assert COMMAND_INDEX["permissions"] == ("status", "request", "open-settings", "reset")
 
 
 def test_reset_off_macos_says_so_in_one_line_and_exits_non_zero(monkeypatch, capture_api):
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
     recorder = _TccutilRecorder()
     monkeypatch.setattr(module, "detect_platform", lambda: "linux")
@@ -279,7 +279,7 @@ def test_reset_off_macos_says_so_in_one_line_and_exits_non_zero(monkeypatch, cap
 
 
 def test_reset_off_macos_refuses_even_a_dry_run(monkeypatch, capture_api):
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
     monkeypatch.setattr(module, "detect_platform", lambda: "win32")
 
@@ -337,7 +337,7 @@ def test_reset_refuses_a_bundle_id_that_is_not_ours(monkeypatch, tmp_path):
 
 def test_reset_needs_yes_and_runs_nothing_without_it(monkeypatch, tmp_path):
     _module, recorder = _macos_with_app(monkeypatch, tmp_path, ACCEPTED_BUNDLE_IDS[0])
-    monkeypatch.delenv("JARVIS_CLI_ASSUME_YES", raising=False)
+    monkeypatch.delenv("NEXUS_CLI_ASSUME_YES", raising=False)
 
     result = runner.invoke(app, ["permissions", "reset", "screen_recording"])
 
@@ -348,7 +348,7 @@ def test_reset_needs_yes_and_runs_nothing_without_it(monkeypatch, tmp_path):
 
 def test_reset_accepts_the_assume_yes_environment(monkeypatch, tmp_path):
     _module, recorder = _macos_with_app(monkeypatch, tmp_path, ACCEPTED_BUNDLE_IDS[0])
-    monkeypatch.setenv("JARVIS_CLI_ASSUME_YES", "1")
+    monkeypatch.setenv("NEXUS_CLI_ASSUME_YES", "1")
 
     result = runner.invoke(app, ["permissions", "reset", "screen_recording"])
 
@@ -385,7 +385,7 @@ def test_reset_without_an_installed_app_says_what_to_do(monkeypatch, tmp_path):
 
     assert result.exit_code == 1
     message = " ".join(result.output.split())
-    assert "installed Personal Jarvis app was not found" in message
+    assert "installed Personal Nexus app was not found" in message
     assert "--bundle-id" in message and "nothing was reset" in message
     assert recorder.calls == []
 
@@ -396,13 +396,13 @@ def test_reset_refuses_an_installed_app_with_a_foreign_bundle_id(monkeypatch, tm
     result = runner.invoke(app, ["permissions", "reset", "microphone", "--yes"])
 
     assert result.exit_code == 1
-    assert "not one of Personal Jarvis's" in " ".join(result.output.split())
+    assert "not one of Personal Nexus's" in " ".join(result.output.split())
     assert recorder.calls == []
 
 
 def test_reset_refuses_an_unreadable_info_plist(monkeypatch, tmp_path):
     module, recorder = _macos_with_app(monkeypatch, tmp_path, ACCEPTED_BUNDLE_IDS[0])
-    (tmp_path / "Personal Jarvis.app" / "Contents" / "Info.plist").write_bytes(b"not a plist")
+    (tmp_path / "Personal Nexus.app" / "Contents" / "Info.plist").write_bytes(b"not a plist")
 
     result = runner.invoke(app, ["permissions", "reset", "microphone", "--yes"])
 
@@ -442,8 +442,8 @@ def test_reset_survives_tccutil_that_cannot_run(monkeypatch, tmp_path, failure):
 
 def test_run_tccutil_is_utf8_and_windowless(monkeypatch):
     """AP-1: every subprocess passes NO_WINDOW_CREATIONFLAGS and decodes UTF-8."""
-    from jarvis.cli_ctl.commands import permissions as module
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.cli_ctl.commands import permissions as module
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
     seen: dict[str, object] = {}
 
@@ -466,13 +466,13 @@ def test_run_tccutil_is_utf8_and_windowless(monkeypatch):
 @pytest.mark.skipif(sys.platform == "win32", reason="the fake tccutil is a POSIX shell script")
 def test_reset_end_to_end_with_a_fake_tccutil_executable(monkeypatch, tmp_path):
     """The real ``_run_tccutil`` path: a fake executable stands in for /usr/bin/tccutil."""
-    from jarvis.cli_ctl.commands import permissions as module
+    from nexus.cli_ctl.commands import permissions as module
 
     log = tmp_path / "argv.log"
     fake = tmp_path / "tccutil"
     fake.write_text(f'#!/bin/sh\nprintf \'%s\\n\' "$@" > "{log}"\nexit 0\n', encoding="utf-8")
     fake.chmod(0o755)
-    app_dir = tmp_path / "Personal Jarvis.app"
+    app_dir = tmp_path / "Personal Nexus.app"
     (app_dir / "Contents").mkdir(parents=True)
     (app_dir / "Contents" / "Info.plist").write_bytes(
         plistlib.dumps({"CFBundleIdentifier": ACCEPTED_BUNDLE_IDS[0]})

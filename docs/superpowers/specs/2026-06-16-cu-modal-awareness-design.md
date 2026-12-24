@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-16
 **Status:** Design approved, pending implementation
-**Area:** `jarvis/harness/` (Computer-Use screenshot loop)
+**Area:** `nexus/harness/` (Computer-Use screenshot loop)
 
 ## Problem
 
@@ -81,7 +81,7 @@ correctly *not* flagged — the model should still click those. This keeps false
 positives near zero. Window class `#32770` and UIA `IsModal` are recorded for
 diagnostics but do **not** trigger detection on their own.
 
-### New module `jarvis/harness/modal_guard.py`
+### New module `nexus/harness/modal_guard.py`
 
 A small, isolated, unit-testable helper (CU-loop-local, hunk-isolated — matching
 the established pattern of focused CU fixes).
@@ -203,9 +203,9 @@ sees them in the screenshot and can interact with them. Documented, not fixed.
 
 ## Files touched
 
-- **New:** `jarvis/harness/modal_guard.py`
+- **New:** `nexus/harness/modal_guard.py`
 - **New:** `tests/unit/harness/test_modal_guard.py`
-- **Edit:** `jarvis/harness/screenshot_only_loop.py` — inline probe in the
+- **Edit:** `nexus/harness/screenshot_only_loop.py` — inline probe in the
   observe phase, `controls_hint` prefix, and the pre-`_execute_action`
   click-through block.
 - **Edit (tests):** CU-loop integration test file under `tests/unit/harness/`.

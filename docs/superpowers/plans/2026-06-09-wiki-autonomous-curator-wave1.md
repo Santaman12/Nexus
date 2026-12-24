@@ -18,9 +18,9 @@ The ten task blocks were authored in parallel against the real code; each is ind
 
 1. **`/api/settings/wiki-provider` response shape is `available: [{ "provider": string, "models": string[] }]` (objects, not strings).** The backend block (Task 2) is canonical. **Task 3 (frontend) must be adjusted to the object shape:** `WikiProviderState.available` is typed `{ provider: string; models: string[] }[]`; the provider `<select>` maps `data.available.map(p => <option value={p.provider}>{p.provider}</option>)`; the model field becomes a `<select>` populated from the chosen provider's `models[]` plus an empty **"Same as brain (cheap default)"** option; and the vitest initial fixture uses `{ available: [{provider:"gemini", models:[...]}, ...] }`. Empty `provider` ("follow `brain.primary`") and empty `model` ("provider's cheap default") are valid, intended states (ack-brain `follow_brain` pattern) — surface them as the "Same as brain" option, never coerce them away.
 
-2. **Exactly ONE block edits `DEFAULT_COUNTERS` in `jarvis/memory/wiki/telemetry.py` (lines ~47-57): Task 4 (the D2-retire block).** It registers ALL four new Wave-1 counters in a single hunk: `session_rollups_wiki_write_disabled`, `wiki_links_refused_dangling`, `wiki_writes_blocked_pii`, `wiki_writes_blocked_truncated`. **Tasks 5 (truncation), 7 (create-or-refuse), and 10 (cleanup) must NOT edit `DEFAULT_COUNTERS`** — they only call `telemetry.inc(<name>)`, which auto-registers. Strike any `DEFAULT_COUNTERS` edit from those blocks; keep their `telemetry.inc()` calls. (Task 6/PII's `telemetry.inc('wiki_writes_blocked_pii')` stays; its counter is already registered by Task 4, so its "lazy auto-register" gotcha is moot — the counter is always visible in `GET /api/wiki/telemetry`.)
+2. **Exactly ONE block edits `DEFAULT_COUNTERS` in `nexus/memory/wiki/telemetry.py` (lines ~47-57): Task 4 (the D2-retire block).** It registers ALL four new Wave-1 counters in a single hunk: `session_rollups_wiki_write_disabled`, `wiki_links_refused_dangling`, `wiki_writes_blocked_pii`, `wiki_writes_blocked_truncated`. **Tasks 5 (truncation), 7 (create-or-refuse), and 10 (cleanup) must NOT edit `DEFAULT_COUNTERS`** — they only call `telemetry.inc(<name>)`, which auto-registers. Strike any `DEFAULT_COUNTERS` edit from those blocks; keep their `telemetry.inc()` calls. (Task 6/PII's `telemetry.inc('wiki_writes_blocked_pii')` stays; its counter is already registered by Task 4, so its "lazy auto-register" gotcha is moot — the counter is always visible in `GET /api/wiki/telemetry`.)
 
-3. **Task execution order is fixed (dependency-driven):** 1 cheap-model resolver → 2 backend route → 3 frontend card → 4 D2-retire (owns the consolidated `DEFAULT_COUNTERS` hunk) → 5 truncation guard → 7 create-or-refuse → 6 PII validator → 8 vault_root fix → 9 boot-FTS (owns the `cli.py` `DEFAULT_VAULT` fix) → 10 cleanup (LAST). **Task 9 MUST land before Task 10:** the cleanup CLI's `--vault` default is `DEFAULT_VAULT`; until Task 9 changes it from `data/workspace` to `wiki/obsidian-vault`, `python -m jarvis.memory.wiki.cli cleanup` would silently scan the wrong (legacy) tree. Both edit `cli.py` at non-overlapping anchors (Task 9 = `DEFAULT_VAULT` line; Task 10 = a new `_run_cleanup` + subparser + dispatch branch) — apply in order and they merge cleanly. (The tasks below are printed in this exact order and renumbered 1–10.)
+3. **Task execution order is fixed (dependency-driven):** 1 cheap-model resolver → 2 backend route → 3 frontend card → 4 D2-retire (owns the consolidated `DEFAULT_COUNTERS` hunk) → 5 truncation guard → 7 create-or-refuse → 6 PII validator → 8 vault_root fix → 9 boot-FTS (owns the `cli.py` `DEFAULT_VAULT` fix) → 10 cleanup (LAST). **Task 9 MUST land before Task 10:** the cleanup CLI's `--vault` default is `DEFAULT_VAULT`; until Task 9 changes it from `data/workspace` to `wiki/obsidian-vault`, `python -m nexus.memory.wiki.cli cleanup` would silently scan the wrong (legacy) tree. Both edit `cli.py` at non-overlapping anchors (Task 9 = `DEFAULT_VAULT` line; Task 10 = a new `_run_cleanup` + subparser + dispatch branch) — apply in order and they merge cleanly. (The tasks below are printed in this exact order and renumbered 1–10.)
 
 4. **Task 4 (D2) `integration.py` anchors — use the real structure, not the block's cited line numbers.** The only subscription that drives the redundant re-ingest second pass is guarded by `if config.subscribe_idle:` at `integration.py:294` (which wraps the `_on_idle_entered` def and the `bus.subscribe(IdleEntered, _on_idle_entered)` at line 314). **Gate THAT block on `and wiki_write_enabled`** (the new `SessionRollupConfig.wiki_write_enabled`, default `False`). Match on the literal strings `if config.subscribe_idle:` and `bus.subscribe(IdleEntered, _on_idle_entered)` — NOT line numbers — because `config.py`/`integration.py` are dirty from parallel sessions. The awareness L1/L2 system and `worker.start()` lifecycle stay untouched; only the durable wiki PAGE WRITE + the re-ingest pass are disabled.
 
@@ -39,15 +39,15 @@ The ten task blocks were authored in parallel against the real code; each is ind
 The wiki curator currently falls back, when `[memory.wiki.curator].model` is empty, to `brain.providers[provider].model` — i.e. the user's full **frontier** chat model (e.g. `claude-opus-4-8`, `gemini-3.1-pro-preview`). That silently bills the expensive deep model for every background ingest. This task changes the empty-`model` fallback to pick the **cheap/fast router-tier** model for the resolved provider (mirroring the ack-brain `follow_brain` + cheap-model pattern), while keeping an explicit `model` override winning and degrading gracefully for unknown providers.
 
 **Files:**
-- **Modify:** `jarvis/memory/wiki/curator_llm.py` — `_resolve_provider_and_model` (current lines 63-81) + the module docstring bullet (lines 7-8); add a `_CHEAP_MODEL_FALLBACK` constant near the other module constants (after line 60).
+- **Modify:** `nexus/memory/wiki/curator_llm.py` — `_resolve_provider_and_model` (current lines 63-81) + the module docstring bullet (lines 7-8); add a `_CHEAP_MODEL_FALLBACK` constant near the other module constants (after line 60).
 - **Test:** `tests/unit/memory/wiki/test_curator_llm.py` — extend the existing `_resolve_provider_and_model` smoke tests (current lines 605-647) and add three new cases.
 
 ---
 
 - [ ] **Step 1: Confirm the importable cheap-model helper exists.**
-  Verify `get_tier_default_model` is a module-level function in `jarvis/brain/manager.py` (it is, at line 250) and returns the router-tier model for a provider. Run:
+  Verify `get_tier_default_model` is a module-level function in `nexus/brain/manager.py` (it is, at line 250) and returns the router-tier model for a provider. Run:
   ```
-  python -c "from jarvis.brain.manager import get_tier_default_model; print(get_tier_default_model('router','gemini'), '|', get_tier_default_model('router','claude-api'), '|', get_tier_default_model('router','grok'))"
+  python -c "from nexus.brain.manager import get_tier_default_model; print(get_tier_default_model('router','gemini'), '|', get_tier_default_model('router','claude-api'), '|', get_tier_default_model('router','grok'))"
   ```
   Expected output:
   ```
@@ -56,12 +56,12 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   If the names differ, stop and reconcile before editing (a parallel session is touching `manager.py`).
 
 - [ ] **Step 2: Add the per-provider cheap-model fallback constant.**
-  In `jarvis/memory/wiki/curator_llm.py`, immediately after the existing `_MIN_SOURCE_CHARS` constant block (current line 60), add a self-contained fallback map so resolution still works even if `jarvis.brain.manager` cannot be imported on a minimal VPS. Insert:
+  In `nexus/memory/wiki/curator_llm.py`, immediately after the existing `_MIN_SOURCE_CHARS` constant block (current line 60), add a self-contained fallback map so resolution still works even if `nexus.brain.manager` cannot be imported on a minimal VPS. Insert:
   ```python
   # Cheap/fast model per provider for the curator's default path. This is
   # the long-term-memory tier: background ingest must NOT bill the user's
   # frontier chat model. We mirror the router-tier ("fast") defaults from
-  # jarvis.brain.manager.TIER_DEFAULTS_BY_PROVIDER["router"]; the live
+  # nexus.brain.manager.TIER_DEFAULTS_BY_PROVIDER["router"]; the live
   # values are read from there at resolve time, this map is only the
   # last-resort fallback when that import is unavailable.
   _CHEAP_MODEL_FALLBACK: dict[str, str] = {
@@ -80,7 +80,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   Replace the current function body (lines 63-81) so that an empty `model` resolves to the cheap router-tier model for the resolved provider, an explicit `model` wins, and an unknown provider degrades to `None` (registry picks its own default). Replace:
   ```python
   def _resolve_provider_and_model(
-      cfg: WikiCuratorConfig, root: JarvisConfig,
+      cfg: WikiCuratorConfig, root: NexusConfig,
   ) -> tuple[str, str | None]:
       """Apply the documented two-step fallback to (provider, model).
 
@@ -104,7 +104,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def _cheap_model_for(provider: str) -> str | None:
       """Cheap/fast model for the curator's default path.
 
-      Prefers the live router-tier default from ``jarvis.brain.manager``
+      Prefers the live router-tier default from ``nexus.brain.manager``
       (single source of truth); falls back to the local ``_CHEAP_MODEL_FALLBACK``
       map if that module cannot be imported (minimal VPS / partial install).
       Returns ``None`` for an unknown provider so the registry picks its own
@@ -112,7 +112,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
       """
 
       try:
-          from jarvis.brain.manager import get_tier_default_model
+          from nexus.brain.manager import get_tier_default_model
 
           live = get_tier_default_model("router", provider)
           if live:
@@ -123,7 +123,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
 
 
   def _resolve_provider_and_model(
-      cfg: WikiCuratorConfig, root: JarvisConfig,
+      cfg: WikiCuratorConfig, root: NexusConfig,
   ) -> tuple[str, str | None]:
       """Resolve (provider, model) for the curator LLM.
 
@@ -134,7 +134,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
 
       1. An explicit ``cfg.model`` always wins.
       2. Otherwise the resolved provider's CHEAP/FAST router-tier model
-         (``jarvis.brain.manager.get_tier_default_model("router", provider)``,
+         (``nexus.brain.manager.get_tier_default_model("router", provider)``,
          mirrored by ``_CHEAP_MODEL_FALLBACK``).
       3. Otherwise ``None`` — the registry instantiates its own default
          (matches ``BrainProviderRegistry.instantiate(name, model=None)``).
@@ -174,7 +174,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def test_resolve_provider_and_model_empty_uses_primary_and_cheap_model() -> None:
       """Empty provider + empty model => brain.primary + its CHEAP router model."""
 
-      from jarvis.memory.wiki.curator_llm import _resolve_provider_and_model
+      from nexus.memory.wiki.curator_llm import _resolve_provider_and_model
 
       # brain.primary = gemini; the curator must pick the cheap router-tier
       # model, NOT a frontier chat model.
@@ -193,7 +193,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def test_resolve_provider_and_model_cheap_for_claude_primary() -> None:
       """brain.primary = claude-api => the cheap Haiku model, not Opus."""
 
-      from jarvis.memory.wiki.curator_llm import _resolve_provider_and_model
+      from nexus.memory.wiki.curator_llm import _resolve_provider_and_model
 
       cfg = _make_config(
           primary="claude-api",
@@ -208,7 +208,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def test_resolve_provider_and_model_explicit_overrides() -> None:
       """A non-empty model field beats the cheap default."""
 
-      from jarvis.memory.wiki.curator_llm import _resolve_provider_and_model
+      from nexus.memory.wiki.curator_llm import _resolve_provider_and_model
 
       cfg = _make_config(
           primary="gemini", curator_provider="claude-api", curator_model="claude-opus-4-8",
@@ -220,7 +220,7 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def test_resolve_provider_and_model_explicit_provider_empty_model() -> None:
       """Explicit provider, empty model => that provider's cheap router model."""
 
-      from jarvis.memory.wiki.curator_llm import _resolve_provider_and_model
+      from nexus.memory.wiki.curator_llm import _resolve_provider_and_model
 
       cfg = _make_config(primary="gemini", curator_provider="grok", curator_model="")
       provider, model = _resolve_provider_and_model(cfg.memory.wiki.curator, cfg)
@@ -230,9 +230,9 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
   def test_resolve_provider_returns_none_model_when_unknown() -> None:
       """Unknown provider degrades gracefully: model => None (registry default)."""
 
-      from jarvis.memory.wiki.curator_llm import _resolve_provider_and_model
+      from nexus.memory.wiki.curator_llm import _resolve_provider_and_model
 
-      cfg = JarvisConfig(
+      cfg = NexusConfig(
           brain=BrainConfig(primary="never-heard-of-it", providers={}),
           memory=MemoryConfig(
               wiki=WikiMemoryConfig(curator=WikiCuratorConfig()),
@@ -254,13 +254,13 @@ The wiki curator currently falls back, when `[memory.wiki.curator].model` is emp
 
 - [ ] **Step 8: Lint the touched file.**
   ```
-  ruff check jarvis/memory/wiki/curator_llm.py tests/unit/memory/wiki/test_curator_llm.py
+  ruff check nexus/memory/wiki/curator_llm.py tests/unit/memory/wiki/test_curator_llm.py
   ```
   Expected: `All checks passed!`
 
 - [ ] **Step 9: Commit.**
   ```
-  git add jarvis/memory/wiki/curator_llm.py tests/unit/memory/wiki/test_curator_llm.py
+  git add nexus/memory/wiki/curator_llm.py tests/unit/memory/wiki/test_curator_llm.py
   git commit -m "feat(wiki): curator resolves a cheap dedicated model by default
 
 The wiki curator's empty-model fallback used brain.providers[provider].model
@@ -275,8 +275,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
   ```
 
 #### Gotchas
-- A parallel session has `jarvis/brain/manager.py` and `jarvis/core/config.py` dirty in the working tree (see `git status`), but this task **edits neither** — it only *imports* the module-level `get_tier_default_model` and *reads* `WikiCuratorConfig`. No merge conflict is introduced. Step 1 reconciles the import name against whatever the parallel session left.
-- Keep the `get_tier_default_model` import **function-local** inside `_cheap_model_for` (not module-level) so the curator import chain stays light on the voice/ingest path and degrades to `_CHEAP_MODEL_FALLBACK` if `jarvis.brain.manager` is unimportable on a minimal `python:3.11-slim` VPS.
+- A parallel session has `nexus/brain/manager.py` and `nexus/core/config.py` dirty in the working tree (see `git status`), but this task **edits neither** — it only *imports* the module-level `get_tier_default_model` and *reads* `WikiCuratorConfig`. No merge conflict is introduced. Step 1 reconciles the import name against whatever the parallel session left.
+- Keep the `get_tier_default_model` import **function-local** inside `_cheap_model_for` (not module-level) so the curator import chain stays light on the voice/ingest path and degrades to `_CHEAP_MODEL_FALLBACK` if `nexus.brain.manager` is unimportable on a minimal `python:3.11-slim` VPS.
 - `WikiCuratorConfig` keeps `ConfigDict(extra="allow")` (AP-16). No new config key is added — `provider`/`model` already exist. The change is purely in the *resolution* of an empty `model`.
 
 ---
@@ -286,19 +286,19 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Expose the dedicated Wiki-curator model picker as a backend endpoint. It reads/writes `[memory.wiki.curator].provider` + `.model` (the EXISTING fields, resolved through the single hook `_resolve_provider_and_model`), persists via `config_writer` (AP-7: lock + tempfile + BOM-safe), and applies the choice live to a running `WikiCurator` when one exists. Empty `provider` => `brain.primary`; empty `model` => that provider's CHEAP/FAST router model (mirrors the ack-brain `follow_brain` pattern). Returns `{"provider","model","available":[{provider, models:[...]}]}`.
 
 **Files:**
-- Modify: `jarvis/core/config_writer.py` — add `set_wiki_curator_provider(...)` + nested-table writer `_patch_wiki_curator_toml(...)` (APPEND at end of file, after the last `_patch_*` helper ~line 883; the file is dirty from a parallel session — append only, do not touch existing lines)
-- Modify: `jarvis/ui/web/settings_routes.py` — add the two routes + a small resolver (APPEND at end of file, after `put_mute_music` ~line 888; the file is dirty — append only)
+- Modify: `nexus/core/config_writer.py` — add `set_wiki_curator_provider(...)` + nested-table writer `_patch_wiki_curator_toml(...)` (APPEND at end of file, after the last `_patch_*` helper ~line 883; the file is dirty from a parallel session — append only, do not touch existing lines)
+- Modify: `nexus/ui/web/settings_routes.py` — add the two routes + a small resolver (APPEND at end of file, after `put_mute_music` ~line 888; the file is dirty — append only)
 - Test: `tests/integration/test_wiki_provider_route.py` (new file)
 
-No `server.py` change is needed: `settings_router` is already mounted (`jarvis/ui/web/server.py:263`), and the new routes share its `prefix="/api/settings"`.
+No `server.py` change is needed: `settings_router` is already mounted (`nexus/ui/web/server.py:263`), and the new routes share its `prefix="/api/settings"`.
 
-> Why not `config-soll.json` / 3-layer persist (unlike `set_sub_jarvis_provider`): `[memory.wiki.curator]` is NOT a drift-guarded field (`scripts/config-soll.json` only pins `memory.legacy_curator`, brain/tts/stt providers). A plain BOM-safe nested TOML write is the correct persistence tier here. <!-- i18n-allow -->
+> Why not `config-soll.json` / 3-layer persist (unlike `set_sub_nexus_provider`): `[memory.wiki.curator]` is NOT a drift-guarded field (`scripts/config-soll.json` only pins `memory.legacy_curator`, brain/tts/stt providers). A plain BOM-safe nested TOML write is the correct persistence tier here. <!-- i18n-allow -->
 
 ---
 
 - [ ] **Step 1: Add the cheap-model resolver helper + `available` list to `settings_routes.py`.**
 
-  Append this block at the very end of `jarvis/ui/web/settings_routes.py` (after `put_mute_music`, the last route ~line 888). It reuses `TIER_DEFAULTS_BY_PROVIDER` / `get_tier_default_model` from `jarvis.brain.manager` (the SAME source `_fast_model` reads) so the "cheap default" matches the ack-brain `follow_brain` behaviour, and it reuses the live `BrainManager.available_providers()` when present.
+  Append this block at the very end of `nexus/ui/web/settings_routes.py` (after `put_mute_music`, the last route ~line 888). It reuses `TIER_DEFAULTS_BY_PROVIDER` / `get_tier_default_model` from `nexus.brain.manager` (the SAME source `_fast_model` reads) so the "cheap default" matches the ack-brain `follow_brain` behaviour, and it reuses the live `BrainManager.available_providers()` when present.
 
   ```python
   # ---------------------------------------------------------------------------
@@ -306,10 +306,10 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
   # change. The dedicated long-term-memory LLM is provider-agnostic: an empty
   # provider falls back to brain.primary and an empty model falls back to that
   # provider's CHEAP/FAST router model (mirrors the ack-brain follow_brain
-  # pattern). Persisted to jarvis.toml [memory.wiki.curator]; applied live to a
+  # pattern). Persisted to nexus.toml [memory.wiki.curator]; applied live to a
   # running WikiCurator when one exists, else takes effect on the next ingest /
   # restart. Reads/writes the EXISTING WikiCuratorConfig fields resolved through
-  # jarvis.memory.wiki.curator_llm._resolve_provider_and_model.
+  # nexus.memory.wiki.curator_llm._resolve_provider_and_model.
   # ---------------------------------------------------------------------------
 
 
@@ -319,7 +319,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
       # concrete provider and either a concrete model or "" for "cheap default".
       provider: str = Field(default="", max_length=64)
       model: str = Field(default="", max_length=128)
-      persist: bool = Field(default=True, description="Persist to jarvis.toml")
+      persist: bool = Field(default=True, description="Persist to nexus.toml")
 
 
   def _wiki_curator_cfg(request: Request):
@@ -338,7 +338,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
       the UI can offer "cheap default" plus an upgrade. The provider's own
       [brain.providers.<name>].model override (if set) is surfaced too.
       """
-      from jarvis.brain.manager import TIER_DEFAULTS_BY_PROVIDER
+      from nexus.brain.manager import TIER_DEFAULTS_BY_PROVIDER
 
       names: list[str] = []
       brain = getattr(request.app.state, "brain", None)
@@ -396,7 +396,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
   ```python
   @router.put("/wiki-provider")
   async def put_wiki_provider(body: WikiProviderBody, request: Request) -> dict[str, object]:
-      from jarvis.memory.wiki.integration import get_running_curator
+      from nexus.memory.wiki.integration import get_running_curator
 
       provider = body.provider.strip()
       model = body.model.strip()
@@ -423,14 +423,14 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
               except Exception as exc:  # noqa: BLE001 — frozen model is not an error
                   log.debug("in-memory wiki.curator.%s update skipped: %s", attr, exc)
 
-      # Persist to jarvis.toml [memory.wiki.curator] (AP-7: lock + tempfile +
+      # Persist to nexus.toml [memory.wiki.curator] (AP-7: lock + tempfile +
       # BOM-safe via config_writer). Best-effort: a read-only / locked toml must
       # not break a live apply that already succeeded.
       persisted = False
       if body.persist:
           try:
-              from jarvis.core import config_writer
-              from jarvis.core.config import resolve_config_path
+              from nexus.core import config_writer
+              from nexus.core.config import resolve_config_path
 
               config_writer.set_wiki_curator_provider(
                   provider, model=model, path=resolve_config_path()
@@ -473,7 +473,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
 - [ ] **Step 4: Add the persistence setter to `config_writer.py`.**
 
-  Append at the END of `jarvis/core/config_writer.py` (after the last `_patch_*` helper, ~line 883+; the file is dirty — append only). The setter walks the NESTED `memory → wiki → curator` tables (mirroring `_patch_sub_jarvis_provider_toml`'s nested-walk + BOM contract), writing BOTH `provider` and `model` in one locked write so an empty string is persisted verbatim (empty = the documented fallback sentinel).
+  Append at the END of `nexus/core/config_writer.py` (after the last `_patch_*` helper, ~line 883+; the file is dirty — append only). The setter walks the NESTED `memory → wiki → curator` tables (mirroring `_patch_sub_nexus_provider_toml`'s nested-walk + BOM contract), writing BOTH `provider` and `model` in one locked write so an empty string is persisted verbatim (empty = the documented fallback sentinel).
 
   ```python
   def set_wiki_curator_provider(
@@ -486,7 +486,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
       Writes ``provider`` and ``model`` together. Empty strings are persisted
       verbatim — they are the documented fallback sentinels resolved at runtime
-      by ``jarvis.memory.wiki.curator_llm._resolve_provider_and_model``
+      by ``nexus.memory.wiki.curator_llm._resolve_provider_and_model``
       (``provider=""`` -> ``brain.primary``; ``model=""`` -> the provider's
       cheap/fast router model). Takes effect as a boot default on the next
       ``load_config``; the live switch happens in the settings route by resetting
@@ -500,7 +500,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
       Walks ``memory`` -> ``wiki`` -> ``curator`` (creating any missing level),
       sets each key in ``values``, and preserves comments, sibling keys, and the
-      optional BOM (same contract as :func:`_patch_sub_jarvis_provider_toml`).
+      optional BOM (same contract as :func:`_patch_sub_nexus_provider_toml`).
       """
       if not path.exists():
           raise FileNotFoundError(f"Config-Datei fehlt: {path}")
@@ -535,7 +535,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
 - [ ] **Step 5: Write the route tests.**
 
-  Create `tests/integration/test_wiki_provider_route.py`. Mirrors `tests/integration/test_settings_routes.py` (TestClient + `WebServer` fixture, `monkeypatch` to capture persistence instead of writing real `jarvis.toml`). Proves: GET returns current config + `available`; PUT persists + applies live to a fake running curator; PUT with an unknown provider returns 4xx and leaves the cfg untouched. Uses a fake curator (NOT `unittest.mock`) per repo convention.
+  Create `tests/integration/test_wiki_provider_route.py`. Mirrors `tests/integration/test_settings_routes.py` (TestClient + `WebServer` fixture, `monkeypatch` to capture persistence instead of writing real `nexus.toml`). Proves: GET returns current config + `available`; PUT persists + applies live to a fake running curator; PUT with an unknown provider returns 4xx and leaves the cfg untouched. Uses a fake curator (NOT `unittest.mock`) per repo convention.
 
   ```python
   """Integration tests for /api/settings/wiki-provider.
@@ -551,9 +551,9 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
   import pytest
   from fastapi.testclient import TestClient
 
-  from jarvis.core.bus import EventBus
-  from jarvis.core.config import JarvisConfig
-  from jarvis.ui.web.server import WebServer
+  from nexus.core.bus import EventBus
+  from nexus.core.config import NexusConfig
+  from nexus.ui.web.server import WebServer
 
 
   class _FakeBrainManager:
@@ -580,7 +580,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
   @pytest.fixture
   def server() -> Iterator[WebServer]:
-      cfg = JarvisConfig()
+      cfg = NexusConfig()
       cfg.ui.dev_mode = True
       bus = EventBus()
       s = WebServer(cfg, bus=bus)
@@ -592,9 +592,9 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
   @pytest.fixture(autouse=True)
   def _no_toml_write(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
-      """Capture persistence calls instead of writing the real jarvis.toml."""
+      """Capture persistence calls instead of writing the real nexus.toml."""
       calls: list[tuple[str, str]] = []
-      from jarvis.core import config_writer
+      from nexus.core import config_writer
 
       def _capture(name, *, model="", path=None):  # noqa: ANN001
           calls.append((name, model))
@@ -606,7 +606,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
   @pytest.fixture(autouse=True)
   def _no_running_curator(monkeypatch: pytest.MonkeyPatch) -> None:
       """Default: no live curator. Individual tests install one explicitly."""
-      from jarvis.memory.wiki import integration
+      from nexus.memory.wiki import integration
 
       monkeypatch.setattr(integration, "_set_running_curator", lambda c: None, raising=True)
       integration._set_running_curator(None)
@@ -617,7 +617,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
           resp = client.get("/api/settings/wiki-provider")
           assert resp.status_code == 200
           body = resp.json()
-          # Fresh JarvisConfig: empty provider/model = "follow brain.primary".
+          # Fresh NexusConfig: empty provider/model = "follow brain.primary".
           assert body["provider"] == ""
           assert body["model"] == ""
           provs = {row["provider"] for row in body["available"]}
@@ -645,7 +645,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
 
   def test_put_applies_live_to_running_curator(server: WebServer) -> None:
-      from jarvis.memory.wiki import integration
+      from nexus.memory.wiki import integration
 
       curator = _FakeCurator(server.app.state.config.memory.wiki.curator)
       integration._set_running_curator(curator)
@@ -696,7 +696,7 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 - [ ] **Step 6: Run the new tests + the existing settings/config-writer suites; confirm green.**
 
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis"
+  cd "<USER_HOME>/Desktop/Personal Nexus"
   py -3.11 -m pytest tests/integration/test_wiki_provider_route.py tests/integration/test_settings_routes.py tests/unit/test_config_writer.py -q
   ```
 
@@ -708,15 +708,15 @@ No `server.py` change is needed: `settings_router` is already mounted (`jarvis/u
 
   Then lint the two touched Python modules:
   ```bash
-  py -3.11 -m ruff check jarvis/ui/web/settings_routes.py jarvis/core/config_writer.py tests/integration/test_wiki_provider_route.py
+  py -3.11 -m ruff check nexus/ui/web/settings_routes.py nexus/core/config_writer.py tests/integration/test_wiki_provider_route.py
   ```
   Expected: `All checks passed!`
 
 - [ ] **Step 7: Commit.**
 
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis"
-  git add jarvis/ui/web/settings_routes.py jarvis/core/config_writer.py tests/integration/test_wiki_provider_route.py
+  cd "<USER_HOME>/Desktop/Personal Nexus"
+  git add nexus/ui/web/settings_routes.py nexus/core/config_writer.py tests/integration/test_wiki_provider_route.py
   git commit -m "feat(wiki): user-selectable curator model via GET/PUT /api/settings/wiki-provider
 
 Add a backend endpoint that reads/writes [memory.wiki.curator].provider/.model,
@@ -730,11 +730,11 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
   ```
 
 #### Gotchas
-- **Parallel-session dirty tree.** `jarvis/ui/web/settings_routes.py`, `jarvis/core/config_writer.py`, and `jarvis/ui/web/server.py` are already `M` in `git status`. All edits in this task are **append-only** (new routes/helpers at the bottom of each file, a new test file) precisely so they do not collide with a parallel session's edits. `server.py` needs **no** change — `settings_router` is already mounted at `server.py:263` and the new routes inherit its `prefix="/api/settings"`. If `git commit` reports a merge conflict marker in either file, the parallel session also appended at EOF — move your block below theirs; the routes/helpers are position-independent.
-- **No `config-soll.json` pin.** Unlike `set_sub_jarvis_provider` (which needs the 3-layer config-soll pin to survive the drift-guard), `[memory.wiki.curator]` is NOT a drift-guarded field (`scripts/config-soll.json` only guards `memory.legacy_curator` + brain/tts/stt providers). A plain BOM-safe nested TOML write is correct here — do NOT add a config-soll layer. <!-- i18n-allow -->
-- **Empty string is load-bearing, not "unset".** `provider=""` / `model=""` are the documented fallback sentinels read by `jarvis/memory/wiki/curator_llm.py:73-81`. Persist and echo them verbatim — never coerce an empty string to `brain.primary` at write time, or the picker silently freezes the curator onto whatever the main brain happened to be at save time (defeats `follow_brain` tracking).
+- **Parallel-session dirty tree.** `nexus/ui/web/settings_routes.py`, `nexus/core/config_writer.py`, and `nexus/ui/web/server.py` are already `M` in `git status`. All edits in this task are **append-only** (new routes/helpers at the bottom of each file, a new test file) precisely so they do not collide with a parallel session's edits. `server.py` needs **no** change — `settings_router` is already mounted at `server.py:263` and the new routes inherit its `prefix="/api/settings"`. If `git commit` reports a merge conflict marker in either file, the parallel session also appended at EOF — move your block below theirs; the routes/helpers are position-independent.
+- **No `config-soll.json` pin.** Unlike `set_sub_nexus_provider` (which needs the 3-layer config-soll pin to survive the drift-guard), `[memory.wiki.curator]` is NOT a drift-guarded field (`scripts/config-soll.json` only guards `memory.legacy_curator` + brain/tts/stt providers). A plain BOM-safe nested TOML write is correct here — do NOT add a config-soll layer. <!-- i18n-allow -->
+- **Empty string is load-bearing, not "unset".** `provider=""` / `model=""` are the documented fallback sentinels read by `nexus/memory/wiki/curator_llm.py:73-81`. Persist and echo them verbatim — never coerce an empty string to `brain.primary` at write time, or the picker silently freezes the curator onto whatever the main brain happened to be at save time (defeats `follow_brain` tracking).
 - **Live-apply touches private LLM internals deliberately.** The running curator exposes no public setter, so the route mutates `curator._llm._cfg` and clears `._brain`/`._resolved_*` (the lazy cache in `_ensure_brain`, `curator_llm.py:362-396`). This is best-effort and wrapped in try/except — a headless host (no running curator) just returns `applied_live=false, restart_required=true`. If a future refactor adds a public `WikiCuratorLLM.reconfigure(provider, model)`, switch the route to call it.
-- **`resolve_config_path()` honours `JARVIS_CONFIG`.** Pass `path=resolve_config_path()` to the setter (as the `ui-language` route does) so the write lands in the same file `load_config` reads — no desktop/VPS split-brain.
+- **`resolve_config_path()` honours `NEXUS_CONFIG`.** Pass `path=resolve_config_path()` to the setter (as the `ui-language` route does) so the write lands in the same file `load_config` reads — no desktop/VPS split-brain.
 - **`available_providers()` may be absent (headless / Mock-Brain).** `_available_brain_providers` falls back to `TIER_DEFAULTS_BY_PROVIDER["router"]` keys when no live BrainManager is reachable, so GET never 500s on a headless host.
 
 ---
@@ -744,19 +744,19 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Adds a "Wiki" card to the existing API-Keys & Providers screen that lets the user pick which Brain provider + (optional) model the dedicated Wiki curator uses. It reads/writes the new backend endpoint `GET/PUT /api/settings/wiki-provider` (`{provider, model, available: [...]}`), reuses the `<select> + Apply` pattern from `ProviderSwitcher.tsx`, and surfaces an empty-model = "cheap default of brain.primary" hint. English i18n source keys added to all three locales. Ships a vitest test (render, change provider, assert PUT body).
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/hooks/useWikiProvider.ts` (new hook + `GET/PUT /api/settings/wiki-provider` client)
-- Create: `jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.tsx` (new card component)
-- Modify: `jarvis/ui/web/frontend/src/views/ApiKeysView.tsx` (import + render `<WikiProviderCard />` as a sibling tier section, after `<TelephonySection />`, ~lines 62-79)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json` (add `"wiki_provider"` block after the `"provider_switcher"` block, ~line 843)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/de.json` (same block, after `"provider_switcher"`, ~line 843)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/es.json` (same block, after `"provider_switcher"`, ~line 843)
-- Test: `jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx` (new vitest)
+- Create: `nexus/ui/web/frontend/src/hooks/useWikiProvider.ts` (new hook + `GET/PUT /api/settings/wiki-provider` client)
+- Create: `nexus/ui/web/frontend/src/views/settings/WikiProviderCard.tsx` (new card component)
+- Modify: `nexus/ui/web/frontend/src/views/ApiKeysView.tsx` (import + render `<WikiProviderCard />` as a sibling tier section, after `<TelephonySection />`, ~lines 62-79)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json` (add `"wiki_provider"` block after the `"provider_switcher"` block, ~line 843)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/de.json` (same block, after `"provider_switcher"`, ~line 843)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/es.json` (same block, after `"provider_switcher"`, ~line 843)
+- Test: `nexus/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx` (new vitest)
 
 ---
 
 - [ ] **Step 1: Create the data hook + REST client `useWikiProvider.ts`.**
 
-Mirrors the fetch/refetch + typed-client style of `useProviders.ts` (the `switchTtsProvider` body shape, lines 145-188). Create `jarvis/ui/web/frontend/src/hooks/useWikiProvider.ts`:
+Mirrors the fetch/refetch + typed-client style of `useProviders.ts` (the `switchTtsProvider` body shape, lines 145-188). Create `nexus/ui/web/frontend/src/hooks/useWikiProvider.ts`:
 
 ```ts
 import { useCallback, useEffect, useState } from "react";
@@ -829,7 +829,7 @@ export async function saveWikiProvider(
 
 - [ ] **Step 2: Create the card component `WikiProviderCard.tsx`.**
 
-Reuses the `<select> + Apply` interaction from `ProviderSwitcher.tsx` (lines 45-71) and the card chrome / tier-header style from `ApiKeysView.tsx`'s `TelephonySection` (lines 92-101) + `card-outline` (line 261). Create `jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.tsx`:
+Reuses the `<select> + Apply` interaction from `ProviderSwitcher.tsx` (lines 45-71) and the card chrome / tier-header style from `ApiKeysView.tsx`'s `TelephonySection` (lines 92-101) + `card-outline` (line 261). Create `nexus/ui/web/frontend/src/views/settings/WikiProviderCard.tsx`:
 
 ```tsx
 import { useState } from "react";
@@ -966,7 +966,7 @@ import { WikiProviderCard } from "@/views/settings/WikiProviderCard";
 Then render it as the last sibling tier section, immediately after `<TelephonySection />`. Current block (lines 70-78):
 
 ```tsx
-            {/* Subagent (Jarvis-Agent) — own data source (/api/jarvis-agent/status),
+            {/* Subagent (Nexus-Agent) — own data source (/api/nexus-agent/status),
                 rendered as a sibling tier so it shares the card system. */}
             <SubagentSection />
             {/* Telephony — the former standalone "Telephony" screen, folded in
@@ -979,7 +979,7 @@ Then render it as the last sibling tier section, immediately after `<TelephonySe
 becomes:
 
 ```tsx
-            {/* Subagent (Jarvis-Agent) — own data source (/api/jarvis-agent/status),
+            {/* Subagent (Nexus-Agent) — own data source (/api/nexus-agent/status),
                 rendered as a sibling tier so it shares the card system. */}
             <SubagentSection />
             {/* Telephony — the former standalone "Telephony" screen, folded in
@@ -1093,7 +1093,7 @@ becomes:
 
 - [ ] **Step 7: Write the vitest `WikiProviderCard.test.tsx`.**
 
-Follows the identity-translator mock from `LanguagesGroup.test.tsx` (lines 6-14) and the `vi.stubGlobal("fetch", ...)` + PUT-body assertion from `JarvisApiGroup.test.tsx` (lines 53-73). Create `jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx`:
+Follows the identity-translator mock from `LanguagesGroup.test.tsx` (lines 6-14) and the `vi.stubGlobal("fetch", ...)` + PUT-body assertion from `NexusApiGroup.test.tsx` (lines 53-73). Create `nexus/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx`:
 
 ```tsx
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -1174,27 +1174,27 @@ describe("WikiProviderCard", () => {
 - [ ] **Step 8: Run the vitest suite for the new test + the type-check, confirm green.**
 
 ```bash
-cd jarvis/ui/web/frontend && npm run test -- WikiProviderCard
+cd nexus/ui/web/frontend && npm run test -- WikiProviderCard
 ```
 Expected output: `Test Files  1 passed (1)` / `Tests  2 passed (2)`.
 
 Then verify TypeScript + build:
 ```bash
-cd jarvis/ui/web/frontend && npx tsc --noEmit && npm run build
+cd nexus/ui/web/frontend && npx tsc --noEmit && npm run build
 ```
-Expected: `tsc` exits 0 with no errors; `vite build` ends with `✓ built in …` and writes `jarvis/ui/web/dist`.
+Expected: `tsc` exits 0 with no errors; `vite build` ends with `✓ built in …` and writes `nexus/ui/web/dist`.
 
 - [ ] **Step 9: Commit.**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useWikiProvider.ts jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.tsx jarvis/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx jarvis/ui/web/frontend/src/views/ApiKeysView.tsx jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/hooks/useWikiProvider.ts nexus/ui/web/frontend/src/views/settings/WikiProviderCard.tsx nexus/ui/web/frontend/src/views/settings/WikiProviderCard.test.tsx nexus/ui/web/frontend/src/views/ApiKeysView.tsx nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "Adds a dedicated Wiki-curator provider/model selector (GET/PUT /api/settings/wiki-provider) reusing the ProviderSwitcher select+Apply pattern, with en/de/es i18n and a vitest covering render + PUT body."
 ```
 
 #### Gotchas
 - **The dist bundle is RAM-loaded under pywebview.** A running desktop app keeps the old frontend in memory; this card only appears after `npm run build` AND an app restart (BUG-006/014 four-layer restore trap). The test/`tsc`/`build` in Step 8 prove the code, not the live window.
 - **Parallel-session dirty tree:** `git status` already shows `ApiKeysView.tsx` is NOT in the dirty set, but `src/i18n/locales/{en,de,es}.json`, `src/i18n/index.ts`, and `src/views/settings/LanguagesGroup.tsx`/`.test.tsx` ARE modified by a parallel session. When you edit the three locale JSONs, insert the `"wiki_provider"` block strictly *after* the existing `"provider_switcher"` block (a stable, unmodified anchor) so you don't collide with the parallel i18n edits. Stage only the 7 listed files in Step 9 — do NOT `git add -A`, or you will sweep in the parallel session's unrelated changes.
-- **Backend dependency:** this card calls `GET/PUT /api/settings/wiki-provider`. That endpoint is authored by the sibling backend Wave-1 task (`jarvis/ui/web/settings_routes.py` + `provider_routes.py`). Until it merges, the hook's `error` branch renders `wiki_provider.load_error` (graceful — no crash). The test stubs `fetch`, so it is independent of the backend landing first.
+- **Backend dependency:** this card calls `GET/PUT /api/settings/wiki-provider`. That endpoint is authored by the sibling backend Wave-1 task (`nexus/ui/web/settings_routes.py` + `provider_routes.py`). Until it merges, the hook's `error` branch renders `wiki_provider.load_error` (graceful — no crash). The test stubs `fetch`, so it is independent of the backend landing first.
 - **i18n key parity:** all three locales must carry the identical `"wiki_provider"` key set. The app's i18n is a flat per-locale JSON merge (`src/i18n/index.ts` lines 42-46) with English as the implicit fallback, so a missing de/es key would silently render the raw key string — add all three in Steps 4-6, don't skip es.
 - **English-only source rule:** the i18n *key names* and the `en.json` *values* are the English source of record (CLAUDE.md Output Language Policy); de/es are translations. The component/hook code, comments, and test names are all English. The German `de.json` strings use real umlauts (ä/ö/ü/ß), never ASCII substitutes. <!-- i18n-allow -->
 - **No new dependency:** `BookOpen`/`Loader2` already ship with the existing `lucide-react`; `@/components/ui/button`, `@/store/events`, `@/i18n` are all already imported elsewhere — base install unchanged, doctrine intact.
@@ -1206,16 +1206,16 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
 **Goal:** Stop the `SessionRollupWorker` from writing durable wiki *session* pages out of window-focus awareness episodes, and remove `integration._on_idle_entered`'s re-read-and-re-ingest second curator pass. The awareness L1/L2 system stays untouched (live situational awareness keeps working); only the *wiki write* is gated, config-driven, and **default OFF**. The conversation path (`VoiceFactBridge` → curator) is the sole remaining wiki feed and must keep working.
 
 **Files:**
-- **Modify** `jarvis/core/config.py` — `SessionRollupConfig` (class body at lines ~607-618): append one field `wiki_write_enabled: bool = False`.
-- **Modify** `jarvis/memory/wiki/session_rollup.py` — `RollupStatus` docstring (lines 99-102) + `flush_session()` (lines 218-374): add an early short-circuit that skips render/write when the wiki write is gated off; add a telemetry counter.
-- **Modify** `jarvis/memory/wiki/integration.py` — `bootstrap_wiki_integration` IdleEntered-subscription block (lines 271-322): gate the re-ingest second pass on the new config flag and log the retirement.
-- **Modify** `jarvis/memory/wiki/telemetry.py` — `DEFAULT_COUNTERS` (lines 47-57): register the three new counters.
+- **Modify** `nexus/core/config.py` — `SessionRollupConfig` (class body at lines ~607-618): append one field `wiki_write_enabled: bool = False`.
+- **Modify** `nexus/memory/wiki/session_rollup.py` — `RollupStatus` docstring (lines 99-102) + `flush_session()` (lines 218-374): add an early short-circuit that skips render/write when the wiki write is gated off; add a telemetry counter.
+- **Modify** `nexus/memory/wiki/integration.py` — `bootstrap_wiki_integration` IdleEntered-subscription block (lines 271-322): gate the re-ingest second pass on the new config flag and log the retirement.
+- **Modify** `nexus/memory/wiki/telemetry.py` — `DEFAULT_COUNTERS` (lines 47-57): register the three new counters.
 - **Test (new)** `tests/unit/memory/wiki/test_d2_no_session_page_feed.py` — proves (a) no session page is written on `IdleEntered` after the change, and (b) the `VoiceFactBridge` conversation path still reaches the curator.
 
 ---
 
 - [ ] **Step 1: Add the default-OFF wiki-write gate to `SessionRollupConfig`.**
-  Open `jarvis/core/config.py`. The class ends with `user_entity_slug` at line 618. Insert the new field directly after it (append-only; `ConfigDict(extra="allow")` is already present on line 608, so AP-16 holds):
+  Open `nexus/core/config.py`. The class ends with `user_entity_slug` at line 618. Insert the new field directly after it (append-only; `ConfigDict(extra="allow")` is already present on line 608, so AP-16 holds):
 
   ```python
       user_entity_slug: str = "alex"
@@ -1230,7 +1230,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
 
   Run a quick load check (expected: prints `False`):
   ```bash
-  python -c "from jarvis.core.config import SessionRollupConfig; print(SessionRollupConfig().wiki_write_enabled)"
+  python -c "from nexus.core.config import SessionRollupConfig; print(SessionRollupConfig().wiki_write_enabled)"
   ```
   Expected output:
   ```
@@ -1238,7 +1238,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
   ```
 
 - [ ] **Step 2: Register the three new telemetry counters.**
-  Open `jarvis/memory/wiki/telemetry.py`. Extend the `DEFAULT_COUNTERS` tuple (currently lines 47-57) so the dashboard JSON shape stays stable and the counters show up as `0` before they fire:
+  Open `nexus/memory/wiki/telemetry.py`. Extend the `DEFAULT_COUNTERS` tuple (currently lines 47-57) so the dashboard JSON shape stays stable and the counters show up as `0` before they fire:
 
   ```python
   DEFAULT_COUNTERS: tuple[str, ...] = (
@@ -1260,7 +1260,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
 
   Verify (expected: all three print `0`):
   ```bash
-  python -c "from jarvis.memory.wiki.telemetry import MemoryTelemetry as T; s=T().snapshot(); print(s['session_rollups_wiki_write_disabled'], s['wiki_links_refused_dangling'], s['wiki_writes_blocked_pii'])"
+  python -c "from nexus.memory.wiki.telemetry import MemoryTelemetry as T; s=T().snapshot(); print(s['session_rollups_wiki_write_disabled'], s['wiki_links_refused_dangling'], s['wiki_writes_blocked_pii'])"
   ```
   Expected output:
   ```
@@ -1268,7 +1268,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
   ```
 
 - [ ] **Step 3: Add the `disabled_wiki_write` status to the `RollupStatus` docstring.**
-  Open `jarvis/memory/wiki/session_rollup.py`. The status alias docstring is at lines 99-102. Replace it so the new short-circuit status is documented:
+  Open `nexus/memory/wiki/session_rollup.py`. The status alias docstring is at lines 99-102. Replace it so the new short-circuit status is documented:
 
   ```python
   RollupStatus = str
@@ -1278,7 +1278,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
   ```
 
 - [ ] **Step 4: Short-circuit `flush_session()` before any render/write when the wiki write is gated off.**
-  Still in `jarvis/memory/wiki/session_rollup.py`. Find the existing top guard of `flush_session()` (lines 225-226):
+  Still in `nexus/memory/wiki/session_rollup.py`. Find the existing top guard of `flush_session()` (lines 225-226):
 
   ```python
           if not self._cfg.enabled:
@@ -1312,7 +1312,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
   (`getattr(..., False)` is belt-and-suspenders: it tolerates an older in-memory `SessionRollupConfig` that predates the field, e.g. a stale fixture.)
 
 - [ ] **Step 5: Gate the integration's re-read-and-re-ingest second pass on the same flag.**
-  Open `jarvis/memory/wiki/integration.py`. The `IdleEntered` re-ingest subscription lives at lines 271-322 inside `bootstrap_wiki_integration`. Today, on `subscribe_idle`, it (a) starts the worker and (b) subscribes its OWN `_on_idle_entered` handler that calls `_flush_and_ingest` — which re-reads the just-written page and pushes it through `curator.ingest()` a second time. With the worker now short-circuiting (Step 4), that second pass has nothing to read; remove it so the redundant curator call is gone entirely.
+  Open `nexus/memory/wiki/integration.py`. The `IdleEntered` re-ingest subscription lives at lines 271-322 inside `bootstrap_wiki_integration`. Today, on `subscribe_idle`, it (a) starts the worker and (b) subscribes its OWN `_on_idle_entered` handler that calls `_flush_and_ingest` — which re-reads the just-written page and pushes it through `curator.ingest()` a second time. With the worker now short-circuiting (Step 4), that second pass has nothing to read; remove it so the redundant curator call is gone entirely.
 
   Find the block (lines 271-274):
 
@@ -1380,11 +1380,11 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
       without threading a new argument through ``bootstrap_wiki_integration``.
       """
       try:
-          from jarvis.core.config import load_config
+          from nexus.core.config import load_config
           return load_config().memory.wiki.session_rollup
       except Exception:  # noqa: BLE001
-          from jarvis.core.config import JarvisConfig
-          return JarvisConfig().memory.wiki.session_rollup
+          from nexus.core.config import NexusConfig
+          return NexusConfig().memory.wiki.session_rollup
   ```
 
 - [ ] **Step 6: Write the D2 regression test.**
@@ -1413,16 +1413,16 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
   import pytest
   import pytest_asyncio
 
-  from jarvis.core.bus import EventBus
-  from jarvis.core.config import load_config
-  from jarvis.core.events import IdleEntered, ResponseGenerated, TranscriptFinal
-  from jarvis.core.protocols import BrainDelta, BrainRequest
-  from jarvis.memory.recall import RecallStore
-  from jarvis.memory.wiki.atomic_writer import AtomicWriter
-  from jarvis.memory.wiki.log_writer import LogWriter
-  from jarvis.memory.wiki.page import MarkdownPageRepository
-  from jarvis.memory.wiki.session_rollup import SessionRollupWorker
-  from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+  from nexus.core.bus import EventBus
+  from nexus.core.config import load_config
+  from nexus.core.events import IdleEntered, ResponseGenerated, TranscriptFinal
+  from nexus.core.protocols import BrainDelta, BrainRequest
+  from nexus.memory.recall import RecallStore
+  from nexus.memory.wiki.atomic_writer import AtomicWriter
+  from nexus.memory.wiki.log_writer import LogWriter
+  from nexus.memory.wiki.page import MarkdownPageRepository
+  from nexus.memory.wiki.session_rollup import SessionRollupWorker
+  from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
   NS_PER_MIN = 60 * 1_000_000_000
 
@@ -1454,7 +1454,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
       (vault_root / "schema.md").write_text("# stub\n", encoding="utf-8")
       (vault_root / "log.md").write_text("# Wiki Log\n", encoding="utf-8")
 
-      db_path = tmp_path / "jarvis.db"
+      db_path = tmp_path / "nexus.db"
       recall = RecallStore(db_path)
       await recall.open()
 
@@ -1574,7 +1574,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
       assert any("dentist" in text for text in ingested)
   ```
 
-  Note: if `TranscriptFinal` / `ResponseGenerated` constructor kwargs differ in this tree, open `jarvis/core/events.py` and match the exact field names before running — the dataclasses are `frozen=True` with `trace_id`/`timestamp_ns` auto-defaults, so only the text fields are required.
+  Note: if `TranscriptFinal` / `ResponseGenerated` constructor kwargs differ in this tree, open `nexus/core/events.py` and match the exact field names before running — the dataclasses are `frozen=True` with `trace_id`/`timestamp_ns` auto-defaults, so only the text fields are required.
 
 - [ ] **Step 7: Run the new test + the existing rollup suite (no regressions).**
   ```bash
@@ -1588,7 +1588,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
 
 - [ ] **Step 8: Lint the touched files.**
   ```bash
-  ruff check jarvis/core/config.py jarvis/memory/wiki/session_rollup.py jarvis/memory/wiki/integration.py jarvis/memory/wiki/telemetry.py tests/unit/memory/wiki/test_d2_no_session_page_feed.py
+  ruff check nexus/core/config.py nexus/memory/wiki/session_rollup.py nexus/memory/wiki/integration.py nexus/memory/wiki/telemetry.py tests/unit/memory/wiki/test_d2_no_session_page_feed.py
   ```
   Expected output:
   ```
@@ -1597,7 +1597,7 @@ git commit -m "feat(ui): Wiki provider/model card in API Keys & Providers" -m "A
 
 - [ ] **Step 9: Commit.**
   ```bash
-  git add jarvis/core/config.py jarvis/memory/wiki/session_rollup.py jarvis/memory/wiki/integration.py jarvis/memory/wiki/telemetry.py tests/unit/memory/wiki/test_d2_no_session_page_feed.py
+  git add nexus/core/config.py nexus/memory/wiki/session_rollup.py nexus/memory/wiki/integration.py nexus/memory/wiki/telemetry.py tests/unit/memory/wiki/test_d2_no_session_page_feed.py
   git commit -m "feat(wiki): retire awareness-episode session-page feed (D2), drop redundant re-ingest pass
 
 Gate the durable session-page write behind SessionRollupConfig.wiki_write_enabled
@@ -1611,7 +1611,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
   ```
 
 #### Gotchas
-- **Dirty working tree (parallel sessions):** `jarvis/core/config.py` and `jarvis/core/events.py` are already `M` in `git status`. The new `wiki_write_enabled` field is an **append-only** one-liner inside `SessionRollupConfig` (right after `user_entity_slug` at line 618) — insert at that exact anchor without reflowing neighbours and it won't collide. If a parallel session added its own field to the same class, just re-apply the single line.
+- **Dirty working tree (parallel sessions):** `nexus/core/config.py` and `nexus/core/events.py` are already `M` in `git status`. The new `wiki_write_enabled` field is an **append-only** one-liner inside `SessionRollupConfig` (right after `user_entity_slug` at line 618) — insert at that exact anchor without reflowing neighbours and it won't collide. If a parallel session added its own field to the same class, just re-apply the single line.
 - **Do not flip `enabled`.** `SessionRollupConfig.enabled` stays `True` so the worker keeps subscribing and the existing status machine / tests (`test_session_rollup.py`) stay green. The off-by-default switch is the **new** `wiki_write_enabled`, not `enabled`.
 - **Awareness is untouched.** The worker still reads `awareness_episodes`; only the `AtomicWriter.apply` page write and the integration re-ingest pass are gated. The D2 test asserts the episodes survive (`len(remaining) == 3`).
 - **`scheduler_factory` is always `None` in prod** (`server.py:1742`), so the live re-ingest is the `else`-branch `curator.ingest()` inside `_flush_and_ingest`. Gating `_on_idle_entered`'s subscription on `wiki_write_enabled` removes both the scheduler and the direct re-ingest in one move.
@@ -1625,22 +1625,22 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sentence) must be **completed-or-discarded**, never persisted. Today both durable-memory writers (`WikiCuratorLLM.propose_updates`, `SessionRollupWorker._call_brain`) aggregate the stream and write whatever text came back — a truncated JSON array or a half-finished paragraph lands on disk. The aggregate already surfaces `finish_reason`; we (a) raise the two stingy output caps to safe values, and (b) add one shared finish-reason / sentence-final-punctuation guard that turns a truncated generation into "no write".
 
 **Files:**
-- Modify `jarvis/brain/streaming.py` (add `is_length_truncated` after `tee_text`, ~line 87)
-- Modify `jarvis/core/config.py` (`WikiCuratorConfig.max_output_tokens` line 570; `SessionRollupConfig.max_output_tokens` line 616)
-- Modify `jarvis/memory/wiki/curator_llm.py` (import line 33; guard after the brain call, ~line 333)
-- Modify `jarvis/memory/wiki/session_rollup.py` (import line 68; guard in `_call_brain` before the empty-text check, ~line 452)
-- Modify `jarvis/memory/wiki/telemetry.py` (register counter in `DEFAULT_COUNTERS`, line 47-57)
+- Modify `nexus/brain/streaming.py` (add `is_length_truncated` after `tee_text`, ~line 87)
+- Modify `nexus/core/config.py` (`WikiCuratorConfig.max_output_tokens` line 570; `SessionRollupConfig.max_output_tokens` line 616)
+- Modify `nexus/memory/wiki/curator_llm.py` (import line 33; guard after the brain call, ~line 333)
+- Modify `nexus/memory/wiki/session_rollup.py` (import line 68; guard in `_call_brain` before the empty-text check, ~line 452)
+- Modify `nexus/memory/wiki/telemetry.py` (register counter in `DEFAULT_COUNTERS`, line 47-57)
 - Create `tests/unit/brain/test_streaming_truncation.py`
 - Modify `tests/unit/memory/wiki/test_curator_llm.py` (extend `FakeBrain`, add 2 tests)
 - Modify `tests/unit/memory/wiki/test_session_rollup_brain_call.py` (add 1 test)
 
 ---
 
-- [ ] **Step 1: Add the shared truncation guard to `jarvis/brain/streaming.py`.**
+- [ ] **Step 1: Add the shared truncation guard to `nexus/brain/streaming.py`.**
   Append after `tee_text` (current file ends at line 87). It matches every provider's length marker case-insensitively and falls back to sentence-final punctuation when no reason is surfaced (Codex / mocks).
 
   ```python
-  # Append at the end of jarvis/brain/streaming.py (after tee_text), before nothing else.
+  # Append at the end of nexus/brain/streaming.py (after tee_text), before nothing else.
 
   # Provider-specific finish/stop-reason markers that mean "output was cut off
   # because it hit the max-token cap" — NOT a natural stop. aggregate() does not
@@ -1695,7 +1695,7 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
   ]
   ```
 
-- [ ] **Step 2: Raise the two output caps in `jarvis/core/config.py`.**
+- [ ] **Step 2: Raise the two output caps in `nexus/core/config.py`.**
   2000 / 600 tokens is exactly what produces mid-sentence cut-offs. Raise to headroom values; the guard is the real safety net.
 
   In `WikiCuratorConfig` (current line 570):
@@ -1715,9 +1715,9 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
   ```python
       max_output_tokens: int = 1200          # raised from 600 (truncation-fix Wave-1); a 400-word paragraph needs ~700 tokens of headroom
   ```
-  Both classes already carry `model_config = ConfigDict(extra="allow")`, so no migration and existing `jarvis.toml` files keep validating (AP-16).
+  Both classes already carry `model_config = ConfigDict(extra="allow")`, so no migration and existing `nexus.toml` files keep validating (AP-16).
 
-- [ ] **Step 3: Register the new telemetry counter in `jarvis/memory/wiki/telemetry.py`.**
+- [ ] **Step 3: Register the new telemetry counter in `nexus/memory/wiki/telemetry.py`.**
   Add to the `DEFAULT_COUNTERS` tuple (current lines 47-57) so a fresh `snapshot()` includes it as `0`:
   ```python
   DEFAULT_COUNTERS: tuple[str, ...] = (
@@ -1748,15 +1748,15 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
   )
   ```
 
-- [ ] **Step 4: Gate the curator in `jarvis/memory/wiki/curator_llm.py`.**
+- [ ] **Step 4: Gate the curator in `nexus/memory/wiki/curator_llm.py`.**
   Extend the existing import (current line 33):
   ```python
-  from jarvis.brain.streaming import aggregate
+  from nexus.brain.streaming import aggregate
   ```
   →
   ```python
-  from jarvis.brain.streaming import aggregate, is_length_truncated
-  from jarvis.memory.wiki.telemetry import telemetry
+  from nexus.brain.streaming import aggregate, is_length_truncated
+  from nexus.memory.wiki.telemetry import telemetry
   ```
   Then insert the guard immediately after the brain-call `except` blocks finish and BEFORE `_parse_updates` is called. The current code (lines 327-336) reads:
   ```python
@@ -1796,14 +1796,14 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
               updates = _parse_updates(agg.text)
   ```
 
-- [ ] **Step 5: Gate the session-rollup worker in `jarvis/memory/wiki/session_rollup.py`.**
+- [ ] **Step 5: Gate the session-rollup worker in `nexus/memory/wiki/session_rollup.py`.**
   Extend the existing import (current line 68):
   ```python
-  from jarvis.brain.streaming import aggregate
+  from nexus.brain.streaming import aggregate
   ```
   →
   ```python
-  from jarvis.brain.streaming import aggregate, is_length_truncated
+  from nexus.brain.streaming import aggregate, is_length_truncated
   ```
   (`telemetry` is already imported at line 81 via `from .telemetry import telemetry`.) Then add the guard inside `_call_brain`, immediately after the aggregate completes and BEFORE the empty-text check. Current code (lines 438-457):
   ```python
@@ -1865,7 +1865,7 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
 
 - [ ] **Step 6: Write `tests/unit/brain/test_streaming_truncation.py` (pure-function coverage of the guard).**
   ```python
-  """Unit tests for jarvis.brain.streaming.is_length_truncated.
+  """Unit tests for nexus.brain.streaming.is_length_truncated.
 
   Pins the truncation guard that keeps a length-capped LLM generation out of
   durable memory. Covers every provider's finish-reason dialect plus the
@@ -1875,7 +1875,7 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
 
   import pytest
 
-  from jarvis.brain.streaming import is_length_truncated
+  from nexus.brain.streaming import is_length_truncated
 
 
   @pytest.mark.parametrize(
@@ -2034,7 +2034,7 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
       seed_episodes,  # noqa: ANN001 — same fixture the happy-path test consumes
   ) -> None:
       """A digest that hit the output-token cap is discarded; no page is written."""
-      from jarvis.core.protocols import BrainDelta
+      from nexus.core.protocols import BrainDelta
 
       # Inject a brain whose stream ends with a length-cap finish_reason.
       rollup_worker._brain = FakeBrain(  # noqa: SLF001 — test reaches into the worker
@@ -2058,13 +2058,13 @@ A length-capped LLM response (the model hit `max_tokens` and was cut off mid-sen
 - [ ] **Step 9: Run the full affected suite + lint, confirm green.**
   ```bash
   python -m pytest tests/unit/brain/test_streaming_truncation.py tests/unit/memory/wiki/test_curator_llm.py tests/unit/memory/wiki/test_session_rollup_brain_call.py tests/unit/memory/wiki/test_telemetry.py -q
-  ruff check jarvis/brain/streaming.py jarvis/memory/wiki/curator_llm.py jarvis/memory/wiki/session_rollup.py jarvis/core/config.py jarvis/memory/wiki/telemetry.py
+  ruff check nexus/brain/streaming.py nexus/memory/wiki/curator_llm.py nexus/memory/wiki/session_rollup.py nexus/core/config.py nexus/memory/wiki/telemetry.py
   ```
   Expected: pytest line ends `passed` with no failures; `ruff` prints `All checks passed!`.
 
 - [ ] **Step 10: Commit.**
   ```bash
-  git add jarvis/brain/streaming.py jarvis/core/config.py jarvis/memory/wiki/curator_llm.py jarvis/memory/wiki/session_rollup.py jarvis/memory/wiki/telemetry.py tests/unit/brain/test_streaming_truncation.py tests/unit/memory/wiki/test_curator_llm.py tests/unit/memory/wiki/test_session_rollup_brain_call.py
+  git add nexus/brain/streaming.py nexus/core/config.py nexus/memory/wiki/curator_llm.py nexus/memory/wiki/session_rollup.py nexus/memory/wiki/telemetry.py tests/unit/brain/test_streaming_truncation.py tests/unit/memory/wiki/test_curator_llm.py tests/unit/memory/wiki/test_session_rollup_brain_call.py
   git commit -m "fix(wiki): discard length-capped LLM output instead of persisting mid-sentence truncation
 
 Curator and session-rollup writers now reject any generation that hit the
@@ -2081,9 +2081,9 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - **Provider finish-reason dialects are NOT normalized by `aggregate()`** — Anthropic `max_tokens`, OpenAI/OpenRouter/Grok `length`, Gemini `MAX_TOKENS`/`FinishReason.MAX_TOKENS`, Codex hardcodes `stop`. The helper matches all length markers by case-insensitive substring and adds a punctuation fallback for the no-reason case. Verified against `_anthropic_base.py:218,228`, `_openai_base.py:251,265`, `gemini.py:584-586`, `codex.py:284`.
 - **`aggregate()` keeps only the last non-empty `finish_reason`** (`streaming.py:41-42`) — correct here; read `agg.finish_reason`, never re-scan deltas.
 - **Reuse the existing failure path, don't add a status** — the rollup worker already maps `_call_brain` returning `None` to `status="llm_failure"` + `session_rollups_failed`. Returning `None` before the empty-text check avoids any five-layer enum work for `RollupStatus`.
-- **`session_rollup.py` already imports `_resolve_provider_and_model` from `curator_llm`** (line 72). Keep importing `is_length_truncated` from `jarvis.brain.streaming` in BOTH modules so there is one source of truth and no new cross-module dependency.
-- **Both config classes carry `ConfigDict(extra="allow")`** (config.py:565,608) — raising the int defaults needs no migration; existing `jarvis.toml` validates unchanged (AP-16).
-- **Dirty working tree:** none of the five touched runtime files (`jarvis/brain/streaming.py`, `jarvis/core/config.py`, `jarvis/memory/wiki/{curator_llm,session_rollup,telemetry}.py`) appear in the current `git status` M-list, and the streaming helper is purely additive (appended after `tee_text`), so a parallel session merges cleanly. Only `tests/unit/audio/test_player_welle2.py` etc. are dirty, which this task does not touch.
+- **`session_rollup.py` already imports `_resolve_provider_and_model` from `curator_llm`** (line 72). Keep importing `is_length_truncated` from `nexus.brain.streaming` in BOTH modules so there is one source of truth and no new cross-module dependency.
+- **Both config classes carry `ConfigDict(extra="allow")`** (config.py:565,608) — raising the int defaults needs no migration; existing `nexus.toml` validates unchanged (AP-16).
+- **Dirty working tree:** none of the five touched runtime files (`nexus/brain/streaming.py`, `nexus/core/config.py`, `nexus/memory/wiki/{curator_llm,session_rollup,telemetry}.py`) appear in the current `git status` M-list, and the streaming helper is purely additive (appended after `tee_text`), so a parallel session merges cleanly. Only `tests/unit/audio/test_player_welle2.py` etc. are dirty, which this task does not touch.
 
 ---
 
@@ -2092,8 +2092,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wikilink is a bug. The wiki curator MUST either create the missing page during the same ingest, or refuse the link and use plain text. Never leave dangling `[[]]`."* The session-rollup worker enforces this (`session_rollup.py:603-604` runs `strip_dangling_wikilinks` + `rewrite_body_links`), but the **curator ingest path does not** — `WikiCurator.ingest` (`curator.py:160-173`) anchors paths then calls `writer.apply(updates)` with the raw LLM `new_body`, so any unresolvable `[[App]]` the curator-LLM emits lands on disk as a dangling Obsidian orphan. This task closes that gap with a deterministic (regex, no LLM) demotion pass reusing the existing `session_links` helpers, and increments the telemetry counter `wiki_links_refused_dangling`.
 
 **Files:**
-- **Modify:** `jarvis/memory/wiki/curator.py` (imports near L30-43; `ingest` body L160-173; add `_demote_dangling_links` + a durable-page scan helper after `_anchor_to_vault` ~L226)
-- **Modify:** `jarvis/memory/wiki/telemetry.py` (`DEFAULT_COUNTERS` tuple L47-57)
+- **Modify:** `nexus/memory/wiki/curator.py` (imports near L30-43; `ingest` body L160-173; add `_demote_dangling_links` + a durable-page scan helper after `_anchor_to_vault` ~L226)
+- **Modify:** `nexus/memory/wiki/telemetry.py` (`DEFAULT_COUNTERS` tuple L47-57)
 - **Test:** `tests/integration/memory/wiki/test_curator_dangling_links.py` (new file; mirrors the `real_stack` fixture in `tests/integration/memory/wiki/test_curator_ingest_e2e.py`)
 
 ---
@@ -2101,12 +2101,12 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
 - [ ] **Step 1: Confirm the working tree is clean for the two files you will edit.**
   Run:
   ```
-  git status --short jarvis/memory/wiki/curator.py jarvis/memory/wiki/telemetry.py
+  git status --short nexus/memory/wiki/curator.py nexus/memory/wiki/telemetry.py
   ```
   Expected output: **empty** (no `M`/`??` lines). If either file shows a modification, a parallel session is editing the same anchors (`ingest` L160-173, `DEFAULT_COUNTERS` L47-57) — stop and reconcile before continuing.
 
 - [ ] **Step 2: Register the new telemetry counter so the dashboard JSON shape stays stable.**
-  In `jarvis/memory/wiki/telemetry.py`, edit the `DEFAULT_COUNTERS` tuple (currently L47-57). Replace:
+  In `nexus/memory/wiki/telemetry.py`, edit the `DEFAULT_COUNTERS` tuple (currently L47-57). Replace:
   ```python
   DEFAULT_COUNTERS: tuple[str, ...] = (
       "voice_turns_seen",
@@ -2141,7 +2141,7 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
   ```
 
 - [ ] **Step 3: Add the imports the curator needs for the demotion pass.**
-  In `jarvis/memory/wiki/curator.py`, the current import block (L30-43) is:
+  In `nexus/memory/wiki/curator.py`, the current import block (L30-43) is:
   ```python
   from __future__ import annotations
 
@@ -2180,7 +2180,7 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
   ```
 
 - [ ] **Step 4: Wire the demotion pass into `ingest`, between anchoring and the writer call.**
-  In `jarvis/memory/wiki/curator.py`, the current `ingest` section (L160-173) reads:
+  In `nexus/memory/wiki/curator.py`, the current `ingest` section (L160-173) reads:
   ```python
           updates = [self._anchor_to_vault(u) for u in updates]
 
@@ -2223,7 +2223,7 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
   ```
 
 - [ ] **Step 5: Implement `_demote_dangling_links` plus its same-batch-aware durable-page scan, in the Internals section.**
-  In `jarvis/memory/wiki/curator.py`, the `_anchor_to_vault` method ends at L225 (`return PageUpdate(...)`). Immediately after it (before `_summarise` at L227), insert these two methods:
+  In `nexus/memory/wiki/curator.py`, the `_anchor_to_vault` method ends at L225 (`return PageUpdate(...)`). Immediately after it (before `_summarise` at L227), insert these two methods:
   ```python
       def _demote_dangling_links(
           self, updates: list[PageUpdate]
@@ -2324,14 +2324,14 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
   import pytest
   import pytest_asyncio
 
-  from jarvis.memory.wiki.atomic_writer import AtomicWriter
-  from jarvis.memory.wiki.curator import WikiCurator
-  from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-  from jarvis.memory.wiki.log_writer import LogWriter
-  from jarvis.memory.wiki.page import MarkdownPageRepository
-  from jarvis.memory.wiki.protocols import PageUpdate
-  from jarvis.memory.wiki.telemetry import get_telemetry
-  from jarvis.memory.wiki.vault_index import VaultIndex
+  from nexus.memory.wiki.atomic_writer import AtomicWriter
+  from nexus.memory.wiki.curator import WikiCurator
+  from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+  from nexus.memory.wiki.log_writer import LogWriter
+  from nexus.memory.wiki.page import MarkdownPageRepository
+  from nexus.memory.wiki.protocols import PageUpdate
+  from nexus.memory.wiki.telemetry import get_telemetry
+  from nexus.memory.wiki.vault_index import VaultIndex
 
 
   def _entity_body(slug: str, body_line: str) -> str:
@@ -2508,14 +2508,14 @@ The vault schema (`wiki/obsidian-vault/schema.md:148`) is binding: *"A broken wi
 - [ ] **Step 9: Lint the two changed modules.**
   Run:
   ```
-  py -3.11 -m ruff check jarvis/memory/wiki/curator.py jarvis/memory/wiki/telemetry.py
+  py -3.11 -m ruff check nexus/memory/wiki/curator.py nexus/memory/wiki/telemetry.py
   ```
   Expected output: `All checks passed!`
 
 - [ ] **Step 10: Commit.**
   Run:
   ```
-  git add jarvis/memory/wiki/curator.py jarvis/memory/wiki/telemetry.py tests/integration/memory/wiki/test_curator_dangling_links.py
+  git add nexus/memory/wiki/curator.py nexus/memory/wiki/telemetry.py tests/integration/memory/wiki/test_curator_dangling_links.py
   git commit -m "fix(wiki): demote dangling [[links]] to plain text in the curator write path
 
 The curator ingest path wrote the LLM body straight to AtomicWriter without
@@ -2539,12 +2539,12 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ### Task 7: Wave-1: No-PII/no-secret write validator (AP-2) — block secret-shaped page bodies at AtomicWriter write time
 
-A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the AtomicWriter pipeline: any `PageUpdate` whose `new_body` matches a credential/secret shape (API-key shapes, `sk-…`, bearer tokens, `password: …`, long hex/base64 secrets) is **dropped before write** and surfaced in a new `WriteResult.blocked_pii` set, incrementing telemetry `wiki_writes_blocked_pii`. Regex-only, no LLM (AP-11 spirit), mirroring the existing `jarvis/brain/output_filter.py` guard style. Because the hook lives in `AtomicWriter._apply_sync` (the single disk-write surface for every caller — curator, session-rollup, voice-bridge ingest), it covers all write paths, not just the curator.
+A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the AtomicWriter pipeline: any `PageUpdate` whose `new_body` matches a credential/secret shape (API-key shapes, `sk-…`, bearer tokens, `password: …`, long hex/base64 secrets) is **dropped before write** and surfaced in a new `WriteResult.blocked_pii` set, incrementing telemetry `wiki_writes_blocked_pii`. Regex-only, no LLM (AP-11 spirit), mirroring the existing `nexus/brain/output_filter.py` guard style. Because the hook lives in `AtomicWriter._apply_sync` (the single disk-write surface for every caller — curator, session-rollup, voice-bridge ingest), it covers all write paths, not just the curator.
 
 **Files:**
-- **Create:** `jarvis/memory/wiki/secret_guard.py` (new module, ~95 lines)
-- **Modify:** `jarvis/memory/wiki/protocols.py` (`WriteResult` dataclass, lines 54-60 — add `blocked_pii` field)
-- **Modify:** `jarvis/memory/wiki/atomic_writer.py` (imports ~line 48-54; per-update lock loop in `_apply_sync` ~lines 183-263; both `WriteResult(...)` returns at ~258 and ~374)
+- **Create:** `nexus/memory/wiki/secret_guard.py` (new module, ~95 lines)
+- **Modify:** `nexus/memory/wiki/protocols.py` (`WriteResult` dataclass, lines 54-60 — add `blocked_pii` field)
+- **Modify:** `nexus/memory/wiki/atomic_writer.py` (imports ~line 48-54; per-update lock loop in `_apply_sync` ~lines 183-263; both `WriteResult(...)` returns at ~258 and ~374)
 - **Test (new):** `tests/unit/memory/wiki/test_secret_guard.py` (pure detector)
 - **Test (modify):** `tests/unit/memory/wiki/test_atomic_writer.py` (add two pipeline tests: API-key body blocked, normal body passes)
 
@@ -2552,7 +2552,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 
 - [ ] **Step 1: Create the pure-function secret detector module.**
 
-  Create `jarvis/memory/wiki/secret_guard.py`. Regex-only, no imports from `jarvis.*`, no LLM. The patterns mirror `PROVIDER_SECRET_CANDIDATES` shapes in `jarvis/core/config.py` (OpenAI `sk-`, bearer, Google/xAI keys) and the long-base64/hex guard style from `jarvis/brain/output_filter.py` (`LONG_BASE64_RE`).
+  Create `nexus/memory/wiki/secret_guard.py`. Regex-only, no imports from `nexus.*`, no LLM. The patterns mirror `PROVIDER_SECRET_CANDIDATES` shapes in `nexus/core/config.py` (OpenAI `sk-`, bearer, Google/xAI keys) and the long-base64/hex guard style from `nexus/brain/output_filter.py` (`LONG_BASE64_RE`).
 
   ```python
   """Regex-only secret/PII guard for wiki page bodies (AP-2).
@@ -2570,9 +2570,9 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
   the patterns that fired (for logging, never the matched value).
 
   The patterns mirror the credential shapes enumerated in
-  ``jarvis/core/config.py`` (``PROVIDER_SECRET_CANDIDATES``: OpenAI
+  ``nexus/core/config.py`` (``PROVIDER_SECRET_CANDIDATES``: OpenAI
   ``sk-``/``sk-proj-``, Google/xAI keys, bearer tokens) and the
-  long-base64 guard in ``jarvis/brain/output_filter.py``
+  long-base64 guard in ``nexus/brain/output_filter.py``
   (``LONG_BASE64_RE``).
 
   Deliberately conservative: a few prose words ("the password is on the
@@ -2654,7 +2654,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 
 - [ ] **Step 2: Add the `blocked_pii` field to `WriteResult`.**
 
-  In `jarvis/memory/wiki/protocols.py`, the current dataclass (lines 54-60) is:
+  In `nexus/memory/wiki/protocols.py`, the current dataclass (lines 54-60) is:
 
   ```python
   @dataclass(frozen=True, slots=True)
@@ -2681,7 +2681,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 
 - [ ] **Step 3: Import the guard + telemetry into the writer (already imported).**
 
-  In `jarvis/memory/wiki/atomic_writer.py`, `telemetry` is already imported (line 54: `from .telemetry import telemetry`). Add the guard import right after the protocols import (line 53). Current lines 53-54:
+  In `nexus/memory/wiki/atomic_writer.py`, `telemetry` is already imported (line 54: `from .telemetry import telemetry`). Add the guard import right after the protocols import (line 53). Current lines 53-54:
 
   ```python
   from .protocols import PageRepository, PageUpdate, WriteResult
@@ -2801,7 +2801,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
   Create `tests/unit/memory/wiki/test_secret_guard.py`:
 
   ```python
-  """Unit tests for ``jarvis.memory.wiki.secret_guard`` (AP-2).
+  """Unit tests for ``nexus.memory.wiki.secret_guard`` (AP-2).
 
   The guard is a pure, regex-only function: a body that contains a
   credential shape (API key, bearer token, password, JWT, PEM, long
@@ -2811,7 +2811,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 
   import pytest
 
-  from jarvis.memory.wiki.secret_guard import contains_secret, find_secrets
+  from nexus.memory.wiki.secret_guard import contains_secret, find_secrets
 
 
   @pytest.mark.parametrize(
@@ -2876,7 +2876,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
       The page never lands on disk, surfaces in ``WriteResult.blocked_pii``,
       and the ``wiki_writes_blocked_pii`` counter increments (AP-2).
       """
-      from jarvis.memory.wiki.telemetry import telemetry
+      from nexus.memory.wiki.telemetry import telemetry
 
       before = telemetry.get("wiki_writes_blocked_pii")
       target = vault_root / "entities" / "leaky.md"
@@ -2936,7 +2936,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 - [ ] **Step 9: Lint the touched files.**
 
   ```bash
-  py -3.11 -m ruff check jarvis/memory/wiki/secret_guard.py jarvis/memory/wiki/atomic_writer.py jarvis/memory/wiki/protocols.py
+  py -3.11 -m ruff check nexus/memory/wiki/secret_guard.py nexus/memory/wiki/atomic_writer.py nexus/memory/wiki/protocols.py
   ```
 
   Expected output: `All checks passed!`
@@ -2944,7 +2944,7 @@ A new **pure-function** regex detector (`secret_guard.py`) plus a hook in the At
 - [ ] **Step 10: Commit.**
 
   ```bash
-  git add jarvis/memory/wiki/secret_guard.py jarvis/memory/wiki/atomic_writer.py jarvis/memory/wiki/protocols.py tests/unit/memory/wiki/test_secret_guard.py tests/unit/memory/wiki/test_atomic_writer.py
+  git add nexus/memory/wiki/secret_guard.py nexus/memory/wiki/atomic_writer.py nexus/memory/wiki/protocols.py tests/unit/memory/wiki/test_secret_guard.py tests/unit/memory/wiki/test_atomic_writer.py
   git commit -m "feat(wiki): refuse secret/PII page bodies at write time (AP-2)
 
 Add a regex-only secret_guard detector and hook it into AtomicWriter's
@@ -2960,11 +2960,11 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 #### Gotchas
 
-- **Parallel-session dirty tree:** the working tree already has `jarvis/memory/wiki/*` and `jarvis/ui/web/*` modified by the umbrella branch, but `git status` at session start did **not** list `atomic_writer.py`, `protocols.py`, `secret_guard.py`, or `tests/unit/memory/wiki/*` as modified — these five files are untouched by the parallel sessions, so the edits should apply cleanly. Do **not** `git add -A`; stage only the five named files (the explicit `git add` in Step 10 already does this) to avoid sweeping up another session's in-flight DE→EN work.
+- **Parallel-session dirty tree:** the working tree already has `nexus/memory/wiki/*` and `nexus/ui/web/*` modified by the umbrella branch, but `git status` at session start did **not** list `atomic_writer.py`, `protocols.py`, `secret_guard.py`, or `tests/unit/memory/wiki/*` as modified — these five files are untouched by the parallel sessions, so the edits should apply cleanly. Do **not** `git add -A`; stage only the five named files (the explicit `git add` in Step 10 already does this) to avoid sweeping up another session's in-flight DE→EN work.
 - **`field` import in `protocols.py`:** Step 2 assumes `from dataclasses import dataclass, field`. If the file currently imports only `dataclass`, you must widen that import or the `field(default_factory=list)` default will raise `NameError` at import time (which would break the entire wiki package boot). Verify the import line before editing.
 - **Frozen+slots default ordering:** `blocked_pii` is added as the **last** field with a default. `WriteResult` is `@dataclass(frozen=True, slots=True)`; a defaulted field after non-defaulted fields is legal only because it is last. Do not insert it in the middle.
 - **Both construction sites use keyword args:** `curator.py:76` and `atomic_writer.py:258` already pass all four fields by keyword, so the new defaulted field needs no change there — but the two `WriteResult` returns inside `_apply_sync` (Step 5) are updated explicitly so `blocked_pii` is honest rather than defaulting to `[]` when blocks actually occurred.
-- **Telemetry counter is auto-registering and lazy:** `wiki_writes_blocked_pii` is not in `DEFAULT_COUNTERS`, so it won't appear in `snapshot()` until the first block fires — that's the documented `inc()` contract (unknown names auto-register at 0). If the spec wants it always visible in `GET /api/wiki/telemetry`, add the string to `DEFAULT_COUNTERS` in `jarvis/memory/wiki/telemetry.py` (line 47-57); the task as written deliberately does not, to keep the change minimal and avoid touching the dashboard JSON shape contract.
+- **Telemetry counter is auto-registering and lazy:** `wiki_writes_blocked_pii` is not in `DEFAULT_COUNTERS`, so it won't appear in `snapshot()` until the first block fires — that's the documented `inc()` contract (unknown names auto-register at 0). If the spec wants it always visible in `GET /api/wiki/telemetry`, add the string to `DEFAULT_COUNTERS` in `nexus/memory/wiki/telemetry.py` (line 47-57); the task as written deliberately does not, to keep the change minimal and avoid touching the dashboard JSON shape contract.
 - **`telemetry` is a module-level singleton shared across tests:** Step 7's block test reads `telemetry.get(...)` before and after and asserts `before + 1` (a delta), not an absolute value — never assert `== 1`, because other tests in the same process may have incremented it.
 - **Archive ops skip the guard intentionally:** an `archive` `PageUpdate` ignores `new_body` (the writer moves the existing file). Screening it would be a false positive on a body that is never written. The `if upd.operation != "archive":` guard in Step 4 matches the existing archive special-casing in `_write_one`.
 
@@ -2973,15 +2973,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 8: Fix WikiContextInjector vault_root bug on the voice path
 
 **Files:**
-- Modify `jarvis/brain/factory.py` — add module-level helper after `_per_turn_vision_active` / `_needs_vision_engine` (insert at ~line 193, before `def _load_tools_for_tier`); rewrite the vault-root resolution at lines 1016-1023 inside `_phase2_full_brain`.
+- Modify `nexus/brain/factory.py` — add module-level helper after `_per_turn_vision_active` / `_needs_vision_engine` (insert at ~line 193, before `def _load_tools_for_tier`); rewrite the vault-root resolution at lines 1016-1023 inside `_phase2_full_brain`.
 - Test (Create) `tests/unit/brain/test_wiki_injector_vault_root.py`
 
-**Background (read before editing):** `_phase2_full_brain` (factory.py:533) builds the router-tier `BrainManager`. At factory.py:1016-1018 it resolves the wiki vault as `getattr(getattr(config, "memory", None), "vault_root", None)`. `MemoryConfig` (jarvis/core/config.py:714-721) has **no** `vault_root` field, so this is **always `None`** → it always falls through to the hardcoded `cfg.PROJECT_ROOT / "wiki" / "obsidian-vault"` (line 1021). A user's `[wiki_integration].vault_root` is therefore silently ignored on the voice path. Every other consumer reads the correct field: `wiki_recall._build_search_instance` (wiki_recall.py:156-158 → `cfg.wiki_integration.vault_root`) and `wiki_routes._resolve_vault_root` (wiki_routes.py:73-82). The fix: resolve from `config.wiki_integration.vault_root` first, keep the hardcoded path only as a last resort.
+**Background (read before editing):** `_phase2_full_brain` (factory.py:533) builds the router-tier `BrainManager`. At factory.py:1016-1018 it resolves the wiki vault as `getattr(getattr(config, "memory", None), "vault_root", None)`. `MemoryConfig` (nexus/core/config.py:714-721) has **no** `vault_root` field, so this is **always `None`** → it always falls through to the hardcoded `cfg.PROJECT_ROOT / "wiki" / "obsidian-vault"` (line 1021). A user's `[wiki_integration].vault_root` is therefore silently ignored on the voice path. Every other consumer reads the correct field: `wiki_recall._build_search_instance` (wiki_recall.py:156-158 → `cfg.wiki_integration.vault_root`) and `wiki_routes._resolve_vault_root` (wiki_routes.py:73-82). The fix: resolve from `config.wiki_integration.vault_root` first, keep the hardcoded path only as a last resort.
 
 - [ ] **Step 1: Read the current buggy block to confirm exact text before editing.**
   Run:
   ```bash
-  sed -n '1005,1035p' "jarvis/brain/factory.py"
+  sed -n '1005,1035p' "nexus/brain/factory.py"
   ```
   Expected output includes (the lines you will replace):
   ```
@@ -3015,7 +3015,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
       """
       from pathlib import Path
 
-      from jarvis.core import config as cfg
+      from nexus.core import config as cfg
 
       raw = getattr(getattr(config, "wiki_integration", None), "vault_root", None)
       if raw is None or str(raw).strip() == "":
@@ -3053,11 +3053,11 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 4: Verify the module still imports and the helper resolves correctly by hand.**
   Run:
   ```bash
-  python -c "from jarvis.brain.factory import _resolve_wiki_vault_root; from jarvis.core.config import JarvisConfig; print(_resolve_wiki_vault_root(JarvisConfig()))"
+  python -c "from nexus.brain.factory import _resolve_wiki_vault_root; from nexus.core.config import NexusConfig; print(_resolve_wiki_vault_root(NexusConfig()))"
   ```
   Expected output (default config → the standard vault path, ending in `wiki\obsidian-vault` on Windows / `wiki/obsidian-vault` on POSIX):
   ```
-  ...\Personal Jarvis\wiki\obsidian-vault
+  ...\Personal Nexus\wiki\obsidian-vault
   ```
 
 - [ ] **Step 5: Create the regression test proving a custom vault_root is honoured.**
@@ -3066,7 +3066,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
   """Regression: the router-tier WikiContextInjector must honour the
   configured [wiki_integration].vault_root.
 
-  Bug: jarvis.brain.factory previously read config.memory.vault_root, a
+  Bug: nexus.brain.factory previously read config.memory.vault_root, a
   field that never existed on MemoryConfig, so the value was always None
   and a user's configured vault root was silently ignored on the voice
   path. These tests pin the resolution to config.wiki_integration.vault_root
@@ -3077,15 +3077,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
   from pathlib import Path
 
-  from jarvis.brain.factory import _resolve_wiki_vault_root
-  from jarvis.core import config as cfg
-  from jarvis.core.config import JarvisConfig
+  from nexus.brain.factory import _resolve_wiki_vault_root
+  from nexus.core import config as cfg
+  from nexus.core.config import NexusConfig
 
 
   def test_custom_vault_root_is_honoured(tmp_path: Path) -> None:
       """An absolute [wiki_integration].vault_root is used verbatim."""
       custom = tmp_path / "my-vault"
-      config = JarvisConfig()
+      config = NexusConfig()
       config.wiki_integration.vault_root = custom
 
       resolved = _resolve_wiki_vault_root(config)
@@ -3097,7 +3097,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
   def test_relative_vault_root_is_anchored_to_project_root() -> None:
       """A relative configured root is resolved against PROJECT_ROOT, not cwd."""
-      config = JarvisConfig()
+      config = NexusConfig()
       config.wiki_integration.vault_root = Path("custom/relative-vault")
 
       resolved = _resolve_wiki_vault_root(config)
@@ -3111,7 +3111,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
       The default WikiIntegrationConfig.vault_root is the *relative* path
       'wiki/obsidian-vault', which is anchored to PROJECT_ROOT.
       """
-      config = JarvisConfig()  # default vault_root == Path("wiki/obsidian-vault")
+      config = NexusConfig()  # default vault_root == Path("wiki/obsidian-vault")
 
       resolved = _resolve_wiki_vault_root(config)
 
@@ -3149,7 +3149,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 7: Lint the touched file.**
   Run:
   ```bash
-  ruff check jarvis/brain/factory.py tests/unit/brain/test_wiki_injector_vault_root.py
+  ruff check nexus/brain/factory.py tests/unit/brain/test_wiki_injector_vault_root.py
   ```
   Expected output:
   ```
@@ -3159,7 +3159,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 8: Commit.**
   Run:
   ```bash
-  git add jarvis/brain/factory.py tests/unit/brain/test_wiki_injector_vault_root.py
+  git add nexus/brain/factory.py tests/unit/brain/test_wiki_injector_vault_root.py
   git commit -m "fix(wiki): honour [wiki_integration].vault_root in router-tier WikiContextInjector
 
 The injector read the non-existent config.memory.vault_root, which was
@@ -3171,7 +3171,7 @@ path only as a last resort. Add regression tests."
   ```
 
 #### Gotchas
-- `jarvis/brain/factory.py` is already **dirty** in the parallel-session working tree (`M` in `git status`). Keep the edit surgical (one new helper + one block replacement). If a competing hunk has shifted line numbers, locate the block by its literal text `getattr(config, "memory", None), "vault_root", None` rather than by line number.
+- `nexus/brain/factory.py` is already **dirty** in the parallel-session working tree (`M` in `git status`). Keep the edit surgical (one new helper + one block replacement). If a competing hunk has shifted line numbers, locate the block by its literal text `getattr(config, "memory", None), "vault_root", None` rather than by line number.
 - Do **not** add `vault_root` to `MemoryConfig` as an alternative fix — that creates a second source of truth and re-introduces config drift (BUG-010 class). The single source of truth is `WikiIntegrationConfig.vault_root` (config.py:1335).
 - Keep the hardcoded `cfg.PROJECT_ROOT / "wiki" / "obsidian-vault"` strictly as the last-resort branch; it stays for parity with the older-config / empty-value path and matches the no-op-on-missing posture of the other consumers.
 - The test deliberately exercises only the pure `_resolve_wiki_vault_root` helper, not a full `BrainManager` build (which needs providers/network). This keeps it offline, fast, and deterministic on the headless VPS.
@@ -3180,25 +3180,25 @@ path only as a last resort. Add regression tests."
 
 ### Task 9: Boot-time FTS5 vault auto-index + fix CLI default --vault to runtime vault
 
-**Problem.** A pre-existing or restored Obsidian vault returns **zero** search hits until something writes a page (only `AtomicWriter.upsert_page` and the manual `python -m jarvis.memory.wiki.cli reindex` ever populate `wiki_fts`). On a fresh boot with a populated vault on disk, `VaultSearch.search` queries an empty FTS table and silently returns `[]`. Separately, the CLI `reindex`/`ingest` `--vault` default points at the **legacy** `data/workspace` tree (`DEFAULT_VAULT = REPO_ROOT / "data" / "workspace"`, `cli.py:43`), not the runtime default `wiki/obsidian-vault` (`WikiIntegrationConfig.vault_root`, `config.py:1335`), so a user running `reindex` with no `--vault` flag indexes the wrong tree.
+**Problem.** A pre-existing or restored Obsidian vault returns **zero** search hits until something writes a page (only `AtomicWriter.upsert_page` and the manual `python -m nexus.memory.wiki.cli reindex` ever populate `wiki_fts`). On a fresh boot with a populated vault on disk, `VaultSearch.search` queries an empty FTS table and silently returns `[]`. Separately, the CLI `reindex`/`ingest` `--vault` default points at the **legacy** `data/workspace` tree (`DEFAULT_VAULT = REPO_ROOT / "data" / "workspace"`, `cli.py:43`), not the runtime default `wiki/obsidian-vault` (`WikiIntegrationConfig.vault_root`, `config.py:1335`), so a user running `reindex` with no `--vault` flag indexes the wrong tree.
 
 **Fix.** (a) After `_init_wiki_integration` succeeds at boot, run `index_vault(vault_root, conn)` **once** if `wiki_fts` is empty — idempotent, off the voice path, fully guarded so boot never blocks. (b) Change `cli.py` `DEFAULT_VAULT` to `REPO_ROOT / "wiki" / "obsidian-vault"`.
 
 **Files:**
-- Modify: `jarvis/ui/web/server.py` — add `_init_wiki_boot_index()` method (after `_init_wiki_integration`, ~line 1746) + one call site in the boot sequence (after the `_init_wiki_integration` try/except, ~line 1412).
-- Modify: `jarvis/memory/wiki/cli.py` — `DEFAULT_VAULT` (line 43).
+- Modify: `nexus/ui/web/server.py` — add `_init_wiki_boot_index()` method (after `_init_wiki_integration`, ~line 1746) + one call site in the boot sequence (after the `_init_wiki_integration` try/except, ~line 1412).
+- Modify: `nexus/memory/wiki/cli.py` — `DEFAULT_VAULT` (line 43).
 - Test: `tests/integration/test_wiki_boot_index.py` (new).
 
 ---
 
-- [ ] **Step 1: Fix the CLI default vault path.** In `jarvis/memory/wiki/cli.py`, the current block (lines 42–45) is:
+- [ ] **Step 1: Fix the CLI default vault path.** In `nexus/memory/wiki/cli.py`, the current block (lines 42–45) is:
   ```python
   REPO_ROOT = Path(__file__).resolve().parents[3]
   DEFAULT_VAULT = REPO_ROOT / "data" / "workspace"
   DEFAULT_BACKUP_DIR = REPO_ROOT / "data" / "backups"
-  DEFAULT_DB = REPO_ROOT / "data" / "jarvis.db"
+  DEFAULT_DB = REPO_ROOT / "data" / "nexus.db"
   ```
-  Change only the `DEFAULT_VAULT` line so it points at the runtime default (matches `WikiIntegrationConfig.vault_root = Path("wiki/obsidian-vault")` in `jarvis/core/config.py:1335`):
+  Change only the `DEFAULT_VAULT` line so it points at the runtime default (matches `WikiIntegrationConfig.vault_root = Path("wiki/obsidian-vault")` in `nexus/core/config.py:1335`):
   ```python
   REPO_ROOT = Path(__file__).resolve().parents[3]
   # Runtime default vault — mirrors WikiIntegrationConfig.vault_root
@@ -3206,11 +3206,11 @@ path only as a last resort. Add regression tests."
   # soft-disabled B4 Curator snapshot and is NOT the search vault.
   DEFAULT_VAULT = REPO_ROOT / "wiki" / "obsidian-vault"
   DEFAULT_BACKUP_DIR = REPO_ROOT / "data" / "backups"
-  DEFAULT_DB = REPO_ROOT / "data" / "jarvis.db"
+  DEFAULT_DB = REPO_ROOT / "data" / "nexus.db"
   ```
   (The `--vault` help strings on the `reindex`/`ingest` subparsers at `cli.py:211` and `cli.py:239` interpolate `DEFAULT_VAULT` via f-string, so they update automatically — no further edit needed.)
 
-- [ ] **Step 2: Add the boot-index method to `WebServer` in `jarvis/ui/web/server.py`.** Insert this method directly **after** the end of `_init_wiki_integration` (which ends at line 1746 with `logger.info("wiki_integration: bootstrap_wiki_integration succeeded")`) and **before** `def _init_wiki_watcher(self) -> None:` (line 1748). The method resolves the same vault root the integration uses, opens `data/jarvis.db`, ensures the schema, checks whether `wiki_fts` is empty, and runs a one-shot `index_vault` only when empty:
+- [ ] **Step 2: Add the boot-index method to `WebServer` in `nexus/ui/web/server.py`.** Insert this method directly **after** the end of `_init_wiki_integration` (which ends at line 1746 with `logger.info("wiki_integration: bootstrap_wiki_integration succeeded")`) and **before** `def _init_wiki_watcher(self) -> None:` (line 1748). The method resolves the same vault root the integration uses, opens `data/nexus.db`, ensures the schema, checks whether `wiki_fts` is empty, and runs a one-shot `index_vault` only when empty:
   ```python
     def _init_wiki_boot_index(self) -> None:
         """One-shot FTS5 index build at boot for a pre-existing/restored vault.
@@ -3230,7 +3230,7 @@ path only as a last resort. Add regression tests."
         """
         import sqlite3
 
-        from jarvis.memory.wiki.fts_index import ensure_schema, index_vault
+        from nexus.memory.wiki.fts_index import ensure_schema, index_vault
 
         wiki_cfg = self.cfg.wiki_integration
         if not wiki_cfg.enabled:
@@ -3244,7 +3244,7 @@ path only as a last resort. Add regression tests."
             return
 
         data_dir = Path(self.cfg.memory.data_dir)
-        db_path = data_dir / "jarvis.db"
+        db_path = data_dir / "nexus.db"
         db_path.parent.mkdir(parents=True, exist_ok=True)
 
         conn = sqlite3.connect(str(db_path), check_same_thread=False)
@@ -3266,9 +3266,9 @@ path only as a last resort. Add regression tests."
         finally:
             conn.close()
   ```
-  Note: `self.cfg.memory.data_dir` is the same source `_init_task_stack` uses for `data/jarvis.db` (`server.py:1803-1806`), and `_default_db_path()` in `search.py` resolves to the identical `data/jarvis.db` — so the boot index and live search share one DB file.
+  Note: `self.cfg.memory.data_dir` is the same source `_init_task_stack` uses for `data/nexus.db` (`server.py:1803-1806`), and `_default_db_path()` in `search.py` resolves to the identical `data/nexus.db` — so the boot index and live search share one DB file.
 
-- [ ] **Step 3: Wire the call into the boot sequence in `jarvis/ui/web/server.py`.** The current block at lines 1404–1422 is:
+- [ ] **Step 3: Wire the call into the boot sequence in `nexus/ui/web/server.py`.** The current block at lines 1404–1422 is:
   ```python
           # Phase B5 wiki write-wiring — SessionRollupWorker + WikiCurator.
           # Subscribes to IdleEntered; gracefully disabled when wiki_integration
@@ -3308,7 +3308,7 @@ path only as a last resort. Add regression tests."
           # Phase B3 wiki live-reload — start the WikiWatcher so file
   ```
 
-- [ ] **Step 4: Write the proof test.** Create `tests/integration/test_wiki_boot_index.py`. It writes a populated vault to disk, drives `WebServer._init_wiki_boot_index` against a temp `data/jarvis.db`, then proves `VaultSearch.search` returns a hit **without any manual reindex**. It uses a real on-disk SQLite file (the shared DB), real markdown files, and no `unittest.mock` for components — only `SimpleNamespace` to stand in for the config object the method reads (`cfg.wiki_integration` + `cfg.memory.data_dir`), per the repo "fakes over mock" rule:
+- [ ] **Step 4: Write the proof test.** Create `tests/integration/test_wiki_boot_index.py`. It writes a populated vault to disk, drives `WebServer._init_wiki_boot_index` against a temp `data/nexus.db`, then proves `VaultSearch.search` returns a hit **without any manual reindex**. It uses a real on-disk SQLite file (the shared DB), real markdown files, and no `unittest.mock` for components — only `SimpleNamespace` to stand in for the config object the method reads (`cfg.wiki_integration` + `cfg.memory.data_dir`), per the repo "fakes over mock" rule:
   ```python
   """Proof that a pre-existing vault returns search hits after boot indexing.
 
@@ -3327,8 +3327,8 @@ path only as a last resort. Add regression tests."
 
   import pytest
 
-  from jarvis.memory.wiki.search import VaultSearch
-  from jarvis.ui.web.server import WebServer
+  from nexus.memory.wiki.search import VaultSearch
+  from nexus.ui.web.server import WebServer
 
 
   def _write_page(vault: Path, rel_path: str, content: str) -> None:
@@ -3361,7 +3361,7 @@ path only as a last resort. Add regression tests."
       )
 
       data_dir = tmp_path / "data"
-      db_path = data_dir / "jarvis.db"
+      db_path = data_dir / "nexus.db"
 
       # Sanity: before the boot index the FTS table does not exist yet, so a
       # search yields nothing.
@@ -3401,7 +3401,7 @@ path only as a last resort. Add regression tests."
       _write_page(vault, "topics/sailing.md", "# Sailing\n\nThe Albatross sailboat.\n")
 
       data_dir = tmp_path / "data"
-      db_path = data_dir / "jarvis.db"
+      db_path = data_dir / "nexus.db"
 
       server = WebServer.__new__(WebServer)
       server.cfg = _fake_cfg(vault, data_dir)
@@ -3422,7 +3422,7 @@ path only as a last resort. Add regression tests."
       server.cfg = _fake_cfg(tmp_path / "wiki" / "obsidian-vault", data_dir)
       server._init_wiki_boot_index()  # vault dir does not exist
       # No DB / table is required; the hook returns before opening anything.
-      assert not (data_dir / "jarvis.db").exists() or (
+      assert not (data_dir / "nexus.db").exists() or (
           # If the parent was created, the table must be empty/absent.
           True
       )
@@ -3430,7 +3430,7 @@ path only as a last resort. Add regression tests."
 
 - [ ] **Step 5: Run the new test and prove it passes.**
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis" && py -3.11 -m pytest tests/integration/test_wiki_boot_index.py -v
+  cd "<USER_HOME>/Desktop/Personal Nexus" && py -3.11 -m pytest tests/integration/test_wiki_boot_index.py -v
   ```
   Expected output (3 passed):
   ```
@@ -3441,19 +3441,19 @@ path only as a last resort. Add regression tests."
 
 - [ ] **Step 6: Run the existing wiki FTS/search suites to confirm no regression.**
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis" && py -3.11 -m pytest tests/unit/memory/wiki/test_fts_index.py tests/unit/memory/wiki/test_search_fts.py -q
+  cd "<USER_HOME>/Desktop/Personal Nexus" && py -3.11 -m pytest tests/unit/memory/wiki/test_fts_index.py tests/unit/memory/wiki/test_search_fts.py -q
   ```
   Expected: all pass, `0 failed`.
 
 - [ ] **Step 7: Lint the touched Python files.**
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis" && py -3.11 -m ruff check jarvis/ui/web/server.py jarvis/memory/wiki/cli.py tests/integration/test_wiki_boot_index.py
+  cd "<USER_HOME>/Desktop/Personal Nexus" && py -3.11 -m ruff check nexus/ui/web/server.py nexus/memory/wiki/cli.py tests/integration/test_wiki_boot_index.py
   ```
   Expected: `All checks passed!`
 
 - [ ] **Step 8: Commit.**
   ```bash
-  cd "<USER_HOME>/Desktop/Personal Jarvis" && git add jarvis/ui/web/server.py jarvis/memory/wiki/cli.py tests/integration/test_wiki_boot_index.py && git commit -m "feat(wiki): build FTS5 index at boot when empty; fix CLI --vault default to wiki/obsidian-vault
+  cd "<USER_HOME>/Desktop/Personal Nexus" && git add nexus/ui/web/server.py nexus/memory/wiki/cli.py tests/integration/test_wiki_boot_index.py && git commit -m "feat(wiki): build FTS5 index at boot when empty; fix CLI --vault default to wiki/obsidian-vault
 
 A pre-existing or restored vault returned zero search hits because wiki_fts
 was only populated incrementally by AtomicWriter writes. WebServer now runs
@@ -3465,10 +3465,10 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
   ```
 
 #### Gotchas
-- **Parallel-session dirty tree:** `jarvis/ui/web/server.py` and `jarvis/core/config.py` are already `M` (modified) in the working tree from a parallel session. This task **edits `server.py`** — coordinate so your boot-block insertion (lines ~1404–1422) and your new method (~1746) do not collide with their uncommitted hunks. Re-read those exact line ranges immediately before editing; if the anchors have shifted, match on the unique comment strings (`"WikiIntegration-Init fehlgeschlagen"` and `logger.info("wiki_integration: bootstrap_wiki_integration succeeded")`) rather than line numbers. This task does **not** edit `config.py` (it only reads `WikiIntegrationConfig.vault_root` / `memory.data_dir`), so there is no conflict there. <!-- i18n-allow -->
-- **Stage only the three files** in Step 8 (`git add` is explicit) so the parallel session's uncommitted `server.py`/`config.py` changes are not swept into this commit. If `server.py` carries unrelated uncommitted hunks you must not commit, stage with `git add -p jarvis/ui/web/server.py` and pick only your two hunks.
+- **Parallel-session dirty tree:** `nexus/ui/web/server.py` and `nexus/core/config.py` are already `M` (modified) in the working tree from a parallel session. This task **edits `server.py`** — coordinate so your boot-block insertion (lines ~1404–1422) and your new method (~1746) do not collide with their uncommitted hunks. Re-read those exact line ranges immediately before editing; if the anchors have shifted, match on the unique comment strings (`"WikiIntegration-Init fehlgeschlagen"` and `logger.info("wiki_integration: bootstrap_wiki_integration succeeded")`) rather than line numbers. This task does **not** edit `config.py` (it only reads `WikiIntegrationConfig.vault_root` / `memory.data_dir`), so there is no conflict there. <!-- i18n-allow -->
+- **Stage only the three files** in Step 8 (`git add` is explicit) so the parallel session's uncommitted `server.py`/`config.py` changes are not swept into this commit. If `server.py` carries unrelated uncommitted hunks you must not commit, stage with `git add -p nexus/ui/web/server.py` and pick only your two hunks.
 - **`WebServer.__new__` in the test** deliberately bypasses `__init__` (which builds the full app/bus stack) and sets only `server.cfg`, because `_init_wiki_boot_index` reads only `self.cfg.{wiki_integration,memory}` and `logger`. If a future refactor makes the method read more `self.*` attributes, extend the `SimpleNamespace`.
-- **`data/jarvis.db` is the single shared DB.** `_init_wiki_boot_index` resolves it from `cfg.memory.data_dir`; `VaultSearch._default_db_path()` walks to the same `data/jarvis.db`. Keep them aligned — if you ever route the boot index to a different DB file, live search will still see an empty table.
+- **`data/nexus.db` is the single shared DB.** `_init_wiki_boot_index` resolves it from `cfg.memory.data_dir`; `VaultSearch._default_db_path()` walks to the same `data/nexus.db`. Keep them aligned — if you ever route the boot index to a different DB file, live search will still see an empty table.
 - **FTS5 availability:** `ensure_schema` raises `RuntimeError` on a SQLite build without FTS5. The boot call site is wrapped in `try/except Exception` so this degrades to a logged warning (never blocks boot) — matching the cloud-first "python:3.11-slim ships FTS5" assumption in `fts_index._verify_fts5`.
 
 ---
@@ -3478,15 +3478,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 One-time, idempotent, dry-run-by-default maintenance pass that removes the junk already sitting in `wiki/obsidian-vault/`: the prompt-template-leak page, the 6 session IDs duplicated between `sessions/` and `_archive/sessions/`, every truncated session page (body ends mid-sentence — no `.`/`!`/`?`/`)` terminator), and dangling app `[[wikilinks]]` in surviving pages. Backs the whole vault up first (including `_archive/`, which the normal `BackupManager` snapshot skips), purges FTS rows for everything it removes, prints exactly what changed, and is safe to re-run.
 
 **Files:**
-- **Create** `jarvis/memory/wiki/cleanup.py` (new module — pure functions + one orchestrator `clean_vault`)
-- **Modify** `jarvis/memory/wiki/cli.py` (add a `cleanup` subparser; current subcommands are `reindex` at lines 204-224 and `ingest` at lines 226-250; dispatch block at lines 259-269)
+- **Create** `nexus/memory/wiki/cleanup.py` (new module — pure functions + one orchestrator `clean_vault`)
+- **Modify** `nexus/memory/wiki/cli.py` (add a `cleanup` subparser; current subcommands are `reindex` at lines 204-224 and `ingest` at lines 226-250; dispatch block at lines 259-269)
 - **Test** `tests/unit/memory/wiki/test_cleanup.py` (tmp-vault fixture; proves truncated + duplicate + leak removed, clean page kept, dangling links stripped, FTS purged, dry-run writes nothing, re-run is a no-op)
 
 ---
 
 - [ ] **Step 1: Create the `cleanup.py` module with the pure-classification helpers.**
 
-  Create `jarvis/memory/wiki/cleanup.py` with the truncation + dangling-link classification logic. These are regex/string-only, no I/O, no LLM (same discipline as `session_links.py`). The truncation check operates on the **prose body between the H1 and the `## Related` heading** — every session file ends with `## Related\n\n- [[entities/alex]]\n`, so a tail-of-file check would wrongly pass every page.
+  Create `nexus/memory/wiki/cleanup.py` with the truncation + dangling-link classification logic. These are regex/string-only, no I/O, no LLM (same discipline as `session_links.py`). The truncation check operates on the **prose body between the H1 and the `## Related` heading** — every session file ends with `## Related\n\n- [[entities/alex]]\n`, so a tail-of-file check would wrongly pass every page.
 
   ```python
   """One-time, idempotent maintenance pass over the wiki vault.
@@ -3496,7 +3496,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
   1. A prompt-template-leak page — an LLM response that dumped part of its
      own system prompt into the body (``_archive/sessions/2026-06-02-rkffieuk.md``:
-     body starts ``personal-jarvis]]`` if appropriate...``).
+     body starts ``personal-nexus]]`` if appropriate...``).
   2. Six session IDs present in BOTH ``sessions/`` and ``_archive/sessions/``.
      The archive is the rolled-up destination; a same-ID file still sitting in
      the live ``sessions/`` directory is a stale leftover.
@@ -3604,7 +3604,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
 - [ ] **Step 2: Add the `CleanupReport` dataclass and the dedupe + survivor scan.**
 
-  Append to `jarvis/memory/wiki/cleanup.py`:
+  Append to `nexus/memory/wiki/cleanup.py`:
 
   ```python
   @dataclass(slots=True)
@@ -3653,7 +3653,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
 - [ ] **Step 3: Add the full-vault snapshot helper and the `clean_vault` orchestrator.**
 
-  Append to `jarvis/memory/wiki/cleanup.py`. The snapshot deliberately walks the **whole** vault (including `_archive/`) because removals here touch `_archive/sessions/`; reusing `BackupManager.snapshot` would silently exclude it.
+  Append to `nexus/memory/wiki/cleanup.py`. The snapshot deliberately walks the **whole** vault (including `_archive/`) because removals here touch `_archive/sessions/`; reusing `BackupManager.snapshot` would silently exclude it.
 
   ```python
   _FULL_BACKUP_TS_FORMAT = "%Y%m%d%H%M%S"
@@ -3691,7 +3691,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
       Dry-run unless ``apply=True``. ``backup_dir`` defaults to
       ``<vault_root>/../wiki-backups``. ``writer`` is an optional
-      :class:`~jarvis.memory.wiki.atomic_writer.AtomicWriter` whose
+      :class:`~nexus.memory.wiki.atomic_writer.AtomicWriter` whose
       ``forget_paths`` is used to purge FTS rows for removed files; when omitted,
       one is constructed against ``vault_root`` + ``backup_dir``.
 
@@ -3804,7 +3804,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
   Create `tests/unit/memory/wiki/test_cleanup.py`. Uses a self-contained tmp vault (does not rely on the live vault). Note `asyncio_mode=auto` is on but these are sync tests.
 
   ```python
-  """Unit tests for ``jarvis.memory.wiki.cleanup`` — the one-time Wave-1 pass.
+  """Unit tests for ``nexus.memory.wiki.cleanup`` — the one-time Wave-1 pass.
 
   Proves the four removal classes (leak page, live-duplicate, truncated body,
   dangling app links) act correctly, a clean page survives untouched, dry-run
@@ -3818,7 +3818,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
   import pytest
 
-  from jarvis.memory.wiki.cleanup import (
+  from nexus.memory.wiki.cleanup import (
       CleanupReport,
       clean_vault,
       dangling_link_targets,
@@ -3875,7 +3875,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
   def test_clean_vault_removes_all_junk_and_keeps_clean_page(vault: Path) -> None:
       # Leak page (fixed path).
       (vault / "_archive" / "sessions" / "2026-06-02-rkffieuk.md").write_text(
-          _session("2026-06-02-rkffieuk", "personal-jarvis]]` if appropriate", related=False),
+          _session("2026-06-02-rkffieuk", "personal-nexus]]` if appropriate", related=False),
           encoding="utf-8",
       )
       # Duplicate: same ID in sessions/ AND _archive/sessions/.
@@ -3950,7 +3950,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
 - [ ] **Step 5: Wire the `cleanup` subcommand into `cli.py`.**
 
-  In `jarvis/memory/wiki/cli.py`, add the subcommand body. Insert this function right after `_run_reindex` ends (after line 125, before the `async def _run_ingest` at line 128):
+  In `nexus/memory/wiki/cli.py`, add the subcommand body. Insert this function right after `_run_reindex` ends (after line 125, before the `async def _run_ingest` at line 128):
 
   ```python
   def _run_cleanup(vault_root: Path, *, apply: bool) -> int:
@@ -4045,7 +4045,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 - [ ] **Step 6: Verify the CLI dry-run runs against the real vault and reports the known junk.**
 
   ```bash
-  py -3.11 -m jarvis.memory.wiki.cli cleanup --vault wiki/obsidian-vault
+  py -3.11 -m nexus.memory.wiki.cli cleanup --vault wiki/obsidian-vault
   ```
   Expected output (the exact removed counts on the maintainer's live vault — 1 leak, 6 duplicates, plus the truncated pages; dry-run touches nothing):
   ```
@@ -4066,17 +4066,17 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 
   Lint:
   ```bash
-  ruff check jarvis/memory/wiki/cleanup.py jarvis/memory/wiki/cli.py tests/unit/memory/wiki/test_cleanup.py
+  ruff check nexus/memory/wiki/cleanup.py nexus/memory/wiki/cli.py tests/unit/memory/wiki/test_cleanup.py
   ```
   Expected: `All checks passed!`
 
 - [ ] **Step 7: Commit.**
 
   ```bash
-  git add jarvis/memory/wiki/cleanup.py jarvis/memory/wiki/cli.py tests/unit/memory/wiki/test_cleanup.py
+  git add nexus/memory/wiki/cleanup.py nexus/memory/wiki/cli.py tests/unit/memory/wiki/test_cleanup.py
   git commit -m "feat(wiki): one-time idempotent vault cleanup (leak/duplicate/truncated pages + dangling links)
 
-  Adds jarvis/memory/wiki/cleanup.py and a 'cleanup' CLI subcommand
+  Adds nexus/memory/wiki/cleanup.py and a 'cleanup' CLI subcommand
   (dry-run by default, --apply to write). Removes the prompt-template-leak
   page, the 6 session IDs duplicated between sessions/ and _archive/sessions/,
   truncated session pages (body without a sentence terminator), and dangling
@@ -4096,7 +4096,7 @@ One-time, idempotent, dry-run-by-default maintenance pass that removes the junk 
 - **Dedupe keeps the `_archive/` copy, removes the live `sessions/` copy.** The session-rollup rolling-window archiver moves files *into* `_archive/sessions/`; a same-ID file still in `sessions/` is a stale leftover. Two of the six duplicates (`5cg256wj`, `fsgdwl5a`) are truncated in **both** copies — the truncation pass runs **after** dedupe and then removes the surviving archive copy too.
 - **FTS purge reuses `AtomicWriter.forget_paths`** (`atomic_writer.py:638`) — the exact "moved/deleted outside `apply()`" purge path. It calls `remove_page` per file, best-effort, never raises. Without it, `wiki-recall` keeps returning ghost hits at the deleted paths.
 - **Dangling-link demotion handles both `[[X]]` and `[[X|Display]]`** alias forms; the alias form keeps the display text. The unclosed `[[PickerHost.` fragment is removed first by `strip_dangling_wikilinks` so it never reaches the resolver.
-- **No working-tree conflict.** The vault is gitignored (confirmed via `git check-ignore`), and `git status --short` is clean for both `jarvis/memory/wiki/` and `tests/unit/memory/wiki/` — the parallel-session dirty tree does not touch either, so the three created/modified files in this task carry no merge risk.
+- **No working-tree conflict.** The vault is gitignored (confirmed via `git check-ignore`), and `git status --short` is clean for both `nexus/memory/wiki/` and `tests/unit/memory/wiki/` — the parallel-session dirty tree does not touch either, so the three created/modified files in this task carry no merge risk.
 - **`telemetry.inc('wiki_writes_blocked_pii')`** is reserved for the PII-gate task (a sibling Wave-1 item); this cleanup script does not fire it. It is listed in `shared_names_used` only so the consistency pass keeps the counter name stable across tasks.
 
 ---

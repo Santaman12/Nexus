@@ -1,9 +1,9 @@
-"""Regression guard for the 2026-05-28 "Hey Jarvis silently dead" incident.
+"""Regression guard for the 2026-05-28 "Hey Nexus silently dead" incident.
 
 When ``SpeechPipeline.__init__`` crashed at boot (a ``subscribe`` call
 referenced an unimported event name), the desktop bootstrap swallowed the
 exception into a WARNING and kept running "without voice" — totally silent.
-A voice-first user just experienced "Hey Jarvis stopped working" with zero
+A voice-first user just experienced "Hey Nexus stopped working" with zero
 signal. ``play_voice_offline_alert`` is the audible counter-measure: it plays
 the descending disconnect tone so the degradation is impossible to miss.
 
@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.audio.alerts import play_voice_offline_alert
-from jarvis.audio.chime import CHIME_SAMPLE_RATE, DISCONNECT_PCM
+from nexus.audio.alerts import play_voice_offline_alert
+from nexus.audio.chime import CHIME_SAMPLE_RATE, DISCONNECT_PCM
 
 
 class _FakePlayer:

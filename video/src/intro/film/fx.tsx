@@ -67,7 +67,7 @@ export const ProgressHairline: React.FC = () => {
   );
 };
 
-/** Full-frame vignette that OPENS (dark → clear) as Jarvis "wakes up". */
+/** Full-frame vignette that OPENS (dark → clear) as Nexus "wakes up". */
 export const VignetteOpen: React.FC<{ at?: number; dur?: number }> = ({ at = 0, dur = 40 }) => {
   const frame = useCurrentFrame();
   const k = interpolate(frame, [at, at + dur], [1, 0], clamp);
@@ -199,7 +199,7 @@ export const GhostMark: React.FC<{
       />
       {assembling && prog < 1 && <AssembleMotes size={size} progress={prog} />}
       <Img
-        src={staticFile("jarvis-gigi.png")}
+        src={staticFile("nexus-gigi.png")}
         style={{
           position: "relative",
           width: size,

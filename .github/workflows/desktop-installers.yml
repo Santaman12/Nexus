@@ -1,14 +1,14 @@
-# Native desktop installers for Personal Jarvis.
+# Native desktop installers for Personal Nexus.
 #
 # What this produces, and why those exact names: the website's download button
 # and the in-app updater both resolve
 # https://github.com/PersonalJarvis/PersonalJarvis/releases/latest/download/<name>,
 # so the asset names below are a contract, not a convention.
 #
-#   PersonalJarvis-Setup-x64.exe          Windows 10/11 x64, per-user Inno wizard
-#   PersonalJarvis-macOS-arm64.dmg        Apple Silicon
-#   PersonalJarvis-macOS-x64.dmg          Intel Mac
-#   PersonalJarvis-Linux-x86_64.AppImage  Linux x86_64
+#   PersonalNexus-Setup-x64.exe          Windows 10/11 x64, per-user Inno wizard
+#   PersonalNexus-macOS-arm64.dmg        Apple Silicon
+#   PersonalNexus-macOS-x64.dmg          Intel Mac
+#   PersonalNexus-Linux-x86_64.AppImage  Linux x86_64
 #   installers-SHA256SUMS.txt             what the updater verifies against
 #
 # Each OS job runs the SAME script a maintainer runs locally
@@ -87,7 +87,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install Personal Jarvis (desktop + dev)
+      - name: Install Personal Nexus (desktop + dev)
         shell: bash
         run: |
           python -m pip install --upgrade pip
@@ -115,7 +115,7 @@ jobs:
         run: pwsh packaging/windows/build.ps1
 
       - name: Verify frozen browser provisioning and restart
-        run: python scripts/ci/check_frozen_browser.py --executable dist/Jarvis/PersonalJarvis.exe --output frozen-browser-proof
+        run: python scripts/ci/check_frozen_browser.py --executable dist/Nexus/PersonalJarvis.exe --output frozen-browser-proof
 
       - name: Preserve frozen browser evidence
         if: always()
@@ -158,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
         with:
           name: installer-windows-x64
-          path: dist/installers/PersonalJarvis-Setup-x64.exe
+          path: dist/installers/PersonalNexus-Setup-x64.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -196,7 +196,7 @@ jobs:
       # desktop-macos carries the pyobjc frameworks the permission port loads by
       # name (AVFoundation, ScreenCaptureKit, ...); without them the frozen app
       # cannot even read its microphone permission (BUG-222).
-      - name: Install Personal Jarvis (desktop + macOS frameworks + dev)
+      - name: Install Personal Nexus (desktop + macOS frameworks + dev)
         shell: bash
         run: |
           python -m pip install --upgrade pip
@@ -223,25 +223,25 @@ jobs:
       # headless smoke test below, so look at the built app itself (BUG-222).
       - name: Verify the app bundle can use macOS permissions
         shell: bash
-        run: python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Jarvis.app"
+        run: python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Nexus.app"
 
       - name: Preserve native wheel diagnostics on build failure
-        if: failure() && hashFiles('jarvis/assets/browser/wheels/*.whl') != ''
+        if: failure() && hashFiles('nexus/assets/browser/wheels/*.whl') != ''
         uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882
         with:
           name: browser-wheel-diagnostic-macos-${{ matrix.arch }}
-          path: jarvis/assets/browser/wheels/*.whl
+          path: nexus/assets/browser/wheels/*.whl
           retention-days: 3
 
       - name: Verify the DMG browser provisioning and restart
         shell: bash
         run: |
           set -euo pipefail
-          mount_point="${RUNNER_TEMP}/jarvis-browser-dmg"
+          mount_point="${RUNNER_TEMP}/nexus-browser-dmg"
           mkdir -p "$mount_point"
-          hdiutil attach "dist/installers/PersonalJarvis-macOS-${{ matrix.arch }}.dmg" -readonly -nobrowse -mountpoint "$mount_point"
+          hdiutil attach "dist/installers/PersonalNexus-macOS-${{ matrix.arch }}.dmg" -readonly -nobrowse -mountpoint "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
-          python scripts/ci/check_frozen_browser.py --executable "$mount_point/Personal Jarvis.app/Contents/MacOS/PersonalJarvis" --output frozen-browser-proof
+          python scripts/ci/check_frozen_browser.py --executable "$mount_point/Personal Nexus.app/Contents/MacOS/PersonalNexus" --output frozen-browser-proof
 
       - name: Preserve frozen browser evidence
         if: always()
@@ -258,7 +258,7 @@ jobs:
         uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
         with:
           name: installer-macos-${{ matrix.arch }}
-          path: dist/installers/PersonalJarvis-macOS-${{ matrix.arch }}.dmg
+          path: dist/installers/PersonalNexus-macOS-${{ matrix.arch }}.dmg
           if-no-files-found: error
           retention-days: 14
 
@@ -287,7 +287,7 @@ jobs:
             printf '%s\n' 'https://archive.ubuntu.com/ubuntu' | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
           fi
           printf 'Acquire::Retries "2";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
-            | sudo tee /etc/apt/apt.conf.d/99jarvis-release-network > /dev/null
+            | sudo tee /etc/apt/apt.conf.d/99nexus-release-network > /dev/null
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -299,7 +299,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install Personal Jarvis (desktop + dev)
+      - name: Install Personal Nexus (desktop + dev)
         shell: bash
         run: |
           python -m pip install --upgrade pip
@@ -320,7 +320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dist/installers/PersonalJarvis-Linux-x86_64.AppImage --appimage-extract > /dev/null
+          dist/installers/PersonalNexus-Linux-x86_64.AppImage --appimage-extract > /dev/null
           python scripts/ci/check_frozen_browser.py --executable squashfs-root/AppRun --output frozen-browser-proof
 
       - name: Preserve frozen browser evidence
@@ -339,8 +339,8 @@ jobs:
         with:
           name: installer-linux-x86_64
           path: |
-            dist/installers/PersonalJarvis-Linux-x86_64.AppImage
-            dist/installers/personal-jarvis_*_amd64.deb
+            dist/installers/PersonalNexus-Linux-x86_64.AppImage
+            dist/installers/personal-nexus_*_amd64.deb
           if-no-files-found: error
           retention-days: 14
 
@@ -367,18 +367,18 @@ jobs:
 
       # A tag that disagrees with the shipped version would publish installers
       # nobody can trace back to a commit - and the in-app updater compares the
-      # release version against jarvis.__version__, so a mismatch would offer an
+      # release version against nexus.__version__, so a mismatch would offer an
       # update that installs the same build forever.
-      - name: Verify the tag matches jarvis.__version__
+      - name: Verify the tag matches nexus.__version__
         if: github.ref_type == 'tag'
         shell: bash
         run: |
           set -euo pipefail
           tag_version="${GITHUB_REF_NAME#v}"
-          package_version="$(python -c 'import re,pathlib; print(re.search(r"__version__ = \"([^\"]+)\"", pathlib.Path("jarvis/__init__.py").read_text()).group(1))')"
+          package_version="$(python -c 'import re,pathlib; print(re.search(r"__version__ = \"([^\"]+)\"", pathlib.Path("nexus/__init__.py").read_text()).group(1))')"
           echo "tag=${tag_version} package=${package_version}"
           if [ "${tag_version}" != "${package_version}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match jarvis.__version__ (${package_version})."
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match nexus.__version__ (${package_version})."
             exit 1
           fi
 
@@ -398,10 +398,10 @@ jobs:
           # Every asset the download page and the updater promise must be here.
           # A silently missing DMG would ship a release that only half works.
           required=(
-            PersonalJarvis-Setup-x64.exe
-            PersonalJarvis-macOS-arm64.dmg
-            PersonalJarvis-macOS-x64.dmg
-            PersonalJarvis-Linux-x86_64.AppImage
+            PersonalNexus-Setup-x64.exe
+            PersonalNexus-macOS-arm64.dmg
+            PersonalNexus-macOS-x64.dmg
+            PersonalNexus-Linux-x86_64.AppImage
           )
           for asset in "${required[@]}"; do
             if [ ! -f "$asset" ]; then
@@ -412,7 +412,7 @@ jobs:
           # Flat names only: the updater looks each asset up by its file name.
           rm -f installers-SHA256SUMS.txt
           sha256sum "${required[@]}" > installers-SHA256SUMS.txt
-          for optional in personal-jarvis_*_amd64.deb; do
+          for optional in personal-nexus_*_amd64.deb; do
             [ -e "$optional" ] || continue
             sha256sum "$optional" >> installers-SHA256SUMS.txt
           done
@@ -438,9 +438,9 @@ jobs:
           # tag); this adds assets to it instead of replacing it.
           fail_on_unmatched_files: true
           files: |
-            installers/PersonalJarvis-Setup-x64.exe
-            installers/PersonalJarvis-macOS-arm64.dmg
-            installers/PersonalJarvis-macOS-x64.dmg
-            installers/PersonalJarvis-Linux-x86_64.AppImage
-            installers/personal-jarvis_*_amd64.deb
+            installers/PersonalNexus-Setup-x64.exe
+            installers/PersonalNexus-macOS-arm64.dmg
+            installers/PersonalNexus-macOS-x64.dmg
+            installers/PersonalNexus-Linux-x86_64.AppImage
+            installers/personal-nexus_*_amd64.deb
             installers/installers-SHA256SUMS.txt

@@ -1,11 +1,11 @@
 # Brand Guidelines
 
-The visual language of Personal Jarvis: a neutral, cool-black interface with one
+The visual language of Personal Nexus: a neutral, cool-black interface with one
 restrained accent, and a distressed wordmark. The goal is *confident and engineered*,
 never noisy or playful.
 
 <p align="center">
-  <img src="../assets/brand/banner.png" alt="Personal Jarvis wordmark" width="720" />
+  <img src="../assets/brand/banner.png" alt="Personal Nexus wordmark" width="720" />
 </p>
 
 ## Color
@@ -36,7 +36,7 @@ states, progress bars and informational status. Green, amber and red are status 
 | Destructive (`--destructive`) | `#DF3A3A` ![](https://img.shields.io/badge/_-DF3A3A?style=flat-square&labelColor=DF3A3A) | `#C52020` ![](https://img.shields.io/badge/_-C52020?style=flat-square&labelColor=C52020) |
 
 These are the exact tokens from the desktop app
-(`jarvis/ui/web/frontend/src/index.css`). `jarvis/ui/theme.py` (`WINDOW_BACKGROUND`),
+(`nexus/ui/web/frontend/src/index.css`). `nexus/ui/theme.py` (`WINDOW_BACKGROUND`),
 the boot splash tokens in `frontend/index.html` (`--jbs-*`), the README, and any brand
 asset must stay on the same values so nothing drifts.
 
@@ -87,7 +87,7 @@ fetched from a remote host.
 
 ## The wordmark
 
-The hero is the word **PERSONAL JARVIS** as an embossed, beveled **metallic-gold** wordmark
+The hero is the word **PERSONAL NEXUS** as an embossed, beveled **metallic-gold** wordmark
 on matte black — chunky geometric capitals with 3D bevels, specular highlights, a warm
 golden bloom, and faint embers. It should read like forged gold, not flat text.
 
@@ -129,6 +129,6 @@ Write like a senior engineer who respects the reader's time.
 | Hero banner (live) | `assets/brand/banner.png` |
 | Hero banner (CSS fallback source) | `assets/brand/banner.html` → `banner-css.png` |
 | Banner render script | `assets/brand/render.ps1` |
-| Product Orb | `jarvis/ui/web/frontend/public/hero-orb.png` |
-| Mascot (Gigi) | `assets/icons/jarvis-gigi-256.png` |
+| Product Orb | `nexus/ui/web/frontend/public/hero-orb.png` |
+| Mascot (Gigi) | `assets/icons/nexus-gigi-256.png` |
 | App screenshots | `assets/screenshots/` |

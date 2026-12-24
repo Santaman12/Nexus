@@ -23,7 +23,7 @@ Corpus: synthesized once via ``edge-tts`` (network required on first run) into
 
 Examples:
     python scripts/vosk_wake_bench.py --phrase "Hey George"
-    python scripts/vosk_wake_bench.py --phrase "Hey Jarvis" --json out.json
+    python scripts/vosk_wake_bench.py --phrase "Hey Nexus" --json out.json
 """
 from __future__ import annotations
 
@@ -43,9 +43,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from jarvis.core.protocols import AudioChunk  # noqa: E402
-from jarvis.plugins.wake.vosk_kws_provider import VoskKwsProvider  # noqa: E402
-from jarvis.speech.wake_constants import (  # noqa: E402
+from nexus.core.protocols import AudioChunk  # noqa: E402
+from nexus.plugins.wake.vosk_kws_provider import VoskKwsProvider  # noqa: E402
+from nexus.speech.wake_constants import (  # noqa: E402
     phrase_core,
     resolve_vosk_model_paths,
 )
@@ -204,7 +204,7 @@ async def _run_file(
     provider._monotonic = lambda: clock[0]  # stream time, see _chunks
     result = FileResult(path=wav, cls=cls)
     capture = _Capture()
-    vlog = logging.getLogger("jarvis.wake.vosk")
+    vlog = logging.getLogger("nexus.wake.vosk")
     vlog.addHandler(capture)
     old_level = vlog.level
     vlog.setLevel(logging.DEBUG)

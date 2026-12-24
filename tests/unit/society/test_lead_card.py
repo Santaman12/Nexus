@@ -1,7 +1,7 @@
-"""The lead's team card: Jarvis knows its society from the roster, every turn.
+"""The lead's team card: Nexus knows its society from the roster, every turn.
 
 Live failure 2026-09-03: asked "which agents do you have access to?" with a
-freshly created Gmail agent on the island, Jarvis answered from the retired
+freshly created Gmail agent on the island, Nexus answered from the retired
 sub-agent (mission worker) system — its prompt had never heard of the
 society. The card is the fix, and these tests pin its contract:
 
@@ -23,15 +23,15 @@ from typing import Any
 
 import pytest
 
-from jarvis.society import runtime as runtime_mod
-from jarvis.society.events import MsgType, SocietyEnvelope
-from jarvis.society.lead_card import (
+from nexus.society import runtime as runtime_mod
+from nexus.society.events import MsgType, SocietyEnvelope
+from nexus.society.lead_card import (
     CARD_TITLE,
     lead_card_section,
     render_lead_card,
     society_agent_names,
 )
-from jarvis.society.runtime import SocietyRuntime
+from nexus.society.runtime import SocietyRuntime
 
 
 def _tool(name: str, desc: str = "x.") -> SimpleNamespace:
@@ -53,7 +53,7 @@ class FakeChat:
     """Enough of AgentChatService to receive a notice in the front-page chat."""
 
     def __init__(self, db: Path) -> None:
-        from jarvis.agent_chat.store import AgentChatStore
+        from nexus.agent_chat.store import AgentChatStore
 
         self.store = AgentChatStore(db)
         self.notices: list[tuple[str, dict[str, Any]]] = []
@@ -150,7 +150,7 @@ def test_render_lists_hands_by_grant_mode():
 
     card = render_lead_card(
         [
-            agent("Jarvis", agent_id="jarvis", tier="lead"),
+            agent("Nexus", agent_id="nexus", tier="lead"),
             agent("Everything"),
             agent("Picky", grant_mode="allowlist", grants=["plugin:cal", "plugin:off"]),
             agent("Bare", grant_mode="allowlist"),
@@ -159,7 +159,7 @@ def test_render_lists_hands_by_grant_mode():
         catalog,
         terminals=("T1", "T2"),
     )
-    assert "- Jarvis" not in card  # the lead never lists itself as a teammate
+    assert "- Nexus" not in card  # the lead never lists itself as a teammate
     assert "- Everything · specialist · idle · hands: every connected tool" in card
     assert "- Picky · specialist · idle · hands: Calendar" in card  # disconnected hidden
     assert "- Bare · specialist · idle · hands: none granted yet" in card
@@ -206,12 +206,12 @@ async def test_the_lead_picks_the_agent_whose_hands_fit(rt: SocietyRuntime):
 async def test_a_lead_assigned_result_reaches_the_person(rt: SocietyRuntime):
     chat: FakeChat = rt.chat  # type: ignore[attr-defined]
     chat.store.create_session(
-        provider="openai", model="gpt-5.2", effort="", cwd=str(tmp_path_of(rt)), surface="jarvis"
+        provider="openai", model="gpt-5.2", effort="", cwd=str(tmp_path_of(rt)), surface="nexus"
     )
     gmail = await rt.roster.create(name="Gmail agent", focus=["plugin:gmail"])
     env = SocietyEnvelope(
         msg_type=MsgType.ASSIGN,
-        from_agent="jarvis",
+        from_agent="nexus",
         to_agent=gmail[0].agent_id,
         trace_id="voice:abc",
         payload={"text": "Answer the invoice mail.", "lang": "de"},
@@ -221,7 +221,7 @@ async def test_a_lead_assigned_result_reaches_the_person(rt: SocietyRuntime):
 
     assert len(chat.notices) == 1
     session_id, payload = chat.notices[0]
-    assert chat.store.get_session(session_id).surface == "jarvis"
+    assert chat.store.get_session(session_id).surface == "nexus"
     assert payload["kind"] == "society_result"
     assert payload["agent_name"] == "Gmail agent"
     assert payload["status"] == "done"
@@ -242,12 +242,12 @@ async def test_an_agent_answer_to_the_lead_reaches_the_person(rt: SocietyRuntime
 
     chat: FakeChat = rt.chat  # type: ignore[attr-defined]
     chat.store.create_session(
-        provider="openai", model="gpt-5.2", effort="", cwd=str(tmp_path_of(rt)), surface="jarvis"
+        provider="openai", model="gpt-5.2", effort="", cwd=str(tmp_path_of(rt)), surface="nexus"
     )
     gmail = await rt.roster.create(name="Gmail agent", focus=["plugin:gmail"])
-    # The order Jarvis gave (German turn, like delegate_to_agent sends it).
+    # The order Nexus gave (German turn, like delegate_to_agent sends it).
     request = await rt.say(
-        from_agent="jarvis",
+        from_agent="nexus",
         to_agent=gmail[0].agent_id,
         text="Answer the invoice mail.",
         trace_id="voice:abc",
@@ -259,7 +259,7 @@ async def test_an_agent_answer_to_the_lead_reaches_the_person(rt: SocietyRuntime
     # MessageAgentTool preserves the incoming request's trace and parent.
     await rt.say(
         from_agent=gmail[0].agent_id,
-        to_agent="jarvis",
+        to_agent="nexus",
         text="Invoice answered.",
         msg_type=MsgType.ANSWER,
         trace_id=request.trace_id,
@@ -269,7 +269,7 @@ async def test_an_agent_answer_to_the_lead_reaches_the_person(rt: SocietyRuntime
 
     assert len(chat.notices) == 1
     session_id, payload = chat.notices[0]
-    assert chat.store.get_session(session_id).surface == "jarvis"
+    assert chat.store.get_session(session_id).surface == "nexus"
     assert payload["kind"] == "society_message"
     assert payload["agent_name"] == "Gmail agent"
     assert payload["msg_type"] == "answer"
@@ -282,11 +282,11 @@ def test_no_model_phrases_a_background_report_anymore() -> None:
     (billed on an API key) is gone with the spoken readback (2026-09-30)."""
     import importlib.util
 
-    assert importlib.util.find_spec("jarvis.voice.report_readback") is None
+    assert importlib.util.find_spec("nexus.voice.report_readback") is None
 
 
 async def test_agent_to_agent_chatter_stays_silent(rt: SocietyRuntime):
-    """Only messages TO Jarvis reach the person; team chatter stays on the board."""
+    """Only messages TO Nexus reach the person; team chatter stays on the board."""
     import asyncio
 
     await rt.roster.create(name="Scout")
@@ -308,7 +308,7 @@ async def test_result_to_the_lead_does_not_double_announce(rt: SocietyRuntime):
     published.clear()
     await rt.say(
         from_agent=gmail[0].agent_id,
-        to_agent="jarvis",
+        to_agent="nexus",
         text="done",
         msg_type=MsgType.RESULT,
         payload={"run_id": "r1", "status": "done", "done": "x", "output": ["chat:s"]},
@@ -318,16 +318,16 @@ async def test_result_to_the_lead_does_not_double_announce(rt: SocietyRuntime):
 
 
 async def test_direct_agent_chat_after_old_assignment_stays_silent(rt: SocietyRuntime):
-    """An old Jarvis request must not turn a later direct chat into speech."""
+    """An old Nexus request must not turn a later direct chat into speech."""
     gmail, _ = await rt.roster.create(name="Gmail agent")
     await rt.say(
-        from_agent="jarvis", to_agent=gmail.agent_id, text="Check the inbox",
+        from_agent="nexus", to_agent=gmail.agent_id, text="Check the inbox",
         msg_type=MsgType.ASSIGN, trace_id="old-request", payload={"lang": "en"},
     )
     published = rt.published  # type: ignore[attr-defined]
     published.clear()
     await rt.say(
-        from_agent=gmail.agent_id, to_agent="jarvis", text="Hello there",
+        from_agent=gmail.agent_id, to_agent="nexus", text="Hello there",
         msg_type=MsgType.ANSWER, trace_id="direct-chat",
     )
     assert not [e for e in published if type(e).__name__ == "AnnouncementRequested"]

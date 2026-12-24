@@ -1,6 +1,6 @@
 # Desktop installers
 
-How Personal Jarvis becomes a one-click download, how each installer is built
+How Personal Nexus becomes a one-click download, how each installer is built
 and signed, and how an installed copy keeps itself up to date.
 
 This is the maintainer's page. A user never reads it: they press one button on
@@ -16,13 +16,13 @@ contract - the website's download button and the in-app updater both resolve
 
 | Asset                                  | Platform                                  |
 | -------------------------------------- | ----------------------------------------- |
-| `PersonalJarvis-Setup-x64.exe`         | Windows 10/11 x64, per-user Inno Setup    |
-| `PersonalJarvis-macOS-arm64.dmg`       | Apple Silicon                             |
-| `PersonalJarvis-macOS-x64.dmg`         | Intel Mac                                 |
-| `PersonalJarvis-Linux-x86_64.AppImage` | Linux x86_64                              |
+| `PersonalNexus-Setup-x64.exe`         | Windows 10/11 x64, per-user Inno Setup    |
+| `PersonalNexus-macOS-arm64.dmg`       | Apple Silicon                             |
+| `PersonalNexus-macOS-x64.dmg`         | Intel Mac                                 |
+| `PersonalNexus-Linux-x86_64.AppImage` | Linux x86_64                              |
 | `installers-SHA256SUMS.txt`            | what the updater verifies every download against |
 
-The terminal one-liner and `pipx install personal-jarvis` stay supported. They
+The terminal one-liner and `pipx install personal-nexus` stay supported. They
 produce a *managed* or *dev* install, which updates through git - see
 [section 6](#6-how-an-installed-copy-updates-itself).
 
@@ -33,7 +33,7 @@ produce a *managed* or *dev* install, which updates through git - see
 Everything starts from one PyInstaller build:
 
 ```bash
-pyinstaller jarvis.spec --noconfirm --clean
+pyinstaller nexus.spec --noconfirm --clean
 ```
 
 `onedir`, not `onefile`: no 3-5 second extraction on every launch, and each DLL
@@ -43,36 +43,36 @@ It produces **two executables that share one payload**:
 
 | Binary                    | Console? | What it is                                                       |
 | ------------------------- | -------- | ---------------------------------------------------------------- |
-| `PersonalJarvis` (`.exe`) | no       | the windowed app - Start Menu, Dock, `.desktop`                   |
-| `jarvis` (`.exe`)         | yes      | the CLI: `jarvis serve`, `jarvis --version`, `jarvis missions list` |
+| `PersonalNexus` (`.exe`) | no       | the windowed app - Start Menu, Dock, `.desktop`                   |
+| `nexus` (`.exe`)         | yes      | the CLI: `nexus serve`, `nexus --version`, `nexus missions list` |
 
-Both run `jarvis/__main__.py`, so the CLI from a native install behaves exactly
+Both run `nexus/__main__.py`, so the CLI from a native install behaves exactly
 like the pip console script.
 
-> **Why the GUI binary is not called `Jarvis`.** `Jarvis` and `jarvis` are the
+> **Why the GUI binary is not called `Nexus`.** `Nexus` and `nexus` are the
 > same path on Windows (NTFS) and on a default macOS APFS volume, so one would
-> silently overwrite the other. `PersonalJarvis` is the name
-> `jarvis.core.branding` already uses for the Windows branded launcher and the
+> silently overwrite the other. `PersonalNexus` is the name
+> `nexus.core.branding` already uses for the Windows branded launcher and the
 > macOS bundle executable.
 
 Layout:
 
-- Windows / Linux: `dist/Jarvis/` with both binaries plus `_internal/`
-- macOS: `dist/Personal Jarvis.app`, CLI at `Contents/MacOS/jarvis`
+- Windows / Linux: `dist/Nexus/` with both binaries plus `_internal/`
+- macOS: `dist/Personal Nexus.app`, CLI at `Contents/MacOS/nexus`
 
 ### Where a frozen install keeps user data
 
-`packaging/pyinstaller_rthook_frozen.py` runs before anything imports `jarvis`
+`packaging/pyinstaller_rthook_frozen.py` runs before anything imports `nexus`
 and points the two documented overrides at the per-user application directory:
 
-- `JARVIS_CONFIG` -> `%LOCALAPPDATA%\Jarvis\jarvis.toml` (`~/.jarvis/jarvis.toml`
+- `NEXUS_CONFIG` -> `%LOCALAPPDATA%\Nexus\nexus.toml` (`~/.nexus/nexus.toml`
   off Windows), seeded once from the copy inside the bundle
-- `JARVIS_DATA_DIR` -> `<that directory>/data`
+- `NEXUS_DATA_DIR` -> `<that directory>/data`
 
-Without it, `jarvis.core.config` would anchor both to the bundle's own
+Without it, `nexus.core.config` would anchor both to the bundle's own
 directory, where an in-place upgrade overwrites the user's settings and an
-uninstall deletes their memory. An explicitly exported `JARVIS_CONFIG` /
-`JARVIS_DATA_DIR` still wins, so a maintainer can point a frozen build at a
+uninstall deletes their memory. An explicitly exported `NEXUS_CONFIG` /
+`NEXUS_DATA_DIR` still wins, so a maintainer can point a frozen build at a
 scratch directory.
 
 ---
@@ -80,14 +80,14 @@ scratch directory.
 ## 3. Building each installer
 
 All three scripts do the same three things: build the frontend if
-`jarvis/ui/web/dist` is missing, run PyInstaller, package the result into
+`nexus/ui/web/dist` is missing, run PyInstaller, package the result into
 `dist/installers/`. Each prints the artifact path and exits non-zero on failure.
 
 ### Windows
 
 ```powershell
 pwsh packaging/windows/build.ps1
-# -> dist/installers/PersonalJarvis-Setup-x64.exe
+# -> dist/installers/PersonalNexus-Setup-x64.exe
 ```
 
 Needs Node 22+, Python 3.12 with `pip install -e ".[desktop,dev]"`, and Inno
@@ -96,22 +96,22 @@ Setup 6 (`winget install --id JRSoftware.InnoSetup -e`). The script finds
 `%LOCALAPPDATA%\Programs\Inno Setup 6`.
 
 Two flags shorten the loop: `-SkipPyInstaller` repackages the existing
-`dist/Jarvis` (seconds instead of ~12 minutes) and `-SkipFrontend` refuses to
+`dist/Nexus` (seconds instead of ~12 minutes) and `-SkipFrontend` refuses to
 run npm.
 
 The wizard itself is `packaging/windows/PersonalJarvis.iss`:
 
 - **per-user** (`PrivilegesRequired=lowest`, `{localappdata}\Programs\Personal
-  Jarvis`) - no administrator prompt, exactly like Chrome. This is also what
+  Nexus`) - no administrator prompt, exactly like Chrome. This is also what
   lets the in-app updater run the upgrade unattended.
 - a **fixed `AppId` GUID** so every future setup upgrades in place instead of
   adding a second entry to "Installed apps"
 - Start Menu shortcut; optional desktop shortcut (off by default)
-- optional **"Add the `jarvis` command to PATH"** (on by default). Implemented
+- optional **"Add the `nexus` command to PATH"** (on by default). Implemented
   in `[Code]` against `HKCU\Environment` and broadcast with `WM_SETTINGCHANGE`,
   so a newly opened terminal sees it without a sign-out. Adding is idempotent,
   and clearing the task on an upgrade removes the entry again.
-- `CloseApplications=yes` so Restart Manager closes a running Personal Jarvis
+- `CloseApplications=yes` so Restart Manager closes a running Personal Nexus
   instead of failing on locked files
 - LZMA2/max, `x64compatible` only, `MinVersion=10.0`
 
@@ -119,7 +119,7 @@ The wizard itself is `packaging/windows/PersonalJarvis.iss`:
 
 ```bash
 ./packaging/macos/build.sh
-# -> dist/installers/PersonalJarvis-macOS-<arm64|x64>.dmg
+# -> dist/installers/PersonalNexus-macOS-<arm64|x64>.dmg
 ```
 
 Owned by `packaging/macos/`. It reads `APPLE_CERTIFICATE_P12_BASE64` and
@@ -129,27 +129,27 @@ freeze, so an unusable certificate fails early), `APPLE_SIGNING_IDENTITY`
 `APPLE_TEAM_ID` and `APPLE_APP_SPECIFIC_PASSWORD`; with none of them set it
 ad-hoc signs, skips notarization and prints a one-line notice. The `.app`'s
 identity (bundle id, minimum system version) comes from the `BUNDLE` block in
-`jarvis.spec`. The usage strings macOS shows in its permission dialogs
+`nexus.spec`. The usage strings macOS shows in its permission dialogs
 (microphone, screen capture, Apple events, the Desktop / Documents / Downloads /
 removable-volume / network-volume folders, local network) come from ONE table,
-`jarvis/core/macos_privacy_strings.py`, which `jarvis.spec` and the managed
+`nexus/core/macos_privacy_strings.py`, which `nexus.spec` and the managed
 source-install app both load by path, so the two apps cannot drift apart. The same
-table carries the German and Spanish versions: `jarvis.spec` declares the languages
+table carries the German and Spanish versions: `nexus.spec` declares the languages
 (`CFBundleLocalizations`) and `build.sh` writes
 `Contents/Resources/{de,es}.lproj/InfoPlist.strings` into the finished `.app`
 (`packaging/macos/add_localizations.py`) BEFORE it signs it, because the files are
 part of the code seal. There
 is deliberately no camera string, no speech-recognition string and no camera
-entitlement: Jarvis has no caller for either. The entitlements embedded by the
+entitlement: Nexus has no caller for either. The entitlements embedded by the
 Developer ID path live in `packaging/macos/entitlements.plist` (no comments; the
 reasoning is in `packaging/macos/README.md`).
 
 Several things in that block are easy to get wrong and invisible to a headless
 smoke run, so the macOS job checks the finished bundle
-(`python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Jarvis.app"`):
+(`python scripts/ci/check_frozen_macos_app.py --app "dist/Personal Nexus.app"`):
 
 - `LSBackgroundOnly` must be `False`. PyInstaller sets it to true whenever the
-  last executable of the bundle is a console one (the `jarvis` CLI is), and
+  last executable of the bundle is a console one (the `nexus` CLI is), and
   LaunchServices then treats the app as having no Dock icon and no windows.
 - The pyobjc frameworks the permission code loads by name (`AVFoundation`
   above all) must be in the frozen archive. That needs the `desktop-macos` extra
@@ -169,7 +169,7 @@ status each time: a microphone row that reads "unavailable" means the framework
 did not load inside the app (the check above only sees that the module is in the
 archive). The v2.5.0 image shipped with the first two defects (BUG-222).
 
-**Permission prompts.** Personal Jarvis asks for a macOS permission at the moment
+**Permission prompts.** Personal Nexus asks for a macOS permission at the moment
 a feature you start needs it (the first dictation asks for the microphone, the
 first screen capture for Screen Recording, and so on) and never at launch;
 nothing is requested up front and no banner or wizard nags. Apple's own dialog or
@@ -177,18 +177,18 @@ System Settings pane does the asking and the app draws nothing around it. Declin
 a permission degrades that one feature and leaves the rest of the app working; the
 app then shows one short toast with one click to the right System Settings pane.
 The dialog text is German and Spanish on a German or Spanish Mac (the build writes
-the `.lproj` strings before signing). `jarvis permissions reset <permission>` makes
+the `.lproj` strings before signing). `nexus permissions reset <permission>` makes
 macOS ask again. This is the designed behaviour; it has not been exercised on a real
 Mac yet (unverified). The
 downloaded app and the managed source-install app are separate apps to macOS
-(`ai.personaljarvis.desktop` and `com.personal-jarvis.desktop`) and each keeps its
+(`ai.personaljarvis.desktop` and `com.personal-nexus.desktop`) and each keeps its
 own grants.
 
 ### Linux
 
 ```bash
 ./packaging/linux/build.sh
-# -> dist/installers/PersonalJarvis-Linux-x86_64.AppImage
+# -> dist/installers/PersonalNexus-Linux-x86_64.AppImage
 ```
 
 Owned by `packaging/linux/`. Built on the oldest supported runner
@@ -227,7 +227,7 @@ certificate import and the app probe before tagging.
 On Windows the workflow signs the **setup executable**. That is the file the
 browser marks with Mark-of-the-Web, so it is the signature SmartScreen weighs;
 files the installer then writes carry no MOTW of their own. Signing the inner
-binaries as well (run PyInstaller, sign `dist/Jarvis`, then
+binaries as well (run PyInstaller, sign `dist/Nexus`, then
 `build.ps1 -SkipPyInstaller`) mainly helps against antivirus false positives on
 PyInstaller bootloaders, and can be added the same way.
 
@@ -244,15 +244,15 @@ manually via `workflow_dispatch`):
    finished `.app` with `scripts/ci/check_frozen_macos_app.py` before the
    headless smoke test.
 2. `release` downloads all of them, refuses to continue if any promised asset is
-   missing, verifies the tag equals `jarvis.__version__`, writes
+   missing, verifies the tag equals `nexus.__version__`, writes
    `installers-SHA256SUMS.txt` (plain `sha256sum` format, flat file names),
    re-verifies it with `sha256sum -c`, and attaches everything to the Release.
 
 `contents: write` is granted to that last job only.
 
 The version check matters twice over: a tag that disagrees with
-`jarvis.__version__` publishes installers nobody can trace back to a commit, and
-the updater compares the release version against `jarvis.__version__` - so a
+`nexus.__version__` publishes installers nobody can trace back to a commit, and
+the updater compares the release version against `nexus.__version__` - so a
 mismatch would offer an update that installs the same build forever.
 
 ---
@@ -260,7 +260,7 @@ mismatch would offer an update that installs the same build forever.
 ## 6. How an installed copy updates itself
 
 `GET /api/update/status` and `POST /api/update/apply` serve all install kinds
-behind one "Update Now" button. `jarvis.core.frozen.is_frozen()` is the only
+behind one "Update Now" button. `nexus.core.frozen.is_frozen()` is the only
 switch between them.
 
 | Kind        | Detected by                          | Update path                                    |
@@ -269,7 +269,7 @@ switch between them.
 | **managed** | install marker + official `origin`   | `git fetch` the published tag, reinstall       |
 | **dev**     | anything else                        | never updates                                  |
 
-For a frozen install (`jarvis/core/installer_update.py`):
+For a frozen install (`nexus/core/installer_update.py`):
 
 1. **Pick the asset.** OS plus CPU architecture map to exactly one name from the
    table in section 1. No mapping (Windows on ARM, Linux on aarch64) means the
@@ -304,14 +304,14 @@ only when `is_frozen()` is true, and the frozen branch never runs git.
 ## 7. What an uninstall keeps
 
 The Windows uninstaller removes the **program directory only**
-(`%LOCALAPPDATA%\Programs\Personal Jarvis`) and its PATH entry, Start Menu
+(`%LOCALAPPDATA%\Programs\Personal Nexus`) and its PATH entry, Start Menu
 shortcut and uninstall registry key.
 
-It deliberately keeps **`%LOCALAPPDATA%\Jarvis`** - `jarvis.toml`, memory,
+It deliberately keeps **`%LOCALAPPDATA%\Nexus`** - `nexus.toml`, memory,
 skills, logs, the chat database. Uninstalling and reinstalling therefore returns
 the user to their own configured app, not to a blank one. The uninstall
 confirmation says so. To remove that too, delete the directory by hand or run
-`jarvis --uninstall` before uninstalling.
+`nexus --uninstall` before uninstalling.
 
 API keys are not in that directory: they live in the OS credential store
 (Windows Credential Manager / Keychain / Secret Service) and survive both.
@@ -322,16 +322,16 @@ API keys are not in that directory: they live in the OS credential store
 
 ```bash
 # the CLI works from the bundle
-dist/Jarvis/jarvis.exe --version
+dist/Nexus/nexus.exe --version
 
 # the backend really boots (Ctrl-C to stop)
-dist/Jarvis/jarvis.exe serve
+dist/Nexus/nexus.exe serve
 curl http://127.0.0.1:<admin_api_port>/api/health
 
 # a full install / upgrade / uninstall cycle, unattended
-PersonalJarvis-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\pj-test" /LOG=install.log
-C:\pj-test\jarvis.exe --version
-PersonalJarvis-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\pj-test"   # upgrade in place
+PersonalNexus-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\pj-test" /LOG=install.log
+C:\pj-test\nexus.exe --version
+PersonalNexus-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\pj-test"   # upgrade in place
 C:\pj-test\unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
@@ -340,7 +340,7 @@ characters; a real install prefix adds roughly 60, which fits inside Windows'
 260-character limit with room to spare, but a deeply nested scratch directory
 does not, and Inno then aborts with `MoveFile failed; code 3`.
 
-Never run the app out of `dist/Jarvis` and then package that directory: the app
+Never run the app out of `dist/Nexus` and then package that directory: the app
 writes runtime state into it, which would ship the builder's own database inside
 the installer. `build.ps1` removes such leftovers before packaging, and a clean
 `--clean` build never has them.

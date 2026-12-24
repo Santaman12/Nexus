@@ -1,7 +1,7 @@
 """Final dictation windows and their lossless text seam."""
 
-from jarvis.dictation.merge import merge_transcripts
-from jarvis.dictation.segment import quality_windows
+from nexus.dictation.merge import merge_transcripts
+from nexus.dictation.segment import quality_windows
 
 BYTES_PER_SECOND = 16_000 * 2
 

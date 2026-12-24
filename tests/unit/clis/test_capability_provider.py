@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from jarvis.clis.capability_provider import (
+from nexus.clis.capability_provider import (
     DOMAIN_VOCAB,
     PLUGIN_CLI_OVERLAP,
     capability_for_spec,
@@ -14,8 +14,8 @@ from jarvis.clis.capability_provider import (
     suppress_plugin_tools_covered_by_cli,
     sync_registry,
 )
-from jarvis.clis.spec import CliCapabilityDecl, CliStatus
-from jarvis.core.capabilities import CapabilityRegistry
+from nexus.clis.spec import CliCapabilityDecl, CliStatus
+from nexus.core.capabilities import CapabilityRegistry
 from tests.unit.clis._fakes import FakeCliRegistry, FakeTool, make_spec
 
 
@@ -149,28 +149,28 @@ def test_keyword_map_drops_generic_german_news_nouns_for_messaging():
 
 
 def test_keyword_map_drops_self_referential_wake_word():
-    # Live bug 2026-06-18 (session b34a4bba): the jarvisctl CLI declares the
-    # object "jarvis" for the jarvis-control domain. Because "Jarvis" is the wake
-    # word present in virtually EVERY transcript ("Hey Jarvis, …"), using it as a
-    # forcing keyword made the evidence gate mandate cli_jarvisctl on every
-    # utterance — e.g. the smalltalk turn "Hey Jarvis, was geht ab? Kannst du mir
+    # Live bug 2026-06-18 (session b34a4bba): the nexusctl CLI declares the
+    # object "nexus" for the nexus-control domain. Because "Nexus" is the wake
+    # word present in virtually EVERY transcript ("Hey Nexus, …"), using it as a
+    # forcing keyword made the evidence gate mandate cli_nexusctl on every
+    # utterance — e.g. the smalltalk turn "Hey Nexus, was geht ab? Kannst du mir
     # bitte mal". The wake word can never be a domain-specific signal, so it must
     # be dropped from derived keywords (the real objects stay).
     spec = replace(
-        make_spec("jarvisctl", domains=("jarvis-control",)),
+        make_spec("nexusctl", domains=("nexus-control",)),
         capabilities=(
             CliCapabilityDecl(
-                domains=("jarvis-control",),
+                domains=("nexus-control",),
                 verbs=("list", "show", "restart"),
-                objects=("task", "tasks", "settings", "yourself", "jarvis"),
-                description="control jarvis itself",
+                objects=("task", "tasks", "settings", "yourself", "nexus"),
+                description="control nexus itself",
             ),
         ),
     )
-    fake = FakeCliRegistry({"jarvisctl": spec}, active=[FakeTool("cli_jarvisctl")])
+    fake = FakeCliRegistry({"nexusctl": spec}, active=[FakeTool("cli_nexusctl")])
     out = connected_domain_keyword_map(fake)
-    assert "settings" in out["jarvis-control"]  # genuine keyword kept
-    assert "jarvis" not in out["jarvis-control"]  # wake word dropped
+    assert "settings" in out["nexus-control"]  # genuine keyword kept
+    assert "nexus" not in out["nexus-control"]  # wake word dropped
 
 
 def test_keyword_map_defensive_against_broken_registry():

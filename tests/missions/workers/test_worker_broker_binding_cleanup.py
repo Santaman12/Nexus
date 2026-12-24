@@ -9,19 +9,19 @@ from typing import Any
 
 import pytest
 
-import jarvis.claude_auth_state as claude_auth_state
-import jarvis.codex_auth_state as codex_auth_state
-import jarvis.codex_quota_state as codex_quota_state
-import jarvis.missions.init as missions_init
-import jarvis.missions.workers.claude_direct_worker as claude_module
-import jarvis.missions.workers.codex_direct_worker as codex_module
-import jarvis.missions.workers.google_cli_worker as google_module
-from jarvis.google_cli.resolver import GoogleCli
-from jarvis.missions.workers.api_agent_worker import ApiAgentWorker
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.codex_direct_worker import CodexDirectWorker
-from jarvis.missions.workers.gemini_worker import GeminiWorker
-from jarvis.missions.workers.google_cli_worker import (
+import nexus.claude_auth_state as claude_auth_state
+import nexus.codex_auth_state as codex_auth_state
+import nexus.codex_quota_state as codex_quota_state
+import nexus.missions.init as missions_init
+import nexus.missions.workers.claude_direct_worker as claude_module
+import nexus.missions.workers.codex_direct_worker as codex_module
+import nexus.missions.workers.google_cli_worker as google_module
+from nexus.google_cli.resolver import GoogleCli
+from nexus.missions.workers.api_agent_worker import ApiAgentWorker
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.codex_direct_worker import CodexDirectWorker
+from nexus.missions.workers.gemini_worker import GeminiWorker
+from nexus.missions.workers.google_cli_worker import (
     BrokerMcpConfigurationError,
     GoogleCliWorker,
     _build_agy_worker_env,
@@ -41,9 +41,9 @@ class _CountingBinding:
 
     def mcp_server_config(self) -> dict[str, dict[str, object]]:
         return {
-            "jarvis_worker_tools": {
+            "nexus_worker_tools": {
                 "command": "python",
-                "args": ["-m", "jarvis.missions.workers.broker_stdio"],
+                "args": ["-m", "nexus.missions.workers.broker_stdio"],
             }
         }
 
@@ -419,7 +419,7 @@ def test_agy_mcp_settings_failure_raises_typed_error(
     with pytest.raises(BrokerMcpConfigurationError, match="could not be written"):
         _build_agy_worker_env(
             {},
-            mcp_servers={"jarvis_worker_tools": {"command": "python", "args": []}},
+            mcp_servers={"nexus_worker_tools": {"command": "python", "args": []}},
         )
 
 

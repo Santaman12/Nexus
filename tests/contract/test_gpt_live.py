@@ -5,11 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.protocols import SupervisorToolDescriptor, ToolResult
-from jarvis.live.config import LiveConfig
-from jarvis.live.session import LiveVoiceSession
-from jarvis.live.state import LiveLedger, TranscriptFragment
-from jarvis.live.tools import LiveTools
+from nexus.core.protocols import SupervisorToolDescriptor, ToolResult
+from nexus.live.config import LiveConfig
+from nexus.live.session import LiveVoiceSession
+from nexus.live.state import LiveLedger, TranscriptFragment
+from nexus.live.tools import LiveTools
 
 
 class Gateway:
@@ -147,15 +147,15 @@ async def test_empty_completion_snapshot_keeps_collected_calls(ledger):
 
 
 def test_profile_migration_backup(tmp_path, monkeypatch):
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     original = '[brain.realtime]\nprovider = "openai-realtime"\n[voice]\nmode = "realtime"\n'
     path.write_text(original, encoding="utf-8")
     monkeypatch.setattr(config_writer, "_update_config_soll_section", lambda *a: None)  # i18n-allow
     profile = LiveConfig(configured=True, backend_model="chosen-model")
     config_writer.set_live_profile(profile.model_dump(), path=path)
-    assert path.with_name("jarvis.toml.pre-live.bak").read_text() == original
+    assert path.with_name("nexus.toml.pre-live.bak").read_text() == original
     import tomllib
 
     saved = tomllib.loads(path.read_text())
@@ -167,14 +167,14 @@ def test_config_matches_frontend_interface():
     import re
     from pathlib import Path
 
-    source = Path("jarvis/ui/web/frontend/src/components/providers/LiveProfile.tsx").read_text()
+    source = Path("nexus/ui/web/frontend/src/components/providers/LiveProfile.tsx").read_text()
     body = source.split("export interface LiveProfileValue {", 1)[1].split("}", 1)[0]
     assert set(re.findall(r"(\w+)\??:", body)) == set(LiveConfig.model_fields)
 
 
 @pytest.mark.asyncio
 async def test_operation_model_does_not_change_other_tasks():
-    from jarvis.core.model_selection import ModelSelection, operation_model, use_operation_model
+    from nexus.core.model_selection import ModelSelection, operation_model, use_operation_model
 
     async def work(name):
         with use_operation_model(ModelSelection("openai", name)):
@@ -187,7 +187,7 @@ async def test_operation_model_does_not_change_other_tasks():
 
 @pytest.mark.asyncio
 async def test_approval_requires_new_unambiguous_confirmation(ledger):
-    from jarvis.safety.tool_executor import VOICE_CONFIRM_SENTINEL
+    from nexus.safety.tool_executor import VOICE_CONFIRM_SENTINEL
 
     class ApprovalGateway(Gateway):
         async def execute(self, name, args, request):
@@ -215,7 +215,7 @@ async def test_approval_requires_new_unambiguous_confirmation(ledger):
 
 class _ApprovalGateway(Gateway):
     async def execute(self, name, args, request):
-        from jarvis.safety.tool_executor import VOICE_CONFIRM_SENTINEL
+        from nexus.safety.tool_executor import VOICE_CONFIRM_SENTINEL
 
         self.calls.append((name, args, request))
         return ToolResult(False, {}, VOICE_CONFIRM_SENTINEL)
@@ -376,7 +376,7 @@ async def test_gemini_native_core_does_not_dispatch_a_second_model(ledger):
 async def test_vertex_namespaced_call_uses_the_same_gateway(ledger):
     runtime = LiveTools(Gateway(), ledger, "s", language="en", backend_model="")
     declarations = runtime.declarations()
-    name = next(d["name"] for d in declarations if d["name"].startswith("jarvis_"))
+    name = next(d["name"] for d in declarations if d["name"].startswith("nexus_"))
     result = await runtime.execute("c", "default:" + name, {"text": "hello"}, 0)
     assert result["success"]
     assert runtime.gateway.calls[0][0] == "write-file"
@@ -386,10 +386,10 @@ def test_browser_voice_request_actions_have_frontend_consumers():
     from pathlib import Path
     from typing import get_args, get_type_hints
 
-    from jarvis.core.events import BrowserVoiceRequested
+    from nexus.core.events import BrowserVoiceRequested
 
     source = Path(
-        "jarvis/ui/web/frontend/src/components/voice/BrowserRealtimeControl.tsx"
+        "nexus/ui/web/frontend/src/components/voice/BrowserRealtimeControl.tsx"
     ).read_text()
     for action in get_args(get_type_hints(BrowserVoiceRequested)["action"]):
         assert f'action === "{action}"' in source
@@ -418,7 +418,7 @@ async def test_closing_voice_does_not_cancel_started_work(ledger):
 
 def test_native_declarations_are_accepted_by_google_sdk(ledger):
     types = pytest.importorskip("google.genai.types")
-    from jarvis.plugins.realtime.gemini_live import _sanitize_declarations
+    from nexus.plugins.realtime.gemini_live import _sanitize_declarations
 
     tools = LiveTools(Gateway(), ledger, "s", language="en", backend_model="")
     declarations = tuple({k: v for k, v in d.items() if k != "type"} for d in tools.declarations())
@@ -427,9 +427,9 @@ def test_native_declarations_are_accepted_by_google_sdk(ledger):
 
 @pytest.mark.asyncio
 async def test_local_manual_response_does_not_block_receiving_audio(ledger):
-    from jarvis.core.protocols import AudioChunk
-    from jarvis.live.native import NativeLiveVoiceSession
-    from jarvis.realtime.protocol import RealtimeEvent
+    from nexus.core.protocols import AudioChunk
+    from nexus.live.native import NativeLiveVoiceSession
+    from nexus.realtime.protocol import RealtimeEvent
 
     received, release = asyncio.Event(), asyncio.Event()
 
@@ -473,8 +473,8 @@ async def test_local_manual_response_does_not_block_receiving_audio(ledger):
 
 @pytest.mark.asyncio
 async def test_browser_audio_keeps_wake_capture_until_the_browser_takes_over(monkeypatch):
-    from jarvis.realtime import factory
-    from jarvis.speech.pipeline import SpeechPipeline, _SessionInputBuffer
+    from nexus.realtime import factory
+    from nexus.speech.pipeline import SpeechPipeline, _SessionInputBuffer
 
     original = _SessionInputBuffer(capture=object())
     pipeline = SpeechPipeline.__new__(SpeechPipeline)
@@ -491,7 +491,7 @@ async def test_browser_audio_keeps_wake_capture_until_the_browser_takes_over(mon
     async with pipeline._capture_first_session_input() as buffer:
         assert not original._closed
         assert buffer is original
-        from jarvis.live import startup
+        from nexus.live import startup
 
         startup.offer("wake-capture", buffer)
         await startup.take("wake-capture", None)
@@ -515,8 +515,8 @@ def test_tool_text_is_redacted_without_corrupting_image_bytes():
 
 
 def test_disabled_computer_use_does_not_expose_its_primitives(monkeypatch):
-    from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-    from jarvis.harness import computer_use_context
+    from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+    from nexus.harness import computer_use_context
 
     tool = SimpleNamespace(
         execute=lambda *args: None,
@@ -538,7 +538,7 @@ def test_disabled_computer_use_does_not_expose_its_primitives(monkeypatch):
 
 
 def test_recovery_history_is_bounded_and_keeps_user_text_as_data():
-    from jarvis.live.recovery import seed_messages
+    from nexus.live.recovery import seed_messages
 
     fragments = [
         {"role": "user" if i % 2 else "assistant", "delta": "x" * 1000} for i in range(200)
@@ -551,8 +551,8 @@ def test_recovery_history_is_bounded_and_keeps_user_text_as_data():
 
 @pytest.mark.asyncio
 async def test_recovery_preserves_context_and_waits_for_new_input(ledger, monkeypatch):
-    import jarvis.live.session as module
-    from jarvis.live import recovery
+    import nexus.live.session as module
+    from nexus.live import recovery
 
     async def permit():
         return None
@@ -689,7 +689,7 @@ async def test_late_transcript_cannot_reopen_tool_execution_after_close(ledger):
 
 @pytest.mark.asyncio
 async def test_cancelled_work_stays_cancelled_when_a_new_request_arrives(ledger):
-    from jarvis.safety.tool_executor import VOICE_CONFIRM_SENTINEL
+    from nexus.safety.tool_executor import VOICE_CONFIRM_SENTINEL
 
     started, release = asyncio.Event(), asyncio.Event()
 
@@ -743,8 +743,8 @@ async def test_cancelled_generation_cannot_act_after_new_input(ledger, name):
 
 @pytest.mark.asyncio
 async def test_task_keeps_starting_agent_after_settings_change():
-    from jarvis.brain.manager import BrainManager
-    from jarvis.core.model_selection import operation_model
+    from nexus.brain.manager import BrainManager
+    from nexus.core.model_selection import operation_model
 
     worker = SimpleNamespace(provider="openai-api", model="original", reasoning_effort="medium")
     config = SimpleNamespace(brain=SimpleNamespace(worker=worker))
@@ -774,9 +774,9 @@ async def test_task_keeps_starting_agent_after_settings_change():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("terminal", ["session.started", "error", "session.closed"])
 async def test_provider_test_uses_continuous_contract_and_closes_session(monkeypatch, terminal):
-    from jarvis.brain.provider_test import _default_realtime_probe
-    from jarvis.core import config, registry
-    from jarvis.live import recovery
+    from nexus.brain.provider_test import _default_realtime_probe
+    from nexus.core import config, registry
+    from nexus.live import recovery
 
     opened, sent, closed = [], [], []
 
@@ -826,15 +826,15 @@ def test_live_profile_capability_reaches_api_and_frontend(monkeypatch):
     from pathlib import Path
     from typing import get_args, get_type_hints
 
-    from jarvis.ui.web import provider_routes as routes
-    from jarvis.ui.web.provider_spec import ProviderSpec, get_spec
+    from nexus.ui.web import provider_routes as routes
+    from nexus.ui.web.provider_spec import ProviderSpec, get_spec
 
     monkeypatch.setattr(routes, "_is_credential_present", lambda *args: False)
     monkeypatch.setattr(routes.cfg_mod, "get_secret", lambda *args, **kwargs: None)
     spec = get_spec("openai-live")
     payload = routes._spec_to_payload(spec, active_brain=None, active_tts=None, active_stt=None)
     assert payload["configuration_surface"] == "live"
-    source = Path("jarvis/ui/web/frontend/src/hooks/useProviders.ts").read_text(encoding="utf-8")
+    source = Path("nexus/ui/web/frontend/src/hooks/useProviders.ts").read_text(encoding="utf-8")
     union = " | ".join(
         f'"{value}"' for value in get_args(get_type_hints(ProviderSpec)["configuration_surface"])
     )
@@ -845,8 +845,8 @@ def test_browser_audio_does_not_wait_for_a_legacy_desktop_offer(monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from jarvis.realtime import factory
-    from jarvis.ui.web import settings_routes
+    from nexus.realtime import factory
+    from nexus.ui.web import settings_routes
 
     monkeypatch.setattr(factory, "realtime_browser_audio", lambda cfg: True)
     monkeypatch.setattr(settings_routes, "_realtime_available_provider", lambda cfg: "openai-live")
@@ -868,7 +868,7 @@ def test_browser_audio_does_not_wait_for_a_legacy_desktop_offer(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_sdp_keeps_its_terminal_crlf_through_validation_and_broker():
-    from jarvis.realtime.offer_broker import (
+    from nexus.realtime.offer_broker import (
         RealtimeTransportOfferBroker,
         validate_webrtc_offer_sdp,
     )
@@ -924,7 +924,7 @@ async def test_large_catalog_fits_rtc_and_remains_fully_discoverable(ledger):
 
 
 @pytest.mark.asyncio
-async def test_live_drives_jarvis_bar_indicators(ledger):
+async def test_live_drives_nexus_bar_indicators(ledger):
     """Thinking while the model works, speaking while it talks — on both transports."""
     import base64
 
@@ -973,7 +973,7 @@ async def test_live_drives_jarvis_bar_indicators(ledger):
 
     # WebRTC (ChatGPT Live): audio travels over RTP, but the speaking
     # signal must still reach the bar — without it the bar never leaves
-    # listening while Jarvis talks.
+    # listening while Nexus talks.
     session = make_session(webrtc=True)
     await response_created(session)
     assert {"type": "thinking"} in json_frames
@@ -1100,8 +1100,8 @@ async def test_live_usage_keeps_the_calls_model_after_a_settings_change(ledger):
 
 @pytest.mark.asyncio
 async def test_native_tool_search_ranks_instead_of_requiring_every_word(ledger):
-    # 2026-09-20: "die Jarvis Agenten" found nothing on the native path because
-    # every query word had to occur in one tool; Jarvis said none existed.
+    # 2026-09-20: "die Nexus Agenten" found nothing on the native path because
+    # every query word had to occur in one tool; Nexus said none existed.
     runtime = LiveTools(Gateway(), ledger, "s", language="en", backend_model="")
     runtime.declarations()
     result = await runtime.execute("d", "discover_tools", {"query": "please write the file"}, 0)
@@ -1150,7 +1150,7 @@ async def test_a_read_is_not_discarded_when_the_user_kept_talking(ledger):
     [("Mhm.", False), (" hm", False), ("Ähm", False), (" Ja", True), ("stop", True)],  # i18n-allow
 )
 def test_only_words_beyond_a_backchannel_count_as_new_input(fragment, counts):
-    from jarvis.live.session import _says_something
+    from nexus.live.session import _says_something
 
     assert _says_something(fragment) is counts
 

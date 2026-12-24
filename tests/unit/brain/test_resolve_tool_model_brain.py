@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain import resolver
-from jarvis.core.config import BrainProviderConfig, BrainTierConfig, JarvisConfig
+from nexus.brain import resolver
+from nexus.core.config import BrainProviderConfig, BrainTierConfig, NexusConfig
 
 
 class _FakeRegistry:
@@ -46,8 +46,8 @@ def _clean_cache() -> Any:
     resolver._reset_for_tests()
 
 
-def _cfg(provider: str | None, **provider_fields: Any) -> JarvisConfig:
-    config = JarvisConfig()
+def _cfg(provider: str | None, **provider_fields: Any) -> NexusConfig:
+    config = NexusConfig()
     if provider is not None:
         config.brain.tool_model = BrainTierConfig(provider=provider)
         if provider_fields:
@@ -140,7 +140,7 @@ def test_the_legacy_computer_use_name_still_resolves(
     carry `computer_use` and must keep working (AP-16 read-time alias)."""
     registry = _FakeRegistry(["gemini"])
     monkeypatch.setattr(resolver, "_get_registry", lambda: registry)
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.computer_use = BrainTierConfig(provider="gemini")
 
     assert resolver.resolve_tool_model_brain(config) == "brain:gemini"

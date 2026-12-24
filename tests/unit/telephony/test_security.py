@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from twilio.request_validator import RequestValidator
 
-from jarvis.telephony.security import (
+from nexus.telephony.security import (
     constant_time_equals,
     generate_call_secret,
     public_url_for,
@@ -30,7 +30,7 @@ def test_constant_time_equals():
 
 def test_validate_signature_accepts_real_signature():
     token = "abcdef1234567890"
-    url = "https://jarvis.example.com/api/telephony/voice"
+    url = "https://nexus.example.com/api/telephony/voice"
     params = {"CallSid": "CA1", "From": "+4930", "To": "+4940"}
     sig = RequestValidator(token).compute_signature(url, params)
     assert validate_twilio_signature(auth_token=token, signature=sig, url=url, params=params)
@@ -38,7 +38,7 @@ def test_validate_signature_accepts_real_signature():
 
 def test_validate_signature_rejects_tampered_params():
     token = "abcdef1234567890"
-    url = "https://jarvis.example.com/api/telephony/voice"
+    url = "https://nexus.example.com/api/telephony/voice"
     params = {"CallSid": "CA1", "From": "+4930"}
     sig = RequestValidator(token).compute_signature(url, params)
     tampered = {"CallSid": "CA1", "From": "+666"}

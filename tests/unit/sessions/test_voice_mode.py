@@ -7,16 +7,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ListeningStarted,
     RealtimeSessionReady,
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import _SCHEMA_PATH, SessionStore
-from jarvis.ui.web import sessions_routes
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import _SCHEMA_PATH, SessionStore
+from nexus.ui.web import sessions_routes
 
 
 def _legacy_schema_without_voice_mode() -> str:

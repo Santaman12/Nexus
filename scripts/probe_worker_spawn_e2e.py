@@ -24,8 +24,8 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO))
 
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker  # noqa: E402
-from jarvis.missions.workers.stream_consumer import (  # noqa: E402
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker  # noqa: E402
+from nexus.missions.workers.stream_consumer import (  # noqa: E402
     ClaudeAssistantMessage,
     ClaudeResult,
 )
@@ -84,8 +84,8 @@ async def _run() -> int:
         elif isinstance(ev, ClaudeResult):
             result_text = ev.result or ""
 
-    leaked = (work / ".jarvis-mcp.json").exists()
-    cfg_in_logs = (logs / ".jarvis-mcp.json").exists()
+    leaked = (work / ".nexus-mcp.json").exists()
+    cfg_in_logs = (logs / ".nexus-mcp.json").exists()
 
     print(f"[probe] events={events} tool_used={tool_used}")
     print(f"[probe] worker result: {result_text[:300]!r}")

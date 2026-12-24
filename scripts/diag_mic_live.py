@@ -1,7 +1,7 @@
 """Read 2 seconds from the current default mic and report per-100ms RMS.
 
 Detects mute / device-mismatch by comparing live RMS against the heartbeat
-RMS that the Jarvis voice pipeline sees.  No side effects.
+RMS that the Nexus voice pipeline sees.  No side effects.
 """
 from __future__ import annotations
 

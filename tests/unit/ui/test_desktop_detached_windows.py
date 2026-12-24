@@ -8,7 +8,7 @@ two windows from corrupting each other and the process from lingering:
 - idempotent detach (second call focuses, never duplicates),
 - reasoned ``ok: false`` answers instead of exceptions,
 - the injection matrix (embedded flag always; broker token ONLY for the voice
-  window; the single-use ``__JARVIS_TOKEN`` never re-offered),
+  window; the single-use ``__NEXUS_TOKEN`` never re-offered),
 - last-window-quit semantics (X on main with detached windows open must NOT
   quit; the final window sets the flag; teardown sweeps the registry),
 - the routes' honest no-desktop-shell degradation and off-loop dispatch.
@@ -28,8 +28,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.desktop_app import DETACHABLE_VIEWS, WINDOW_TITLE, DesktopApp
-from jarvis.ui.web.desktop_routes import router as desktop_router
+from nexus.ui.desktop_app import DETACHABLE_VIEWS, WINDOW_TITLE, DesktopApp
+from nexus.ui.web.desktop_routes import router as desktop_router
 
 
 class _FakeWindow:
@@ -92,15 +92,15 @@ def _app(monkeypatch: pytest.MonkeyPatch | None = None) -> DesktopApp:
     )
     if monkeypatch is not None:
         monkeypatch.setattr(
-            "jarvis.ui.desktop_app._bring_window_to_front_by_title",
+            "nexus.ui.desktop_app._bring_window_to_front_by_title",
             lambda _title: True,
         )
         monkeypatch.setattr(
-            "jarvis.ui.icon_utils.set_window_icon_by_title",
+            "nexus.ui.icon_utils.set_window_icon_by_title",
             lambda _title, _icon: True,
         )
         monkeypatch.setattr(
-            "jarvis.ui.icon_utils.project_icon_path", lambda: "icon.ico"
+            "nexus.ui.icon_utils.project_icon_path", lambda: "icon.ico"
         )
     return app
 
@@ -138,7 +138,7 @@ def test_open_detached_is_idempotent_and_focuses(monkeypatch) -> None:
     monkeypatch.setitem(sys.modules, "webview", _fake_webview(created))
     focused: list[str] = []
     monkeypatch.setattr(
-        "jarvis.ui.desktop_app._bring_window_to_front_by_title",
+        "nexus.ui.desktop_app._bring_window_to_front_by_title",
         lambda title: focused.append(title) or True,
     )
 
@@ -193,13 +193,13 @@ def test_voice_window_gets_broker_token_and_embedded_flag(monkeypatch) -> None:
     app._inject_into_secondary(window, "chats")
 
     js = "".join(window.evaluated)
-    assert "__JARVIS_EMBEDDED_DESKTOP = true" in js
-    assert "__JARVIS_REALTIME_BROKER_TOKEN" in js
+    assert "__NEXUS_EMBEDDED_DESKTOP = true" in js
+    assert "__NEXUS_REALTIME_BROKER_TOKEN" in js
     assert "broker-secret" in js
-    assert "jarvis-token-ready" in js
+    assert "nexus-token-ready" in js
     # The bootstrap token is single-use and already consumed by the main
     # window — re-offering it would 401 the cookie exchange.
-    assert "__JARVIS_TOKEN =" not in js
+    assert "__NEXUS_TOKEN =" not in js
 
 
 def test_ide_window_gets_no_broker_token(monkeypatch) -> None:
@@ -209,9 +209,9 @@ def test_ide_window_gets_no_broker_token(monkeypatch) -> None:
     app._inject_into_secondary(window, "agentic-ide")
 
     js = "".join(window.evaluated)
-    assert "__JARVIS_EMBEDDED_DESKTOP = true" in js
-    assert "__JARVIS_REALTIME_BROKER_TOKEN" not in js
-    assert "jarvis-token-ready" in js
+    assert "__NEXUS_EMBEDDED_DESKTOP = true" in js
+    assert "__NEXUS_REALTIME_BROKER_TOKEN" not in js
+    assert "nexus-token-ready" in js
 
 
 # --- quit semantics ----------------------------------------------------------
@@ -341,7 +341,7 @@ def test_every_window_load_rewires_the_drop_path_bridge(monkeypatch) -> None:
 
     registered: list[Any] = []
     monkeypatch.setattr(
-        "jarvis.ui.native_drop.register_native_drop",
+        "nexus.ui.native_drop.register_native_drop",
         lambda window: registered.append(window) or True,
     )
     app = _app(monkeypatch)
@@ -468,9 +468,9 @@ def test_visualization_window_gets_no_broker_token(monkeypatch) -> None:
     app._inject_into_secondary(window, "visualization")
 
     js = "".join(window.evaluated)
-    assert "__JARVIS_EMBEDDED_DESKTOP = true" in js
-    assert "__JARVIS_REALTIME_BROKER_TOKEN" not in js
-    assert "jarvis-token-ready" in js
+    assert "__NEXUS_EMBEDDED_DESKTOP = true" in js
+    assert "__NEXUS_REALTIME_BROKER_TOKEN" not in js
+    assert "nexus-token-ready" in js
 
 
 # --- routes ------------------------------------------------------------------

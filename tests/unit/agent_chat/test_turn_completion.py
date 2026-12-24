@@ -7,14 +7,14 @@ import json
 
 import pytest
 
-from jarvis.agent_chat import service as service_module
-from jarvis.agent_chat.events import make_event
-from jarvis.agent_chat.questions import parse_questions
-from jarvis.agent_chat.runner_api import TurnHandle
-from jarvis.agent_chat.service import AgentChatService, _Running
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agent_chat.turn_completion import TurnCompletion, offer_instead_of_action
-from jarvis.core.protocols import current_chat_turn
+from nexus.agent_chat import service as service_module
+from nexus.agent_chat.events import make_event
+from nexus.agent_chat.questions import parse_questions
+from nexus.agent_chat.runner_api import TurnHandle
+from nexus.agent_chat.service import AgentChatService, _Running
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agent_chat.turn_completion import TurnCompletion, offer_instead_of_action
+from nexus.core.protocols import current_chat_turn
 
 QUESTION = {"question": "Which project?", "options": ["Reading tracker", "Budget tracker"]}
 
@@ -89,7 +89,7 @@ async def waiting(gate, svc, handle):
             "tool_call",
             {
                 "call_id": "q",
-                "name": "mcp__jarvis__society_ask_user",
+                "name": "mcp__nexus__society_ask_user",
                 "input": {"questions": [QUESTION]},
             },
         )
@@ -214,7 +214,7 @@ async def test_service_continues_to_artifact_after_question_without_another_user
     runner,
     cancel_wait,
 ):
-    from jarvis.society.runtime import SocietyRuntime
+    from nexus.society.runtime import SocietyRuntime
 
     svc = AgentChatService(AgentChatStore(":memory:"))
     rt = SocietyRuntime(tmp_path, seed_starter_team=False, chat_service=lambda: svc)

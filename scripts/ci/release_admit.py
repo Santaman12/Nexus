@@ -5,7 +5,7 @@ Every tag-triggered workflow (PyPI, desktop installers, signed installer)
 runs this first through ``.github/workflows/release-gate.yml``. It checks:
 
 1. the tag is ``vX.Y.Z`` and matches ``pyproject.toml`` and
-   ``jarvis.__version__``;
+   ``nexus.__version__``;
 2. ``CHANGELOG.md`` has a ``## [X.Y.Z]`` section;
 3. the tagged commit is reachable from ``origin/main`` (no release from an
    unmerged branch);
@@ -33,7 +33,7 @@ GATE_CHECK = "CI gate"
 
 def versions(root: Path = REPO_ROOT) -> tuple[str, str]:
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    init = (root / "jarvis" / "__init__.py").read_text(encoding="utf-8")
+    init = (root / "nexus" / "__init__.py").read_text(encoding="utf-8")
     match = re.search(r'__version__ = "([^"]+)"', init)
     return project["project"]["version"], match.group(1) if match else ""
 
@@ -51,7 +51,7 @@ def check_identity(tag: str, root: Path = REPO_ROOT) -> list[str]:
     version = match.group(1)
     project, package = versions(root)
     if not (version == project == package):
-        errors.append(f"tag {version} != pyproject {project} / jarvis.__version__ {package}")
+        errors.append(f"tag {version} != pyproject {project} / nexus.__version__ {package}")
     if not changelog_has(version, root):
         errors.append(f"CHANGELOG.md has no '## [{version}]' section")
     return errors

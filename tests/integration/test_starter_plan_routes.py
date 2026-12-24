@@ -6,11 +6,11 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web import provider_routes, starter_plan_routes
-from jarvis.ui.web.server import WebServer
+from nexus.core import config as cfg_mod
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web import provider_routes, starter_plan_routes
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def secrets(monkeypatch) -> dict[str, str]:
 
 @pytest.fixture
 def server() -> WebServer:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     srv = WebServer(cfg, bus=EventBus())
     srv.app.state.cfg = cfg

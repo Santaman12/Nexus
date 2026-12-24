@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import DictationConfig
-from jarvis.core.events import DictationCompleted, DictationTranscript
-from jarvis.speech import pipeline as pipeline_mod
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.bus import EventBus
+from nexus.core.config import DictationConfig
+from nexus.core.events import DictationCompleted, DictationTranscript
+from nexus.speech import pipeline as pipeline_mod
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _pipeline(monkeypatch):

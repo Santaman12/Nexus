@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.completeness import (
+from nexus.speech.completeness import (
     Completeness,
     CompletenessVerdict,
     classify_completeness,
@@ -78,7 +78,7 @@ INCOMPLETE_CASES = [
     "Ich brauche einen",   # indefinite article
     "Kauf Milch und",      # conjunction
     "Ich glaube dass",     # conjunction (subordinating)
-    "Jarvis wenn",         # subordinator
+    "Nexus wenn",         # subordinator
     "wenn",                # bare subordinator
     "falls",               # bare subordinator
     "Send a mail to",      # EN preposition "to" (kept — never a complete tail)

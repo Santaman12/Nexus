@@ -6,22 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import JarvisConfig
-from jarvis.core.config_writer import set_wiki_vault_root
+from nexus.core.config import NexusConfig
+from nexus.core.config_writer import set_wiki_vault_root
 
 
 @pytest.mark.parametrize(
     "selected",
     [
-        "D:\\Knowledge\\Main Vault\\Jarvis",
-        "/srv/knowledge/main-vault/Jarvis",
+        "D:\\Knowledge\\Main Vault\\Nexus",
+        "/srv/knowledge/main-vault/Nexus",
     ],
 )
 def test_selected_vault_survives_config_reload(
     tmp_path: Path,
     selected: str,
 ) -> None:
-    config_path = tmp_path / "jarvis.toml"
+    config_path = tmp_path / "nexus.toml"
     config_path.write_text(
         "[wiki_integration]\n"
         "enabled = true\n"
@@ -35,7 +35,7 @@ def test_selected_vault_survives_config_reload(
     # The file must keep the user's path VERBATIM (a Windows rewrite must not
     # mangle a POSIX vault path or vice versa).
     assert parsed["wiki_integration"]["vault_root"] == selected
-    reloaded = JarvisConfig.model_validate(parsed)
+    reloaded = NexusConfig.model_validate(parsed)
     # In memory the value is a Path; compare Path-to-Path so the assertion does
     # not fail on the host platform's separator rendering of a FOREIGN-style
     # path (str(WindowsPath("/srv/x")) == r"\srv\x").

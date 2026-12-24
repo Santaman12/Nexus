@@ -1,8 +1,8 @@
 """Permanent fix for the post-reboot audio-device-index drift (BUG-014 class).
 
-Symptom (2026-05-25): the user rebooted, said "Hey Jarvis", the wake word was
+Symptom (2026-05-25): the user rebooted, said "Hey Nexus", the wake word was
 detected (score 0.962) and the state machine woke — but no chime/answer was
-audible. Root cause: Jarvis autostarts before Windows finishes enumerating
+audible. Root cause: Nexus autostarts before Windows finishes enumerating
 audio endpoints. PortAudio froze a partial device table (4 instead of 7
 devices) for the whole process; the resolved speaker index then pointed at a
 stale/silent endpoint (idx 14 = monitor instead of the USB headset) and every
@@ -15,8 +15,8 @@ sounddevice, no audio hardware) and must never raise.
 """
 from __future__ import annotations
 
-import jarvis.audio.device_init as di
-from jarvis.audio.device_init import wait_for_stable_audio_devices
+import nexus.audio.device_init as di
+from nexus.audio.device_init import wait_for_stable_audio_devices
 
 
 class FakeClock:

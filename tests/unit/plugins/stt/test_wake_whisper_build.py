@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.plugins.stt as stt_pkg
-from jarvis.core.config import STTConfig
-from jarvis.plugins.stt import build_wake_whisper
-from jarvis.plugins.stt.fwhisper import FasterWhisperProvider
+import nexus.plugins.stt as stt_pkg
+from nexus.core.config import STTConfig
+from nexus.plugins.stt import build_wake_whisper
+from nexus.plugins.stt.fwhisper import FasterWhisperProvider
 
 
 @pytest.fixture(autouse=True)
@@ -129,7 +129,7 @@ def test_build_wake_whisper_custom_phrase_fast_first_stays_base_for_quick_boot()
 
 
 def test_build_wake_whisper_default_phrase_gets_turbo_no_bias_on_cuda() -> None:
-    # The default "Hey Jarvis" / OWW path carries NO custom bias, so on a CUDA
+    # The default "Hey Nexus" / OWW path carries NO custom bias, so on a CUDA
     # box with the high-accuracy OPT-IN it still gets the fast turbo upgrade
     # (no bias means nothing to hallucinate the wake onto silence).
     cfg = STTConfig(wake_high_accuracy=True)
@@ -184,7 +184,7 @@ def test_build_wake_whisper_biases_prompt_with_custom_phrase() -> None:
     # matcher (a stray "Ruben" in speech is not an adjacent "hey ruben") plus the
     # no_speech_prob/RMS gates: false-wake stayed ~0% on real speech. So the bias
     # is re-enabled on this path. It is scoped to the custom phrase only -- the
-    # OWW/"Hey Jarvis" paths pass no phrase and stay unbiased (test below).
+    # OWW/"Hey Nexus" paths pass no phrase and stay unbiased (test below).
     p = build_wake_whisper(
         STTConfig(), language="de", wake_phrase="Hey Ruben", cuda_available=False
     )
@@ -210,11 +210,11 @@ def test_build_wake_whisper_default_has_no_prompt_bias() -> None:
 # first.
 import json  # noqa: E402
 
-from jarvis.plugins.stt import _wake_cuda_available, _wake_cuda_cache_path  # noqa: E402
+from nexus.plugins.stt import _wake_cuda_available, _wake_cuda_cache_path  # noqa: E402
 
 
 def test_wake_cuda_cache_path_honours_data_dir_env(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     assert _wake_cuda_cache_path() == tmp_path / "wake_cuda_probe.json"
 
 
@@ -222,7 +222,7 @@ def test_wake_cuda_available_returns_persisted_value_without_probing(
     tmp_path, monkeypatch
 ) -> None:
     """A cache HIT must return the stored value and never touch ctranslate2."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     _wake_cuda_available.cache_clear()
     (tmp_path / "wake_cuda_probe.json").write_text(
         json.dumps({"cuda": True}), encoding="utf-8"
@@ -235,7 +235,7 @@ def test_wake_cuda_available_returns_persisted_value_without_probing(
 
 def test_wake_cuda_available_writes_cache_on_miss(tmp_path, monkeypatch) -> None:
     """A cold probe (no cache) must persist its result for the next boot."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     _wake_cuda_available.cache_clear()
     cache_file = tmp_path / "wake_cuda_probe.json"
     assert not cache_file.exists()
@@ -249,7 +249,7 @@ def test_wake_cuda_available_writes_cache_on_miss(tmp_path, monkeypatch) -> None
 
 def test_wake_cuda_available_survives_corrupt_cache(tmp_path, monkeypatch) -> None:
     """A corrupt cache file must not break boot — it falls back to a fresh probe."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     _wake_cuda_available.cache_clear()
     cache_file = tmp_path / "wake_cuda_probe.json"
     cache_file.write_text("{not json", encoding="utf-8")

@@ -1,4 +1,4 @@
-"""The socket ceiling must be readable on every OS Jarvis ships to.
+"""The socket ceiling must be readable on every OS Nexus ships to.
 
 BUG-215 was an outage of the whole machine caused by running the operating
 system out of ephemeral ports. The watchdog that catches it can only do so if
@@ -31,7 +31,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.core import socket_budget
+from nexus.core import socket_budget
 
 
 @pytest.fixture(autouse=True)

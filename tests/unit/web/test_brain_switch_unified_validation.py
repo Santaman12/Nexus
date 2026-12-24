@@ -11,9 +11,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _FakeBrain:
@@ -34,7 +34,7 @@ class _FakeBrain:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     srv = WebServer(cfg, bus=EventBus())
     srv.app.state.brain = _FakeBrain(available=["openai", "claude-api", "openrouter"])
@@ -55,7 +55,7 @@ def test_route_calls_shared_apply_provider_switch(server, monkeypatch) -> None:
         }
 
     monkeypatch.setattr(
-        "jarvis.brain.app_control.apply_provider_switch", fake_apply
+        "nexus.brain.app_control.apply_provider_switch", fake_apply
     )
     with TestClient(server.app) as client:
         resp = client.post(
@@ -81,7 +81,7 @@ def test_shared_error_kind_maps_to_http_status(server, monkeypatch) -> None:
         }
 
     monkeypatch.setattr(
-        "jarvis.brain.app_control.apply_provider_switch", fake_apply
+        "nexus.brain.app_control.apply_provider_switch", fake_apply
     )
     with TestClient(server.app) as client:
         resp = client.post("/api/brain/switch", json={"provider": "openrouter"})
@@ -89,7 +89,7 @@ def test_shared_error_kind_maps_to_http_status(server, monkeypatch) -> None:
     assert "not configured" in resp.json()["detail"]
 
 
-def test_jarvis_agent_route_calls_shared_apply_provider_switch(
+def test_nexus_agent_route_calls_shared_apply_provider_switch(
     server, monkeypatch
 ) -> None:
     seen: dict[str, object] = {}
@@ -107,12 +107,12 @@ def test_jarvis_agent_route_calls_shared_apply_provider_switch(
         }
 
     monkeypatch.setattr(
-        "jarvis.brain.app_control.apply_provider_switch", fake_apply
+        "nexus.brain.app_control.apply_provider_switch", fake_apply
     )
 
     with TestClient(server.app) as client:
         response = client.post(
-            "/api/jarvis-agent/switch",
+            "/api/nexus-agent/switch",
             json={"provider": "claude-api", "persist": True},
         )
 

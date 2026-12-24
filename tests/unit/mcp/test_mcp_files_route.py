@@ -14,15 +14,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.mcp import state as mcp_state
-from jarvis.mcp.registry import MCPServerSpec
-from jarvis.ui.web.mcp_routes import router
+from nexus.mcp import state as mcp_state
+from nexus.mcp.registry import MCPServerSpec
+from nexus.ui.web.mcp_routes import router
 
 
 @pytest.fixture()
 def mcp_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "mcp.json"
-    monkeypatch.setenv("JARVIS_MCP_CONFIG", str(path))
+    monkeypatch.setenv("NEXUS_MCP_CONFIG", str(path))
     path.write_text(
         json.dumps(
             {

@@ -1,22 +1,22 @@
 """The Run Inspector's full-transcription lens.
 
 `build_transcript` turns a turn's raw voice_events into a gap-less, UNTRUNCATED,
-chronological transcript that weaves the user's utterance, every Jarvis phrase
+chronological transcript that weaves the user's utterance, every Nexus phrase
 (reply + intermediate/announcement/clarify sentences), status events, tool/CU
 outcomes, and system outputs (exit codes, denials, errors) into one ordered
 stream. This is the requirement the event-kind Timeline panel does not meet:
 the Timeline truncates text to 80 chars and is not role-tagged."""
-from jarvis.runs.analyzer import build_transcript
-from jarvis.runs.constants import (
+from nexus.runs.analyzer import build_transcript
+from nexus.runs.constants import (
     ROLE_ERROR,
-    ROLE_JARVIS,
+    ROLE_NEXUS,
     ROLE_SYSTEM,
     ROLE_TOOL,
     ROLE_USER,
     TRANSCRIPT_ROLES,
 )
-from jarvis.runs.model import RunTurn, TranscriptLine
-from jarvis.sessions.models import VoiceEventRow
+from nexus.runs.model import RunTurn, TranscriptLine
+from nexus.sessions.models import VoiceEventRow
 
 
 def _ev(kind, ts_ms=0, **payload):
@@ -24,12 +24,12 @@ def _ev(kind, ts_ms=0, **payload):
 
 
 def test_transcript_roles_complete_and_stable():
-    assert TRANSCRIPT_ROLES == (ROLE_USER, ROLE_JARVIS, ROLE_SYSTEM, ROLE_TOOL, ROLE_ERROR)
-    assert set(TRANSCRIPT_ROLES) == {"user", "jarvis", "system", "tool", "error"}
+    assert TRANSCRIPT_ROLES == (ROLE_USER, ROLE_NEXUS, ROLE_SYSTEM, ROLE_TOOL, ROLE_ERROR)
+    assert set(TRANSCRIPT_ROLES) == {"user", "nexus", "system", "tool", "error"}
 
 
 def test_transcript_line_defaults():
-    line = TranscriptLine(role="jarvis", kind="ResponseGenerated", text="hi")
+    line = TranscriptLine(role="nexus", kind="ResponseGenerated", text="hi")
     assert line.offset_ms == 0 and line.spoken_kind is None
 
 
@@ -48,7 +48,7 @@ def test_transcript_weaves_roles_in_chronological_order():
     ]
     lines = build_transcript(events, turn_started_ms=0)
     assert [l.role for l in lines] == [
-        ROLE_USER, ROLE_SYSTEM, ROLE_JARVIS, ROLE_JARVIS, ROLE_TOOL, ROLE_ERROR
+        ROLE_USER, ROLE_SYSTEM, ROLE_NEXUS, ROLE_NEXUS, ROLE_TOOL, ROLE_ERROR
     ]
     assert lines[0].text == "Was geht ab?" and lines[0].offset_ms == 10
     assert lines[2].text == "Alles bestens, Boss."
@@ -81,7 +81,7 @@ def test_transcript_skips_endpoint_marker_detail():
     events = [_ev("SpeechSpoken", ts_ms=10, text="Ja?", spoken_kind="clarify",
                   detail="endpoint=silence")]
     lines = build_transcript(events)
-    assert len(lines) == 1 and lines[0].role == ROLE_JARVIS
+    assert len(lines) == 1 and lines[0].role == ROLE_NEXUS
 
 
 def test_transcript_error_event_is_error_role():

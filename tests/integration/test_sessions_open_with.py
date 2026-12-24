@@ -14,10 +14,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.platform.open_path as open_path_mod
-import jarvis.ui.web.outputs_routes as outputs_routes
-from jarvis.sessions.models import VoiceSessionRow, VoiceTurnRow
-from jarvis.ui.web.sessions_routes import router as sessions_router
+import nexus.platform.open_path as open_path_mod
+import nexus.ui.web.outputs_routes as outputs_routes
+from nexus.sessions.models import VoiceSessionRow, VoiceTurnRow
+from nexus.ui.web.sessions_routes import router as sessions_router
 
 
 class _FakeStore:
@@ -26,7 +26,7 @@ class _FakeStore:
         self._turns = [
             VoiceTurnRow(
                 id="t0", session_id="sess-1", idx=0, started_ms=1_717_780_000_000,
-                user_text="Hallo", jarvis_text="Hi.",
+                user_text="Hallo", nexus_text="Hi.",
             )
         ]
 
@@ -95,7 +95,7 @@ def test_open_with_default_uses_open_file(
     assert body["opener"] == "default"
     # Transcript was materialized under the temp dir and handed to open_file.
     assert len(calls) == 1
-    assert calls[0].parent == tmp_path / "jarvis-transcripts"
+    assert calls[0].parent == tmp_path / "nexus-transcripts"
     assert calls[0].exists()
     assert calls[0].suffix == ".md"
 

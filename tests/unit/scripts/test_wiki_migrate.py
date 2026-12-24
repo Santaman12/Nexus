@@ -1,6 +1,6 @@
 """Tests for ``scripts/wiki_migrate_v0_to_v1.py``.
 
-The migration script is standalone (no jarvis imports) so the tests
+The migration script is standalone (no nexus imports) so the tests
 exercise it via direct function calls + a temp filesystem. No CI flake
 from real workspace state.
 """
@@ -52,7 +52,7 @@ def _make_legacy(source: Path) -> None:
         encoding="utf-8",
     )
     (source / "SOUL.md").write_text(
-        "---\nname: Jarvis\n---\n\n# Jarvis\n\nPersona body.\n",
+        "---\nname: Nexus\n---\n\n# Nexus\n\nPersona body.\n",
         encoding="utf-8",
     )
     people = source / "people"
@@ -113,7 +113,7 @@ def test_plan_migrations_emits_three_entries_for_full_legacy(
 
     plans = migrate_module.plan_migrations(source, target)
     targets = sorted(p.target.name for p in plans)
-    assert targets == ["jarvis-persona.md", "mama.md", "ruben.md"]
+    assert targets == ["nexus-persona.md", "mama.md", "ruben.md"]
 
 
 def test_plan_migrations_empty_when_no_legacy(
@@ -245,7 +245,7 @@ def test_apply_updates_index_entities_section(
     )
     idx = (target / "index.md").read_text(encoding="utf-8")
     assert "[[entities/ruben]]" in idx
-    assert "[[entities/jarvis-persona]]" in idx
+    assert "[[entities/nexus-persona]]" in idx
     assert "[[entities/mama]]" in idx
     assert "(empty" not in idx     # placeholder gone
 

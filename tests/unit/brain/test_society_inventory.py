@@ -8,19 +8,19 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain import factory
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.spawn_gate import llm_spawn_allowed
-from jarvis.brain.turn_planner import TurnReason, plan_turn
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool.delegate_to_agent import SocietyStatusTool
-from jarvis.society import runtime as runtime_module
-from jarvis.society.intent import blocks_background_spawn, is_inventory_question
-from jarvis.society.lead_card import society_agent_names
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.voice.instant_ack import plan_instant_ack
+from nexus.brain import factory
+from nexus.brain.manager import BrainManager
+from nexus.brain.spawn_gate import llm_spawn_allowed
+from nexus.brain.turn_planner import TurnReason, plan_turn
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool.delegate_to_agent import SocietyStatusTool
+from nexus.society import runtime as runtime_module
+from nexus.society.intent import blocks_background_spawn, is_inventory_question
+from nexus.society.lead_card import society_agent_names
+from nexus.society.runtime import SocietyRuntime
+from nexus.voice.instant_ack import plan_instant_ack
 
 
 @pytest.mark.parametrize(
@@ -43,7 +43,7 @@ def test_inventory_cannot_announce_or_spawn(text):
     assert plan.required_capabilities == ("society_status",)
     assert plan_instant_ack(plan, text) is None
     assert not llm_spawn_allowed(text)
-    manager = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    manager = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     assert not manager._should_force_spawn(text)
 
 
@@ -116,7 +116,7 @@ async def test_first_turn_loads_saved_team_and_inventory_executes_only_status(
         assert society_agent_names() == ("Archive",)
         tool = SocietyStatusTool(runtime_resolver=lambda: runtime)
         manager = BrainManager(
-            config=JarvisConfig(), bus=EventBus(), tools={"society_status": tool}
+            config=NexusConfig(), bus=EventBus(), tools={"society_status": tool}
         )
         manager._reply_language = "en"
         executor = RecordingExecutor()
@@ -132,7 +132,7 @@ async def test_first_turn_loads_saved_team_and_inventory_executes_only_status(
 
 
 async def test_inventory_with_no_tool_returns_honest_failure():
-    manager = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    manager = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
     manager._reply_language = "en"
     result = await manager._run_society_inventory_fast_path("Who is on the team?")
     assert "cannot retrieve the agent roster" in result
@@ -177,7 +177,7 @@ async def test_named_and_unnamed_matching_tasks_stay_with_team(tmp_path, monkeyp
     try:
         await runtime.roster.create(name="Scout", focus=["core:search-web"])
         manager = BrainManager(
-            config=JarvisConfig(),
+            config=NexusConfig(),
             bus=EventBus(),
             tools={"spawn_worker": search},
         )

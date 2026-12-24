@@ -13,16 +13,16 @@ from types import SimpleNamespace
 import pytest
 from fastapi import WebSocketDisconnect
 
-import jarvis.browser_voice.route as route_mod
-import jarvis.realtime.offer_broker as offer_broker_mod
-from jarvis.browser_voice.route import browser_voice_ws, realtime_transport_ws
-from jarvis.core.bus import EventBus
-from jarvis.realtime.offer_broker import RealtimeTransportOfferBroker
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
-from jarvis.ui.web.missions_auth import register_token, revoke_token
+import nexus.browser_voice.route as route_mod
+import nexus.realtime.offer_broker as offer_broker_mod
+from nexus.browser_voice.route import browser_voice_ws, realtime_transport_ws
+from nexus.core.bus import EventBus
+from nexus.realtime.offer_broker import RealtimeTransportOfferBroker
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
+from nexus.ui.web.missions_auth import register_token, revoke_token
 from tests.fakes.fake_realtime import (
     FakeRealtimeProvider,
     FakeRealtimeToolBridge,
@@ -72,7 +72,7 @@ class _FakeWS:
             "app": SimpleNamespace(state=state),
             "client": (client_host, 50_000),
             "headers": (
-                [(b"cookie", f"jarvis_session={token}".encode("ascii"))]
+                [(b"cookie", f"nexus_session={token}".encode("ascii"))]
                 if token
                 else []
             ),
@@ -746,7 +746,7 @@ async def test_realtime_socket_drop_flushes_pending_turn_to_session_store(
         turns = store.get_turns(sessions[0].id)
         assert len(turns) == 1
         assert turns[0].user_text == "Keep this browser turn"
-        assert turns[0].jarvis_text == "This answer arrived before disconnect."
+        assert turns[0].nexus_text == "This answer arrived before disconnect."
         assert turns[0].tier == "realtime"
         assert turns[0].ended_ms is not None
         assert provider.session is not None and provider.session.closed is True

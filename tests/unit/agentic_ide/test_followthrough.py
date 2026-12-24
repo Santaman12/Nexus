@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide import followthrough as ft
-from jarvis.agentic_ide.agent_transcript import Turn
-from jarvis.core.events import AnnouncementRequested, DelegationResultReady
+from nexus.agentic_ide import followthrough as ft
+from nexus.agentic_ide.agent_transcript import Turn
+from nexus.core.events import AnnouncementRequested, DelegationResultReady
 
 
 @pytest.fixture

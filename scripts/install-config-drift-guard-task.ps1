@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Registriert den Personal-Jarvis-Config-Drift-Guard Task im Windows Task Scheduler.
+    Registriert den Personal-Nexus-Config-Drift-Guard Task im Windows Task Scheduler.
 
 .DESCRIPTION
-    Legt einen Task an, der scripts/jarvis-config-drift-guard.ps1 alle 5 Minuten
+    Legt einen Task an, der scripts/nexus-config-drift-guard.ps1 alle 5 Minuten
     unter dem aktuellen User ausfuehrt. Default-Trigger: AtLogOn + Once mit
     Repetition alle 5 Min, unbegrenzte Dauer.
 
@@ -14,7 +14,7 @@
     Wiederhol-Intervall in Minuten. Default: 5.
 
 .PARAMETER RepoRoot
-    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Jarvis
+    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Nexus
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-config-drift-guard-task.ps1
@@ -26,13 +26,13 @@
 [CmdletBinding()]
 param(
     [int]$IntervalMinutes = 5,
-    [string]$RepoRoot     = "C:\Users\Administrator\Desktop\Personal Jarvis"
+    [string]$RepoRoot     = "C:\Users\Administrator\Desktop\Personal Nexus"
 )
 
 $ErrorActionPreference = "Stop"
 
-$taskName    = "Personal-Jarvis-Config-Drift-Guard"
-$scriptPath  = Join-Path $RepoRoot "scripts\jarvis-config-drift-guard.ps1"
+$taskName    = "Personal-Nexus-Config-Drift-Guard"
+$scriptPath  = Join-Path $RepoRoot "scripts\nexus-config-drift-guard.ps1"
 
 if (-not (Test-Path $scriptPath)) {
     Write-Host "FEHLER: $scriptPath nicht gefunden."
@@ -79,7 +79,7 @@ $task = New-ScheduledTask `
     -Trigger @($trigger, $triggerLogin) `
     -Settings $settings `
     -Principal $principal `
-    -Description "Prueft alle $IntervalMinutes Min jarvis.toml + ENV-Overrides gegen scripts/config-soll.json. Selbstheilend bei Drift. Quelle: $scriptPath"
+    -Description "Prueft alle $IntervalMinutes Min nexus.toml + ENV-Overrides gegen scripts/config-soll.json. Selbstheilend bei Drift. Quelle: $scriptPath"
 
 $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($existing) {

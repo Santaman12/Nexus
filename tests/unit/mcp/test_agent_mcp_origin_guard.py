@@ -25,8 +25,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.mcp_server_routes import build_mcp_asgi_app
-from jarvis.ui.web.surface_security import SurfaceSecurity
+from nexus.ui.web.mcp_server_routes import build_mcp_asgi_app
+from nexus.ui.web.surface_security import SurfaceSecurity
 
 _MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 _INIT = {
@@ -44,7 +44,7 @@ _INIT = {
 @pytest.fixture
 def guarded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """The MCP surface behind the real guard, plus a token store of our own."""
-    from jarvis.mcp.agents import tokens
+    from nexus.mcp.agents import tokens
 
     store = tokens.TokenStore(tmp_path / "mcp_tokens.json")
     monkeypatch.setattr(tokens, "_store", store)
@@ -74,7 +74,7 @@ def test_a_token_passes_the_guard_without_an_origin(guarded) -> None:
     )
 
     assert answer.status_code == 200, answer.text
-    assert answer.json()["result"]["serverInfo"]["name"] == "jarvis-agents"
+    assert answer.json()["result"]["serverInfo"]["name"] == "nexus-agents"
 
 
 def test_a_token_opens_nothing_but_the_mcp_path(guarded) -> None:
@@ -113,7 +113,7 @@ def test_a_made_up_token_does_not_pass(guarded) -> None:
 
     answer = client.post(
         "/api/control/mcp/agents",
-        headers={**_MCP_HEADERS, "Authorization": "Bearer jarvis_mcp_deadbeef_nonsense"},
+        headers={**_MCP_HEADERS, "Authorization": "Bearer nexus_mcp_deadbeef_nonsense"},
         json=_INIT,
     )
 

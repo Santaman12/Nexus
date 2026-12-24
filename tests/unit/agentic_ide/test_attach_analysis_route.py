@@ -22,10 +22,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import drop_analysis, drops, prompt_composer
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.drop_analysis import DropAnalysis
-from jarvis.agentic_ide.session import Registry
+from nexus.agentic_ide import drop_analysis, drops, prompt_composer
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.drop_analysis import DropAnalysis
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 PNG = (
@@ -39,7 +39,7 @@ PNG = (
 def _isolated_recents(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.agentic_ide import recents
+    from nexus.agentic_ide import recents
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)
@@ -71,7 +71,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
     monkeypatch.setattr(session_mod, "agent_argv", lambda name: (f"/usr/bin/{name}",))
     reg = Registry(pty_manager=FakePtyManager())
     monkeypatch.setattr(session_mod, "get_registry", lambda: reg)
-    from jarvis.ui.web import agentic_ide_routes
+    from nexus.ui.web import agentic_ide_routes
 
     monkeypatch.setattr(agentic_ide_routes, "get_registry", lambda: reg)
     return reg
@@ -79,7 +79,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
 
 @pytest.fixture
 def client(registry: Registry) -> TestClient:
-    from jarvis.ui.web.agentic_ide_routes import router
+    from nexus.ui.web.agentic_ide_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -381,7 +381,7 @@ async def test_the_analysis_reaches_the_composed_prompt(
             "attachments": [
                 {
                     "name": "shot.png",
-                    "reference": "@.jarvis/drops/shot.png",
+                    "reference": "@.nexus/drops/shot.png",
                     "kind": "image",
                     "detail": "The submit button overflows its container.",
                     "described_by": "vision",

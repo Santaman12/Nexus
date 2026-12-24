@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.contacts import notify
-from jarvis.contacts.store import ContactStore
+from nexus.contacts import notify
+from nexus.contacts.store import ContactStore
 
 
 @pytest.fixture(autouse=True)

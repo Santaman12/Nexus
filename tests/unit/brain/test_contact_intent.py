@@ -1,14 +1,14 @@
 """Contact write-intent detection — the input side of the say-do honesty guard.
 
-The recurring failure (voice session 2026-06-30): Jarvis offered "Soll ich die  # i18n-allow
+The recurring failure (voice session 2026-06-30): Nexus offered "Soll ich die  # i18n-allow
 anlegen?", the user confirmed "ja, legt die mal an … die Mailadresse von Harald  # i18n-allow
-ist …", and Jarvis replied "Okay, sehr gut" WITHOUT ever calling the  # i18n-allow
+ist …", and Nexus replied "Okay, sehr gut" WITHOUT ever calling the  # i18n-allow
 ``contact-upsert`` tool — the address book stayed empty. The detector below
 mandates the real tool on a contact-write turn so the read-style evidence gate's
 backstop can catch a fake confirmation. Pure regex, no LLM (AP-9/AP-11).
 """
 
-from jarvis.brain.contact_intent import (
+from nexus.brain.contact_intent import (
     CONTACT_WRITE_DIRECTIVE,
     WIKI_INGEST_DIRECTIVE,
     detect_contact_write_intent,

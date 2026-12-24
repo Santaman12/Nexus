@@ -24,11 +24,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.agentic_ide import activity as activity_mod
-from jarvis.agentic_ide import notifications
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.activity import STILL_S, read_activity
-from jarvis.agentic_ide.session import Registry
+from nexus.agentic_ide import activity as activity_mod
+from nexus.agentic_ide import notifications
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.activity import STILL_S, read_activity
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 # What a coding CLI draws while it is working, and what it draws when it is not.
@@ -50,7 +50,7 @@ REAL_THINKING = "\r\n· Crystallizing… (1m 54s · thinking)\r\n"
 REAL_FINISHED = (
     "\r\n✻ Worked for 13m 27s\r\n"
     ">\r\n"
-    "  📁 Personal Jarvis  🌿 main  Opus 5 (1M context)\r\n"
+    "  📁 Personal Nexus  🌿 main  Opus 5 (1M context)\r\n"
     "  ⏵⏵ auto mode on (shift+tab to cycle) · ⁝ for age…\r\n"
 )
 # The startup screen of a pane nobody has typed into. Its authentication banner
@@ -60,7 +60,7 @@ REAL_STARTUP_BANNER = (
     "\r\n           Claude Code v2.1.220\r\n"
     " ▐▛███▜▌   Opus 5 (1M context) with xhigh effort\r\n"
     "▝▜█████▛▘  Claude Max\r\n"
-    "  ▘▘ ▝▝    ~\\Desktop\\Personal Jarvis\r\n"
+    "  ▘▘ ▝▝    ~\\Desktop\\Personal Nexus\r\n"
     " ‼ 1 MCP server needs authentication · run /mcp\r\n"
     ">\r\n"
 )
@@ -572,8 +572,8 @@ async def test_a_starting_cli_painting_itself_is_not_a_finished_job(
 async def test_a_prompt_typed_by_hand_arms_the_report(registry: Registry, tmp_path: Path) -> None:
     """The other side of that rule — and the half a `send_prompt` check misses.
 
-    A pane driven by a person pressing Enter in it never goes through Jarvis'
-    injection path, so a rule that only counted prompts Jarvis sent would leave
+    A pane driven by a person pressing Enter in it never goes through Nexus'
+    injection path, so a rule that only counted prompts Nexus sent would leave
     the bell permanently silent for anybody who types their own.
     """
     watcher = notifications.watcher()
@@ -861,7 +861,7 @@ async def test_changes_go_to_the_bus_as_pane_activity_events(
     """What a client receives: the activity half of a `/panes` row, verbatim,
     under the workspace id and the pane's stable key — enough to patch the
     row in place without a second request."""
-    from jarvis.core.events import AgenticIdePaneActivity
+    from nexus.core.events import AgenticIdePaneActivity
 
     published: list[Any] = []
 
@@ -1090,15 +1090,15 @@ def _entry(entry_id: str) -> notifications.Notification:
 
 
 def test_manual_pane_jobs_remain_silent_and_no_paid_composer_returns() -> None:
-    """Only explicit Jarvis requests opt into floor-aware result delivery."""
+    """Only explicit Nexus requests opt into floor-aware result delivery."""
     import importlib.util
     import inspect
 
-    from jarvis.speech.pipeline import _HELD_FOR_CALL_SOURCES
+    from nexus.speech.pipeline import _HELD_FOR_CALL_SOURCES
 
-    assert importlib.util.find_spec("jarvis.agentic_ide.voice_readback") is None
+    assert importlib.util.find_spec("nexus.agentic_ide.voice_readback") is None
     assert inspect.signature(Registry.send_prompt).parameters["followup"].default is None
-    assert importlib.util.find_spec("jarvis.voice.report_readback") is None
+    assert importlib.util.find_spec("nexus.voice.report_readback") is None
     assert "agentic_ide.readback" in _HELD_FOR_CALL_SOURCES
 
 

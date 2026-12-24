@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
+from nexus.cli_ctl.__main__ import app
 
 runner = CliRunner()
 

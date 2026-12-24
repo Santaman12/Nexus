@@ -15,17 +15,17 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core import config as cfg_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig, SafetyConfig
-from jarvis.core.events import ActionApprovalRequired, ActionDenied, ActionExecuted
-from jarvis.core.protocols import ExecutionContext
-from jarvis.local_models import assistant_prompt, assistant_tools
-from jarvis.local_models.assistant_tools import ALLOWED_TIERS, TOOL_PREFIX, build_tools
-from jarvis.safety.approval import ApprovalWorkflow
-from jarvis.safety.approval_surface import INTERACTIVE
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.safety.tool_executor import APPROVAL_DENIED_PREFIX, ToolExecutor
+from nexus.core import config as cfg_mod
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig, SafetyConfig
+from nexus.core.events import ActionApprovalRequired, ActionDenied, ActionExecuted
+from nexus.core.protocols import ExecutionContext
+from nexus.local_models import assistant_prompt, assistant_tools
+from nexus.local_models.assistant_tools import ALLOWED_TIERS, TOOL_PREFIX, build_tools
+from nexus.safety.approval import ApprovalWorkflow
+from nexus.safety.approval_surface import INTERACTIVE
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.safety.tool_executor import APPROVAL_DENIED_PREFIX, ToolExecutor
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 ROOT = "http://fake-ollama:11434"
@@ -42,8 +42,8 @@ ASK_TOOLS = {
 }
 
 
-def _cfg(*, hf: bool = False, **picks: str) -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg(*, hf: bool = False, **picks: str) -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["ollama"] = BrainProviderConfig(
         model=picks.get("chat", ""),
         tool_model=picks.get("tools_screen", ""),
@@ -261,7 +261,7 @@ async def test_prompt_renders_with_the_fake_server_and_carries_the_contract() ->
     assert "CURATED SHORTLIST (reviewed " in text
     assert "qwen3.5:4b · chat · 3.4 · " in text and "· yes · tools+vision" in text
     assert "new_little_tested" in text or "proven" in text
-    assert "```jarvis-proposal" in text
+    assert "```nexus-proposal" in text
     assert "Never delete a model" in text
     assert "brain_switch" in text
 
@@ -276,6 +276,6 @@ async def test_prompt_is_honest_when_the_server_is_down() -> None:
 
 def test_openers_name_the_contract_and_never_execute_unasked() -> None:
     for opener in (assistant_prompt.SETUP_OPENER, assistant_prompt.DIAGNOSE_OPENER):
-        assert "jarvis-proposal" in opener
+        assert "nexus-proposal" in opener
         assert "until I confirm" in opener
     assert "lm_test_plan" in assistant_prompt.TEST_OPENER

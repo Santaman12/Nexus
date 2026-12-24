@@ -37,7 +37,7 @@ export const SetupWake: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
             <SpokenCommand text="Hey Ruben" speaker="user" size={26} compact />
           </Sequence>
           <Sequence from={replyAt} layout="none">
-            <SpokenCommand text="Yes? I'm listening." speaker="jarvis" size={26} compact jarvisSrc="jarvis-logo.png" />
+            <SpokenCommand text="Yes? I'm listening." speaker="nexus" size={26} compact nexusSrc="nexus-logo.png" />
           </Sequence>
         </div>
 

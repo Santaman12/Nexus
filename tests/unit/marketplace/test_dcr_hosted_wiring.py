@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.marketplace.auth.oauth_dcr import DcrConfig, HostedMcpDcrHandler, _RegisteredClient
-from jarvis.marketplace.hosted_callback import _PENDING, set_public_callback_base_url
+from nexus.marketplace.auth.oauth_dcr import DcrConfig, HostedMcpDcrHandler, _RegisteredClient
+from nexus.marketplace.hosted_callback import _PENDING, set_public_callback_base_url
 
-HOSTED = "https://jarvis.example.com"
-HOSTED_CB = "https://jarvis.example.com/api/marketplace/oauth/callback"
+HOSTED = "https://nexus.example.com"
+HOSTED_CB = "https://nexus.example.com/api/marketplace/oauth/callback"
 
 
 @pytest.fixture(autouse=True)
@@ -69,7 +69,7 @@ async def test_dcr_start_uses_hosted_callback_when_configured(
     try:
         assert session.kind == "browser_redirect"
         # open_url percent-encodes redirect_uri; the host token survives.
-        assert "jarvis.example.com" in session.open_url
+        assert "nexus.example.com" in session.open_url
         # DCR must register the hosted redirect_uri, not a 127.0.0.1 loopback.
         assert captured["redirect_uri"] == HOSTED_CB
         # The hosted server parked its state for the public route to resolve.

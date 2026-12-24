@@ -16,7 +16,7 @@ Latency is sacred here. The voice path budget is ~1.5 s p95 for the whole turn. 
 
 1. **Unit tests for `WikiContextInjector` pass**, including the latency-budget short-circuit, the no-keyword case, the no-hits case, and the prompt-augmentation case.
 2. **Pre-flight unit-test suite stays at baseline failure count.**
-3. **Live voice demo (Wave 2):** with the same `Alex.md` note as Agent B's demo, asking "Was weißt du über Alex?" <!-- i18n-allow: live voice-demo utterance, real speech input example --> produces a brain answer that includes "1985", **even if `wiki-recall` is not explicitly called by the brain**. Verified by checking `data/jarvis_desktop.log` for a `WikiContextInjector injected=` line right before the brain call.
+3. **Live voice demo (Wave 2):** with the same `Alex.md` note as Agent B's demo, asking "Was weißt du über Alex?" <!-- i18n-allow: live voice-demo utterance, real speech input example --> produces a brain answer that includes "1985", **even if `wiki-recall` is not explicitly called by the brain**. Verified by checking `data/nexus_desktop.log` for a `WikiContextInjector injected=` line right before the brain call.
 4. **No measurable regression in tier-1 voice latency** — your hook adds < 20 ms p50 to `BrainManager.generate` when vault has 5 notes.
 
 ---
@@ -24,28 +24,28 @@ Latency is sacred here. The voice path budget is ~1.5 s p95 for the whole turn. 
 ## 3. Files you may touch
 
 Create:
-- `jarvis/brain/wiki_context.py`
+- `nexus/brain/wiki_context.py`
 - `tests/unit/brain/test_wiki_context.py`
 - `tests/integration/test_brain_with_wiki_context.py`
 
 Modify:
-- `jarvis/brain/manager.py` — add a single hook just before the brain call inside `BrainManager.generate()`. Locate by searching for the comment line that precedes the actual provider call (it varies by manager version; do not assume a line number). The hook is one `await injector.maybe_inject(...)` call, gated by a constructor-injected optional `WikiContextInjector`.
-- `jarvis/brain/factory.py` — construct the injector once during brain build-up and pass it into `BrainManager`. Only at `tier == "router"`; do not pass it for any sub-tier.
-- `jarvis/core/config.py` — add a small `WikiContextConfig` Pydantic model nested under `wiki_integration` (Agent A defines `WikiIntegrationConfig`; you only add this nested field if missing — see §5 below for assumption-handling).
+- `nexus/brain/manager.py` — add a single hook just before the brain call inside `BrainManager.generate()`. Locate by searching for the comment line that precedes the actual provider call (it varies by manager version; do not assume a line number). The hook is one `await injector.maybe_inject(...)` call, gated by a constructor-injected optional `WikiContextInjector`.
+- `nexus/brain/factory.py` — construct the injector once during brain build-up and pass it into `BrainManager`. Only at `tier == "router"`; do not pass it for any sub-tier.
+- `nexus/core/config.py` — add a small `WikiContextConfig` Pydantic model nested under `wiki_integration` (Agent A defines `WikiIntegrationConfig`; you only add this nested field if missing — see §5 below for assumption-handling).
 
 ## 4. Files you must NOT touch (Taboo)
 
-- All wiki backing modules: `jarvis/memory/wiki/curator.py`, `session_rollup.py`, `search.py` (Agent B), `integration.py` (Agent A), `scheduler.py`, `lock.py` (Agent D), and the entire B1+B7 surface (`atomic_writer.py`, `backup.py`, `vault_index.py`, etc.).
-- `jarvis/plugins/tool/wiki_recall.py` — Agent B.
-- Anything in `jarvis/speech/`, `jarvis/skills/`, `jarvis/missions/`, `jarvis/audio/`, `jarvis/vision/`.
-- `jarvis/brain/router.py`, `jarvis/brain/output_filter.py` — out of scope.
+- All wiki backing modules: `nexus/memory/wiki/curator.py`, `session_rollup.py`, `search.py` (Agent B), `integration.py` (Agent A), `scheduler.py`, `lock.py` (Agent D), and the entire B1+B7 surface (`atomic_writer.py`, `backup.py`, `vault_index.py`, etc.).
+- `nexus/plugins/tool/wiki_recall.py` — Agent B.
+- Anything in `nexus/speech/`, `nexus/skills/`, `nexus/missions/`, `nexus/audio/`, `nexus/vision/`.
+- `nexus/brain/router.py`, `nexus/brain/output_filter.py` — out of scope.
 
 ## 5. Interfaces you must provide
 
 Signature is locked in overview §3.5. Full implementation contract:
 
 ```python
-# jarvis/brain/wiki_context.py
+# nexus/brain/wiki_context.py
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ import time
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from jarvis.memory.wiki.search import VaultSearch
+    from nexus.memory.wiki.search import VaultSearch
 
 log = logging.getLogger(__name__)
 
@@ -114,7 +114,7 @@ If extraction yields zero tokens, short-circuit and return the unchanged prompt.
 
 ### Configuration
 
-Add to `jarvis/core/config.py` under `WikiIntegrationConfig` (Agent A's model — if it does not exist yet in your worktree, **add a separate top-level `WikiContextConfig`** in the same file and document it as your plausible-assumption fallback):
+Add to `nexus/core/config.py` under `WikiIntegrationConfig` (Agent A's model — if it does not exist yet in your worktree, **add a separate top-level `WikiContextConfig`** in the same file and document it as your plausible-assumption fallback):
 
 ```python
 class WikiContextConfig(BaseModel):
@@ -128,11 +128,11 @@ class WikiContextConfig(BaseModel):
 
 | What | Where | How |
 |------|-------|-----|
-| `VaultSearch` | `jarvis/memory/wiki/search.py` (Agent B) | Construct via factory; if module not present, instantiate the injector with `search=None`. |
-| `BrainManager` | `jarvis/brain/manager.py` | Modify the existing `generate()` method to call the injector right before the provider call. |
-| Factory | `jarvis/brain/factory.py` | Construct the injector once during `_build_router_brain` (locate by name). |
+| `VaultSearch` | `nexus/memory/wiki/search.py` (Agent B) | Construct via factory; if module not present, instantiate the injector with `search=None`. |
+| `BrainManager` | `nexus/brain/manager.py` | Modify the existing `generate()` method to call the injector right before the provider call. |
+| Factory | `nexus/brain/factory.py` | Construct the injector once during `_build_router_brain` (locate by name). |
 
-If `jarvis.memory.wiki.search` doesn't import (Agent B's branch not merged), the factory passes `search=None` and the injector silently does nothing. This is the **fallback** that lets Agent C ship before Agent B in Wave 2.
+If `nexus.memory.wiki.search` doesn't import (Agent B's branch not merged), the factory passes `search=None` and the injector silently does nothing. This is the **fallback** that lets Agent C ship before Agent B in Wave 2.
 
 ## 7. Anti-patterns specific to your scope
 
@@ -146,7 +146,7 @@ If `jarvis.memory.wiki.search` doesn't import (Agent B's branch not merged), the
 ## 8. Pre-flight test gate
 
 ```powershell
-cd <USER_HOME>\Desktop\jarvis-b5-agent-C
+cd <USER_HOME>\Desktop\nexus-b5-agent-C
 pip install -e . --no-deps
 python -m pytest tests/unit/ -q --tb=no > pre-flight.log
 ```
@@ -186,9 +186,9 @@ Recommended sections: Files changed · What I did · Assumptions made (especiall
 ## 11. Worktree setup recap
 
 ```powershell
-cd <USER_HOME>\Desktop\Personal Jarvis
-git worktree add -b impl/b5-agent-C <USER_HOME>\Desktop\jarvis-b5-agent-C impl/b5-base
-cd <USER_HOME>\Desktop\jarvis-b5-agent-C
+cd <USER_HOME>\Desktop\Personal Nexus
+git worktree add -b impl/b5-agent-C <USER_HOME>\Desktop\nexus-b5-agent-C impl/b5-base
+cd <USER_HOME>\Desktop\nexus-b5-agent-C
 pip install -e . --no-deps
 ```
 

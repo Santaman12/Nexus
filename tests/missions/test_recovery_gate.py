@@ -19,13 +19,13 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import pytest_asyncio
 
-from jarvis.missions.manager import MissionManager
-from jarvis.missions.state_machine import MissionState
+from nexus.missions.manager import MissionManager
+from nexus.missions.state_machine import MissionState
 
 
 # ---------------------------------------------------------------------------
 # Test 1: bootstrap_missions must NOT call startup_recover when
-#         JARVIS_PRIMARY_INSTANCE is unset (env absent → not primary).
+#         NEXUS_PRIMARY_INSTANCE is unset (env absent → not primary).
 # ---------------------------------------------------------------------------
 
 
@@ -36,14 +36,14 @@ async def test_bootstrap_does_not_recover_without_explicit_primary(
 ) -> None:
     """bootstrap_missions() with no recover_missions arg must NOT sweep missions.
 
-    When JARVIS_PRIMARY_INSTANCE is absent from the environment, any process
+    When NEXUS_PRIMARY_INSTANCE is absent from the environment, any process
     that calls bootstrap_missions with the default recover_missions flag is a
     side-process (smoke script, eval harness, etc.) and must not run
     startup_recover.  Only an explicit recover_missions=True (set by the
     launcher after proving it holds the single-instance lock) may sweep.
     """
     # Remove the env var entirely so no implicit primary claim is possible.
-    monkeypatch.delenv("JARVIS_PRIMARY_INSTANCE", raising=False)
+    monkeypatch.delenv("NEXUS_PRIMARY_INSTANCE", raising=False)
 
     db_path = tmp_path / "missions.db"
     isolation_root = tmp_path / "sub-agents"
@@ -55,8 +55,8 @@ async def test_bootstrap_does_not_recover_without_explicit_primary(
         spy_called = True
         return []
 
-    with patch("jarvis.missions.manager.startup_recover", side_effect=_spy_recover):
-        from jarvis.missions.init import bootstrap_missions
+    with patch("nexus.missions.manager.startup_recover", side_effect=_spy_recover):
+        from nexus.missions.init import bootstrap_missions
 
         result = await bootstrap_missions(
             db_path=db_path,
@@ -132,7 +132,7 @@ async def test_explicit_primary_still_recovers(
     bootstrap_missions with recover_missions=True — that must still sweep orphaned
     missions from a genuine crash.
     """
-    monkeypatch.delenv("JARVIS_PRIMARY_INSTANCE", raising=False)
+    monkeypatch.delenv("NEXUS_PRIMARY_INSTANCE", raising=False)
 
     db_path = tmp_path / "missions.db"
     isolation_root = tmp_path / "sub-agents"
@@ -144,8 +144,8 @@ async def test_explicit_primary_still_recovers(
         spy_called = True
         return []
 
-    with patch("jarvis.missions.manager.startup_recover", side_effect=_spy_recover):
-        from jarvis.missions.init import bootstrap_missions
+    with patch("nexus.missions.manager.startup_recover", side_effect=_spy_recover):
+        from nexus.missions.init import bootstrap_missions
 
         result = await bootstrap_missions(
             db_path=db_path,

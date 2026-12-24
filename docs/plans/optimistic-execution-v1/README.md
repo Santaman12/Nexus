@@ -1,6 +1,6 @@
 # Optimistic Execution v1 — Implementation Plan
 
-> Derived from `~/Downloads/Architektur-Spezifikation_ Personal Jarvis.md` (v1.0).
+> Derived from `~/Downloads/Architektur-Spezifikation_ Personal Nexus.md` (v1.0).
 > Authored as a **reality-aligned close-the-gap plan**, not a greenfield plan:
 > Phase 0–7 of this repo already implement and exceed the v1.0 seed vision.
 > Language: English (repo `CLAUDE.md` Output-Language Policy for `docs/plans/`).
@@ -17,12 +17,12 @@ v1.0 promise, end-to-end, measured".
 
 | v1.0 concept | Live component | Status | Gap this plan closes |
 |---|---|---|---|
-| Main Jarvis (Talker) | Router-Brain (`jarvis/brain/factory.py` `ROUTER_TOOLS`) + Ack-Brain (`jarvis/brain/ack_brain/`) | exceeded | ACK must fire *before* dispatch, guaranteed |
+| Main Nexus (Talker) | Router-Brain (`nexus/brain/factory.py` `ROUTER_TOOLS`) + Ack-Brain (`nexus/brain/ack_brain/`) | exceeded | ACK must fire *before* dispatch, guaranteed |
 | Heavy-Duty Worker ("4.6") | Mission-Manager + Worker-Critic + `claude-cli` Sonnet (OAuth) | live | success-rate telemetry |
-| Event-Bus / Task-Queue | `jarvis/core/bus.py` + mission event store | live | latency spans on the bus |
+| Event-Bus / Task-Queue | `nexus/core/bus.py` + mission event store | live | latency spans on the bus |
 | Optimistic Execution | Force-spawn ACK + `BrainManager._should_force_spawn` | partial | make it the guaranteed default path |
-| Smart Tools (Gmail/MCP) | `jarvis/mcp/adapter.py` + Jarvis-Agent worker | Welle 2/3 open | worker-makes-the-call, end-to-end |
-| Dumb Tools (local scripts) | `jarvis/brain/local_action_gate.py` | gaps (BUG-020) | allowlist coverage + zero false-spawn |
+| Smart Tools (Gmail/MCP) | `nexus/mcp/adapter.py` + Nexus-Agent worker | Welle 2/3 open | worker-makes-the-call, end-to-end |
+| Dumb Tools (local scripts) | `nexus/brain/local_action_gate.py` | gaps (BUG-020) | allowlist coverage + zero false-spawn |
 | Oops protocol / VAD / organic correction | Always-speak guards (BUG-020) + announcement path + Silero VAD | **no closed loop** | the full error→inject→VAD-gated→correct loop |
 | Latency < 3s | AsyncIterator streaming + `voice_latency` marker | **no SLO gate** | p95 budgets enforced in CI |
 
@@ -54,10 +54,10 @@ v1.0 promise, end-to-end, measured".
 
 ### 1.3 MCP & Tooling Specialist
 - Spec-correct invariant: the **worker** (not the talker) issues the MCP call. Gmail is
-  the canonical Smart-Tool path via `jarvis/mcp/adapter.py` + Jarvis-Agent worker; it is
+  the canonical Smart-Tool path via `nexus/mcp/adapter.py` + Nexus-Agent worker; it is
   live-testable through the `gws` CLI / Gmail MCP.
 - Dumb tools (local scripts: "mach die Adjusties", "spiel X ab") resolve in-process via
-  `jarvis/brain/local_action_gate.py` — no worker wakeup, milliseconds.
+  `nexus/brain/local_action_gate.py` — no worker wakeup, milliseconds.
 - Tool-surface discipline is sacred: `ROUTER_TOOLS` is a frozenset; a worker tool set
   must NEVER contain `spawn-openclaw`/`dispatch-with-review`/`run-skill` (D9 recursion,
   AP-5/AP-14).
@@ -75,7 +75,7 @@ v1.0 promise, end-to-end, measured".
 
 ### 1.5 QA & Benchmarking Analyst
 - TDD per micro-task. The repo already has contract/unit/integration/e2e buckets, fakes,
-  and the JARVIS-20 benchmark convention — reuse it as `OPTIMISTIC-20`.
+  and the NEXUS-20 benchmark convention — reuse it as `OPTIMISTIC-20`.
 - Hard SLO gates in CI on M1–M5 below. A latency regression fails the build.
 - Hard-negatives to encode: ACK claims "done" while a synchronously-failing worker has
   no oops path; a dumb tool wakes the heavy worker; a correction interrupts mid-utterance;
@@ -122,7 +122,7 @@ missions** (CQRS-flavoured: Talker = command + immediate ACK; Worker = execution
 EventBus = append-only log; mission store = read model).
 
 **Tech-stack recommendations (extend, do not replace):**
-- **Event-Bus:** keep `jarvis/core/bus.py` (frozen dataclasses, `trace_id`,
+- **Event-Bus:** keep `nexus/core/bus.py` (frozen dataclasses, `trace_id`,
   `timestamp_ns`, `_safe_dispatch` swallow). The talker↔worker queue is the mission event
   store. No external broker (cloud-first doctrine).
 - **Router logic:** keep the `_should_force_spawn` heuristic (smalltalk allowlist >
@@ -140,24 +140,24 @@ EventBus = append-only log; mission store = read model).
 - Subagent types: `test-runner` (after every change), `code-reviewer` (after each wave),
   `plan-verifier` (acceptance criteria), `Explore` (fan-out lookups).
 - `test-driven-development` skill per micro-task; `writing-plans` / `planung-des-plans`
-  conventions (this repo already ships HARD-NEGATIVES / ANTI-PATTERNS / JARVIS-20 /
+  conventions (this repo already ships HARD-NEGATIVES / ANTI-PATTERNS / NEXUS-20 /
   EXECUTION-PLAYBOOK / PROMPTS per plan).
 
 ## 6. MILESTONES (4 waves, 15–30 min micro-tasks)
 
 ### Wave 1 — Optimistic Execution as the guaranteed default + latency instrumentation
 - **1.1** Add `trace_id`-stamped latency spans (wake-end, ACK-start, ACK-end, intent-end,
-  spawn-dispatched) as frozen bus events (`jarvis/core/events.py` + `pipeline.py`).
+  spawn-dispatched) as frozen bus events (`nexus/core/events.py` + `pipeline.py`).
 - **1.2** `tests/voice_latency/` assertion: p95 ACK-start < 1.2 s against recorded traces.
 - **1.3** Guarantee ACK fires **before** spawn dispatch returns; audit
   `_handle_utterance` return paths (BUG-007/BUG-020 territory).
 - **1.4** Verify the Ack-Brain suppress-if-fast gate (2000 ms) composes with the
-  optimistic path (`jarvis/brain/ack_brain/`).
+  optimistic path (`nexus/brain/ack_brain/`).
 - **1.5** `GET /api/telemetry/latency` → p50/p95 per span.
 
 ### Wave 2 — Harden Smart/Dumb routing
 - **2.1** Extend `local_action_gate` allowlist + regression cases ("mach die Adjusties",
-  "spiel X ab") (`jarvis/brain/local_action_gate.py` + `tests/unit/brain/test_local_action_gate.py`).
+  "spiel X ab") (`nexus/brain/local_action_gate.py` + `tests/unit/brain/test_local_action_gate.py`).
 - **2.2** False-spawn guard: every allowlist entry must NOT trigger
   `_should_force_spawn` (`tests/unit/brain/test_routing.py`).
 - **2.3** Instrument router decision latency; CI fails if p95 > 150 ms.
@@ -180,7 +180,7 @@ EventBus = append-only log; mission store = read model).
 
 ### Wave 4 — Benchmark, SLO gates, hard-negatives, CI
 - **4.1** Author `OPTIMISTIC-20.md` (20 scenarios: smart, dumb, oops, smalltalk, ambiguous)
-  in JARVIS-20 style.
+  in NEXUS-20 style.
 - **4.2** Wire M1–M5 thresholds as CI gates.
 - **4.3** `HARD-NEGATIVES.md`: ACK "done" without an oops path; dumb tool wakes the worker;
   correction interrupts mid-utterance; secret in correction utterance.

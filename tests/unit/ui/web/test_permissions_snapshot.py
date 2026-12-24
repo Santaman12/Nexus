@@ -30,13 +30,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.events import PERMISSION_FEATURES, PermissionResolved
-from jarvis.platform import permission_service as service_module
-from jarvis.platform.permission_service import Episode, PermissionService, get_permission_service
-from jarvis.platform.permissions import PermissionId, SystemPermissionPort
-from jarvis.ui.web import permissions_routes as routes
-from jarvis.ui.web.control_auth import require_control_key_or_session
-from jarvis.ui.web.permissions_routes import (
+from nexus.core.events import PERMISSION_FEATURES, PermissionResolved
+from nexus.platform import permission_service as service_module
+from nexus.platform.permission_service import Episode, PermissionService, get_permission_service
+from nexus.platform.permissions import PermissionId, SystemPermissionPort
+from nexus.ui.web import permissions_routes as routes
+from nexus.ui.web.control_auth import require_control_key_or_session
+from nexus.ui.web.permissions_routes import (
     AppIdentityBlock,
     NeededEpisode,
     PermissionRow,
@@ -233,7 +233,7 @@ def test_the_keys_other_consumers_read_are_unchanged(make_env) -> None:
     snapshot = env.status()
 
     assert snapshot["platform"] == "darwin"
-    assert snapshot["app_identity"]["bundle_id"] == "com.personal-jarvis.desktop"
+    assert snapshot["app_identity"]["bundle_id"] == "com.personal-nexus.desktop"
     microphone = next(row for row in snapshot["permissions"] if row["id"] == "microphone")
     assert microphone["status"] == "granted"
 
@@ -388,7 +388,7 @@ def test_a_fresh_mac_offers_every_row_a_way_forward(make_env) -> None:
         assert row["can_reset"] is True, permission
         assert row["restart_hint"] is False
         assert row["settings_path"].startswith("System Settings > Privacy & Security > ")
-    assert rows["microphone"]["detail"].startswith("Personal Jarvis needs Microphone access")
+    assert rows["microphone"]["detail"].startswith("Personal Nexus needs Microphone access")
 
 
 def test_granted_rows_offer_nothing_to_fix(make_env) -> None:
@@ -448,7 +448,7 @@ def test_a_missing_framework_reads_unavailable_with_a_fixed_sentence(make_env) -
     row = env.rows()["microphone"]
 
     assert row["status"] == "unavailable" and row["can_request"] is False
-    assert row["detail"] == "Personal Jarvis cannot ask for Microphone access in this session."
+    assert row["detail"] == "Personal Nexus cannot ask for Microphone access in this session."
 
 
 def test_a_missing_usage_string_means_the_row_cannot_be_asked(make_env) -> None:
@@ -494,9 +494,9 @@ def test_the_installed_app_reports_a_stable_identity(make_env) -> None:
 
     assert snapshot["outside_installed_app"] is False
     assert snapshot["app_identity"] == {
-        "app_name": "Personal Jarvis",
-        "bundle_id": "com.personal-jarvis.desktop",
-        "bundle_path": "/Applications/Personal Jarvis.app",
+        "app_name": "Personal Nexus",
+        "bundle_id": "com.personal-nexus.desktop",
+        "bundle_path": "/Applications/Personal Nexus.app",
         "launched_as_bundle": True,
         "stable": True,
     }

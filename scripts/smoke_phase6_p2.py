@@ -11,7 +11,7 @@ Verifies the T1+T2 API surface in a realistic mini run:
 5. `ClaudeDirectWorker.spawn(prompt, ..., max_turns=3)` with a cost cap (--max-turns
    is cost guardrail #1 per the research doc §B). The stream is drained until the
    `result` event. (The legacy worker class was removed in the
-   Jarvis-Agent/UFO3 removal — `f9fa1c2f`; ClaudeDirectWorker is the
+   Nexus-Agent/UFO3 removal — `f9fa1c2f`; ClaudeDirectWorker is the
    production claude-CLI worker.)
 6. Verify `(workspace / 'hello.txt').exists()` AND content == 'world'
    (with/without a trailing newline).
@@ -32,7 +32,7 @@ from pathlib import Path
 if sys.stdout.encoding != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
 
-# Repo root in sys.path so `from jarvis.missions...` works
+# Repo root in sys.path so `from nexus.missions...` works
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 OK = "[OK]"
@@ -78,12 +78,12 @@ async def smoke() -> int:
     print(f"{OK} psutil {psutil.__version__} imported")
 
     # --- Section 3: create repo root + worktree ---
-    from jarvis.missions.isolation import (  # noqa: PLC0415
+    from nexus.missions.isolation import (  # noqa: PLC0415
         WindowsJobObject,
         WorktreeManager,
         build_worker_env,
     )
-    from jarvis.missions.workers.claude_direct_worker import (  # noqa: PLC0415
+    from nexus.missions.workers.claude_direct_worker import (  # noqa: PLC0415
         ClaudeDirectWorker,
     )
 

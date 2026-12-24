@@ -16,9 +16,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
-from jarvis.speech.wake_phrase import compile_wake_matcher
+from nexus.core.protocols import AudioChunk
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.speech.wake_phrase import compile_wake_matcher
 
 
 def _loud_chunk(marker: int, n: int = 1600) -> AudioChunk:

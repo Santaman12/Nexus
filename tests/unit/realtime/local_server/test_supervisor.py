@@ -22,8 +22,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
-from jarvis.realtime.local_server import supervisor
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.realtime.local_server import supervisor
 
 
 @pytest.fixture(autouse=True)
@@ -32,20 +32,20 @@ def _local_models_switch_on(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ``ensure_running`` refuses an ambient spawn while the switch is off
     (BUG-204). Without a pinned config every case in this file would read
-    whatever jarvis.toml the machine happens to have and refuse for a reason
+    whatever nexus.toml the machine happens to have and refuse for a reason
     it is not testing. The switch's own test re-pins the config itself.
     """
-    from jarvis.core.config import BrainProviderConfig, JarvisConfig
+    from nexus.core.config import BrainProviderConfig, NexusConfig
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     provider = BrainProviderConfig()
     provider.autostart = True
     cfg.brain.providers["ollama"] = provider
-    monkeypatch.setattr("jarvis.core.config.load_config", lambda: cfg)
+    monkeypatch.setattr("nexus.core.config.load_config", lambda: cfg)
     # Lifecycle fixtures must not depend on or query the developer's GPU and
     # live model server. Individual probe tests supply their own fake client.
     monkeypatch.setattr(
-        "jarvis.hardware.detection.free_accelerator_gb",
+        "nexus.hardware.detection.free_accelerator_gb",
         lambda: (16.0, "nvidia-smi"),
     )
     monkeypatch.setattr(supervisor, "_probe_client", lambda: None)
@@ -59,7 +59,7 @@ def _spawn_ready(monkeypatch, tmp_path: Path) -> list[dict[str, Any]]:
     on Windows), and counting those as server spawns failed the rate-limit
     assertion for the wrong reason.
     """
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: False)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_process_create_time", lambda pid: 1000.0)
@@ -76,9 +76,9 @@ def _spawn_ready(monkeypatch, tmp_path: Path) -> list[dict[str, Any]]:
 
 
 def test_model_switch_never_interrupts_an_active_voice_call(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     executable = root / "venv" / "Scripts" / "speech-to-speech.exe"
     executable.parent.mkdir(parents=True)
@@ -115,10 +115,10 @@ def test_the_local_models_switch_refuses_an_ambient_spawn(monkeypatch) -> None:
     multi-GB speech stack while a hosted provider is the selected voice and
     the user has switched local models off.
     """
-    from jarvis.core.config import BrainProviderConfig, BrainTierConfig, JarvisConfig
+    from nexus.core.config import BrainProviderConfig, BrainTierConfig, NexusConfig
 
-    def _cfg(*, primary: str, realtime: str, autostart: bool) -> JarvisConfig:
-        cfg = JarvisConfig()
+    def _cfg(*, primary: str, realtime: str, autostart: bool) -> NexusConfig:
+        cfg = NexusConfig()
         cfg.brain.primary = primary
         cfg.brain.realtime = BrainTierConfig(provider=realtime)
         provider = BrainProviderConfig()
@@ -127,7 +127,7 @@ def test_the_local_models_switch_refuses_an_ambient_spawn(monkeypatch) -> None:
         return cfg
 
     off = _cfg(primary="openrouter", realtime="gemini-live", autostart=False)
-    monkeypatch.setattr("jarvis.core.config.load_config", lambda: off)
+    monkeypatch.setattr("nexus.core.config.load_config", lambda: off)
     assert supervisor._local_models_switched_off() == "refused:local-models-off"
     assert (
         supervisor.ensure_running(
@@ -140,12 +140,12 @@ def test_the_local_models_switch_refuses_an_ambient_spawn(monkeypatch) -> None:
 
     # An ACTIVE choice still wins: picking the local card IS turning it on.
     chosen = _cfg(primary="openrouter", realtime="local-realtime", autostart=False)
-    monkeypatch.setattr("jarvis.core.config.load_config", lambda: chosen)
+    monkeypatch.setattr("nexus.core.config.load_config", lambda: chosen)
     assert supervisor._local_models_switched_off() == ""
 
     # And the switch being ON never refuses.
     on = _cfg(primary="openrouter", realtime="gemini-live", autostart=True)
-    monkeypatch.setattr("jarvis.core.config.load_config", lambda: on)
+    monkeypatch.setattr("nexus.core.config.load_config", lambda: on)
     assert supervisor._local_models_switched_off() == ""
 
 
@@ -267,7 +267,7 @@ def test_managed_readiness_timeout_cleans_up_the_zombie(monkeypatch, tmp_path) -
 
 
 def test_timeout_cleanup_skips_a_newer_owned_generation(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     expected = (4711, 1000.0, "generation-a")
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(
@@ -290,7 +290,7 @@ def test_timeout_cleanup_skips_a_newer_owned_generation(monkeypatch, tmp_path) -
 
 
 def test_timeout_cleanup_reprobes_readiness_under_the_lease(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     pool = {"size": 1, "in_use": 0, "available": 1, "stuck": 0}
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: pool)
 
@@ -308,7 +308,7 @@ def test_timeout_cleanup_reprobes_readiness_under_the_lease(monkeypatch, tmp_pat
 
 # ── ensure_running: refusals ─────────────────────────────────────────────
 def test_no_launch_command_is_refused(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     outcome = supervisor.ensure_running(
         launch_command="", base_url="http://localhost:8765", reason="test"
     )
@@ -318,7 +318,7 @@ def test_no_launch_command_is_refused(tmp_path, monkeypatch) -> None:
 def test_remote_targets_are_refused(tmp_path, monkeypatch) -> None:
     """Launching a process because a LAN box went down would start a second
     server on the wrong host."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     outcome = supervisor.ensure_running(
         launch_command="serve", base_url="http://gpu.lan:8443", reason="test"
     )
@@ -326,7 +326,7 @@ def test_remote_targets_are_refused(tmp_path, monkeypatch) -> None:
 
 
 def test_a_byo_listener_without_the_private_pool_is_reused(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: True)
     outcome = supervisor.ensure_running(
@@ -336,9 +336,9 @@ def test_a_byo_listener_without_the_private_pool_is_reused(monkeypatch, tmp_path
 
 
 def test_an_unowned_managed_nonprotocol_listener_blocks_spawn(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = install.install_root()
     entrypoint = root / "venv" / "server.exe"
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
@@ -352,7 +352,7 @@ def test_an_unowned_managed_nonprotocol_listener_blocks_spawn(monkeypatch, tmp_p
 
 
 def test_a_ready_protocol_server_means_already_running(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(
         supervisor,
         "probe_runtime",
@@ -372,7 +372,7 @@ def test_a_ready_protocol_server_means_already_running(monkeypatch, tmp_path) ->
 def test_an_alive_owned_process_is_not_double_spawned(monkeypatch, tmp_path) -> None:
     """Mid-boot the server exists but has not bound its port yet — a second
     spawn would fight it for the GPU and the port."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: False)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_owned_process", lambda: (4711, True))
@@ -384,10 +384,10 @@ def test_an_alive_owned_process_is_not_double_spawned(monkeypatch, tmp_path) -> 
 
 def test_slow_managed_cold_start_survives_beyond_interactive_budget(monkeypatch, tmp_path) -> None:
     """A healthy cold boot observed at 122 s must not be mistaken for a zombie."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1'
     (tmp_path / "local_realtime_server.pid.json").write_text(
@@ -427,10 +427,10 @@ def test_slow_managed_cold_start_survives_beyond_interactive_budget(monkeypatch,
 
 
 def test_an_owned_managed_zombie_is_replaced_after_startup_deadline(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = f'"{entrypoint}" --mode realtime'
     (tmp_path / "local_realtime_server.pid.json").write_text(
@@ -471,10 +471,10 @@ def test_an_owned_managed_zombie_is_replaced_after_startup_deadline(monkeypatch,
 
 def test_managed_spawn_uses_the_bounded_voice_brain_command(monkeypatch, tmp_path) -> None:
     """The resource-safe profile must reach Popen, not just a helper test."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = f'"{entrypoint}" --mode realtime --model_name qwen3.5:4b'
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
@@ -507,7 +507,7 @@ def test_managed_spawn_uses_the_bounded_voice_brain_command(monkeypatch, tmp_pat
 def test_a_running_install_blocks_the_spawn(monkeypatch, tmp_path) -> None:
     """Spawning a half-installed venv proves nothing and locks files the
     installer is about to replace."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     _spawn_ready(monkeypatch, tmp_path)
     monkeypatch.setattr(install, "snapshot", lambda: {"running": True, "phase": "deps"})
@@ -528,7 +528,7 @@ def test_spawns_are_rate_limited(monkeypatch, tmp_path) -> None:
     )
     # Simulate the just-spawned process crashing. A healthy owner correctly
     # returns already-running; the persisted spawn timestamp is what must
-    # still stop a different Jarvis process from immediately replacing it.
+    # still stop a different Nexus process from immediately replacing it.
     monkeypatch.setattr(supervisor, "_owned_process", lambda: (4711, False))
     second = supervisor.ensure_running(
         launch_command="serve", base_url="http://localhost:8765", reason="test"
@@ -539,7 +539,7 @@ def test_spawns_are_rate_limited(monkeypatch, tmp_path) -> None:
 
 
 def test_a_failing_spawn_is_reported_not_raised(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: False)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
 
@@ -555,7 +555,7 @@ def test_a_failing_spawn_is_reported_not_raised(monkeypatch, tmp_path) -> None:
 
 def test_a_failing_spawn_does_not_consume_the_retry_window(monkeypatch, tmp_path) -> None:
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda *args, **kwargs: False)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     attempts = iter([None, 7331])
@@ -587,14 +587,14 @@ def test_an_abandoned_lock_file_is_not_a_stale_lease(monkeypatch, tmp_path) -> N
 
 
 def test_the_lifecycle_lease_serializes_real_processes(monkeypatch, tmp_path) -> None:
-    """A thread lock cannot protect two Jarvis processes; the OS lease can."""
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    """A thread lock cannot protect two Nexus processes; the OS lease can."""
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     env = dict(os.environ)
-    env["JARVIS_DATA_DIR"] = str(tmp_path)
+    env["NEXUS_DATA_DIR"] = str(tmp_path)
     script = (
-        "from jarvis.realtime.local_server import supervisor; "
+        "from nexus.realtime.local_server import supervisor; "
         "guard=supervisor._exclusive_spawn_guard(); "
         "value=guard.__enter__(); print(value); guard.__exit__(None,None,None)"
     )
@@ -627,7 +627,7 @@ def test_a_spawn_without_durable_ownership_is_torn_down(monkeypatch, tmp_path) -
 
 # ── ensure_running: the spawn itself ─────────────────────────────────────
 def test_spawn_is_windowless_and_records_ownership(monkeypatch, tmp_path) -> None:
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
     spawned = _spawn_ready(monkeypatch, tmp_path)
     outcome = supervisor.ensure_running(
@@ -650,10 +650,10 @@ def test_spawn_is_windowless_and_records_ownership(monkeypatch, tmp_path) -> Non
 
 
 def test_legacy_managed_command_is_bound_to_loopback_at_spawn(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = f'"{entrypoint}" --mode realtime --ws_host 0.0.0.0'
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
@@ -684,10 +684,10 @@ def test_legacy_managed_command_is_bound_to_loopback_at_spawn(monkeypatch, tmp_p
 def test_legacy_managed_ollama_command_uses_non_reasoning_chat_backend_at_spawn(
     monkeypatch, tmp_path
 ) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -768,10 +768,10 @@ def test_turn_detection_normalizer_replaces_legacy_aliases_once() -> None:
 
 
 def test_a_ready_owned_legacy_bind_is_migrated_to_loopback(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     legacy = f'"{entrypoint}" --mode realtime --ws_host 0.0.0.0'
     (tmp_path / "local_realtime_server.pid.json").write_text(
@@ -818,10 +818,10 @@ def test_a_ready_owned_legacy_bind_is_migrated_to_loopback(monkeypatch, tmp_path
 
 
 def test_a_ready_owned_legacy_ollama_backend_is_migrated(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     legacy = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -878,9 +878,9 @@ def test_a_ready_owned_legacy_ollama_backend_is_migrated(monkeypatch, tmp_path) 
 
 
 def test_ollama_backend_migration_never_interrupts_an_active_call(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -925,9 +925,9 @@ def test_ollama_backend_migration_never_interrupts_an_active_call(monkeypatch, t
 
 
 def test_ollama_backend_migration_defers_when_pool_state_is_unknown(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -965,9 +965,9 @@ def test_ollama_backend_migration_defers_when_pool_state_is_unknown(monkeypatch,
 
 
 def test_a_ready_owned_loopback_bind_is_not_restarted(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -1011,10 +1011,10 @@ def test_a_ready_owned_loopback_bind_is_not_restarted(monkeypatch, tmp_path) -> 
 
 
 def test_an_abandoned_owned_pool_is_replaced_generation_safely(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     command = f'"{root / "venv" / "server.exe"}" --mode realtime --ws_host 127.0.0.1'
     generation = (4711, 1000.0, "generation-a")
@@ -1061,7 +1061,7 @@ def test_an_abandoned_owned_pool_is_replaced_generation_safely(monkeypatch, tmp_
 
 
 def test_unavailable_pool_replacement_skips_a_newer_generation(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     root = tmp_path / "local_realtime"
     command = f'"{root / "venv" / "server.exe"}" --mode realtime --ws_host 127.0.0.1'
@@ -1102,7 +1102,7 @@ def test_unavailable_pool_replacement_skips_a_newer_generation(monkeypatch, tmp_
 
 
 def test_active_full_pool_is_never_replaced(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     root = tmp_path / "local_realtime"
     command = f'"{root / "venv" / "server.exe"}" --mode realtime --ws_host 127.0.0.1'
@@ -1140,7 +1140,7 @@ def test_active_full_pool_is_never_replaced(monkeypatch, tmp_path) -> None:
 def test_recovered_pool_is_not_stopped_by_a_stale_unavailable_observation(
     monkeypatch, tmp_path
 ) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     root = tmp_path / "local_realtime"
     command = f'"{root / "venv" / "server.exe"}" --mode realtime --ws_host 127.0.0.1'
@@ -1178,7 +1178,7 @@ def test_recovered_pool_is_not_stopped_by_a_stale_unavailable_observation(
 def test_pid_reuse_is_never_trusted(monkeypatch, tmp_path) -> None:
     """A rebooted machine can hand the recorded pid to an innocent process;
     a create_time mismatch must read as NOT ours."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     (tmp_path / "local_realtime_server.pid.json").write_text(
         json.dumps({"pid": 4711, "create_time": 1000.0, "port": 8765}),
         encoding="utf-8",
@@ -1190,7 +1190,7 @@ def test_pid_reuse_is_never_trusted(monkeypatch, tmp_path) -> None:
 
 
 def test_matching_create_time_is_ownership(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     (tmp_path / "local_realtime_server.pid.json").write_text(
         json.dumps({"pid": 4711, "create_time": 1000.0, "port": 8765}),
         encoding="utf-8",
@@ -1201,14 +1201,14 @@ def test_matching_create_time_is_ownership(monkeypatch, tmp_path) -> None:
 
 # ── stop ─────────────────────────────────────────────────────────────────
 def test_stop_without_ownership_changes_nothing(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     changed, message = supervisor.stop(owned_only=True)
     assert changed is False
     assert "no owned" in message
 
 
 def test_stop_kills_the_verified_tree_and_sweeps_managed_orphans(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     install_root = tmp_path / "local_realtime"
     install_root.mkdir()
     (tmp_path / "local_realtime_server.pid.json").write_text(
@@ -1235,7 +1235,7 @@ def test_stop_kills_the_verified_tree_and_sweeps_managed_orphans(monkeypatch, tm
 def test_stop_succeeds_when_tree_kill_fails_but_managed_sweep_recovers(
     monkeypatch, tmp_path
 ) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     root.mkdir()
     (tmp_path / "local_realtime_server.pid.json").write_text(
@@ -1254,7 +1254,7 @@ def test_stop_succeeds_when_tree_kill_fails_but_managed_sweep_recovers(
 
 
 def test_stop_fails_closed_when_a_managed_process_survives(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     root.mkdir()
     monkeypatch.setattr(supervisor, "_kill_by_install_root", lambda value: (1, 1))
@@ -1302,7 +1302,7 @@ def test_managed_server_windows_flags_detach_and_break_away() -> None:
 def test_spawn_retries_without_breakaway_when_the_host_job_forbids_it(
     monkeypatch, tmp_path
 ) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     attempts: list[int] = []
 
     class _Process:
@@ -1323,9 +1323,9 @@ def test_spawn_retries_without_breakaway_when_the_host_job_forbids_it(
 
 
 def test_runtime_monitor_restarts_and_rewarms_a_dead_owned_server(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     calls: list[str] = []
     monkeypatch.setattr(install, "server_status", lambda: {"ready": True})
     monkeypatch.setattr(
@@ -1442,9 +1442,9 @@ def test_runtime_monitor_does_not_replace_a_connected_full_pool(monkeypatch, tmp
 
 
 def test_runtime_monitor_is_singleton_for_one_managed_generation(monkeypatch, tmp_path) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     root.mkdir()
     command = f'"{root / "server.exe"}" --mode realtime'
@@ -1480,7 +1480,7 @@ def test_runtime_monitor_is_singleton_for_one_managed_generation(monkeypatch, tm
 
 
 def test_runtime_monitor_never_revives_an_unproven_failed_install(monkeypatch) -> None:
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     monkeypatch.setattr(install, "server_status", lambda: {"ready": False})
 
@@ -1501,7 +1501,7 @@ def test_runtime_monitor_never_revives_an_unproven_failed_install(monkeypatch) -
 
 
 def test_deliberate_stop_disarms_the_runtime_monitor(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     supervisor._reset_for_tests()
     monitor_stop = threading.Event()
     monkeypatch.setattr(supervisor, "_monitor_stop", monitor_stop)
@@ -1519,7 +1519,7 @@ def test_deliberate_stop_disarms_the_runtime_monitor(monkeypatch, tmp_path) -> N
 
 def test_stop_clears_a_stale_pidfile(monkeypatch, tmp_path) -> None:
     """A pidfile whose process is gone is bookkeeping debt, not a target."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     (tmp_path / "local_realtime_server.pid.json").write_text(
         json.dumps({"pid": 4711, "create_time": 1000.0, "port": 8765}),
         encoding="utf-8",
@@ -1575,7 +1575,7 @@ def test_managed_identity_follows_a_uv_python_console_script(tmp_path) -> None:
 def test_ready_listener_replaces_a_dead_launcher_as_owner(monkeypatch, tmp_path) -> None:
     import psutil
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     root = tmp_path / "local_realtime"
     script = root / "venv" / "Scripts" / "speech-to-speech.exe"
     script.parent.mkdir(parents=True)
@@ -1631,7 +1631,7 @@ def test_managed_identity_keeps_a_posix_venv_python_symlink_lexical(tmp_path) ->
 
 # ── status ───────────────────────────────────────────────────────────────
 def test_status_reports_reachable_and_ownership(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: True)
     pool = {"size": 1, "in_use": 0, "available": 1, "stuck": 0}
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: pool)
@@ -1651,7 +1651,7 @@ def test_status_reports_reachable_and_ownership(monkeypatch, tmp_path) -> None:
 
 
 def test_status_never_calls_a_tcp_listener_model_ready(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: True)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_owned_process", lambda: (4711, True))
@@ -1816,7 +1816,7 @@ def test_a_command_without_a_brain_declares_no_budget() -> None:
 def test_a_cpu_pinned_transcriber_is_handed_back_to_the_machine() -> None:
     """Live 2026-08-27: transcribing a 2.7 s sentence on the CPU took 8.46 s
     and held the pipeline's compute lock for all of it, while the GPU idled at
-    13 %. The handler resolves its own device per platform; Jarvis pinned it."""
+    13 %. The handler resolves its own device per platform; Nexus pinned it."""
     command = (
         '"s.exe" --mode realtime --parakeet_tdt_device cpu --num_pipelines 1'
     )
@@ -1837,10 +1837,10 @@ def test_a_transcriber_already_following_the_machine_is_left_alone() -> None:
 
 def test_the_stt_device_reaches_popen_on_the_spawn_path(monkeypatch, tmp_path) -> None:
     """A migration nobody applies is not a fix — prove it reaches the child."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = (
         f'"{entrypoint}" --mode realtime --ws_host 127.0.0.1 '
@@ -1870,8 +1870,8 @@ def test_the_stt_device_reaches_popen_on_the_spawn_path(monkeypatch, tmp_path) -
 def test_a_fresh_install_never_pins_the_transcriber_to_the_cpu() -> None:
     """The command the installer writes must be right from the start, not only
     after a migration — a new user gets no migration."""
-    from jarvis.realtime.local_server import install
-    from jarvis.realtime.local_server.brain_link import BrainResolution
+    from nexus.realtime.local_server import install
+    from nexus.realtime.local_server.brain_link import BrainResolution
 
     command = install.derive_launch_command(
         BrainResolution(kind="ollama", model="qwen3.5:4b", base_url="http://127.0.0.1:11434/v1"),
@@ -1963,10 +1963,10 @@ def test_managed_spawn_anchors_the_brain_load_before_the_child_starts(
 ) -> None:
     """Order is the whole point: the child begins cancelling the load 15 s
     after it starts, so the anchor has to be in flight before Popen."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     command = f'"{entrypoint}" --mode realtime --model_name qwen3.5:4b'
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
@@ -2000,10 +2000,10 @@ def test_managed_spawn_anchors_the_brain_load_before_the_child_starts(
 
 def test_a_model_switch_anchors_the_new_brain_load(monkeypatch, tmp_path) -> None:
     """A switch is the one spawn whose brain is cold by definition."""
-    from jarvis.realtime.local_server import install
+    from nexus.realtime.local_server import install
 
     supervisor._reset_for_tests()
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     entrypoint = install.install_root() / "venv" / "server.exe"
     current = f'"{entrypoint}" --mode realtime --model_name qwen3.5:4b'
     wanted = f'"{entrypoint}" --mode realtime --model_name qwen2.5:7b'
@@ -2096,7 +2096,7 @@ def _write_booting_pidfile(tmp_path: Path, *, spawned_ago_s: float) -> None:
 def test_status_reports_stage_and_eta_while_an_owned_child_boots(
     monkeypatch, tmp_path, spawned_ago_s
 ) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: False)
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_process_create_time", lambda pid: 1000.0)
@@ -2107,7 +2107,7 @@ def test_status_reports_stage_and_eta_while_an_owned_child_boots(
         "Loading Qwen3-TTS model: Qwen/Qwen3-TTS\n",
         encoding="utf-8",
     )
-    from jarvis.realtime.local_server import boot_progress
+    from nexus.realtime.local_server import boot_progress
 
     earlier_generation = "an-earlier-generation"
     boot_progress.record_ready(
@@ -2132,7 +2132,7 @@ def test_status_reports_stage_and_eta_while_an_owned_child_boots(
 def test_status_records_the_boot_duration_once_when_the_pool_turns_ready(
     monkeypatch, tmp_path
 ) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "_port_open", lambda port, timeout=1.0: True)
     monkeypatch.setattr(
         supervisor,
@@ -2148,7 +2148,7 @@ def test_status_records_the_boot_duration_once_when_the_pool_turns_ready(
     )
     monkeypatch.setattr(supervisor, "_process_create_time", lambda pid: 1000.0)
     _write_booting_pidfile(tmp_path, spawned_ago_s=64.0)
-    from jarvis.realtime.local_server import boot_progress
+    from nexus.realtime.local_server import boot_progress
 
     first = supervisor.status("http://127.0.0.1:8765")
     second = supervisor.status("http://127.0.0.1:8765")
@@ -2163,7 +2163,7 @@ def test_status_records_the_boot_duration_once_when_the_pool_turns_ready(
 def test_readiness_timeout_cleanup_counts_toward_the_crash_loop_streak(
     monkeypatch, tmp_path
 ) -> None:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(supervisor, "probe_runtime", lambda *args, **kwargs: None)
     monkeypatch.setattr(supervisor, "_process_create_time", lambda pid: 1000.0)
     monkeypatch.setattr(
@@ -2179,7 +2179,7 @@ def test_readiness_timeout_cleanup_counts_toward_the_crash_loop_streak(
         expected_generation=generation,
     )
 
-    from jarvis.realtime.local_server import boot_progress
+    from nexus.realtime.local_server import boot_progress
 
     assert outcome == "completed"
     stats = boot_progress.load_stats(tmp_path / "local_realtime_server.boot.json")
@@ -2297,7 +2297,7 @@ def test_the_readiness_budget_follows_this_machines_measured_boots(monkeypatch, 
     A fixed five-minute ceiling makes every host pay five minutes to notice a
     hung boot, including one whose own boots take a minute.
     """
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
 
     # No history at all: the safe ceiling stands (first boot, unknown machine).
     assert supervisor.ready_timeout_s() == supervisor.RUNTIME_READY_TIMEOUT_S
@@ -2321,7 +2321,7 @@ def test_repeated_never_ready_boots_widen_the_spawn_spacing(monkeypatch, tmp_pat
     and a single successful boot clears it — so a server that crashes after a
     healthy hour keeps the plain one-minute window.
     """
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
 
     _write_boot_stats(tmp_path, failed_streak=0)
     assert supervisor._spawn_min_interval_s() == supervisor.SPAWN_MIN_INTERVAL_S
@@ -2366,7 +2366,7 @@ def test_an_explicit_start_is_not_held_by_the_crash_loop_backoff(monkeypatch, tm
 
 def test_an_oversized_server_log_is_rotated_at_the_spawn_boundary(monkeypatch, tmp_path) -> None:
     """The append-only log grows forever otherwise — one poll line at a time."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     log_path = supervisor._server_log()
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_bytes(b"x" * (supervisor.MAX_SERVER_LOG_BYTES + 1))
@@ -2379,7 +2379,7 @@ def test_an_oversized_server_log_is_rotated_at_the_spawn_boundary(monkeypatch, t
 
 def test_a_small_server_log_is_left_alone(monkeypatch, tmp_path) -> None:
     """Rotation may never cost the crash tail of a normal-sized log."""
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     log_path = supervisor._server_log()
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_bytes(b"the traceback that matters")

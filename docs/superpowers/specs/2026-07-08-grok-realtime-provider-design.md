@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-08
 **Status:** approved for planning
-**Area:** `jarvis.realtime` plugin group + API-Keys Realtime tab
+**Area:** `nexus.realtime` plugin group + API-Keys Realtime tab
 
 ## 1. Goal
 
@@ -55,11 +55,11 @@ WS client instead of a vendor SDK.
 
 ## 4. Components
 
-### 4.1 `jarvis/plugins/realtime/grok_realtime.py` (new)
+### 4.1 `nexus/plugins/realtime/grok_realtime.py` (new)
 
 Structural twin of `openai_realtime.py`, implementing the `RealtimeProvider` /
-`RealtimeSession` protocols from `jarvis/realtime/protocol.py`. Must NOT import
-`jarvis.*` beyond `get_provider_secret`, `AudioChunk`, and the realtime
+`RealtimeSession` protocols from `nexus/realtime/protocol.py`. Must NOT import
+`nexus.*` beyond `get_provider_secret`, `AudioChunk`, and the realtime
 protocol types. `import websockets` stays **lazy inside `open_session`**
 (AP-26 — nothing heavy at module import).
 
@@ -71,7 +71,7 @@ protocol types. `import websockets` stays **lazy inside `open_session`**
   return the session handle.
 - `_GrokRealtimeSession`:
   - `send_audio`: resample 16 kHz → 24 kHz if needed (reuse
-    `jarvis.telephony.audio.resample_pcm16`, lazy import, exactly like the
+    `nexus.telephony.audio.resample_pcm16`, lazy import, exactly like the
     OpenAI adapter), base64-encode, send the input-audio append message.
   - `receive`: async-iterate WS frames, `json.loads`, map xAI event types onto
     the neutral `RealtimeEvent` (`audio_delta`, `output_transcript_delta`,
@@ -80,7 +80,7 @@ protocol types. `import websockets` stays **lazy inside `open_session`**
     control messages; any not exposed by xAI degrade to an honest no-op (same
     pattern the Gemini adapter uses for unsupported controls).
 
-### 4.2 `jarvis/realtime/factory.py` (edit)
+### 4.2 `nexus/realtime/factory.py` (edit)
 
 Add a third family to `_ordered_families`:
 `("grok-realtime", "grok", GrokRealtimeProvider)` with a lazy import at the top
@@ -90,7 +90,7 @@ resolver (AP-22) then picks up Grok automatically — the configured
 family has a key. No other change; ordering stays shared between the session
 builder and the availability check.
 
-### 4.3 `jarvis/ui/web/provider_spec.py` (edit)
+### 4.3 `nexus/ui/web/provider_spec.py` (edit)
 
 Add one `ProviderSpec` in the Realtime section:
 
@@ -114,7 +114,7 @@ ProviderSpec(
 The UI renders the card automatically from this spec — no ApiKeysView change
 needed. All copy is English (§1).
 
-### 4.4 `jarvis/brain/model_catalog.py` (edit)
+### 4.4 `nexus/brain/model_catalog.py` (edit)
 
 - `REALTIME_MODELS["grok-realtime"] = _curated([("grok-voice-latest",
   "Grok Voice (default)")])` — default first, matches the adapter's `_MODEL`.
@@ -123,8 +123,8 @@ needed. All copy is English (§1).
 
 ### 4.5 `pyproject.toml` (edit)
 
-Register the entry-point under `[project.entry-points."jarvis.realtime"]`:
-`grok-realtime = "jarvis.plugins.realtime.grok_realtime:GrokRealtimeProvider"`.
+Register the entry-point under `[project.entry-points."nexus.realtime"]`:
+`grok-realtime = "nexus.plugins.realtime.grok_realtime:GrokRealtimeProvider"`.
 After editing entry-points, `pip install -e . --no-deps` is required for the
 live interpreter to see it (BUG-006/014).
 

@@ -1,4 +1,4 @@
-"""`jarvis marketplace install` — the command a downloader copies off a page.
+"""`nexus marketplace install` — the command a downloader copies off a page.
 
 Its whole job is that nobody has to guess whether anything happened, so these
 tests pin the REPORTING as tightly as the request: what the terminal is told
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
+from nexus.cli_ctl.__main__ import app
 
 runner = CliRunner()
 
@@ -49,7 +49,7 @@ _SKILL_RESULT = {
     "title": "Three Point Check",
     "publisher": "octocat",
     "version": "1.0.0",
-    "location": r"C:\Users\x\AppData\Local\Jarvis\skills\three-point-check\SKILL.md",
+    "location": r"C:\Users\x\AppData\Local\Nexus\skills\three-point-check\SKILL.md",
     "state": "validated",
     "ready": True,
     "problem": None,
@@ -60,7 +60,7 @@ _SKILL_RESULT = {
 @pytest.fixture()
 def terminal(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pretend stdout is an interactive terminal, so the prose path runs."""
-    monkeypatch.setattr("jarvis.cli_ctl.render._stdout_isatty", lambda: True)
+    monkeypatch.setattr("nexus.cli_ctl.render._stdout_isatty", lambda: True)
 
 
 def _out(res: Any) -> str:
@@ -214,22 +214,22 @@ def test_unreachable_server_explains_instead_of_stack_tracing(
 ) -> None:
     import httpx
 
-    import jarvis.cli_ctl.client as client_mod
+    import nexus.cli_ctl.client as client_mod
 
     def boom(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("no listener", request=request)
 
-    real_init = client_mod.JarvisClient.__init__
+    real_init = client_mod.NexusClient.__init__
 
     def patched_init(self, base_url, control_key, **kw):
         kw["transport"] = httpx.MockTransport(boom)
         real_init(self, base_url, control_key, **kw)
 
-    monkeypatch.setattr(client_mod.JarvisClient, "__init__", patched_init)
+    monkeypatch.setattr(client_mod.NexusClient, "__init__", patched_init)
     res = runner.invoke(app, ["marketplace", "install", "todo-fox", "--yes"])
     assert res.exit_code == 1
     out = _out(res)
-    assert "unreachable" not in out or "jarvis" in out
+    assert "unreachable" not in out or "nexus" in out
     assert "run.bat" in out or "still starting" in out or "target" in out
 
 

@@ -27,8 +27,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.ui import desktop_app
-from jarvis.ui.desktop_app import DesktopApp
+from nexus.ui import desktop_app
+from nexus.ui.desktop_app import DesktopApp
 
 # --- the recovery decision -------------------------------------------------
 
@@ -195,12 +195,12 @@ def test_a_dying_thread_reaches_the_log() -> None:
     thread_hook, _ = desktop_app._build_crash_hooks(lambda _args: None, lambda *_: None)
 
     seen = _captured_criticals(
-        lambda: thread_hook(_Args(RuntimeError("the backend loop fell over"), "jarvis-backend"))
+        lambda: thread_hook(_Args(RuntimeError("the backend loop fell over"), "nexus-backend"))
     )
 
     # The thread name and the original exception both have to survive — a bare
     # "a thread died" is not something anyone can act on.
-    assert any("jarvis-backend" in line for line in seen)
+    assert any("nexus-backend" in line for line in seen)
     assert any("the backend loop fell over" in line for line in seen)
 
 
@@ -209,7 +209,7 @@ def test_a_thread_exiting_via_systemexit_is_not_an_incident() -> None:
     # traceback. Logging that as CRITICAL would cry wolf on every clean quit.
     thread_hook, _ = desktop_app._build_crash_hooks(lambda _args: None, lambda *_: None)
 
-    seen = _captured_criticals(lambda: thread_hook(_Args(SystemExit(), "jarvis-backend")))
+    seen = _captured_criticals(lambda: thread_hook(_Args(SystemExit(), "nexus-backend")))
 
     assert seen == []
 
@@ -235,7 +235,7 @@ def test_a_broken_previous_hook_does_not_swallow_the_report() -> None:
     thread_hook, _ = desktop_app._build_crash_hooks(_broken, lambda *_: None)
 
     seen = _captured_criticals(
-        lambda: thread_hook(_Args(RuntimeError("the real problem"), "jarvis-backend"))
+        lambda: thread_hook(_Args(RuntimeError("the real problem"), "nexus-backend"))
     )
 
     assert any("the real problem" in line for line in seen)

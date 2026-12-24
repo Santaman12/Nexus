@@ -10,7 +10,7 @@ export const WikiIntro: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
     <SceneWrap>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
         <Mascot size={148} />
-        <Kicker>Personal Jarvis · Memory</Kicker>
+        <Kicker>Personal Nexus · Memory</Kicker>
         <Title delay={6} size={72}>
           How do I remember you?
         </Title>

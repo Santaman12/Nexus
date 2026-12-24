@@ -32,9 +32,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.dictation import polish
-from jarvis.dictation.polish import polish_transcript
-from jarvis.dictation.polish_client import POLISH_FAMILIES, PolishFamily
+from nexus.dictation import polish
+from nexus.dictation.polish import polish_transcript
+from nexus.dictation.polish_client import POLISH_FAMILIES, PolishFamily
 
 # The deadline is a difference of monotonic clock readings, so an exact budget
 # can come back a few ULPs above its ceiling (1.2000000000007 <= 1.2 fails).
@@ -212,7 +212,7 @@ async def test_an_explicit_override_is_never_ramped(
 async def test_a_config_that_never_heard_of_the_maximum_still_ramps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An install whose ``jarvis.toml`` predates this key is not left behind.
+    """An install whose ``nexus.toml`` predates this key is not left behind.
 
     Every key in this pass is read through ``getattr`` with a default precisely
     so an older config keeps working; the ramp is a fix for a live defect, so

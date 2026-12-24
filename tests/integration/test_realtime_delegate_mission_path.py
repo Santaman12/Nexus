@@ -1,7 +1,7 @@
 """Credential-free proof of the canonical Realtime-to-mission path.
 
 The test deliberately keeps the production orchestration seams intact:
-Realtime transcript planning, the single ``jarvis_action`` facade,
+Realtime transcript planning, the single ``nexus_action`` facade,
 ``BrainManager``, ``ToolExecutor``, ``SpawnWorkerTool``, ``MissionManager``,
 and ``Kontrollierer`` all run normally. Only the external worker and critic
 model calls are replaced with deterministic in-process fakes.
@@ -17,24 +17,24 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.factory import ROUTER_TOOLS
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainTierConfig, JarvisConfig
-from jarvis.missions.budget import BudgetTracker
-from jarvis.missions.critic.verdict import (
+from nexus.brain.factory import ROUTER_TOOLS
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainTierConfig, NexusConfig
+from nexus.missions.budget import BudgetTracker
+from nexus.missions.critic.verdict import (
     REQUIRED_AXES,
     CriticAxis,
     CriticVerdict,
 )
-from jarvis.missions.kontrollierer.decomposer import MissionPlan, Step
-from jarvis.missions.kontrollierer.orchestrator import Kontrollierer
-from jarvis.missions.manager import MissionManager
-from jarvis.missions.state_machine import MissionState
-from jarvis.plugins.tool.spawn_worker import SpawnWorkerTool
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.missions.kontrollierer.decomposer import MissionPlan, Step
+from nexus.missions.kontrollierer.orchestrator import Kontrollierer
+from nexus.missions.manager import MissionManager
+from nexus.missions.state_machine import MissionState
+from nexus.plugins.tool.spawn_worker import SpawnWorkerTool
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
 
 @dataclass(slots=True)
@@ -274,14 +274,14 @@ async def test_realtime_delegate_reaches_supervised_mission_without_legacy_revie
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A spoken mission request reaches Worker and Critic through one facade."""
-    request = "Spawn a Jarvis-Agent to create a deterministic proof artifact."
+    request = "Spawn a Nexus-Agent to create a deterministic proof artifact."
 
     # Router selection is fail-closed: Realtime sees one stable facade, and the
     # classic router can select only the supervised mission entry point.
     assert "dispatch-with-review" not in ROUTER_TOOLS
     assert "spawn-worker" in ROUTER_TOOLS
 
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.reply_language = "en"
     config.brain.worker = BrainTierConfig(provider="credential-free-worker")
     config.voice.realtime_tool_mode = "delegate"
@@ -321,7 +321,7 @@ async def test_realtime_delegate_reaches_supervised_mission_without_legacy_revie
     )
     brain._registry._loaded = True
     monkeypatch.setattr(
-        "jarvis.brain.factory.is_worker_bootstrap_failed",
+        "nexus.brain.factory.is_worker_bootstrap_failed",
         lambda: False,
     )
 
@@ -353,7 +353,7 @@ async def test_realtime_delegate_reaches_supervised_mission_without_legacy_revie
         assert view.state is MissionState.APPROVED
 
         declared_names = [tool["name"] for tool in provider.opened_with.tools]
-        assert declared_names == ["jarvis_action", "end_call"]
+        assert declared_names == ["nexus_action", "end_call"]
         assert provider.session is not None
         assert provider.session.required_tools == []
         assert provider.session.text_inputs

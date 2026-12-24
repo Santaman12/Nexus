@@ -1,10 +1,10 @@
 import pytest
 
-import jarvis.realtime.scrub_gate as scrub_gate_module
-from jarvis.brain.output_filter import FALLBACK_PHRASES, ScrubResult
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.scrub_gate import ScrubHoldGate
-from jarvis.speech.hangup import END_CALL_SIGNAL
+import nexus.realtime.scrub_gate as scrub_gate_module
+from nexus.brain.output_filter import FALLBACK_PHRASES, ScrubResult
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.scrub_gate import ScrubHoldGate
+from nexus.speech.hangup import END_CALL_SIGNAL
 
 
 def _chunk(n: int) -> AudioChunk:
@@ -405,7 +405,7 @@ def test_unclassified_scrub_action_fails_closed():
 @pytest.mark.asyncio
 async def test_scrub_is_regex_only_no_llm(monkeypatch):
     # Guard AP-11: the gate must call scrub_for_voice and nothing that awaits a model.
-    import jarvis.realtime.scrub_gate as mod
+    import nexus.realtime.scrub_gate as mod
 
     calls = {"n": 0}
     real = mod.scrub_for_voice
@@ -601,7 +601,7 @@ async def test_repeated_pushes_before_any_transcript_stay_closed():
 
 @pytest.mark.asyncio
 async def test_trust_direct_speech_releases_audio_that_has_no_transcript():
-    """A delegate readback renders text Jarvis itself scrubbed.
+    """A delegate readback renders text Nexus itself scrubbed.
 
     Its audio carries no MODEL transcript, so the opening hold could never
     clear and the turn boundary dropped the whole answer as "no_transcript".

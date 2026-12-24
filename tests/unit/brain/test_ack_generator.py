@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.ack_generator import (
+from nexus.brain.ack_generator import (
     ACK_SKIP_TOOLS,
     _CALENDAR_ACK,
     _CLI_SERVICE_ACK,
@@ -96,7 +96,7 @@ class TestVoiceControlDetection:
         [
             "",
             "  ",
-            "hallo jarvis",
+            "hallo nexus",
             "wie geht's dir",
             "oeffne notepad",
             "recherchier zu Supabase",
@@ -203,9 +203,9 @@ class TestPerToolPools:
         ack = generate_ack("search_web", {"q": "Vercel"}, language="de", picker=_fresh())
         assert "Vercel" in ack
 
-    def test_spawn_sub_jarvis_is_warm_generic(self) -> None:
+    def test_spawn_sub_nexus_is_warm_generic(self) -> None:
         ack = generate_ack(
-            "spawn_sub_jarvis",
+            "spawn_sub_nexus",
             {"utterance": "build a Flask app", "action": "eine Flask-App baut"},
             language="de",
             picker=_fresh(),
@@ -359,7 +359,7 @@ class TestLanguageCoverage:
     @pytest.mark.parametrize(
         "tool",
         [
-            "dispatch_to_harness", "run_shell", "search_web", "spawn_sub_jarvis",
+            "dispatch_to_harness", "run_shell", "search_web", "spawn_sub_nexus",
             "multi_spawn", "open_app", "run_skill", "gmail", "google_calendar",
             "remember", "verify_via_curl", "start_preview_server",
             "set_config_value", "cli_gh", "unknown_tool",
@@ -429,7 +429,7 @@ class TestDescribeToolAction:
         assert desc
 
     def test_spawn_family_describes_the_handover(self) -> None:
-        for tool in ("spawn_worker", "spawn_sub_jarvis", "dispatch_to_harness"):
+        for tool in ("spawn_worker", "spawn_sub_nexus", "dispatch_to_harness"):
             assert "background helper" in describe_tool_action(tool, {})
 
     def test_gmail_send_vs_read(self) -> None:

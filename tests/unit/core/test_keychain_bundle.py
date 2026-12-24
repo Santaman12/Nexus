@@ -5,7 +5,7 @@ credential slot.
 These tests use a fake inner backend (dict-based, records every call) and
 never touch a real keyring/Keychain, so they run identically on every host
 OS -- the wrapper class itself has no platform gate; that gate lives only in
-``jarvis/core/config.py``, which wraps the platform backend on darwin only.
+``nexus/core/config.py``, which wraps the platform backend on darwin only.
 """
 
 from __future__ import annotations
@@ -16,14 +16,14 @@ import json
 import pytest
 from keyring.errors import PasswordDeleteError
 
-from jarvis.core.keychain_bundle import (
+from nexus.core.keychain_bundle import (
     VAULT_ACCOUNT,
     DarwinBundleKeyringBackend,
     SecurityCliVault,
     SecurityCliVaultError,
 )
 
-SERVICE = "personal-jarvis"
+SERVICE = "personal-nexus"
 
 
 def _b64(payload: dict[str, str]) -> str:
@@ -60,7 +60,7 @@ class FakeInnerBackend:
     """Minimal per-item keyring backend, matching real backend semantics:
     ``get_password`` returns ``None`` for a missing item, ``delete_password``
     RAISES ``keyring.errors.PasswordDeleteError`` when the item is already
-    absent (as every real backend Jarvis relies on does -- see the
+    absent (as every real backend Nexus relies on does -- see the
     ``PasswordDeleteError`` handling in ``config.delete_secret``)."""
 
     def __init__(self) -> None:
@@ -271,7 +271,7 @@ def test_malformed_vault_json_non_object_also_disables_bundle(
 def test_probe_lifecycle_passes_through_wrapper(
     bundle: DarwinBundleKeyringBackend, inner: FakeInnerBackend
 ) -> None:
-    probe_key = "__jarvis_backend_probe__deadbeef"
+    probe_key = "__nexus_backend_probe__deadbeef"
     probe_value = "probe-value-123"
 
     bundle.set_password(SERVICE, probe_key, probe_value)
@@ -406,7 +406,7 @@ def test_legacy_per_key_item_migrates_into_cli_vault(
 def test_probe_lifecycle_passes_through_cli_vault(
     cli_bundle: DarwinBundleKeyringBackend, cli: FakeSecurityCli
 ) -> None:
-    probe_key = "__jarvis_backend_probe__cafebabe"
+    probe_key = "__nexus_backend_probe__cafebabe"
     probe_value = "probe-value-456"
 
     cli_bundle.set_password(SERVICE, probe_key, probe_value)
@@ -443,7 +443,7 @@ def test_security_cli_vault_rejects_non_base64_payloads() -> None:
 def test_cli_error_messages_redact_base64_payload_runs() -> None:
     """The write command's input line carries the WHOLE encoded vault; a CLI
     error echoing its input must never leak it into an exception/log line."""
-    from jarvis.core.keychain_bundle import _redact
+    from nexus.core.keychain_bundle import _redact
 
     secret_b64 = base64.b64encode(b'{"anthropic_api_key": "sk-ant-tops3cret"}')
     stderr = f"security: parse error near {secret_b64.decode()} on line 1"
@@ -488,8 +488,8 @@ def test_ensure_keyring_backend_wires_the_cli_store_on_darwin(
     import keyring
     import keyring.backend
 
-    from jarvis.core import config as cfg
-    from jarvis.core import keychain_bundle as kb
+    from nexus.core import config as cfg
+    from nexus.core import keychain_bundle as kb
 
     class _FakePlatformBackend(keyring.backend.KeyringBackend):
         priority = 5  # type: ignore[assignment]

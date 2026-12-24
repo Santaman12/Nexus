@@ -9,7 +9,7 @@
 #       `uv pip compile --universal --generate-hashes` from requirements.in —
 #       any unhashed/mismatched entry fails-closed. Per-OS markers mean this
 #       Linux run installs only the Linux wheels, skipping the win32 ones).
-#   4.  python -c 'import jarvis'   (smoke that the package is importable
+#   4.  python -c 'import nexus'   (smoke that the package is importable
 #       after the hash-pinned install).
 #   5.  pip install pip-audit       (the audit tool itself does NOT need
 #       a hash pin — it's analysis-only, not runtime code).
@@ -104,21 +104,21 @@ if ! python -m pip install --require-hashes -r "$REPO_ROOT/requirements.txt"; th
 fi
 
 # -----------------------------------------------------------------------
-# Step 4: importable smoke (requires the editable install of jarvis itself
-# so `import jarvis` resolves to the source tree under $REPO_ROOT)
+# Step 4: importable smoke (requires the editable install of nexus itself
+# so `import nexus` resolves to the source tree under $REPO_ROOT)
 # -----------------------------------------------------------------------
 # `requirements.txt` carries the deps, NOT the project itself. Install
 # the project with --no-deps so the hash-pinned dep set is not disturbed
 # (otherwise pip would re-resolve transitive deps from pyproject.toml).
 echo "verify-wave6: pip install -e . --no-deps"
 if ! python -m pip install -e "$REPO_ROOT" --no-deps >/dev/null; then
-    echo "verify-wave6: FAIL — editable install of personal-jarvis failed"
+    echo "verify-wave6: FAIL — editable install of personal-nexus failed"
     exit 1
 fi
 
-echo "verify-wave6: python -c 'import jarvis'"
-if ! python -c "import jarvis"; then
-    echo "verify-wave6: FAIL — 'import jarvis' raised after hash-pinned install"
+echo "verify-wave6: python -c 'import nexus'"
+if ! python -c "import nexus"; then
+    echo "verify-wave6: FAIL — 'import nexus' raised after hash-pinned install"
     exit 1
 fi
 

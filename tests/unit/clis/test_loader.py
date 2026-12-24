@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.clis.shared as shared
-from jarvis.clis.loader import CliToolLoader
-from jarvis.clis.registry import CliToolRegistry
-from jarvis.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
-from jarvis.clis.usage_log import UsageLog
+import nexus.clis.shared as shared
+from nexus.clis.loader import CliToolLoader
+from nexus.clis.registry import CliToolRegistry
+from nexus.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
+from nexus.clis.usage_log import UsageLog
 
 
 @pytest.fixture(autouse=True)
@@ -37,7 +37,7 @@ def _isolate_global_capability_registry():
     ``cli.*`` capabilities into the global singleton, which would leak into
     later test files in the same process (observed: routing-heuristic tests
     changed verdicts once real CLI capabilities were visible)."""
-    import jarvis.core.capabilities as cap_mod
+    import nexus.core.capabilities as cap_mod
 
     previous = cap_mod._registry_instance
     cap_mod._registry_instance = None
@@ -127,7 +127,7 @@ async def test_expand_empty_when_no_shared_registry_in_async_context() -> None:
 
 def test_expand_falls_back_to_private_in_sync_context() -> None:
     """No shared registry + no running loop -> private registry is built and
-    bootstrapped synchronously (headless jarvis-ask path)."""
+    bootstrapped synchronously (headless nexus-ask path)."""
     loader = CliToolLoader()
     tools = loader.expand()
     # Returns a list (whatever real CLIs are installed); must not crash.

@@ -35,7 +35,7 @@ def test_pipeline_change_runs_everything():
 
 
 def test_frontend_source_change_keeps_python_on_because_tests_read_it():
-    result = classify_changes.classify(["jarvis/ui/web/frontend/src/lib/tasksApi.ts"])
+    result = classify_changes.classify(["nexus/ui/web/frontend/src/lib/tasksApi.ts"])
     assert result["frontend"] is True
     assert result["python"] is True
     assert result["realtime"] is False
@@ -49,15 +49,15 @@ def test_unrelated_subproject_skips_python():
 
 
 def test_route_change_turns_on_cli_lane_and_windows_path_is_normalized():
-    result = classify_changes.classify(["jarvis\\ui\\web\\update_routes.py"])
+    result = classify_changes.classify(["nexus\\ui\\web\\update_routes.py"])
     assert result["cli"] is True
     assert result["python"] is True
 
 
 def test_updater_change_turns_on_the_cross_os_updater_lane():
     for path in (
-        "jarvis/core/installer_update.py",
-        "jarvis\\ui\\relauncher.py",
+        "nexus/core/installer_update.py",
+        "nexus\\ui\\relauncher.py",
         "packaging/windows/PersonalJarvis.iss",
         "tests/unit/ui/web/test_update_routes_frozen.py",
     ):
@@ -65,7 +65,7 @@ def test_updater_change_turns_on_the_cross_os_updater_lane():
 
 
 def test_unrelated_python_change_leaves_the_updater_lane_off():
-    result = classify_changes.classify(["jarvis/society/roster.py"])
+    result = classify_changes.classify(["nexus/society/roster.py"])
     assert result["python"] is True
     assert result["updater"] is False
 
@@ -75,40 +75,40 @@ def test_unrelated_python_change_leaves_the_updater_lane_off():
     [
         # Packaging: the spec, the build script, the entitlements and the single
         # usage-string table both macOS bundles load.
-        "jarvis.spec",
+        "nexus.spec",
         "packaging/macos/build.sh",
         "packaging/macos/entitlements.plist",
         "packaging/macos/README.md",
-        "jarvis/core/macos_privacy_strings.py",
+        "nexus/core/macos_privacy_strings.py",
         # The just-in-time permission service, its port and its HTTP surface.
-        "jarvis/platform/permission_service.py",
-        "jarvis/platform/permissions.py",
-        "jarvis/ui/web/permissions_routes.py",
+        "nexus/platform/permission_service.py",
+        "nexus/platform/permissions.py",
+        "nexus/ui/web/permissions_routes.py",
         # Every directory whose code asks for, or acts on, a macOS permission.
-        "jarvis/audio/capture.py",
-        "jarvis/cu/engine.py",
-        "jarvis/vision/screenshot.py",
-        "jarvis/screen_context/capture.py",
-        "jarvis/dictation/insert.py",
-        "jarvis/trigger/backends/quartz.py",
-        "jarvis/platform/window_state.py",
+        "nexus/audio/capture.py",
+        "nexus/cu/engine.py",
+        "nexus/vision/screenshot.py",
+        "nexus/screen_context/capture.py",
+        "nexus/dictation/insert.py",
+        "nexus/trigger/backends/quartz.py",
+        "nexus/platform/window_state.py",
         # The voice gates, the wake/mic routes, the shared events and protocols, and
         # the fakes and contract tests the macOS lane runs.
-        "jarvis/speech/pipeline.py",
-        "jarvis/speech/diagnose.py",
-        "jarvis/ui/web/settings_routes.py",
-        "jarvis/core/events.py",
+        "nexus/speech/pipeline.py",
+        "nexus/speech/diagnose.py",
+        "nexus/ui/web/settings_routes.py",
+        "nexus/core/events.py",
         # Consumers that capture, type or relay: tools, appshot, routes, CLI, bundle ids.
-        "jarvis/plugins/tool/screen_snapshot.py",
-        "jarvis/plugins/tool/type_text.py",
-        "jarvis/plugins/tool/verify_localhost.py",
-        "jarvis/plugins/harness/computer_use.py",
-        "jarvis/appshot/gesture.py",
-        "jarvis/ui/web/screen_context_routes.py",
-        "jarvis/cli_ctl/commands/permissions.py",
-        "jarvis/core/branding.py",
-        "jarvis/tasks/event_catalog.py",
-        "jarvis/core/protocols.py",
+        "nexus/plugins/tool/screen_snapshot.py",
+        "nexus/plugins/tool/type_text.py",
+        "nexus/plugins/tool/verify_localhost.py",
+        "nexus/plugins/harness/computer_use.py",
+        "nexus/appshot/gesture.py",
+        "nexus/ui/web/screen_context_routes.py",
+        "nexus/cli_ctl/commands/permissions.py",
+        "nexus/core/branding.py",
+        "nexus/tasks/event_catalog.py",
+        "nexus/core/protocols.py",
         "tests/fakes/fake_tcc.py",
         "tests/fakes/fake_permission_service.py",
         "tests/contract/test_permission_service_contract.py",
@@ -117,7 +117,7 @@ def test_unrelated_python_change_leaves_the_updater_lane_off():
         "tests/unit/ui/web/test_permissions_routes.py",
         "tests/unit/trigger/test_quartz_backend.py",
         # The windows spelling of a path must classify the same way.
-        "jarvis\\core\\macos_privacy_strings.py",
+        "nexus\\core\\macos_privacy_strings.py",
     ],
 )
 def test_macos_permission_and_packaging_paths_turn_on_the_macos_lane(path):
@@ -130,8 +130,8 @@ def test_macos_permission_and_packaging_paths_turn_on_the_macos_lane(path):
 @pytest.mark.parametrize(
     "path",
     [
-        "jarvis/society/roster.py",
-        "jarvis/ui/web/society_browser_routes.py",
+        "nexus/society/roster.py",
+        "nexus/ui/web/society_browser_routes.py",
         "packaging/windows/PersonalJarvis.iss",
         "packaging/linux/build.sh",
         "docs/macos-permissions.md",
@@ -143,23 +143,23 @@ def test_unrelated_paths_leave_the_macos_lane_off(path):
 
 def test_the_macos_lane_gate_names_the_new_paths_it_adds_to_the_prefix_tables():
     """Guard the data, not just the outcome: a refactor must not drop an entry."""
-    assert {"jarvis.spec", "jarvis/core/macos_privacy_strings.py"} <= classify_changes._MACOS_FILES
-    assert "jarvis/ui/web/permissions_routes.py" in classify_changes._MACOS_FILES
+    assert {"nexus.spec", "nexus/core/macos_privacy_strings.py"} <= classify_changes._MACOS_FILES
+    assert "nexus/ui/web/permissions_routes.py" in classify_changes._MACOS_FILES
     assert {
-        "jarvis/plugins/tool/screen_snapshot.py",
-        "jarvis/plugins/tool/type_text.py",
-        "jarvis/plugins/tool/verify_localhost.py",
-        "jarvis/speech/diagnose.py",
-        "jarvis/ui/web/screen_context_routes.py",
-        "jarvis/cli_ctl/commands/permissions.py",
-        "jarvis/core/branding.py",
-        "jarvis/tasks/event_catalog.py",
+        "nexus/plugins/tool/screen_snapshot.py",
+        "nexus/plugins/tool/type_text.py",
+        "nexus/plugins/tool/verify_localhost.py",
+        "nexus/speech/diagnose.py",
+        "nexus/ui/web/screen_context_routes.py",
+        "nexus/cli_ctl/commands/permissions.py",
+        "nexus/core/branding.py",
+        "nexus/tasks/event_catalog.py",
     } <= classify_changes._MACOS_FILES
     assert {
         "packaging/macos/",
-        "jarvis/screen_context/",
-        "jarvis/dictation/",
-        "jarvis/appshot/",
+        "nexus/screen_context/",
+        "nexus/dictation/",
+        "nexus/appshot/",
     } <= set(
         classify_changes._MACOS_PREFIXES
     )
@@ -299,8 +299,8 @@ def test_selection_maps_a_module_to_the_tests_that_import_it():
     others = [f"tests/unit/b/test_other{i}.py" for i in range(9)]
     tests = ["tests/unit/a/test_widget.py", *others]
     texts = dict.fromkeys(others, "import json")
-    texts["tests/unit/a/test_widget.py"] = "from jarvis.core.widget import Widget"
-    mode, chosen = select_tests.select(["jarvis/core/widget.py"], tests, texts)
+    texts["tests/unit/a/test_widget.py"] = "from nexus.core.widget import Widget"
+    mode, chosen = select_tests.select(["nexus/core/widget.py"], tests, texts)
     assert mode == "selected"
     assert chosen == ["tests/unit/a/test_widget.py"]
 
@@ -497,12 +497,12 @@ def test_bump_and_commit_notes():
 
 
 def test_apply_moves_notes_under_a_dated_section(tmp_path):
-    (tmp_path / "jarvis").mkdir()
+    (tmp_path / "nexus").mkdir()
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.0.0"\n', encoding="utf-8")
-    (tmp_path / "jarvis" / "__init__.py").write_text('__version__ = "1.0.0"\n', encoding="utf-8")
+    (tmp_path / "nexus" / "__init__.py").write_text('__version__ = "1.0.0"\n', encoding="utf-8")
     (tmp_path / "uv.lock").write_text(
         '[[package]]\nname = "dependency"\nversion = "1.0.0"\n\n'
-        '[[package]]\nname = "personal-jarvis"\nversion = "1.0.0"\n'
+        '[[package]]\nname = "personal-nexus"\nversion = "1.0.0"\n'
         'source = { editable = "." }\n',
         encoding="utf-8",
     )
@@ -516,7 +516,7 @@ def test_apply_moves_notes_under_a_dated_section(tmp_path):
     assert text.index("## [1.1.0]") < text.index("## [1.0.0]")
     assert cut_release.section_notes(text, "1.1.0") == "### Added\n\n- thing"
     lock = (tmp_path / "uv.lock").read_text(encoding="utf-8")
-    assert 'name = "personal-jarvis"\nversion = "1.1.0"' in lock
+    assert 'name = "personal-nexus"\nversion = "1.1.0"' in lock
     assert 'name = "dependency"\nversion = "1.0.0"' in lock
     from scripts.ci import release_admit
 

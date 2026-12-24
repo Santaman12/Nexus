@@ -6,16 +6,16 @@
 
 ## Problem
 
-When a voice/chat turn force-spawns a background Jarvis-Agent mission (`spawn_worker`
-/ Jarvis-Agents), the user hears exactly one tailored opening line and then **silence**.
+When a voice/chat turn force-spawns a background Nexus-Agent mission (`spawn_worker`
+/ Nexus-Agents), the user hears exactly one tailored opening line and then **silence**.
 The only follow-up is a single hard-coded German phrase `"Bin noch dran."` emitted
 once at 90 s; otherwise nothing until the result. To a voice-first user talking to
-Jarvis like a voice assistant ("Hey Google" style), that long silence reads as a
+Nexus like a voice assistant ("Hey Google" style), that long silence reads as a
 crash, and the opening line does not make clear that the task is a *substantial*
 one that legitimately takes time.
 
 The maintainer's ask (paraphrased from a voice session, 2026-06-19): in the natural
-spoken conversation flow, Jarvis must **clearly and warmly say** that this is a
+spoken conversation flow, Nexus must **clearly and warmly say** that this is a
 bigger task, that he is handling it in the background, and that it will take a
 moment — and the conversation must stay alive instead of going dead.
 
@@ -51,7 +51,7 @@ Two spoken improvements, both off the latency-critical answer path:
 
 ## Components
 
-### A. `jarvis/brain/ack_brain/spawn_announcement.py` (opening announcement)
+### A. `nexus/brain/ack_brain/spawn_announcement.py` (opening announcement)
 
 - **Persona DE/EN:** add the "this is a more involved task" dimension and an explicitly
   warm, human tone, without weakening any existing ban or the word cap.
@@ -64,7 +64,7 @@ Two spoken improvements, both off the latency-critical answer path:
   `candidate` still wins when it survives validation). No wasted LLM round-trip that
   would always reject on the language-match check.
 
-### B. `jarvis/speech/pipeline.py` (heartbeat)
+### B. `nexus/speech/pipeline.py` (heartbeat)
 
 - New pipeline-local phrase table `_STILL_RUNNING_PHRASE: dict[str, tuple[str, ...]]`
   (de/en/es, 4–6 varied warm phrases each), TTS-clean (this path does not scrub),
@@ -92,7 +92,7 @@ Two spoken improvements, both off the latency-critical answer path:
   exits quietly.
 - **Completion overlap guard:** in `_on_announcement`, when a `kind="completion"`
   readback (the mission's actual answer) is delivered, cancel pending heartbeat tasks so
-  Jarvis never says "still on it" right after the result.
+  Nexus never says "still on it" right after the result.
 
 ## Data flow
 
@@ -100,11 +100,11 @@ Two spoken improvements, both off the latency-critical answer path:
 Turn → router force-spawns → spawn_worker.execute()
   ├─ dispatch mission
   └─ compose() → sharpened opening announcement (topic + substance + warmth)  [tool output → spoken reply]
-JarvisAgentAnnouncement(action,target) → _on_spawn_announcement → _schedule_spawn_watchdog()
+NexusAgentAnnouncement(action,target) → _on_spawn_announcement → _schedule_spawn_watchdog()
   → bounded recurring heartbeat (de/en/es, varied, VAD-gated, ≤ max_count)
 Mission result → MissionAnnouncer → AnnouncementRequested(kind="completion")
   → _on_announcement: speak result AND cancel pending heartbeats
-Crash path → JarvisAgentBackgroundCompleted → _on_background_completed (FIFO cancel)  [unchanged]
+Crash path → NexusAgentBackgroundCompleted → _on_background_completed (FIFO cancel)  [unchanged]
 ```
 
 ## Edge cases

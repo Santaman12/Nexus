@@ -17,7 +17,7 @@ import asyncio
 import httpx
 import pytest
 
-from jarvis.core import google_genai as gg
+from nexus.core import google_genai as gg
 
 
 @pytest.fixture(autouse=True)
@@ -186,9 +186,9 @@ def test_vertex_mode_always_leaves_aiza_untouched(monkeypatch):
 
 
 def test_google_config_defaults_to_auto():
-    from jarvis.core.config import JarvisConfig
+    from nexus.core.config import NexusConfig
 
-    assert JarvisConfig().google.vertex_mode == "auto"
+    assert NexusConfig().google.vertex_mode == "auto"
 
 
 # ── client kwargs assembly ───────────────────────────────────────────────────

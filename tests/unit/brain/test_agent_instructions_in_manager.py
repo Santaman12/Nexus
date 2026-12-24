@@ -2,18 +2,18 @@
 
 Companion to test_agent_instructions.py (which locks the file/IO layer). This
 proves the wiring: ``BrainManager._build_system_prompt`` injects the current
-Jarvis.md state as a distinct, guard-railed block when one is set, and emits an
-explicit empty-state block otherwise so old Jarvis.md instructions cannot linger
+Nexus.md state as a distinct, guard-railed block when one is set, and emits an
+explicit empty-state block otherwise so old Nexus.md instructions cannot linger
 by imitation.
 """
 from __future__ import annotations
 
 import pytest
 
-import jarvis.core.config as core_config
-from jarvis.brain import agent_instructions
-from jarvis.brain.manager import BrainManager
-from jarvis.core.config import load_config
+import nexus.core.config as core_config
+from nexus.brain import agent_instructions
+from nexus.brain.manager import BrainManager
+from nexus.core.config import load_config
 
 
 def _manager() -> BrainManager:

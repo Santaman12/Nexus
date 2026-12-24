@@ -12,18 +12,18 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.agent_chat.browser_model import browser_model_for
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig, load_config
-from jarvis.core.protocols import ExecutionContext
-from jarvis.safety.approval import ApprovalWorkflow
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.safety.tool_executor import ToolExecutor
-from jarvis.society.browser.bridge import execute_live
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.browser_model import browser_model_for
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig, load_config
+from nexus.core.protocols import ExecutionContext
+from nexus.safety.approval import ApprovalWorkflow
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.safety.tool_executor import ToolExecutor
+from nexus.society.browser.bridge import execute_live
+from nexus.society.runtime import SocietyRuntime
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("JARVIS_BROWSER_MODEL_TEST") != "1",
+    os.environ.get("NEXUS_BROWSER_MODEL_TEST") != "1",
     reason="requires authorized live model access",
 )
 
@@ -69,15 +69,15 @@ class FormHandler(BaseHTTPRequestHandler):
 
 @pytest.mark.parametrize("widgets", [False, True], ids=["simple", "iframe-shadow-select"])
 async def test_actual_model_submits_fixture_form(tmp_path, widgets):
-    provider = os.environ.get("JARVIS_BROWSER_MODEL_PROVIDER", "openai")
-    data = Path(os.environ["JARVIS_BROWSER_MODEL_DATA"])
+    provider = os.environ.get("NEXUS_BROWSER_MODEL_PROVIDER", "openai")
+    data = Path(os.environ["NEXUS_BROWSER_MODEL_DATA"])
     runtime = SocietyRuntime(data, seed_starter_team=False)
     await runtime.ensure_started()
     name = "Browser test " + uuid4().hex[:7]
     agent, _ = await runtime.roster.create(
         name=name,
         provider=provider,
-        model=os.environ.get("JARVIS_BROWSER_MODEL_NAME", ""),
+        model=os.environ.get("NEXUS_BROWSER_MODEL_NAME", ""),
         browser_allowed_domains=["http*://127.0.0.1"],
         permission_ceiling="monitor",
         approval_rules={"always_allow": ["core:browser"]},

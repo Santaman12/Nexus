@@ -1,6 +1,6 @@
-"""Bus bridge: connects the Jarvis EventBus to the orb overlay.
+"""Bus bridge: connects the Nexus EventBus to the orb overlay.
 
-The orb itself knows neither Jarvis core, EventBus, nor supervisor states.
+The orb itself knows neither Nexus core, EventBus, nor supervisor states.
 This bridge subscribes to `SystemStateChanged` and translates the high-level
 states (IDLE/LISTENING/THINKING/SPEAKING) into orb API calls.
 
@@ -36,7 +36,7 @@ import sys
 import time
 from typing import TYPE_CHECKING, Any
 
-from jarvis.core.events import (
+from nexus.core.events import (
     ActionExecuted,
     ActionProposed,
     AudioOutFirst,
@@ -50,10 +50,10 @@ from jarvis.core.events import (
     DictationTranscribing,
     DictationTranscript,
     ErrorOccurred,
-    JarvisAgentBackgroundCompleted,
-    JarvisAgentTaskCompleted,
-    JarvisAgentTaskStarted,
-    JarvisChatTurnFinished,
+    NexusAgentBackgroundCompleted,
+    NexusAgentTaskCompleted,
+    NexusAgentTaskStarted,
+    NexusChatTurnFinished,
     ListeningStarted,
     OrbResetRequested,
     PetVisibilityToggleRequested,
@@ -75,8 +75,8 @@ from jarvis.core.events import (
     WakeCandidateDetected,
     WakeWordDetected,
 )
-from jarvis.dictation.outcomes import was_delivered
-from jarvis.sessions.constants import (
+from nexus.dictation.outcomes import was_delivered
+from nexus.sessions.constants import (
     HANGUP_ERROR,
     SPOKEN_KIND_ACTION_DONE,
     SPOKEN_KIND_COMPLETION,
@@ -84,17 +84,17 @@ from jarvis.sessions.constants import (
     SPOKEN_KIND_TIMEOUT,
     SPOKEN_KIND_UNAVAILABLE,
 )
-from jarvis.ui.pets import notices as pet_notices
-from jarvis.ui.pets.actions import action_for_tool
-from jarvis.ui.pets.status_line import StatusFeed, condense, parse_reasoning_summary
+from nexus.ui.pets import notices as pet_notices
+from nexus.ui.pets.actions import action_for_tool
+from nexus.ui.pets.status_line import StatusFeed, condense, parse_reasoning_summary
 from ui.orb.animations import IDLE_ANIMATION_POOL
 
 if TYPE_CHECKING:
-    from jarvis.core.bus import EventBus
+    from nexus.core.bus import EventBus
     from ui.orb.overlay import OrbOverlay
 
 
-log = logging.getLogger("jarvis.orb.bridge")
+log = logging.getLogger("nexus.orb.bridge")
 
 
 # Idle scheduler configuration: random wait time between animations.
@@ -162,16 +162,16 @@ MICROPHONE_REFUSAL_TEXT: dict[str, str] = {
 # dialog any more, so the sentence names the switch and the place instead.
 MICROPHONE_DENIED_REFUSAL_TEXT: dict[str, str] = {
     "en": (
-        "Microphone is off for Personal Jarvis: switch it on in System Settings > "
+        "Microphone is off for Personal Nexus: switch it on in System Settings > "
         "Privacy & Security > Microphone, then press the key again."
     ),
     "de": (  # i18n-allow
-        "Mikrofon ist für Personal Jarvis aus: schalte es in Systemeinstellungen > "  # i18n-allow
+        "Mikrofon ist für Personal Nexus aus: schalte es in Systemeinstellungen > "  # i18n-allow
         "Datenschutz & Sicherheit > Mikrofon ein und drücke die Taste dann noch "  # i18n-allow
         "einmal."  # i18n-allow
     ),
     "es": (  # i18n-allow
-        "El micrófono está desactivado para Personal Jarvis: actívalo en Ajustes del "  # i18n-allow
+        "El micrófono está desactivado para Personal Nexus: actívalo en Ajustes del "  # i18n-allow
         "Sistema > Privacidad y seguridad > Micrófono y vuelve a pulsar la tecla."  # i18n-allow
     ),
 }
@@ -179,9 +179,9 @@ MICROPHONE_DENIED_REFUSAL_TEXT: dict[str, str] = {
 # Running outside the installed app: the confirmation lives in the web window, and
 # the permission layer's own sentence talks about "the user" in the third person.
 MICROPHONE_OUTSIDE_REFUSAL_TEXT: dict[str, str] = {
-    "en": "Open the Personal Jarvis window to continue.",
-    "de": "Öffne das Personal-Jarvis-Fenster, um fortzufahren.",  # i18n-allow
-    "es": "Abre la ventana de Personal Jarvis para continuar.",  # i18n-allow
+    "en": "Open the Personal Nexus window to continue.",
+    "de": "Öffne das Personal-Nexus-Fenster, um fortzufahren.",  # i18n-allow
+    "es": "Abre la ventana de Personal Nexus para continuar.",  # i18n-allow
 }
 
 # A microphone-permission notice is a sentence with a place name in it: 3 s is too
@@ -202,8 +202,8 @@ def _microphone_refusal_kind(detail: str) -> str:
     unreadable service means "undecided" (the table is the safe default for the bar).
     """
     try:
-        from jarvis.platform.permission_service import user_detail_for
-        from jarvis.platform.permissions import PermissionId
+        from nexus.platform.permission_service import user_detail_for
+        from nexus.platform.permissions import PermissionId
 
         mic = PermissionId.MICROPHONE
         if detail in {user_detail_for(mic, "restricted"), user_detail_for(mic, "unavailable")}:
@@ -250,7 +250,7 @@ DICTATION_INERT_REFUSALS: frozenset[str] = frozenset({"already_running"})
 # The orb bubble walks the user through the whole turn, mirroring the sidebar:
 #   LISTENING → the live user transcript (what you said)
 #   THINKING  → a thinking indicator while the brain has no reply text yet
-#   SPEAKING  → Jarvis's actual reply (the sidebar assistant line)
+#   SPEAKING  → Nexus's actual reply (the sidebar assistant line)
 # Random personality quips are still never popped here — an earlier bug let
 # them overwrite the shared bubble widget; the opposite over-correction then
 # froze the *user* transcript across the whole turn so the user never saw the
@@ -281,7 +281,7 @@ _USER_SIDE_BUBBLE_STATES = frozenset(
 # reply that was mid-flight when the user said "auflegen" finishes speaking a
 # few seconds later. Those stray transitions must NOT resurrect the mascot;
 # it stays hidden until a genuine new ``VoiceSessionStarted`` (the user calls
-# "Hey Jarvis" again). See ``_on_session_ended`` / ``_on_session_started`` and
+# "Hey Nexus" again). See ``_on_session_ended`` / ``_on_session_started`` and
 # the guard at the top of ``_on_state``.
 _ACTIVE_VOICE_STATES = frozenset({"CONNECTING", "LISTENING", "THINKING", "SPEAKING"})
 
@@ -327,7 +327,7 @@ PET_ERROR_SPOKEN_KINDS: frozenset[str] = frozenset(
 )
 
 # The pet's status card (docs/pets.md): a bold title and one muted detail line,
-# shown ONLY while Jarvis is really thinking — the thinking model's reasoning
+# shown ONLY while Nexus is really thinking — the thinking model's reasoning
 # summary, a tool step, a running agent task. Never the live transcript and
 # never the reply: those are heard, and echoing them here read as noise.
 # Fixed labels per interface language ([ui] language); every supported locale
@@ -413,7 +413,7 @@ def _humanize_tool_name(tool_name: str) -> str:
 
 
 # NOTE 2026-05-27 (bubble-pendulum Ep.3): the STT pipeline accumulates probe
-# tails into a complete snapshot itself (jarvis/speech/pipeline.py:409
+# tails into a complete snapshot itself (nexus/speech/pipeline.py:409
 # ``_merge_partial_transcript`` over ``_probe_live_text``) and every
 # TranscriptionUpdate carries that snapshot. The Desktop App's
 # TranscriptionView wires the same event into the store 1:1 via
@@ -510,7 +510,7 @@ class OrbBusBridge:
         # WAITING_FOR_COMPLETION state branch; cleared on THINKING / SPEAKING
         # / IDLE-ish or on a fresh LISTENING (i.e. not from a continuation).
         self._completion_continuation: bool = False
-        # Latest Jarvis reply text for the current turn (from ResponseGenerated).
+        # Latest Nexus reply text for the current turn (from ResponseGenerated).
         # Shown in the bubble during SPEAKING; reset at the start of each turn
         # so a stale reply never leaks into the next THINKING phase.
         self._last_response_text = ""
@@ -527,7 +527,7 @@ class OrbBusBridge:
         # drives _on_state without publishing VoiceSession events (and the
         # very first session before any end-event) behaves exactly as before.
         self._suppress_show_until_session: bool = False
-        # The boot-created Jarvis Bar is fully initialized but withdrawn. This
+        # The boot-created Nexus Bar is fully initialized but withdrawn. This
         # latch is released directly by the first genuine VoiceBootStatus ready
         # event; there is deliberately no timeout reveal because a visible bar is
         # the product's promise that the user can speak now.
@@ -548,7 +548,7 @@ class OrbBusBridge:
         self._loop: asyncio.AbstractEventLoop | None = None
 
     def _hides_when_idle(self) -> bool:
-        """Does the CURRENT surface leave the screen when Jarvis goes idle?
+        """Does the CURRENT surface leave the screen when Nexus goes idle?
 
         ``hide_on_idle`` is set by whoever builds the bridge and is flipped by
         the DesktopApp for the bar's persistence regime. A surface that must
@@ -613,7 +613,7 @@ class OrbBusBridge:
             self._bus.subscribe(WakeWordDetected, self._on_wake_word_detected)
             # Optimistic VISUAL-ONLY reveal: pops the bar on the OWW candidate,
             # before the slow STT prefix-verify gates WakeWordDetected (so the
-            # bar feels instant on "Hey Jarvis"). Retracted on a rejected hit.
+            # bar feels instant on "Hey Nexus"). Retracted on a rejected hit.
             self._bus.subscribe(WakeCandidateDetected, self._on_wake_candidate)
             # Voice-session lifecycle: the orb tracks SESSION boundaries, not
             # just raw turn-states, so a late in-flight turn after a hangup
@@ -623,7 +623,7 @@ class OrbBusBridge:
             self._bus.subscribe(ListeningStarted, self._on_listening_started)
             self._bus.subscribe(TranscriptionUpdate, self._on_transcription_update)
             self._bus.subscribe(ResponseGenerated, self._on_response_generated)
-            self._bus.subscribe(JarvisAgentBackgroundCompleted, self._on_background_completed)
+            self._bus.subscribe(NexusAgentBackgroundCompleted, self._on_background_completed)
             self._bus.subscribe(AudioOutFirst, self._on_audio_out_first)
             # Dictation is a SEPARATE lane from the voice states: it raises no
             # SystemStateChanged, so the four voice modes stay exactly as they
@@ -649,7 +649,7 @@ class OrbBusBridge:
             # the shortcut could do nothing at all — see _on_dictation_refused.
             self._bus.subscribe(DictationRefused, self._on_dictation_refused)
             # Boot visibility gate: a genuine voice-ready signal releases the
-            # hidden Jarvis Bar. Degraded UI-only ready signals do not.
+            # hidden Nexus Bar. Degraded UI-only ready signals do not.
             self._bus.subscribe(VoiceBootStatus, self._on_voice_boot_status)
             # Authoritative mute mirror: the pipeline owns the global voice-mute
             # flag and broadcasts VoiceMuteChanged whenever it flips (from this
@@ -680,16 +680,16 @@ class OrbBusBridge:
             # The pet's thinking card: what the thinking model reasons about,
             # the tool steps it takes, the agent tasks it hands work to. Spoken
             # lines (acks, progress readbacks) and the reply are heard, not
-            # shown. ``JarvisAgentAnnouncement`` is no source either: its
+            # shown. ``NexusAgentAnnouncement`` is no source either: its
             # ``action`` is a bare clause fragment in the spawn tool's language
             # and reads as a broken sentence on its own.
             self._bus.subscribe(ReasoningSummaryUpdated, self._on_reasoning_summary)
             self._bus.subscribe(ToolCallStarted, self._on_tool_call_started)
-            self._bus.subscribe(JarvisAgentTaskStarted, self._on_agent_task_started)
-            self._bus.subscribe(JarvisAgentTaskCompleted, self._on_agent_task_completed)
-            # The pet's done cards (jarvis.ui.pets.notices): Jarvis answered a
-            # typed chat, or a job Jarvis started came back. Nothing else.
-            self._bus.subscribe(JarvisChatTurnFinished, self._on_chat_turn_finished)
+            self._bus.subscribe(NexusAgentTaskStarted, self._on_agent_task_started)
+            self._bus.subscribe(NexusAgentTaskCompleted, self._on_agent_task_completed)
+            # The pet's done cards (nexus.ui.pets.notices): Nexus answered a
+            # typed chat, or a job Nexus started came back. Nothing else.
+            self._bus.subscribe(NexusChatTurnFinished, self._on_chat_turn_finished)
             self._bus.subscribe(DelegationResultReady, self._on_delegation_result)
             # Wire the orb's double-double-click gesture to a bus publish.
             # The orb requires two ``<Double-Button-1>`` events inside
@@ -729,11 +729,11 @@ class OrbBusBridge:
             if show_window_setter is not None:
                 show_window_setter(self._publish_show_window)
             # Live mic loudness → equalizer bars during LISTENING. The VAD frame
-            # loop feeds jarvis.audio.mic_level from the audio already captured
+            # loop feeds nexus.audio.mic_level from the audio already captured
             # for STT — no second mic stream. One subscription for the bridge's
             # whole life; it forwards to whichever surface is current.
             try:
-                from jarvis.audio import mic_level
+                from nexus.audio import mic_level
 
                 self._mic_level_unsub = mic_level.subscribe(self._on_mic_level)
             except Exception as exc:  # noqa: BLE001
@@ -745,7 +745,7 @@ class OrbBusBridge:
             # load-bearing for cross-process speaking animation, while the
             # recency timestamp still prevents the mic from clobbering it.
             try:
-                from jarvis.audio import level_tap
+                from nexus.audio import level_tap
 
                 self._tts_recency_unsub = level_tap.subscribe(self._note_tts_level)
             except Exception as exc:  # noqa: BLE001
@@ -815,8 +815,8 @@ class OrbBusBridge:
         if not callable(setter):
             return
         try:
-            from jarvis.core.runtime_refs import get_speech_pipeline
-            from jarvis.dictation.prompt_mode import (
+            from nexus.core.runtime_refs import get_speech_pipeline
+            from nexus.dictation.prompt_mode import (
                 prompt_mode_configured,
                 prompt_mode_paused,
             )
@@ -834,7 +834,7 @@ class OrbBusBridge:
         Same marshal as ``_publish_mute_toggle``; the pipeline flips the value
         and answers with ``DictationPromptModeChanged``."""
         coro = self._bus.publish(
-            DictationPromptModePauseToggleRequested(source="jarvis_bar")
+            DictationPromptModePauseToggleRequested(source="nexus_bar")
         )
         self._marshal_publish(coro, label="prompt-mode-pause")
 
@@ -872,7 +872,7 @@ class OrbBusBridge:
         to read; ``_on_voice_boot_status`` runs this again once it is.
         """
         try:
-            from jarvis.core.runtime_refs import get_speech_pipeline
+            from nexus.core.runtime_refs import get_speech_pipeline
 
             pipeline = get_speech_pipeline()
         except Exception:  # noqa: BLE001 — a seed must never break the bridge
@@ -896,7 +896,7 @@ class OrbBusBridge:
         if self._language is not None:
             return self._language
         try:
-            from jarvis.core.runtime_refs import get_speech_pipeline
+            from nexus.core.runtime_refs import get_speech_pipeline
 
             config = getattr(get_speech_pipeline(), "_config", None)
             language = str(getattr(getattr(config, "ui", None), "language", "") or "")
@@ -1184,7 +1184,7 @@ class OrbBusBridge:
             self._show_card(self._card_title(), detail)
 
     async def _on_action_executed(self, event: ActionExecuted) -> None:
-        """A tool result is a step on the card while Jarvis works.
+        """A tool result is a step on the card while Nexus works.
 
         It is an OUTCOME only when no turn is running (work finished in the
         background or between turns). Inside a turn it is a step; a failed step
@@ -1222,13 +1222,13 @@ class OrbBusBridge:
             return
         self._call_surface("push_notice", *notice)
 
-    async def _on_chat_turn_finished(self, event: JarvisChatTurnFinished) -> None:
+    async def _on_chat_turn_finished(self, event: NexusChatTurnFinished) -> None:
         self._push_notice(pet_notices.for_chat_turn(event, self._status_language()))
 
     async def _on_delegation_result(self, event: DelegationResultReady) -> None:
         self._push_notice(pet_notices.for_delegation_result(event, self._status_language()))
 
-    async def _on_agent_task_started(self, event: JarvisAgentTaskStarted) -> None:
+    async def _on_agent_task_started(self, event: NexusAgentTaskStarted) -> None:
         """An agent took on a task: its card stays until the task is done."""
         if not self._wants_card():
             return
@@ -1238,7 +1238,7 @@ class OrbBusBridge:
         self._sync_pet_busy()
         self._show_card(title, self._label("working_detail"), force=True)
 
-    async def _on_agent_task_completed(self, event: JarvisAgentTaskCompleted) -> None:
+    async def _on_agent_task_completed(self, event: NexusAgentTaskCompleted) -> None:
         """The task is done: Done / Failed on its card, then the card goes."""
         if not self._wants_card():
             return
@@ -1303,7 +1303,7 @@ class OrbBusBridge:
         """Optimistic, visual-only bar reveal — pops the bar the instant OWW
         fires, BEFORE the slow STT prefix-verify gates the authoritative
         ``WakeWordDetected``. This is the latency fix for "the bar appears ~1 s
-        after 'Hey Jarvis'" (the reveal used to wait for the STT round-trip).
+        after 'Hey Nexus'" (the reveal used to wait for the STT round-trip).
 
         ``active=True``  → show the listening bar now.
         ``active=False`` → the prefix-verifier rejected the candidate (a false
@@ -1391,7 +1391,7 @@ class OrbBusBridge:
         teardown left it there, or the turn-state cycles LISTENING↔USER_SPEAKING
         without ever re-entering IDLE), ``set_state("LISTENING")`` is a no-op and
         NO ``SystemStateChanged`` is published. The bridge then saw nothing until
-        ``THINKING`` and the bar only "woke up" once Jarvis started thinking —
+        ``THINKING`` and the bar only "woke up" once Nexus started thinking —
         never while the user was speaking into it (live forensic 2026-06-21,
         session 1a3df62a: ``_on_session_started`` → the next bridge state was
         ``IDLE → THINKING`` with no LISTENING in between).
@@ -1469,7 +1469,7 @@ class OrbBusBridge:
         # delayed — the supervisor's turn-state may never have been a real
         # LISTENING→IDLE edge (so set_state("IDLE") is a no-op and nothing is
         # published), or a stalling realtime teardown delays it — which froze
-        # the JarvisBar on its "listening" look after a bar-X hangup (live
+        # the NexusBar on its "listening" look after a bar-X hangup (live
         # 2026-07-23). show(mode="idle") is idempotent and NOT gated by the
         # suppression latch (that only blocks ACTIVE-state repaints), so the
         # genuine IDLE transition, if it still arrives, is a harmless same-mode
@@ -1481,7 +1481,7 @@ class OrbBusBridge:
                 log.debug("session-ended idle repaint failed: %s", exc)
 
     async def _on_voice_boot_status(self, event: VoiceBootStatus) -> None:
-        """Release the Jarvis Bar only when voice is genuinely usable.
+        """Release the Nexus Bar only when voice is genuinely usable.
 
         The normal ``ready=True`` event is emitted after wake + VAD + TTS are
         initialized. ``voice_unavailable`` and ``watchdog_timeout`` are degraded
@@ -1596,7 +1596,7 @@ class OrbBusBridge:
             self._completion_task = None
 
         # Stop the talking-mouth overlay whenever we leave SPEAKING. Mouth is
-        # explicitly tied to "Jarvis is talking" (audio actually playing),
+        # explicitly tied to "Nexus is talking" (audio actually playing),
         # not to the bubble or to listening/thinking.
         if prev_state == "SPEAKING" and state != "SPEAKING":
             stop_mouth = getattr(self._orb, "stop_mouth_animation", None)
@@ -1650,7 +1650,7 @@ class OrbBusBridge:
             self._completion_continuation = False
             self._orb.show(mode="think")
             self._orb.play_animation("think")
-            # Show that Jarvis is thinking. The brain has no reply text yet,
+            # Show that Nexus is thinking. The brain has no reply text yet,
             # so the bubble shows the thinking indicator instead of freezing
             # the user's own words (which left the user unsure anything was
             # happening). A reply arriving mid-THINKING swaps it in via
@@ -1669,7 +1669,7 @@ class OrbBusBridge:
             # there is real sound — driven by the AudioOutFirst event (see
             # _on_audio_out_first). The mouth + the "nod" hang off the
             # AudioOutFirst event for the same reason. The bubble already shows
-            # Jarvis' reply text now — the same source as the sidebar assistant
+            # Nexus' reply text now — the same source as the sidebar assistant
             # line.
             self._orb.show(mode="think")
             self._refresh_voice_bubble()
@@ -1778,7 +1778,7 @@ class OrbBusBridge:
         self._show_listening_transcript(self._listening_transcript_text)
 
     async def _on_response_generated(self, event: ResponseGenerated) -> None:
-        """Capture Jarvis's reply so the orb bubble can show it while speaking.
+        """Capture Nexus's reply so the orb bubble can show it while speaking.
 
         Mirrors the sidebar assistant line. ResponseGenerated may arrive while
         the turn is still THINKING (reply ready, TTS not started) or already
@@ -1794,9 +1794,9 @@ class OrbBusBridge:
         """Render the right bubble text for the current voice state.
 
         LISTENING → the live user transcript.
-        THINKING  → Jarvis's reply if it already arrived, else the thinking
+        THINKING  → Nexus's reply if it already arrived, else the thinking
                     indicator.
-        SPEAKING  → Jarvis's reply; falls back to the thinking indicator (never
+        SPEAKING  → Nexus's reply; falls back to the thinking indicator (never
                     the user transcript) if the reply has not landed yet during
                     a brief reply/TTS race, so the bubble never regresses to
                     "only shows what you said".
@@ -1811,7 +1811,7 @@ class OrbBusBridge:
         """Drive the current surface into a dictation coarse mode.
 
         Every surface this app ships renders both dictation modes natively: the
-        JarvisBar as the equalizer and the orbital core, the mascot orb as a
+        NexusBar as the equalizer and the orbital core, the mascot orb as a
         mic-driven halo and a steady work pulse (``overlay.mode_energy``). So on
         every display style a dictation is actually visible, which is the whole
         point of the feature.
@@ -2299,13 +2299,13 @@ class OrbBusBridge:
         produces sound. Until this event the overlay stays on the THINKING wave
         (set on the SPEAKING transition), so the silent synthesis lead-in reads
         as "still processing" rather than as speaking. The transcript bubble is
-        left as-is (already showing Jarvis's reply); no personality quip is
+        left as-is (already showing Nexus's reply); no personality quip is
         popped over it.
         """
         if self._last_state != "SPEAKING" or self._dictation_active:
             return
         log.info("OrbBridge._on_audio_out_first → speaking overlay + mouth")
-        # Jarvis answers out loud: the thinking is over (an agent task that
+        # Nexus answers out loud: the thinking is over (an agent task that
         # still runs keeps its card).
         self._clear_card()
         self._orb.show(mode="speak")
@@ -2324,7 +2324,7 @@ class OrbBusBridge:
         withdrawn — it returns to the idle pill instead. The salute/grace
         callers in ``_on_state`` only reach here for a hide-on-idle surface (the
         persistent branch returns earlier), but ``_on_background_completed``
-        schedules this hide for BOTH regimes: a finished Jarvis-Agent task pops
+        schedules this hide for BOTH regimes: a finished Nexus-Agent task pops
         the bar to 'speak' and then this fires. Without the gate that
         unconditional ``hide()`` withdrew the always-on bar — the "bar vanishes
         after I talk to it, only the wake word brings it back" path, the same
@@ -2346,7 +2346,7 @@ class OrbBusBridge:
         except asyncio.CancelledError:
             pass
 
-    async def _on_background_completed(self, event: JarvisAgentBackgroundCompleted) -> None:
+    async def _on_background_completed(self, event: NexusAgentBackgroundCompleted) -> None:
         """Briefly surface the mascot when an async task finishes.
 
         This is UI-only. It does not start or end the speech session, so the
@@ -2420,7 +2420,7 @@ class OrbBusBridge:
         swing the instant the bar appears — the bar must only ever show what
         the user says AFTER it is visible."""
         try:
-            from jarvis.audio import mic_level
+            from nexus.audio import mic_level
 
             mic_level.clear()
         except Exception:  # noqa: BLE001 — visual hygiene must never break the bus
@@ -2431,7 +2431,7 @@ class OrbBusBridge:
             log.debug("surface level clear failed", exc_info=True)
 
     def _note_tts_level(self, level: float) -> None:
-        """Forward live TTS loudness and remember that Jarvis owns the bars.
+        """Forward live TTS loudness and remember that Nexus owns the bars.
 
         ``level_tap`` is process-local. The Windows/Linux in-process overlays
         subscribe directly, but the macOS companion surface cannot, so relying
@@ -2440,7 +2440,7 @@ class OrbBusBridge:
         the same normalized value through it and retain the recency guard that
         suppresses simultaneous silent-mic updates.
         """
-        from jarvis.audio import level_tap
+        from nexus.audio import level_tap
 
         # reset_playing publishes an explicit zero after clearing the audible
         # window. Give the microphone back immediately on that edge; silence
@@ -2456,9 +2456,9 @@ class OrbBusBridge:
     def _on_mic_level(self, level: float) -> None:
         """Forward the live mic loudness to the active surface's bars.
 
-        The level comes from ``jarvis.audio.mic_level`` (the VAD feeds it from
+        The level comes from ``nexus.audio.mic_level`` (the VAD feeds it from
         the audio already captured for STT — no second stream). It is forwarded
-        only when (a) NO TTS output is currently playing — Jarvis's voice owns
+        only when (a) NO TTS output is currently playing — Nexus's voice owns
         the bars while it speaks, and the state label is unreliable because
         continue-listening flips to LISTENING mid-playback — and (b) the coarse
         state is LISTENING, a wake candidate is previewing, or a dictation is

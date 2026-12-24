@@ -12,7 +12,7 @@ metadata flag — and fails the build when:
   3. A PKCE plugin with a placeholder client_id declares no
      oauth_client_family (the expert override would have nowhere to go).
   4. A declared oauth_client_family has no writable BYO secret slots AND no
-     publisher shared-client slots in jarvis/setup/wizard.py.
+     publisher shared-client slots in nexus/setup/wizard.py.
   5. A seed plugin id is missing from docs/marketplace/plugin-auth-audit.md
      (every auth-bearing plugin needs an audited row: ready / fallback /
      blocked + owner of the remaining step).
@@ -32,9 +32,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SEED = ROOT / "jarvis" / "marketplace" / "seed_catalog.json"
-MIRRORS = ROOT / "jarvis" / "marketplace" / "plugins"
-WIZARD = ROOT / "jarvis" / "setup" / "wizard.py"
+SEED = ROOT / "nexus" / "marketplace" / "seed_catalog.json"
+MIRRORS = ROOT / "nexus" / "marketplace" / "plugins"
+WIZARD = ROOT / "nexus" / "setup" / "wizard.py"
 AUDIT = ROOT / "docs" / "marketplace" / "plugin-auth-audit.md"
 E2E_AUDIT = ROOT / "docs" / "marketplace" / "plugin-e2e-audit.json"
 
@@ -205,7 +205,7 @@ def main() -> int:
     # never appear in the source text.
     try:
         sys.path.insert(0, str(ROOT))
-        from jarvis.setup.wizard import SECRETS as _WIZARD_SECRETS
+        from nexus.setup.wizard import SECRETS as _WIZARD_SECRETS
 
         secret_keys = {s.key for s in _WIZARD_SECRETS}
     except Exception as exc:  # noqa: BLE001 — fail closed with the reason
@@ -246,7 +246,7 @@ def main() -> int:
                         slot = f"{prefix}{suffix}"
                         if slot not in secret_keys:
                             findings.append(
-                                f"{pid}: missing secret slot {slot} in jarvis/setup/wizard.py"
+                                f"{pid}: missing secret slot {slot} in nexus/setup/wizard.py"
                             )
 
         # 3b. Device-flow placeholders resolve through the publisher client
@@ -319,7 +319,7 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001
                 findings.append(f"mirror {mirror_dir.name}: unreadable plugin.json ({exc})")
                 continue
-            ext = (data.get("extensions") or {}).get("io.github.personaljarvis", {})
+            ext = (data.get("extensions") or {}).get("io.github.personalnexus", {})
             auth = ext.get("auth", {}) if isinstance(ext.get("auth"), dict) else {}
             if not auth:
                 continue

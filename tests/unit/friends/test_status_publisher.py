@@ -1,5 +1,5 @@
 # === F-FRIENDS [F4] · feature/friends-section · ruben-2026-05-01 ===
-"""Unit tests for :class:`jarvis.friends.status_publisher.StatusPublisher`.
+"""Unit tests for :class:`nexus.friends.status_publisher.StatusPublisher`.
 
 Strategy: real FriendRegistry (in-memory SQLite) + fake ChannelManager + fake bus.
 """
@@ -11,11 +11,11 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.friends.models import Friend, FriendChannel
-from jarvis.friends.registry import FriendRegistry
-from jarvis.friends.schemas import StatusUpdate
-from jarvis.friends.status_publisher import StatusPublisher
+from nexus.core.bus import EventBus
+from nexus.friends.models import Friend, FriendChannel
+from nexus.friends.registry import FriendRegistry
+from nexus.friends.schemas import StatusUpdate
+from nexus.friends.status_publisher import StatusPublisher
 
 
 # ----------------------------------------------------------------------
@@ -26,7 +26,7 @@ from jarvis.friends.status_publisher import StatusPublisher
 @dataclass
 class VoiceSessionStarted:
     timestamp_ns: int = 1_000
-    wake_keyword: str = "jarvis"
+    wake_keyword: str = "nexus"
 
 
 @dataclass
@@ -366,16 +366,16 @@ async def test_channel_manager_none_does_not_crash(
 
 
 @pytest.mark.asyncio
-async def test_jarvis_pubkey_channel_stub_only(
+async def test_nexus_pubkey_channel_stub_only(
     bus: EventBus, registry: FriendRegistry
 ) -> None:
-    """jarvis_pubkey is a stub in F4 — no send, no crash."""
+    """nexus_pubkey is a stub in F4 — no send, no crash."""
     friend = Friend(display_name="Federation-Friend")
     await registry.add_friend(friend)
     await registry.link_channel(
         FriendChannel(
             friend_id=friend.id,
-            channel="jarvis_pubkey",
+            channel="nexus_pubkey",
             handle="pubkey-abc",
             is_primary=True,
         )
@@ -391,7 +391,7 @@ async def test_jarvis_pubkey_channel_stub_only(
     finally:
         await pub.stop()
 
-    # Telegram must NOT be called (friend only has jarvis_pubkey)
+    # Telegram must NOT be called (friend only has nexus_pubkey)
     assert fake_tg.sent == []
 
 

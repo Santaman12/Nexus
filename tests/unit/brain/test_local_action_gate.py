@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.local_action_gate import (
+from nexus.brain.local_action_gate import (
     LocalActionMode,
     LocalActionPlan,
     LocalToolCall,
@@ -16,7 +16,7 @@ from jarvis.brain.local_action_gate import (
 )
 
 # ---------------------------------------------------------------------------
-# Open-app intent (live bug 2026-06-08, data/jarvis_desktop.log 17:37): the
+# Open-app intent (live bug 2026-06-08, data/nexus_desktop.log 17:37): the
 # conversational "Ich möchte, dass du mir Hermes Agent öffnest, also …"
 # force-spawned a heavy sub-agent worker instead of routing to computer-use.
 # Opening an app is ALWAYS a computer-use task — a sandboxed worker has no
@@ -29,7 +29,7 @@ from jarvis.brain.local_action_gate import (
     [
         "Ich möchte, dass du mir Hermes Agent öffnest, also",
         "öffne für mich Hermes Agent",
-        "Hey Jarvis, öffne mir den Steam Client",
+        "Hey Nexus, öffne mir den Steam Client",
         "mach mir mal Spotify auf",
         "kannst du mir Discord aufmachen",
         "starte mir bitte den Taschenrechner",
@@ -48,8 +48,8 @@ def test_is_open_app_intent_true(utterance: str) -> None:
     [
         "wie öffne ich Chrome?",
         "Bau eine Landingpage",
-        "öffne einen PR im jarvis-repo",
-        "lies die Datei jarvis.toml",
+        "öffne einen PR im nexus-repo",
+        "lies die Datei nexus.toml",
         "implementier eine Email-Validierung",
         "wie spät ist es",
         "analysiere gründlich die Logs",
@@ -118,7 +118,7 @@ def test_natural_open_phrasings_take_clean_direct_path(text: str, app: str) -> N
 
 # ---------------------------------------------------------------------------
 # Fake capability registry used to test UNSUPPORTED gate without importing
-# ``jarvis.core.capabilities`` (Agent A may not have shipped yet).
+# ``nexus.core.capabilities`` (Agent A may not have shipped yet).
 # ---------------------------------------------------------------------------
 
 # Verbs that the fake registry considers "action intents".
@@ -169,7 +169,7 @@ _FAKE_REG = _FakeRegistry()
         ("Oeffne Chrome", "chrome"),
         ("Starte Notepad", "notepad"),
         ("Mach Windows Terminal auf", "wt"),
-        ("Hey Jarvis, kannst du Spotify aufmachen?", "spotify"),
+        ("Hey Nexus, kannst du Spotify aufmachen?", "spotify"),
         ("Mach Spotify auch", "spotify"),
         ("Mach Spotify App auf", "spotify"),
         ("Mach Spotify App auch", "spotify"),
@@ -546,13 +546,13 @@ def test_non_local_how_to_and_heavy_commands_return_none(text: str) -> None:
         "Orb zurueck",
         "orb zurück.",
         "Orb zurück!",
-        "Hey Jarvis, Orb zurück",
-        "Hey Jarvis, wo bist du?",
+        "Hey Nexus, Orb zurück",
+        "Hey Nexus, wo bist du?",
         "wo bist du",
         "wo bist du.",
         "reset orb",
         "Reset den Orb",
-        "hey jarvis, reset orb!",
+        "hey nexus, reset orb!",
     ],
 )
 def test_orb_reset_commands_return_direct_reset_plan(text: str) -> None:
@@ -601,7 +601,7 @@ def test_orb_reset_false_positive_corpus(text: str) -> None:
 # UNSUPPORTED gate — capability-coupling spec §Layer 2, insertion point (a)
 #
 # All tests below inject ``_FakeRegistry`` via the ``_registry`` kwarg so
-# they run without ``jarvis.core.capabilities`` being present (Agent A may
+# they run without ``nexus.core.capabilities`` being present (Agent A may
 # not have merged yet).
 # ---------------------------------------------------------------------------
 
@@ -1031,7 +1031,7 @@ def test_travel_mentions_without_dispatch_verb_stay_generic(text: str) -> None:
 
 # ---------------------------------------------------------------------------
 # Product names starting with "open" are NOT open-verbs (forensic 2026-07-10,
-# data/jarvis_desktop.log 19:41): "…dass du mir meinen OpenRouter-Zugang
+# data/nexus_desktop.log 19:41): "…dass du mir meinen OpenRouter-Zugang
 # checkst und mein Google Gemini-Zugang auch noch checkst" — ``open\w*``
 # swallowed "OpenRouter", the "und" made it a compound open-and-operate
 # command, and a plain provider-check request was deterministically shipped

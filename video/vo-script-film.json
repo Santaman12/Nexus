@@ -15,14 +15,14 @@
       "id": "open",
       "extra": 10,
       "lines": [
-        { "id": "open_1", "kind": "narration", "text": "This is Personal Jarvis.", "tts": "This is Personal Jarvis." }
+        { "id": "open_1", "kind": "narration", "text": "This is Personal Nexus.", "tts": "This is Personal Nexus." }
       ]
     },
     {
       "id": "command",
       "extra": 8,
       "lines": [
-        { "id": "cmd_1", "kind": "command", "text": "Open Chrome and pull up the weather in Berlin.", "tts": "Hey Jarvis. Open Chrome, and pull up the weather in Berlin." }
+        { "id": "cmd_1", "kind": "command", "text": "Open Chrome and pull up the weather in Berlin.", "tts": "Hey Nexus. Open Chrome, and pull up the weather in Berlin." }
       ]
     },
     {
@@ -76,7 +76,7 @@
       "id": "outro",
       "extra": 30,
       "lines": [
-        { "id": "out_1", "kind": "narration", "text": "Personal Jarvis. Free, and open source." },
+        { "id": "out_1", "kind": "narration", "text": "Personal Nexus. Free, and open source." },
         { "id": "out_2", "kind": "narration", "text": "Talk to your computer, and watch it do the work." }
       ]
     }

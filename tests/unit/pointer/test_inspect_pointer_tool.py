@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from jarvis.plugins.tool.inspect_pointer import InspectPointerTool
-from jarvis.pointer.context import PointerContext
-from jarvis.vision.pointer_types import PointerElement
+from nexus.plugins.tool.inspect_pointer import InspectPointerTool
+from nexus.pointer.context import PointerContext
+from nexus.vision.pointer_types import PointerElement
 
 
 def test_metadata_is_safe_router_tool() -> None:

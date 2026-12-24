@@ -8,16 +8,16 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain import ollama_inventory, ollama_pull, ollama_roles
-from jarvis.core import config_writer
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain import ollama_inventory, ollama_pull, ollama_roles
+from nexus.core import config_writer
+from nexus.core.config import BrainProviderConfig, NexusConfig
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 ROOT = "http://localhost:11434"
 
 
-def _cfg() -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg() -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["ollama"] = BrainProviderConfig(
         model="qwen3.5:4b", deep_model="gemma4:12b-it-qat"
     )
@@ -383,7 +383,7 @@ def test_roles_using_is_latest_tolerant() -> None:
 
 @pytest.mark.asyncio
 async def test_voice_context_reports_where_the_size_came_from(monkeypatch) -> None:
-    from jarvis.realtime.local_server import supervisor
+    from nexus.realtime.local_server import supervisor
 
     monkeypatch.setattr(supervisor, "_voice_context_override", lambda model: None)
     monkeypatch.setattr(
@@ -395,4 +395,4 @@ async def test_voice_context_reports_where_the_size_came_from(monkeypatch) -> No
     monkeypatch.setattr(supervisor, "_voice_context_override", lambda model: 16_384)
     assert (await ollama_roles.voice_context(_cfg(), "qwen3.5:4b"))[1] == "manual"
     # No launch command -> no root -> no guess.
-    assert await ollama_roles.voice_context(JarvisConfig(), "qwen3.5:4b") == (None, "")
+    assert await ollama_roles.voice_context(NexusConfig(), "qwen3.5:4b") == (None, "")

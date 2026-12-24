@@ -15,12 +15,12 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from jarvis.control import KillSwitch
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import HarnessResult, HarnessTask
-from jarvis.harness.computer_use_context import ComputerUseContext
-from jarvis.plugins.harness import computer_use as cu_mod
-from jarvis.plugins.harness.computer_use import ComputerUseHarness
+from nexus.control import KillSwitch
+from nexus.core.bus import EventBus
+from nexus.core.protocols import HarnessResult, HarnessTask
+from nexus.harness.computer_use_context import ComputerUseContext
+from nexus.plugins.harness import computer_use as cu_mod
+from nexus.plugins.harness.computer_use import ComputerUseHarness
 
 
 def _ctx(bus: EventBus) -> ComputerUseContext:
@@ -36,7 +36,7 @@ def _ctx(bus: EventBus) -> ComputerUseContext:
 @pytest.fixture(autouse=True)
 def _fresh_lock_and_registry():
     """Fresh module lock per test + clean CU token registry/suppression."""
-    from jarvis.harness.computer_use_context import (
+    from nexus.harness.computer_use_context import (
         clear_cu_suppression,
         register_active_cu_token,
     )

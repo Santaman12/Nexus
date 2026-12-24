@@ -28,7 +28,7 @@ from pathlib import Path, PurePosixPath
 AGENTS_NAME = "AGENTS.md"
 FORBIDDEN_NAMES = frozenset({"CLAUDE.md", "CLAUDE.local.md"})
 # Independent projects with their own rulebook (see the side-project block in
-# privacy_gate/references/distribution-denylist.txt). A Jarvis session never
+# privacy_gate/references/distribution-denylist.txt). A Nexus session never
 # starts inside them, so their CLAUDE.md cannot hide this repo's AGENTS.md.
 SIDE_PROJECTS = ("skillbook/",)
 

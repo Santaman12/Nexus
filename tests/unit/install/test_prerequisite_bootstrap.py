@@ -60,7 +60,7 @@ def _run_powershell_flow(
 $ErrorActionPreference = 'Stop'
 $PrerequisiteMode = 'auto'
 $InitialPath = $env:Path
-$env:JARVIS_PYTHON = $null
+$env:NEXUS_PYTHON = $null
 function Write-Ok { param([string]$Text) }
 function Write-Note { param([string]$Text) }
 function Write-Err { param([string]$Text) }
@@ -134,7 +134,7 @@ def _run_bash_flow(tmp_path: Path, *, initially_ready: bool) -> str:
     driver = r"""#!/usr/bin/env bash
 set -euo pipefail
 PREREQUISITE_MODE=auto
-unset JARVIS_PYTHON || true
+unset NEXUS_PYTHON || true
 FOUND_TOO_OLD=''
 PYTHON_EXE=''
 note() { :; }
@@ -230,13 +230,13 @@ function Write-Ok { param([string]$Text) }
 function Write-Note { param([string]$Text) }
 function Write-Err { param([string]$Text) }
 __BLOCK__
-$probe = Test-PythonCandidate $env:JARVIS_TEST_PYTHON
+$probe = Test-PythonCandidate $env:NEXUS_TEST_PYTHON
 if ($null -eq $probe) { throw 'real Python probe returned null' }
 Write-Output "FOUND=$($probe.Compatible);VERSION=$($probe.Version)"
 """.replace("__BLOCK__", _block(INSTALL_PS1))
     path = tmp_path / "real-python-probe.ps1"
     path.write_text(driver, encoding="utf-8")
-    env = dict(os.environ, JARVIS_TEST_PYTHON=sys.executable)
+    env = dict(os.environ, NEXUS_TEST_PYTHON=sys.executable)
     result = subprocess.run(
         [powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)],
         env=env,

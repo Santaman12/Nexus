@@ -13,7 +13,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.commands.registry import (
+from nexus.commands.registry import (
     REPLY_LANGUAGES,
     get_command,
     get_registry,
@@ -25,11 +25,11 @@ _PLACEHOLDER = re.compile(r"\{([^}]+)\}")
 
 
 def _openapi_paths() -> dict:
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import JarvisConfig
-    from jarvis.ui.web.server import WebServer
+    from nexus.core.bus import EventBus
+    from nexus.core.config import NexusConfig
+    from nexus.ui.web.server import WebServer
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     server = WebServer(cfg, bus=EventBus())
     return server.app.openapi()["paths"]
@@ -57,7 +57,7 @@ def test_every_command_endpoint_exists_in_openapi() -> None:
 
 
 def test_every_ui_section_is_a_real_sidebar_section() -> None:
-    from jarvis.plugins.tool.navigate import KNOWN
+    from nexus.plugins.tool.navigate import KNOWN
 
     for cmd in get_registry():
         assert cmd.ui_section in KNOWN, (
@@ -87,7 +87,7 @@ def test_params_schemas_are_wellformed_objects() -> None:
 def test_danger_flags_at_least_as_strict_as_cli_heuristic() -> None:
     """The CLI's method+path heuristic is the floor: anything IT calls
     destructive must be dangerous here too (the registry may be stricter)."""
-    from jarvis.cli_ctl import safety
+    from nexus.cli_ctl import safety
 
     for cmd in get_registry():
         if safety.is_dangerous(cmd.method, cmd.path):
@@ -98,7 +98,7 @@ def test_danger_flags_at_least_as_strict_as_cli_heuristic() -> None:
 
 
 def test_worker_commands_are_explicitly_non_dangerous_and_non_configuring() -> None:
-    """Jarvis-Agents may reuse commands, but never mutate live configuration."""
+    """Nexus-Agents may reuse commands, but never mutate live configuration."""
     config_paths = (
         "/api/settings/",
         "/api/brain/switch",
@@ -106,7 +106,7 @@ def test_worker_commands_are_explicitly_non_dangerous_and_non_configuring() -> N
         "/api/stt/switch",
         "/api/realtime/switch",
         "/api/computer-use/switch",
-        "/api/jarvis-agent/switch",
+        "/api/nexus-agent/switch",
     )
     for cmd in get_registry():
         if not cmd.worker_allowed:
@@ -121,7 +121,7 @@ def test_worker_commands_are_explicitly_non_dangerous_and_non_configuring() -> N
 
 
 def test_reply_languages_match_brain_source_of_truth() -> None:
-    from jarvis.brain.manager import SUPPORTED_REPLY_LANGUAGES
+    from nexus.brain.manager import SUPPORTED_REPLY_LANGUAGES
 
     assert REPLY_LANGUAGES == SUPPORTED_REPLY_LANGUAGES
 
@@ -156,12 +156,12 @@ def test_spawn_agent_enum_follows_the_agent_registry() -> None:
     """A newly registered coding CLI must be spawnable by voice the same day.
 
     The enum used to be the literal ``["claude", "codex"]`` in two schemas, so
-    an agent added to ``jarvis.workspace.agents`` opened from the UI, resumed
+    an agent added to ``nexus.workspace.agents`` opened from the UI, resumed
     and accepted prompts while being absent from the one surface meant to drive
     it. Registering one now invalidates the cached catalog.
     """
-    from jarvis.commands.registry import get_registry as catalog
-    from jarvis.workspace import agents as workspace_agents
+    from nexus.commands.registry import get_registry as catalog
+    from nexus.workspace import agents as workspace_agents
 
     def spawn_enum() -> list[str]:
         cmd = get_command("agentic-ide-spawn-terminals")
@@ -188,11 +188,11 @@ def test_spawn_agent_enum_follows_the_agent_registry() -> None:
 
 
 def test_registry_served_over_rest() -> None:
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import JarvisConfig
-    from jarvis.ui.web.server import WebServer
+    from nexus.core.bus import EventBus
+    from nexus.core.config import NexusConfig
+    from nexus.ui.web.server import WebServer
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     server = WebServer(cfg, bus=EventBus())
     with TestClient(server.app) as client:

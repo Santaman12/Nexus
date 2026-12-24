@@ -3,7 +3,7 @@
 id: 7b4d7e01-5c11-4c57-9c1d-10cc00000003
 name: Data-Dir Listing
 description: >
-  Lists the Jarvis data directory. Demo shell job, manually
+  Lists the Nexus data directory. Demo shell job, manually
   triggerable. No destructive command — we delete nothing.
 enabled: true
 tags: [demo, shell]

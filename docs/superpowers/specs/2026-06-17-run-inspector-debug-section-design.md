@@ -3,7 +3,7 @@
 - **Status:** Draft (approved direction, pending spec review)
 - **Date:** 2026-06-17
 - **Type:** Additive UI section + read-only analytics layer
-- **Sibling spec:** `2026-05-27-jarvis-agents-section-design.md` (same "new section" wiring pattern), `2026-05-30-chats-conversation-manager-design.md` (Sessions/Chats data sources)
+- **Sibling spec:** `2026-05-27-nexus-agents-section-design.md` (same "new section" wiring pattern), `2026-05-30-chats-conversation-manager-design.md` (Sessions/Chats data sources)
 
 ---
 
@@ -15,7 +15,7 @@ human who wants to re-read the conversation. It deliberately hides the
 mechanics.
 
 The maintainer needs a second, *forensic* lens on the **same** unit of work —
-a "Run", defined as the complete interaction from `Hey Jarvis` wake to hangup.
+a "Run", defined as the complete interaction from `Hey Nexus` wake to hangup.
 The goal is debugging and analysis: which plugins fired, how the brain decided
 what to do, where each processing step spent its time, and exactly where and
 why a failure happened.
@@ -26,14 +26,14 @@ from data that already exists:
 
 - The session is a first-class entity — `voice_sessions` + `voice_turns` +
   `voice_events` in `chats.db`, written by the read-only recorder
-  (`jarvis/sessions/recorder.py`, a latency-neutral wildcard EventBus
+  (`nexus/sessions/recorder.py`, a latency-neutral wildcard EventBus
   subscriber).
 - The FlightRecorder writes every bus event to `data/flight_recorder/*.jsonl`
   with `trace_id` + `timestamp_ns`, including `LatencySpan` events with a
   defined `LatencyPhase` vocabulary and SLO budgets.
 - Tool/CLI invocations live in `cli_usage.db` (`cli_invocations`: name,
   exit code, duration, risk-tier, `trace_id`, caller).
-- Jarvis-Agent missions live in `missions.db`, optionally linked to a session via
+- Nexus-Agent missions live in `missions.db`, optionally linked to a session via
   `session_id` on `WorkerSpawned` / `WorkerDraftReady`.
 
 This is therefore primarily an **aggregation + UI** task, not a telemetry
@@ -90,7 +90,7 @@ turns, and each turn's `trace_id` to gather that turn's fine-grained events.
 
 | Decision | Choice | Consequence |
 |---|---|---|
-| Scope | **Read-only analytics layer** (`jarvis/runs/`, no new DB) | Additive read/aggregation only; zero hot-path risk; fastest path. |
+| Scope | **Read-only analytics layer** (`nexus/runs/`, no new DB) | Additive read/aggregation only; zero hot-path risk; fastest path. |
 | Navigation level | **Session as container, turns expandable** | Master-detail like Transcription; per-turn forensic drill-down. |
 | Live vs. post-hoc | **Both: history + live** | REST for completed runs + a WS channel for the in-flight run. |
 | Primary audience | **Maintainer debugging first** | Optimize depth for the workstation; still degrade cleanly on a VPS (doctrine remains binding). |
@@ -103,7 +103,7 @@ turns, and each turn's `trace_id` to gather that turn's fine-grained events.
 A second lens on the existing session aggregate. No competing data store.
 
 ```
-jarvis/runs/
+nexus/runs/
   ├── __init__.py
   ├── constants.py   # NEW enum SSOTs: SLO status, decision-step kind (anti-drift)
   ├── model.py       # Run, RunTurn, RunAnalytics — read-only Pydantic DTOs (no SQL)
@@ -111,10 +111,10 @@ jarvis/runs/
   ├── analyzer.py    # derive metrics: latency waterfall + SLO status, tool mix, costs
   └── routes.py      # GET /api/runs, GET /api/runs/{session_id}, WS /api/runs/live
 
-jarvis/ui/web/
+nexus/ui/web/
   └── server.py      # app.include_router(runs_router)   (one line, like sessions)
 
-jarvis/ui/web/frontend/src/
+nexus/ui/web/frontend/src/
   ├── views/RunInspectorView.tsx
   ├── components/runs/
   │     ├── RunList.tsx           # left master list, debug badges
@@ -164,7 +164,7 @@ expensive and only worth it for a raw deep-dive. Therefore:
 
 **Implementation check (must resolve during planning):** confirm whether
 `LatencySpan` events are in the recorder's `voice_events` whitelist
-(`_RAW_EVENT_KINDS` in `jarvis/sessions/recorder.py`). If yes, the latency
+(`_RAW_EVENT_KINDS` in `nexus/sessions/recorder.py`). If yes, the latency
 waterfall reads straight from `voice_events`. If no, choose one:
 (a) add `LatencySpan` to the whitelist (cleanest; per-session indexed; affects
 **new** sessions only — historical runs predate it and show "no latency data"),
@@ -179,7 +179,7 @@ pre-feature runs have no waterfall.
 No SQL. Pydantic models that compose existing rows + derived fields.
 
 ```python
-# jarvis/runs/model.py  (illustrative shape, finalized in implementation)
+# nexus/runs/model.py  (illustrative shape, finalized in implementation)
 
 class RunListItem(BaseModel):
     session_id: str
@@ -196,7 +196,7 @@ class RunListItem(BaseModel):
 
 class ToolCall(BaseModel):
     name: str
-    caller: str                   # router_tool | jarvis_agent_worker | ...
+    caller: str                   # router_tool | nexus_agent_worker | ...
     risk_tier: str                # safe | monitor | ask | block
     approved_by: str | None       # auto | user | whitelist | blacklist | None
     duration_ms: int | None
@@ -224,7 +224,7 @@ class RunTurn(BaseModel):
     idx: int
     trace_id: str
     user_text: str
-    jarvis_text: str
+    nexus_text: str
     tier: str
     provider: str
     model: str
@@ -312,7 +312,7 @@ A **Raw export** control (JSONL download + copy) reuses Transcription's
 
 The most valuable derivation — and it needs **no new capture**. `analyzer.py`
 walks a turn's events and emits an ordered list of `DecisionStep`s answering
-"why did Jarvis do that":
+"why did Nexus do that":
 
 - `IntentClassified` → tier chosen (`router` / `fast` / `deep` / `code`).
 - Routing → if the router force-spawned, which heuristic matched
@@ -336,7 +336,7 @@ the model's internal chain-of-thought (that is the v2 gap).
 All of these already exist in the event stream — display only, no new capture.
 They live under `RunTurn.extras` / `RunAnalytics`:
 
-- **Barge-in / interruptions** — how often the user interrupted Jarvis
+- **Barge-in / interruptions** — how often the user interrupted Nexus
   mid-speech (UX friction signal).
 - **ACK-brain behavior** — was the optimistic preamble spoken or suppressed by
   the suppress-if-fast gate (relevant to AD-OE1).
@@ -395,9 +395,9 @@ The layer introduces two new vocabularies that cross Python → Pydantic →
 TypeScript → UI: **SLO status** (`ok` / `warn` / `breach`) and **decision-step
 kind** (`tier` / `route` / `risk` / `brain` / `mission` / `fallback`, final set
 in implementation). Per the project's hard rule, these get the five-layer
-treatment preemptively (`jarvis/sessions/constants.py` is the reference):
+treatment preemptively (`nexus/sessions/constants.py` is the reference):
 
-- `jarvis/runs/constants.py` is the single source of truth (tuples
+- `nexus/runs/constants.py` is the single source of truth (tuples
   `SLO_STATUSES`, `RUN_DECISION_KINDS` + symbolic constants).
 - `model.py` keeps these fields as `str` (never `Literal`) on the wire, exactly
   like `hangup_reason`, so a new value can never collapse the list API into an
@@ -413,8 +413,8 @@ risk-tier) are imported from their existing SSOTs, never re-declared.
 
 ## 11. Wiring checklist (mirrors the Transcription section)
 
-- **Backend route:** `jarvis/runs/routes.py` → `app.include_router(runs_router)`
-  in `jarvis/ui/web/server.py`. Stores pulled from `app.state` (503 if missing).
+- **Backend route:** `nexus/runs/routes.py` → `app.include_router(runs_router)`
+  in `nexus/ui/web/server.py`. Stores pulled from `app.state` (503 if missing).
 - **Frontend view:** `RunInspectorView.tsx` + `case "run_inspector"` in
   `MainView.tsx`.
 - **Sidebar:** entry in `Sidebar.tsx` `NAV_GROUPS` (Content & Data group, next to

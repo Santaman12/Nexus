@@ -179,7 +179,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted through Jarvis Chat executed notion/notion-fetch; the persisted tool_result reports is_error=false and duration_ms=790. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
+          "detail": "2026-09-12: a read-only request submitted through Nexus Chat executed notion/notion-fetch; the persisted tool_result reports is_error=false and duration_ms=790. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },
@@ -258,12 +258,12 @@
       "evidence": {
         "ui": {
           "status": "PASS",
-          "detail": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Jarvis.",
+          "detail": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Nexus.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix"
         },
         "browser": {
           "status": "PASS",
-          "detail": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Jarvis.",
+          "detail": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Nexus.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix"
         },
         "callback": {
@@ -278,7 +278,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted through Jarvis Chat executed linear/get_workspace; the persisted tool_result reports is_error=false and duration_ms=188. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
+          "detail": "2026-09-12: a read-only request submitted through Nexus Chat executed linear/get_workspace; the persisted tool_result reports is_error=false and duration_ms=188. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },
@@ -297,7 +297,7 @@
         "reason": "A genuine read-only action succeeded with the existing grant. Clean-state authorization, disconnect/reconnect, restart persistence and fresh-install acceptance remain unverified.",
         "owner": "Provider account holder",
         "next_action": "Approve the intended workspace or cloud resource grant, then verify callback, action, reconnect and restart.",
-        "evidence": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Jarvis."
+        "evidence": "Existing connection retained; Reconnect reached official mcp.linear.app authorization page for Personal Nexus."
       }
     },
     {
@@ -357,12 +357,12 @@
       "evidence": {
         "ui": {
           "status": "PASS",
-          "detail": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Jarvis; private cloud resource access requires approval.",
+          "detail": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Nexus; private cloud resource access requires approval.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix"
         },
         "browser": {
           "status": "PASS",
-          "detail": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Jarvis; private cloud resource access requires approval.",
+          "detail": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Nexus; private cloud resource access requires approval.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix"
         },
         "callback": {
@@ -377,7 +377,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted through Jarvis Chat executed cloudflare/workers_list; the persisted tool_result reports is_error=false and duration_ms=1829. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
+          "detail": "2026-09-12: a read-only request submitted through Nexus Chat executed cloudflare/workers_list; the persisted tool_result reports is_error=false and duration_ms=1829. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },
@@ -396,7 +396,7 @@
         "reason": "A genuine read-only action succeeded with the existing grant. Clean-state authorization, disconnect/reconnect, restart persistence and fresh-install acceptance remain unverified.",
         "owner": "Provider account holder",
         "next_action": "Approve the intended workspace or cloud resource grant, then verify callback, action, reconnect and restart.",
-        "evidence": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Jarvis; private cloud resource access requires approval."
+        "evidence": "Existing connection retained; Reconnect reached official workers-observability approval page for Personal Nexus; private cloud resource access requires approval."
       }
     },
     {
@@ -582,7 +582,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted in Jarvis Chat executed google_drive action=list_files, max_results=1. The persisted tool_result reports is_error=false, duration_ms=571 and one returned file. This used the existing grant, not a newly verified authorization.",
+          "detail": "2026-09-12: a read-only request submitted in Nexus Chat executed google_drive action=list_files, max_results=1. The persisted tool_result reports is_error=false, duration_ms=571 and one returned file. This used the existing grant, not a newly verified authorization.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },
@@ -632,7 +632,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted through Jarvis Chat executed gmail/list_messages; the persisted tool_result reports is_error=false and duration_ms=290. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
+          "detail": "2026-09-12: a read-only request submitted through Nexus Chat executed gmail/list_messages; the persisted tool_result reports is_error=false and duration_ms=290. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },
@@ -682,7 +682,7 @@
         },
         "smoke": {
           "status": "PASS",
-          "detail": "2026-09-12: a read-only request submitted through Jarvis Chat executed google_calendar/list_events; the persisted tool_result reports is_error=false and duration_ms=606. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
+          "detail": "2026-09-12: a read-only request submitted through Nexus Chat executed google_calendar/list_events; the persisted tool_result reports is_error=false and duration_ms=606. Existing grant only; this does not prove a new authorization or full reconnect cycle.",
           "reference": "docs/marketplace/plugin-auth-audit.md#audit-matrix",
           "real_action": true
         },

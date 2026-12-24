@@ -2,7 +2,7 @@
 
 ## Current: Apache License 2.0
 
-Personal Jarvis is licensed under the [Apache License 2.0](../LICENSE), with the
+Personal Nexus is licensed under the [Apache License 2.0](../LICENSE), with the
 attribution notice in [`NOTICE`](../NOTICE). The switch was made on `main` on
 2026-08-27 and ships with **version 2.0.0** — the first release under the new
 terms. Everything merged from that day on is Apache 2.0.
@@ -65,14 +65,14 @@ descriptions, and pinned posts. Those are the checklist below.
 
 ## Third-party components
 
-The bundled Silero VAD model (`jarvis/assets/vad/`) carries its own MIT license
+The bundled Silero VAD model (`nexus/assets/vad/`) carries its own MIT license
 from its own authors and keeps it — the switch does not touch it, and no
 dependency's terms change either. Nothing is relicensed by being included here.
 
 ## Still to do at the 2.0 release
 
-- [ ] `homebrew-tap/Formula/personal-jarvis-installer.rb` and
-      `scoop-bucket/personal-jarvis-installer.json` — both are pinned to the
+- [ ] `homebrew-tap/Formula/personal-nexus-installer.rb` and
+      `scoop-bucket/personal-nexus-installer.json` — both are pinned to the
       v1.0.5 installer asset, which really is MIT. Change `license` in the same
       commit that bumps them to the 2.0 asset, not before.
 - [ ] Repository social preview — `assets/brand/social-preview.png` is already

@@ -43,15 +43,15 @@ RUN useradd --system --uid 1000 --shell /usr/sbin/nologin board \
 WORKDIR /app
 
 COPY --from=builder /wheels /wheels
-RUN python -m pip install --no-index --find-links=/wheels jarvis-board-backend \
+RUN python -m pip install --no-index --find-links=/wheels nexus-board-backend \
  && rm -rf /wheels
 
 USER board
 EXPOSE 8765
 
-ENV JARVIS_BOARD_BIND_HOST=0.0.0.0 \
-    JARVIS_BOARD_BIND_PORT=8765 \
-    JARVIS_BOARD_DB_PATH=/data/board.db
+ENV NEXUS_BOARD_BIND_HOST=0.0.0.0 \
+    NEXUS_BOARD_BIND_PORT=8765 \
+    NEXUS_BOARD_DB_PATH=/data/board.db
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8765/healthz || exit 1

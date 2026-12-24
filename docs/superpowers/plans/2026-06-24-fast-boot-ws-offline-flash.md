@@ -39,7 +39,7 @@ The self-restart is a full process + window relaunch (`desktop_app.py request_re
 
 **Files:**
 - Create: `tests/unit/ui/web/test_fast_bootstrap_ws.py`
-- Modify: `jarvis/ui/web/fast_bootstrap.py:46-81` (the `_asgi` warming branch)
+- Modify: `nexus/ui/web/fast_bootstrap.py:46-81` (the `_asgi` warming branch)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -57,7 +57,7 @@ import logging
 import pytest
 import websockets
 
-from jarvis.ui.web.fast_bootstrap import FastBootstrap
+from nexus.ui.web.fast_bootstrap import FastBootstrap
 
 
 @pytest.mark.asyncio
@@ -86,7 +86,7 @@ Expected: FAIL — `TimeoutError: timed out during opening handshake` (the boots
 
 - [ ] **Step 3: Add the warming-websocket branch (stop holding)**
 
-In `jarvis/ui/web/fast_bootstrap.py`, inside `_asgi`, immediately AFTER the health-200 block (after line 68 `return`) and BEFORE the `try: await asyncio.wait_for(self._ready.wait(), ...)` block, insert:
+In `nexus/ui/web/fast_bootstrap.py`, inside `_asgi`, immediately AFTER the health-200 block (after line 68 `return`) and BEFORE the `try: await asyncio.wait_for(self._ready.wait(), ...)` block, insert:
 
 ```python
         # A websocket during warming must NOT hold the handshake open: a
@@ -110,7 +110,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/fast_bootstrap.py tests/unit/ui/web/test_fast_bootstrap_ws.py
+git add nexus/ui/web/fast_bootstrap.py tests/unit/ui/web/test_fast_bootstrap_ws.py
 git commit -m "fix(fast-boot): accept-then-close warming WS with 1013 instead of holding"
 ```
 
@@ -119,9 +119,9 @@ git commit -m "fix(fast-boot): accept-then-close warming WS with 1013 instead of
 ## Task 2: Add the honest `booting` i18n label
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json` (the `voice_state` object)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/de.json` (the `voice_state` object)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/es.json` (the `voice_state` object)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json` (the `voice_state` object)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/de.json` (the `voice_state` object)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/es.json` (the `voice_state` object)
 
 - [ ] **Step 1: Add the key to all three locales**
 
@@ -147,13 +147,13 @@ In each file, inside `"voice_state": { ... }`, add a `"booting"` entry next to `
 
 - [ ] **Step 2: Verify the JSON parses**
 
-Run: `node -e "for(const l of ['en','de','es']){const j=require('./jarvis/ui/web/frontend/src/i18n/locales/'+l+'.json'); if(!j.voice_state.booting) throw new Error(l+' missing voice_state.booting'); console.log(l, j.voice_state.booting)}"`
+Run: `node -e "for(const l of ['en','de','es']){const j=require('./nexus/ui/web/frontend/src/i18n/locales/'+l+'.json'); if(!j.voice_state.booting) throw new Error(l+' missing voice_state.booting'); console.log(l, j.voice_state.booting)}"`
 Expected: prints the three labels, no throw.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "i18n: add voice_state.booting label (de/en/es)"
 ```
 
@@ -162,12 +162,12 @@ git commit -m "i18n: add voice_state.booting label (de/en/es)"
 ## Task 3: `WSClient` surfaces the close code and fast-retries on 1013
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/lib/ws.ts:10-17` (`WSClientOptions.onClose` signature), `:29-46` (field), `:92-101` (close listener), `:121-129` (`scheduleReconnect`)
-- Test: `jarvis/ui/web/frontend/src/__tests__/ws.test.ts` (add cases)
+- Modify: `nexus/ui/web/frontend/src/lib/ws.ts:10-17` (`WSClientOptions.onClose` signature), `:29-46` (field), `:92-101` (close listener), `:121-129` (`scheduleReconnect`)
+- Test: `nexus/ui/web/frontend/src/__tests__/ws.test.ts` (add cases)
 
 - [ ] **Step 1: Write the failing tests**
 
-Append to `jarvis/ui/web/frontend/src/__tests__/ws.test.ts`, inside the existing `describe("WSClient", ...)` block (the `MockWebSocket` already lives in this file):
+Append to `nexus/ui/web/frontend/src/__tests__/ws.test.ts`, inside the existing `describe("WSClient", ...)` block (the `MockWebSocket` already lives in this file):
 
 ```ts
   it("passes the close code to onClose", async () => {
@@ -199,12 +199,12 @@ Append to `jarvis/ui/web/frontend/src/__tests__/ws.test.ts`, inside the existing
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/__tests__/ws.test.ts`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/__tests__/ws.test.ts`
 Expected: FAIL — `onClose` called with no argument; the 1013 test may pass incidentally but the `onClose(code)` test fails (current handler calls `this.onClose?.()`).
 
 - [ ] **Step 3: Implement the close-code plumbing**
 
-In `jarvis/ui/web/frontend/src/lib/ws.ts`:
+In `nexus/ui/web/frontend/src/lib/ws.ts`:
 
 (a) Change the option type (around line 16):
 ```ts
@@ -246,13 +246,13 @@ In `jarvis/ui/web/frontend/src/lib/ws.ts`:
 
 - [ ] **Step 4: Run to verify they pass**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/__tests__/ws.test.ts`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/__tests__/ws.test.ts`
 Expected: PASS (all cases, including the pre-existing two).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/lib/ws.ts jarvis/ui/web/frontend/src/__tests__/ws.test.ts
+git add nexus/ui/web/frontend/src/lib/ws.ts nexus/ui/web/frontend/src/__tests__/ws.test.ts
 git commit -m "feat(ws): surface close code + fast-retry on 1013 warming close"
 ```
 
@@ -261,12 +261,12 @@ git commit -m "feat(ws): surface close code + fast-retry on 1013 warming close"
 ## Task 4: Store gains `wsWarming` (default true) + `setWarming`
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/store/events.ts:164-165` (interface), `:219-220` (action type), `:258-259` (initial state), `:290-291` (action impl)
-- Test: `jarvis/ui/web/frontend/src/store/events.test.ts` (add a case)
+- Modify: `nexus/ui/web/frontend/src/store/events.ts:164-165` (interface), `:219-220` (action type), `:258-259` (initial state), `:290-291` (action impl)
+- Test: `nexus/ui/web/frontend/src/store/events.test.ts` (add a case)
 
 - [ ] **Step 1: Write the failing test**
 
-Append to `jarvis/ui/web/frontend/src/store/events.test.ts` (use whatever import the file already has for `useEventStore`):
+Append to `nexus/ui/web/frontend/src/store/events.test.ts` (use whatever import the file already has for `useEventStore`):
 
 ```ts
   it("tracks wsWarming and defaults it to true", () => {
@@ -282,12 +282,12 @@ Append to `jarvis/ui/web/frontend/src/store/events.test.ts` (use whatever import
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/store/events.test.ts`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/store/events.test.ts`
 Expected: FAIL — `wsWarming` / `setWarming` undefined.
 
 - [ ] **Step 3: Add the state + action**
 
-In `jarvis/ui/web/frontend/src/store/events.ts`:
+In `nexus/ui/web/frontend/src/store/events.ts`:
 
 (a) In the `EventStore` interface, next to `connected: boolean;` (line 165):
 ```ts
@@ -315,13 +315,13 @@ In `jarvis/ui/web/frontend/src/store/events.ts`:
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/store/events.test.ts`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/store/events.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/store/events.ts jarvis/ui/web/frontend/src/store/events.test.ts
+git add nexus/ui/web/frontend/src/store/events.ts nexus/ui/web/frontend/src/store/events.test.ts
 git commit -m "feat(store): add wsWarming state (default true) for the boot indicator"
 ```
 
@@ -330,13 +330,13 @@ git commit -m "feat(store): add wsWarming state (default true) for the boot indi
 ## Task 5: `useWebSocket` gates `connected` on the welcome frame and sets `wsWarming` on 1013
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts:31-48` (grab `setWarming`, change `onOpen`/`onClose`), `:49-52` (welcome branch sets connected)
-- Test: Create `jarvis/ui/web/frontend/src/hooks/useWebSocket.test.tsx`
+- Modify: `nexus/ui/web/frontend/src/hooks/useWebSocket.ts:31-48` (grab `setWarming`, change `onOpen`/`onClose`), `:49-52` (welcome branch sets connected)
+- Test: Create `nexus/ui/web/frontend/src/hooks/useWebSocket.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
 
 ```tsx
-// jarvis/ui/web/frontend/src/hooks/useWebSocket.test.tsx
+// nexus/ui/web/frontend/src/hooks/useWebSocket.test.tsx
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -379,7 +379,7 @@ describe("useWebSocket connection state", () => {
   const OriginalWS = globalThis.WebSocket;
   beforeEach(() => {
     (globalThis as any).WebSocket = MockWebSocket;
-    (window as any).__JARVIS_TOKEN = undefined;
+    (window as any).__NEXUS_TOKEN = undefined;
     useEventStore.setState({ connected: false, wsWarming: true });
   });
   afterEach(() => {
@@ -419,12 +419,12 @@ describe("useWebSocket connection state", () => {
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/hooks/useWebSocket.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/hooks/useWebSocket.test.tsx`
 Expected: FAIL — first test fails because `onOpen` currently sets `connected=true` on raw open (welcome-gating not implemented); the warming test fails because `wsWarming` is never set.
 
 - [ ] **Step 3: Implement welcome-gating + warming**
 
-In `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts`:
+In `nexus/ui/web/frontend/src/hooks/useWebSocket.ts`:
 
 (a) Add the store selector next to the others (after line 31 `const setConnected = ...`):
 ```ts
@@ -464,13 +464,13 @@ In `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts`:
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/hooks/useWebSocket.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/hooks/useWebSocket.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useWebSocket.ts jarvis/ui/web/frontend/src/hooks/useWebSocket.test.tsx
+git add nexus/ui/web/frontend/src/hooks/useWebSocket.ts nexus/ui/web/frontend/src/hooks/useWebSocket.test.tsx
 git commit -m "feat(ws): welcome-gate connected; set wsWarming on 1013 close"
 ```
 
@@ -479,8 +479,8 @@ git commit -m "feat(ws): welcome-gate connected; set wsWarming on 1013 close"
 ## Task 6: Sidebar shows "Starting…" while warming, "OFFLINE" only when truly offline
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx:130-147` (read `wsWarming`, branch the label + spinner)
-- Test: `jarvis/ui/web/frontend/src/components/layout/Sidebar.test.tsx` (add cases)
+- Modify: `nexus/ui/web/frontend/src/components/layout/Sidebar.tsx:130-147` (read `wsWarming`, branch the label + spinner)
+- Test: `nexus/ui/web/frontend/src/components/layout/Sidebar.test.tsx` (add cases)
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -503,12 +503,12 @@ Append inside the existing `describe("Sidebar voice header", ...)` block in `Sid
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/components/layout/Sidebar.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/components/layout/Sidebar.test.tsx`
 Expected: FAIL — while disconnected the label is always "Offline" (no warming branch yet).
 
 - [ ] **Step 3: Implement the warming branch**
 
-In `jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx`:
+In `nexus/ui/web/frontend/src/components/layout/Sidebar.tsx`:
 
 (a) Add the selector next to `const connected = ...` (line 130):
 ```ts
@@ -536,13 +536,13 @@ In `jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx`:
 
 - [ ] **Step 4: Run to verify they pass**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/components/layout/Sidebar.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/components/layout/Sidebar.test.tsx`
 Expected: PASS (existing cases stay green — they set `connected: true`).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx jarvis/ui/web/frontend/src/components/layout/Sidebar.test.tsx
+git add nexus/ui/web/frontend/src/components/layout/Sidebar.tsx nexus/ui/web/frontend/src/components/layout/Sidebar.test.tsx
 git commit -m "feat(sidebar): show Starting… while warming, OFFLINE only when truly offline"
 ```
 
@@ -551,13 +551,13 @@ git commit -m "feat(sidebar): show Starting… while warming, OFFLINE only when 
 ## Task 7: ChatInput shows an honest "Starting…" placeholder while warming
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/components/ChatInput.tsx:17` (read `wsWarming`), `:172` (placeholder)
-- Test: Create `jarvis/ui/web/frontend/src/components/ChatInput.test.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/ChatInput.tsx:17` (read `wsWarming`), `:172` (placeholder)
+- Test: Create `nexus/ui/web/frontend/src/components/ChatInput.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
 
 ```tsx
-// jarvis/ui/web/frontend/src/components/ChatInput.test.tsx
+// nexus/ui/web/frontend/src/components/ChatInput.test.tsx
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
@@ -586,12 +586,12 @@ describe("ChatInput offline/warming placeholder", () => {
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/components/ChatInput.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/components/ChatInput.test.tsx`
 Expected: FAIL — placeholder is always "Offline" when disconnected.
 
 - [ ] **Step 3: Implement the warming placeholder**
 
-In `jarvis/ui/web/frontend/src/components/ChatInput.tsx`:
+In `nexus/ui/web/frontend/src/components/ChatInput.tsx`:
 
 (a) Add the selector next to `const connected = ...` (line 17):
 ```ts
@@ -613,13 +613,13 @@ In `jarvis/ui/web/frontend/src/components/ChatInput.tsx`:
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run src/components/ChatInput.test.tsx`
+Run: `cd nexus/ui/web/frontend && npx vitest run src/components/ChatInput.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/ChatInput.tsx jarvis/ui/web/frontend/src/components/ChatInput.test.tsx
+git add nexus/ui/web/frontend/src/components/ChatInput.tsx nexus/ui/web/frontend/src/components/ChatInput.test.tsx
 git commit -m "feat(chat-input): honest Starting… placeholder while the backend warms up"
 ```
 
@@ -631,13 +631,13 @@ git commit -m "feat(chat-input): honest Starting… placeholder while the backen
 
 - [ ] **Step 1: Run the frontend test suite**
 
-Run: `cd jarvis/ui/web/frontend && npx vitest run`
+Run: `cd nexus/ui/web/frontend && npx vitest run`
 Expected: PASS (no regressions; the new cases green).
 
 - [ ] **Step 2: Type-check + production build**
 
-Run: `cd jarvis/ui/web/frontend && npm run build`
-Expected: `tsc` clean, Vite build succeeds → `jarvis/ui/web/dist` refreshed (so the running editable backend serves the new bundle).
+Run: `cd nexus/ui/web/frontend && npm run build`
+Expected: `tsc` clean, Vite build succeeds → `nexus/ui/web/dist` refreshed (so the running editable backend serves the new bundle).
 
 - [ ] **Step 3: Run the bootstrap server test**
 
@@ -651,7 +651,7 @@ Restart the running app via `POST /api/settings/restart-app`, then watch the new
 - [ ] **Step 5: Final commit (if any build artifacts changed)**
 
 ```bash
-git add jarvis/ui/web/dist
+git add nexus/ui/web/dist
 git commit -m "build(frontend): rebuild bundle with the boot-warming indicator"
 ```
 

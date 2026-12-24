@@ -1,6 +1,6 @@
 """Tests for the schema introspector (Voice-First Config Control, Wave 1.1).
 
-The introspector walks ``JarvisConfig`` and emits one ``MutableSpec`` per leaf
+The introspector walks ``NexusConfig`` and emits one ``MutableSpec`` per leaf
 primitive field, so the voice-mutable set is derived from the schema instead of
 a hand-maintained list. Secrets / self-lockout paths are excluded; a curated
 override table refines risk_tier / needs_restart / description for known paths.
@@ -10,9 +10,9 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel
 
-from jarvis.core.self_mod.registry import FORBIDDEN_PATTERNS, SelfModRegistry
-from jarvis.core.self_mod.schema import MutableSpec
-from jarvis.core.self_mod.schema_introspect import (
+from nexus.core.self_mod.registry import FORBIDDEN_PATTERNS, SelfModRegistry
+from nexus.core.self_mod.schema import MutableSpec
+from nexus.core.self_mod.schema_introspect import (
     SpecOverride,
     describe_field,
     introspect_mutable_specs,

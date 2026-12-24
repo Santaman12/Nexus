@@ -17,8 +17,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from jarvis.agentic_ide import native_picker
-from jarvis.ui.web import agentic_ide_routes as routes
+from nexus.agentic_ide import native_picker
+from nexus.ui.web import agentic_ide_routes as routes
 
 
 def _request() -> SimpleNamespace:
@@ -33,7 +33,7 @@ async def test_a_remote_browser_is_told_the_window_would_open_elsewhere(
     probe = await routes.native_picker_support(_request())
 
     assert probe.available is False
-    assert probe.reason and "computer running Jarvis" in probe.reason
+    assert probe.reason and "computer running Nexus" in probe.reason
 
 
 async def test_a_remote_browser_cannot_open_the_window(

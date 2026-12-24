@@ -1,6 +1,6 @@
 """RollingWhisperWake must self-heal from a hung local-Whisper transcription.
 
-Live forensic (2026-06-29, data/jarvis_desktop.log): a user with a custom wake
+Live forensic (2026-06-29, data/nexus_desktop.log): a user with a custom wake
 word ("Hey Nico" -> engine=stt_match -> RollingWhisperWake) said the wake word
 for minutes with no reaction. The log showed the chunk-consumer heartbeat ALIVE
 (audio flowing, max-rms up to 0.27 while speaking) but the poll loop emitted ZERO
@@ -22,8 +22,8 @@ import asyncio
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk, Transcript
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.core.protocols import AudioChunk, Transcript
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
 
 
 def _loud_chunk(marker: int, n: int = 1600) -> AudioChunk:

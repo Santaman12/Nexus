@@ -1,7 +1,7 @@
 """Recovering from a briefing the user says never arrived.
 
 Live failure 2026-07-29 17:04 (BUG-121). A briefing for T7 was consumed by the
-navigation gate, and Jarvis said it had briefed T7 anyway. The user corrected it
+navigation gate, and Nexus said it had briefed T7 anyway. The user corrected it
 twice (both sentences are pinned verbatim as ``COMPLAINT_1`` / ``COMPLAINT_2``
 below) — and BOTH corrections produced nothing at all. The flight recorder is
 unambiguous: turn 1 routed ``path=native_realtime, reasons=none`` with no
@@ -33,16 +33,16 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import prompt_composer
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.intent import reports_undelivered
-from jarvis.agentic_ide.prompt_composer import ComposedPrompt
-from jarvis.agentic_ide.session import Registry
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.turn_planner import TurnPath, TurnReason, plan_turn
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainMessage
+from nexus.agentic_ide import prompt_composer
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.intent import reports_undelivered
+from nexus.agentic_ide.prompt_composer import ComposedPrompt
+from nexus.agentic_ide.session import Registry
+from nexus.brain.manager import BrainManager
+from nexus.brain.turn_planner import TurnPath, TurnReason, plan_turn
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainMessage
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 # The two turns from the live session, verbatim off the flight recorder.
@@ -60,7 +60,7 @@ def _isolated_recents(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Never rewrite the developer's real recent-workspace list from a test."""
-    from jarvis.agentic_ide import recents
+    from nexus.agentic_ide import recents
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)
@@ -73,7 +73,7 @@ def _fake_composer(monkeypatch: pytest.MonkeyPatch) -> None:
         instruction = kwargs.get("instruction") or utterance
         return ComposedPrompt(
             text=f"## Task for {name}\n{instruction}",
-            files=["jarvis/core/bus.py"],
+            files=["nexus/core/bus.py"],
             composed_by="llm",
         )
 
@@ -90,7 +90,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
 
 @pytest.fixture
 def manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     mgr = BrainManager(config=cfg, bus=EventBus(), tools={})
     # Pinned so wording assertions do not depend on the host's locale

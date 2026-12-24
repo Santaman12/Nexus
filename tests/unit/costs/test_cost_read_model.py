@@ -1,4 +1,4 @@
-"""Tests for the Spend & Tokens read model (``jarvis/costs``).
+"""Tests for the Spend & Tokens read model (``nexus/costs``).
 
 The section makes four claims that are easy to get quietly wrong, so each has
 a test of its own:
@@ -23,9 +23,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.costs import CostSources, build_report, collect_entries
-from jarvis.costs.aggregate import filter_entries
-from jarvis.costs.model import price_entry
+from nexus.costs import CostSources, build_report, collect_entries
+from nexus.costs.aggregate import filter_entries
+from nexus.costs.model import price_entry
 
 # ---------------------------------------------------------------------------
 # Fixtures — minimal replicas of the real schemas
@@ -34,8 +34,8 @@ from jarvis.costs.model import price_entry
 _SESSIONS_DDL = """
 CREATE TABLE voice_turns (
     id TEXT PRIMARY KEY, session_id TEXT, idx INTEGER, started_ms INTEGER,
-    ended_ms INTEGER, user_text TEXT, user_lang TEXT, jarvis_text TEXT,
-    jarvis_lang TEXT, tier TEXT, provider TEXT, model TEXT,
+    ended_ms INTEGER, user_text TEXT, user_lang TEXT, nexus_text TEXT,
+    nexus_lang TEXT, tier TEXT, provider TEXT, model TEXT,
     tokens_in INTEGER, tokens_out INTEGER, cost_usd REAL,
     latency_total_ms INTEGER
 );
@@ -271,7 +271,7 @@ def test_speech_is_its_own_surface_with_no_tokens(tmp_path: Path) -> None:
     them sum with the brain's tokens — a different unit and a wrong total.
     """
     rows = list(collect_entries(_speech_sources(tmp_path)))
-    assert {e.surface for e in rows} == {"jarvis-voice"}
+    assert {e.surface for e in rows} == {"nexus-voice"}
     assert {e.role for e in rows} == {"stt", "tts"}
     assert all(e.tokens_in == e.tokens_out == e.tokens_cached == 0 for e in rows)
     assert sum(e.cost_usd for e in rows) == pytest.approx(0.0127)
@@ -653,7 +653,7 @@ def test_a_bring_your_own_key_cli_row_is_billed_at_its_recorded_price(tmp_path: 
     not a subscription quote, and its free models stay free."""
     import sqlite3
 
-    from jarvis.costs.cli_usage_index import _SCHEMA, DB_NAME
+    from nexus.costs.cli_usage_index import _SCHEMA, DB_NAME
 
     data = tmp_path / "data"
     data.mkdir()
@@ -680,7 +680,7 @@ def test_a_bring_your_own_key_cli_row_is_billed_at_its_recorded_price(tmp_path: 
 
 def _claude_transcript(home: Path, *, hours: list[int]) -> None:
     """A Claude Code session with one response in each of the given hours."""
-    path = home / ".claude" / "projects" / "-work-jarvis" / "sess-1.jsonl"
+    path = home / ".claude" / "projects" / "-work-nexus" / "sess-1.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         json.dumps(
@@ -689,7 +689,7 @@ def _claude_transcript(home: Path, *, hours: list[int]) -> None:
                 "uuid": f"u{hour}",
                 "sessionId": "sess-1",
                 "timestamp": f"2026-08-23T{hour:02d}:30:00.000Z",
-                "cwd": "/work/jarvis",
+                "cwd": "/work/nexus",
                 "message": {
                     "id": f"msg_{hour}",
                     "model": "claude-opus-5",
@@ -715,7 +715,7 @@ def test_a_session_counts_the_same_whatever_grain_the_report_draws_at(
     204 calls, 2026-08-25). It now always reads at the finest grain the
     section ever draws, and rolls up from there.
     """
-    from jarvis.costs.cli_usage_index import refresh
+    from nexus.costs.cli_usage_index import refresh
 
     data = tmp_path / "data"
     _claude_transcript(tmp_path, hours=[9, 10, 11])

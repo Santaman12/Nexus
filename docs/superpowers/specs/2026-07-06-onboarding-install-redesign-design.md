@@ -3,10 +3,10 @@
 **Date:** 2026-07-06
 **Status:** Approved by maintainer (design review in session)
 **Scope:** `install/installer.py`, `install/install.ps1`, `install/install.sh`,
-`jarvis/__main__.py`, `jarvis/setup/wizard.py` (invocation only),
-`jarvis/ui/web/fast_bootstrap.py`, `jarvis/ui/web/onboarding_routes.py`,
-onboarding frontend (`jarvis/ui/web/frontend/src/components/onboarding/`),
-`jarvis/ui/icon_utils.py` (invocation point), `.github/workflows/fresh-install-smoke.yml`.
+`nexus/__main__.py`, `nexus/setup/wizard.py` (invocation only),
+`nexus/ui/web/fast_bootstrap.py`, `nexus/ui/web/onboarding_routes.py`,
+onboarding frontend (`nexus/ui/web/frontend/src/components/onboarding/`),
+`nexus/ui/icon_utils.py` (invocation point), `.github/workflows/fresh-install-smoke.yml`.
 
 ---
 
@@ -15,7 +15,7 @@ onboarding frontend (`jarvis/ui/web/frontend/src/components/onboarding/`),
 A fresh-machine test of the public install one-liner surfaced three defects:
 
 1. **The desktop onboarding never shows.** The installer runs the interactive
-   8-step terminal wizard (`installer.py:243-255` → `python -m jarvis --wizard`),
+   8-step terminal wizard (`installer.py:243-255` → `python -m nexus --wizard`),
    and the wizard's finalize step writes BOTH completion markers
    (`wizard.py:853-854`: `mark_onboarding_complete()` + `cfg.mark_setup_complete()`).
    The desktop gate computes `completed = onboarding_completed_at is not None OR
@@ -79,9 +79,9 @@ only place Terms are recorded — removing it silently removes the legal record.
 - Delete `step_wizard` from `installer.py`'s default sequence. No completion
   marker is written during install — that is what re-arms the desktop
   onboarding for the first launch.
-- `python -m jarvis` (bare) no longer auto-enters the wizard on
+- `python -m nexus` (bare) no longer auto-enters the wizard on
   `is_first_run()` (`__main__.py:493-498`); it starts the app. The wizard stays
-  reachable via explicit `python -m jarvis --wizard` (SSH-only setups,
+  reachable via explicit `python -m nexus --wizard` (SSH-only setups,
   power users) and still writes both markers when completed there.
 - The non-interactive wizard path (`wizard.py:918-933`) must NOT be invoked by
   the installer anymore either — previously it silently wrote
@@ -89,10 +89,10 @@ only place Terms are recorded — removing it silently removes the legal record.
   onboarding for VPS users.
 
 **A2. New model prefetch step — shared with the app.**
-- New CLI entry `python -m jarvis --prefetch` that downloads every artifact the
+- New CLI entry `python -m nexus --prefetch` that downloads every artifact the
   default voice path needs at runtime: the wake Whisper model and the utterance
   STT model (CPU/base variants only — the universal set; GPU extras stay
-  opt-in). Implemented as a thin module `jarvis/setup/prefetch.py` that
+  opt-in). Implemented as a thin module `nexus/setup/prefetch.py` that
   reuses the exact model-resolution code the runtime uses, so installer and app
   can never drift on *which* models to fetch.
 - `installer.py` gains `step_models` calling that entry with a progress bar and
@@ -105,7 +105,7 @@ only place Terms are recorded — removing it silently removes the legal record.
 **A3. Worker CLI and shortcuts move into the installer.**
 - The `claude` worker-CLI npm install (formerly wizard step 6,
   `wizard.py:700-707`) becomes a best-effort installer step: present when
-  node/npm exist, otherwise a single honest note that the Jarvis-Agent worker
+  node/npm exist, otherwise a single honest note that the Nexus-Agent worker
   needs Node.js and can be added later in-app. Never fatal.
 - The Start-Menu shortcut / AUMID registration (`icon_utils.py`) runs during
   install (Windows only, capability-gated, best-effort) instead of during the
@@ -115,7 +115,7 @@ only place Terms are recorded — removing it silently removes the legal record.
 **A4. Explanatory output contract.**
 Every step prints: what is happening, why, and (for downloads) size/progress.
 The final summary states exactly what happens next:
-"Launching the Jarvis Desktop App now — it will walk you through setup
+"Launching the Nexus Desktop App now — it will walk you through setup
 (language, wake word, API keys). This setup runs only once."
 Then `step_launch` runs **last**, unchanged in mechanism (`Popen`, no wait).
 
@@ -147,7 +147,7 @@ swallows the first-run onboarding.
 
 **B3. Honest warmup status instead of an empty shell.**
 While the backend warms behind the SPA, the UI shows one clear global boot
-status ("Jarvis is starting …" with the voice-readiness state it already
+status ("Nexus is starting …" with the voice-readiness state it already
 receives via `VoiceBootStatus`) instead of empty feature lists and a stuck
 banner. With models prefetched at install time this window shrinks to seconds;
 the status is the honest fallback when prefetch failed (A2 failure policy).
@@ -163,7 +163,7 @@ happy path now records `terms_accepted_at`/`terms_version`. The pre-flow ack
 itself stays local-state-only (restart-loop defense) — only the *terms record*
 is persisted, never consulted by the gate's `show` logic.
 
-**C2. Autostart toggle in FinishStep.** The "start Jarvis at login" question
+**C2. Autostart toggle in FinishStep.** The "start Nexus at login" question
 (formerly wizard finalize, default YES) becomes a toggle on the finish step,
 wired to the existing autostart mechanism; capability-gated per OS, hidden
 where unsupported (headless Linux).

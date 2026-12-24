@@ -1,7 +1,7 @@
 """The published index says which frontmatter a skill carries.
 
 ``flavor: "portable"`` marks an entry written for the open Agent Skills format
-rather than for Jarvis — the same file `npx skills add` installs into other
+rather than for Nexus — the same file `npx skills add` installs into other
 agents. The reader has to stay tolerant about it: the field arrives from a
 registry that may be newer than this client, and an unknown value must cost
 the word, never the entry.
@@ -9,7 +9,7 @@ the word, never the entry.
 
 from __future__ import annotations
 
-from jarvis.marketplace.community_source import CommunityIndex, CommunitySkillEntry
+from nexus.marketplace.community_source import CommunityIndex, CommunitySkillEntry
 
 
 def _skill(**extra: object) -> dict[str, object]:
@@ -30,8 +30,8 @@ def test_portable_flavor_survives() -> None:
 
 
 def test_missing_flavor_is_not_portable() -> None:
-    # Every entry published before the split was a Jarvis skill, so absence
-    # means "jarvis" — not "unknown, refuse to show".
+    # Every entry published before the split was a Nexus skill, so absence
+    # means "nexus" — not "unknown, refuse to show".
     entry = CommunitySkillEntry.model_validate(_skill())
 
     assert entry.flavor is None

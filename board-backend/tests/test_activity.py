@@ -36,7 +36,7 @@ def _signed_post(client: TestClient, path: str, *, priv: str, pub: str, payload:
     sig = sign(payload, privkey_hex=priv)
     return client.post(
         path, content=body,
-        headers={"X-Pubkey": pub, "X-Jarvis-Sig": sig, "Content-Type": "application/json"},
+        headers={"X-Pubkey": pub, "X-Nexus-Sig": sig, "Content-Type": "application/json"},
     )
 
 
@@ -48,7 +48,7 @@ def _signed_get(client: TestClient, path: str, *, priv: str, pub: str, params: d
     sig = sign(payload, privkey_hex=priv)
     return client.request(
         "GET", path, content=body, params=params or {},
-        headers={"X-Pubkey": pub, "X-Jarvis-Sig": sig, "Content-Type": "application/json"},
+        headers={"X-Pubkey": pub, "X-Nexus-Sig": sig, "Content-Type": "application/json"},
     )
 
 

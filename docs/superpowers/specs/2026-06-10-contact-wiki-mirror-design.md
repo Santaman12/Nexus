@@ -5,9 +5,9 @@
 
 ## Problem
 
-The Contacts section (`jarvis/contacts/` + `ContactsView`) and the Knowledge Wiki
-(`jarvis/memory/wiki/`) are two disconnected person memories. Creating a contact
-(e.g. "Christoph Meyer") leaves the wiki blind: `wiki-recall`, Jarvis-Agents, and the
+The Contacts section (`nexus/contacts/` + `ContactsView`) and the Knowledge Wiki
+(`nexus/memory/wiki/`) are two disconnected person memories. Creating a contact
+(e.g. "Christoph Meyer") leaves the wiki blind: `wiki-recall`, Nexus-Agents, and the
 conversation curator know nothing about the person. Conversely, facts the wiki
 learns about a person never join up with the user-curated contact.
 
@@ -37,10 +37,10 @@ Lateral communication follows the house rule: typed events on the `EventBus`.
 
 ### 1. New event: `ContactChanged`
 
-`jarvis/core/events.py` — frozen dataclass with `trace_id` + `timestamp_ns`, plus:
+`nexus/core/events.py` — frozen dataclass with `trace_id` + `timestamp_ns`, plus:
 
 - `action: str` — one of `created` / `updated` / `deleted`. Vocabulary lives as a
-  single-source tuple in `jarvis/contacts/` (Python-only wire format today; if it
+  single-source tuple in `nexus/contacts/` (Python-only wire format today; if it
   ever crosses SQL/TS, apply the five-layer anti-drift pattern).
 - `slug: str`, `name: str`.
 
@@ -48,18 +48,18 @@ Lateral communication follows the house rule: typed events on the `EventBus`.
 
 Both write paths (REST routes and the `contact-upsert` voice tool) funnel into
 `ContactStore.put()` / `delete()`, so emission lives there: after every
-successful write the store calls `jarvis.contacts.notify.notify_contact_changed`,
+successful write the store calls `nexus.contacts.notify.notify_contact_changed`,
 a module-level sink registered during wiki bootstrap (no sink → zero-overhead
 no-op; a sink error never fails the contact write). The sink publishes the
 frozen `ContactChanged` event thread-safely onto the running loop (REST routes
 run in FastAPI's threadpool).
 
-Implementation addendum: the page schema (`jarvis/memory/wiki/page.py`) gained
+Implementation addendum: the page schema (`nexus/memory/wiki/page.py`) gained
 a first-class `person` page type (`people/` → `person`, required keys
 `type` + `slug`, filename-slug parity) because the `AtomicWriter` validates
 every write via `PageRepository.parse` and would roll back an unknown type.
 
-### 3. Mirror subscriber: `jarvis/memory/wiki/contact_mirror.py`
+### 3. Mirror subscriber: `nexus/memory/wiki/contact_mirror.py`
 
 - Subscribed during `bootstrap_wiki_integration` (handler is `async def` — sync
   handlers are silently swallowed by the bus).

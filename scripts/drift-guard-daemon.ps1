@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Daemon-Loop fuer den Jarvis-Config-Drift-Guard. Laeuft permanent im
-    Hintergrund und triggert alle 5 Min das jarvis-config-drift-guard.ps1.
+    Daemon-Loop fuer den Nexus-Config-Drift-Guard. Laeuft permanent im
+    Hintergrund und triggert alle 5 Min das nexus-config-drift-guard.ps1.
 
 .DESCRIPTION
     Hintergrund: Windows-Task-Scheduler und PowerShell-ScheduledJob brauchen
@@ -13,7 +13,7 @@
     Guard-Skript. Daemon-Lifecycle-Events tragen Praefix "DAEMON".
 
 .PARAMETER RepoRoot
-    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Jarvis
+    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Nexus
 
 .PARAMETER IntervalSeconds
     Wartezeit zwischen Guard-Laeufen. Default: 300 (5 Min).
@@ -29,13 +29,13 @@
 
 [CmdletBinding()]
 param(
-    [string]$RepoRoot        = "C:\Users\Administrator\Desktop\Personal Jarvis",
+    [string]$RepoRoot        = "C:\Users\Administrator\Desktop\Personal Nexus",
     [int]   $IntervalSeconds = 300
 )
 
 $ErrorActionPreference = "Continue"  # Daemon darf nicht crashen wenn ein Lauf failt
 
-$guardScript = Join-Path $RepoRoot "scripts\jarvis-config-drift-guard.ps1"
+$guardScript = Join-Path $RepoRoot "scripts\nexus-config-drift-guard.ps1"
 $logFile     = Join-Path $RepoRoot "logs\config-drift-guard.log"
 $lockFile    = Join-Path $RepoRoot "logs\drift-guard-daemon.lock"
 

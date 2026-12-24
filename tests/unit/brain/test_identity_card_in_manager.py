@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.core.config as core_config
-from jarvis.brain import identity_card as ic
-from jarvis.brain.manager import BrainManager
-from jarvis.core.config import load_config
+import nexus.core.config as core_config
+from nexus.brain import identity_card as ic
+from nexus.brain.manager import BrainManager
+from nexus.core.config import load_config
 
 PROFILE = """# Nova User
 

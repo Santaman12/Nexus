@@ -19,7 +19,7 @@ edit this script and re-run it instead of touching a PNG by hand.
 
 Usage::
 
-    python scripts/pets/build_pets.py              # write jarvis/ui/pets/{builtin,template}
+    python scripts/pets/build_pets.py              # write nexus/ui/pets/{builtin,template}
     python scripts/pets/build_pets.py --out DIR    # write DIR/builtin and DIR/template
 """
 
@@ -35,12 +35,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Run from anywhere: import THIS checkout's jarvis, never an installed copy.
+# Run from anywhere: import THIS checkout's nexus, never an installed copy.
 sys.path.insert(0, str(REPO_ROOT))
 
 from PIL import Image  # noqa: E402
 
-from jarvis.ui.pets.states import (  # noqa: E402
+from nexus.ui.pets.states import (  # noqa: E402
     MAX_FRAMES_PER_STATE,
     ONE_SHOT_STATES,
     PET_FORMAT,
@@ -794,9 +794,9 @@ class PetDesign:
         return {**FRAME_COUNTS, **(self.frame_counts or {})}
 
 
-# -- Gigi: the Jarvis ghost ---------------------------------------------------
+# -- Gigi: the Nexus ghost ---------------------------------------------------
 #
-# Drawn after the brand mark (``assets/icons/jarvis-gigi-256.png``, docs/BRAND.md):
+# Drawn after the brand mark (``assets/icons/nexus-gigi-256.png``, docs/BRAND.md):
 # a black body with a white edge, a rounded head with straight sides, white
 # oval eyes with black pupils, grey cheek marks, two grey bands with a small
 # "o" mouth between them, thin hanging arms, three sharp teeth along the hem
@@ -1513,7 +1513,7 @@ GIGI_ANCHORS = Anchors(
 GIGI = PetDesign(
     id="gigi",
     name="Gigi",
-    description="The Jarvis ghost, eight bits tall: it floats, glitches while it thinks.",
+    description="The Nexus ghost, eight bits tall: it floats, glitches while it thinks.",
     draw=draw_gigi,
     pose=gigi_pose,
     anchors=GIGI_ANCHORS,
@@ -7276,7 +7276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=REPO_ROOT / "jarvis" / "ui" / "pets",
+        default=REPO_ROOT / "nexus" / "ui" / "pets",
         help="folder that receives builtin/ and template/ (default: the package)",
     )
     args = parser.parse_args(argv)

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.platform import probes
+from nexus.platform import probes
 
 
 def _force_platform(monkeypatch, name: str):
     """Make both the package-level and probe-level detect_platform return name."""
-    monkeypatch.setattr("jarvis.platform.detect_platform", lambda: name)
-    monkeypatch.setattr("jarvis.platform.probes.detect_platform", lambda: name)
+    monkeypatch.setattr("nexus.platform.detect_platform", lambda: name)
+    monkeypatch.setattr("nexus.platform.probes.detect_platform", lambda: name)
 
 
 # --- display_present -------------------------------------------------------

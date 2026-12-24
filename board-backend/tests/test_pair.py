@@ -34,7 +34,7 @@ def _signed_get(client: TestClient, path: str, *, priv: str, pub: str) -> "TestC
     sig = sign(payload, privkey_hex=priv)
     return client.request(
         "GET", path, content=body,
-        headers={"X-Pubkey": pub, "X-Jarvis-Sig": sig, "Content-Type": "application/json"},
+        headers={"X-Pubkey": pub, "X-Nexus-Sig": sig, "Content-Type": "application/json"},
     )
 
 

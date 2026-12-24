@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.config import WakeWordConfig
-from jarvis.ui.web.settings_routes import router
+from nexus.core.config import WakeWordConfig
+from nexus.ui.web.settings_routes import router
 
 
 class _FakePipeline:
@@ -45,7 +45,7 @@ def test_get_returns_current_and_options() -> None:
     # The independent wake-word language pin defaults to the legacy cascade.
     assert body["language"] == "auto"
     assert "auto" in body["engines"] and "stt_match" in body["engines"]
-    assert "Hey Jarvis" not in body["instant_phrases"]  # instant quick-picks are empty
+    assert "Hey Nexus" not in body["instant_phrases"]  # instant quick-picks are empty
     assert isinstance(body["local_whisper_available"], bool)
     # The Sensitivity slider was removed 2026-07-10 — the GET payload no
     # longer surfaces a sensitivity value.
@@ -69,7 +69,7 @@ def test_put_brand_phrase_never_resolves_to_a_pretrained_model() -> None:
 
 
 def test_put_live_applies_to_running_pipeline() -> None:
-    # The fix for "only Hey Jarvis works": a save must reconfigure the live
+    # The fix for "only Hey Nexus works": a save must reconfigure the live
     # pipeline (no restart) when one is running.
     pipe = _FakePipeline()
     resp = _client(pipeline=pipe).put(
@@ -108,8 +108,8 @@ def test_get_wake_language_reports_pin_effective_and_options() -> None:
 
 
 def test_put_wake_language_pins_without_touching_ui_or_stt(monkeypatch) -> None:
-    from jarvis.core import config_writer
-    from jarvis.speech import wake_model_fetch
+    from nexus.core import config_writer
+    from nexus.speech import wake_model_fetch
 
     persisted: list[str] = []
     monkeypatch.setattr(
@@ -149,7 +149,7 @@ def test_put_wake_language_rejects_unknown_code() -> None:
 
 
 def test_activation_live_applies_without_restart(monkeypatch) -> None:
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(config_writer, "set_wake_word_enabled", lambda _enabled: None)
     pipe = _FakePipeline()
@@ -164,7 +164,7 @@ def test_activation_live_applies_without_restart(monkeypatch) -> None:
 
 
 def test_activation_without_voice_pipeline_is_persisted_for_next_start(monkeypatch) -> None:
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     persisted: list[bool] = []
     monkeypatch.setattr(config_writer, "set_wake_word_enabled", persisted.append)
@@ -198,8 +198,8 @@ def test_put_in_memory_update_reflects_in_get() -> None:
 
 def test_omitted_tuning_fields_default_to_none() -> None:
     # Regression guard: a concrete default (e.g. 0.5) would make every UI save
-    # clobber a hand-edited jarvis.toml. Optional fields must default to None.
-    from jarvis.ui.web.settings_routes import WakeWordBody
+    # clobber a hand-edited nexus.toml. Optional fields must default to None.
+    from nexus.ui.web.settings_routes import WakeWordBody
 
     body = WakeWordBody(phrase="Computer")
     assert body.fuzzy_match_ratio is None
@@ -212,7 +212,7 @@ def test_put_omits_tuning_fields_so_persist_does_not_clobber(monkeypatch) -> Non
     # None for it (set_wake_word then skips writing → preserves the existing
     # toml value). This is the exact bug the reviewer caught. sensitivity is
     # no longer part of the set_wake_word signature at all (removed 2026-07-10).
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     captured: dict = {}
 
@@ -258,7 +258,7 @@ def test_put_with_legacy_sensitivity_is_accepted_but_ignored() -> None:
 
 
 def test_activation_reports_a_failed_persist_instead_of_500(monkeypatch) -> None:
-    """An unwritable jarvis.toml must not end onboarding (BUG-209).
+    """An unwritable nexus.toml must not end onboarding (BUG-209).
 
     This route is the one write the wake-word step (04 of 05 on Windows/Linux)
     cannot avoid — all three of its paths call it — and the step has no Skip.
@@ -266,7 +266,7 @@ def test_activation_reports_a_failed_persist_instead_of_500(monkeypatch) -> None
     "HTTP 500". Every sibling settings writer reports `persisted: false` and
     answers 200; this one now does too, and names the reason.
     """
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     def _boom(_enabled: bool) -> None:
         raise UnicodeDecodeError("utf-8", b"\xe9", 0, 1, "invalid continuation byte")
@@ -290,7 +290,7 @@ def test_activation_reports_a_failed_persist_instead_of_500(monkeypatch) -> None
 
 
 def test_activation_reports_persisted_on_success(monkeypatch) -> None:
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(config_writer, "set_wake_word_enabled", lambda _enabled: None)
     body = _client().post(

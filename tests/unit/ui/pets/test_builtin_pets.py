@@ -11,17 +11,17 @@ from types import ModuleType
 import pytest
 from PIL import Image
 
-from jarvis.ui.pets.loader import COLOR_KEY, builtin_root, list_pets, load_pet
-from jarvis.ui.pets.states import DEFAULT_PET_ID, PET_STATES
+from nexus.ui.pets.loader import COLOR_KEY, builtin_root, list_pets, load_pet
+from nexus.ui.pets.states import DEFAULT_PET_ID, PET_STATES
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "pets" / "build_pets.py"
-PACKAGE_DIR = REPO_ROOT / "jarvis" / "ui" / "pets"
+PACKAGE_DIR = REPO_ROOT / "nexus" / "ui" / "pets"
 EXPECTED_PETS = ("gigi", "miso", "brew", "bolt", "mochi", "shelly", "ember")
 
 
 def _builder() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("jarvis_build_pets", BUILD_SCRIPT)
+    spec = importlib.util.spec_from_file_location("nexus_build_pets", BUILD_SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # dataclasses resolve their module by name

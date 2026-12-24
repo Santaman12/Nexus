@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Remove every branded wake-word artifact (bundled `hey_jarvis`/`hey_rhasspy` models, brand map, upstream-brand probe, jarvis special-case) so the wake system is fully generic, and make the official install path install the full profile (`[full]` including `[local-voice]`).
+**Goal:** Remove every branded wake-word artifact (bundled `hey_jarvis`/`hey_rhasspy` models, brand map, upstream-brand probe, nexus special-case) so the wake system is fully generic, and make the official install path install the full profile (`[full]` including `[local-voice]`).
 
 **Architecture:** The wake resolver (`resolve_wake_plan`) loses its "pretrained openWakeWord model" branch; every phrase flows through user-trained `custom_onnx` → `vosk_kws` (base) → `stt_match` (local Whisper) → honest hotkey degrade. The OpenWakeWord provider keeps running user-trained custom models via the word-agnostic melspec/embedding backbones but can no longer load or auto-download any named model. Packaging-wise `[full]` gains `local-voice` (which gains `faster-whisper`, drops `pvporcupine`), and the installer installs `.[full]` by default.
 
@@ -16,7 +16,7 @@
 - Shared working tree: stage ONLY files this plan touches, by explicit path. Never `git add -A`/`-u`/`.`.
 - Base install stays torch-free: `requirements.in` / `requirements.txt` / `[project].dependencies` must NOT change. Only extras change.
 - `WAKE_ENGINES` tuple must NOT change (TS parity test `tests/unit/speech/test_wake_engine_parity.py`).
-- BUG-009 invariant survives: with phrase "Hey Jarvis", bare "jarvis" must NOT match.
+- BUG-009 invariant survives: with phrase "Hey Nexus", bare "nexus" must NOT match.
 - Honest degrade survives: unservable phrase → `engine="none"`, `wake_available=False`, hotkey message (`wake_phrase.py:515-540`) — do not touch that branch.
 - Run tests from repo root via `.venv\Scripts\python.exe -m pytest ...`.
 - Commit after each task (conventional message given per task).
@@ -28,15 +28,15 @@
 
 **Files:**
 - Modify: `pyproject.toml:144-153` (`full`), `pyproject.toml:233-263` (`local-voice` + comment)
-- Modify: `jarvis/setup/wizard.py:195-202` (Porcupine SecretSpec), `jarvis/setup/wizard.py:399-403` (wake section blurb)
-- Modify: `jarvis/hardware/detection.py:190` (drop `"pvporcupine",`)
-- Modify: `jarvis/core/registry.py:8` (docstring example)
+- Modify: `nexus/setup/wizard.py:195-202` (Porcupine SecretSpec), `nexus/setup/wizard.py:399-403` (wake section blurb)
+- Modify: `nexus/hardware/detection.py:190` (drop `"pvporcupine",`)
+- Modify: `nexus/core/registry.py:8` (docstring example)
 - Modify: `requirements.in:60-61` (stale comment), `.env.example:60` (Porcupine line)
 - Test: `tests/unit/install/test_full_extra_contents.py` (create)
 
 **Interfaces:**
-- Produces: `[full] = personal-jarvis[desktop,telephony,channels,local-voice]`; `[local-voice] = silero-vad, webrtcvad-wheels, faster-whisper`. Task 2 (installer) and Task 8 (docs) rely on these exact extras.
-- Note: `jarvis/core/config.py:153-157` (deprecated porcupine-era config keys) are KEPT — read-time back-compat pinned by `tests/unit/core/test_wake_word_config.py` (engine="porcupine" coerces to "auto"). Do not remove.
+- Produces: `[full] = personal-nexus[desktop,telephony,channels,local-voice]`; `[local-voice] = silero-vad, webrtcvad-wheels, faster-whisper`. Task 2 (installer) and Task 8 (docs) rely on these exact extras.
+- Note: `nexus/core/config.py:153-157` (deprecated porcupine-era config keys) are KEPT — read-time back-compat pinned by `tests/unit/core/test_wake_word_config.py` (engine="porcupine" coerces to "auto"). Do not remove.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -97,7 +97,7 @@ Replace lines 144-153 (the `full` block + comment) with:
 # (plain `pip install .`) remains the internal torch-free floor for CI and
 # tiny headless servers; users are pointed at [full].
 full = [
-    "personal-jarvis[desktop,telephony,channels,local-voice]",
+    "personal-nexus[desktop,telephony,channels,local-voice]",
 ]
 ```
 
@@ -122,10 +122,10 @@ local-voice = [
 
 - [ ] **Step 4: Clean the four dangling Porcupine references**
 
-1. `jarvis/setup/wizard.py:195-202` — delete the whole `SecretSpec(... key="picovoice_access_key" ...)` entry from the specs list.
-2. `jarvis/setup/wizard.py:399-403` — delete the `_Section("wake", ...)` entry whose blurb is "Optional. Only needed for the Porcupine wake engine." (and any now-empty handling the section list needs — check how `_SECTIONS` is consumed; if the "wake" section only existed for this secret, remove the section entirely).
-3. `jarvis/hardware/detection.py:190` — delete the `"pvporcupine",` list element.
-4. `jarvis/core/registry.py:8` — change the docstring example to a live optional dep, e.g. `"(e.g. discord.py only loads when the user enables the Discord channel)."`
+1. `nexus/setup/wizard.py:195-202` — delete the whole `SecretSpec(... key="picovoice_access_key" ...)` entry from the specs list.
+2. `nexus/setup/wizard.py:399-403` — delete the `_Section("wake", ...)` entry whose blurb is "Optional. Only needed for the Porcupine wake engine." (and any now-empty handling the section list needs — check how `_SECTIONS` is consumed; if the "wake" section only existed for this secret, remove the section entirely).
+3. `nexus/hardware/detection.py:190` — delete the `"pvporcupine",` list element.
+4. `nexus/core/registry.py:8` — change the docstring example to a live optional dep, e.g. `"(e.g. discord.py only loads when the user enables the Discord channel)."`
 5. `requirements.in:60-61` — rewrite the stale comment to say local-voice covers silero-vad/webrtcvad/faster-whisper (no Porcupine).
 6. `.env.example:60` — delete the Picovoice/Porcupine line.
 
@@ -141,7 +141,7 @@ Expected: all PASS (base-dep guard and legacy-config coercion untouched).
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pyproject.toml uv.lock jarvis/setup/wizard.py jarvis/hardware/detection.py jarvis/core/registry.py requirements.in .env.example tests/unit/install/test_full_extra_contents.py
+git add pyproject.toml uv.lock nexus/setup/wizard.py nexus/hardware/detection.py nexus/core/registry.py requirements.in .env.example tests/unit/install/test_full_extra_contents.py
 git commit -m "feat(packaging): [full] gains local-voice; drop dead pvporcupine, ship faster-whisper"
 ```
 
@@ -232,8 +232,8 @@ git commit -m "feat(installer): default install is the full profile; deprecate -
 ### Task 3: De-brand the wake resolver (delete the pretrained-model branch)
 
 **Files:**
-- Modify: `jarvis/speech/wake_constants.py` (delete `KNOWN_OWW_MODELS` L99-102, `_NON_WAKE_OWW_MODELS` L105, `match_known_oww_model` L189-210, `resolve_oww_model_path` L232-247 + helpers `_bundled_dir`/`_package_models_dir` L217-229 if no other consumer, `__all__` entries L308/315/316, docstring L15-20)
-- Modify: `jarvis/speech/wake_phrase.py` (imports L36+L40, `_canonical_keyword` L256-260, resolve step 2 L422-441, module docstring L13-20, comment L317-320)
+- Modify: `nexus/speech/wake_constants.py` (delete `KNOWN_OWW_MODELS` L99-102, `_NON_WAKE_OWW_MODELS` L105, `match_known_oww_model` L189-210, `resolve_oww_model_path` L232-247 + helpers `_bundled_dir`/`_package_models_dir` L217-229 if no other consumer, `__all__` entries L308/315/316, docstring L15-20)
+- Modify: `nexus/speech/wake_phrase.py` (imports L36+L40, `_canonical_keyword` L256-260, resolve step 2 L422-441, module docstring L13-20, comment L317-320)
 - Test: `tests/unit/speech/test_wake_phrase.py`, `tests/unit/speech/test_wake_custom_model.py`, `tests/unit/speech/test_pipeline_wake_plan.py`, `tests/unit/speech/test_wake_live_apply.py`, `tests/unit/ui/test_wake_word_route.py`
 
 **Interfaces:**
@@ -245,9 +245,9 @@ git commit -m "feat(installer): default install is the full profile; deprecate -
 In `tests/unit/speech/test_wake_phrase.py` replace the pretrained-resolution tests (L239-295 region: `test_default_phrase_resolves_to_bundled_hey_jarvis_oww`, the "Rhasspy" companion, and the monkeypatched `resolve_oww_model_path` fixtures) with:
 
 ```python
-def test_jarvis_phrase_resolves_generically_not_to_a_bundled_model():
-    """Design 2026-07-07: no pretrained brand models — 'Hey Jarvis' is just a phrase."""
-    cfg = _cfg(phrase="Hey Jarvis", engine="auto")
+def test_nexus_phrase_resolves_generically_not_to_a_bundled_model():
+    """Design 2026-07-07: no pretrained brand models — 'Hey Nexus' is just a phrase."""
+    cfg = _cfg(phrase="Hey Nexus", engine="auto")
     plan = resolve_wake_plan(cfg, local_whisper_available=True, vosk_available=True)
     assert plan.engine == "vosk_kws"
     assert plan.oww_model_path is None
@@ -263,7 +263,7 @@ def test_brand_phrase_never_loads_an_upstream_package_model():
 
 (Reuse the file's existing `_cfg` helper / config-stub pattern — read the top of the file first. Delete the now-meaningless monkeypatch fixtures for `resolve_oww_model_path` in this file, in `test_pipeline_wake_plan.py:50-58`, `test_wake_live_apply.py:69-77`, `test_wake_word_route.py:41-49` — replace each pretrained-scenario test with the vosk/stt_match expectation that same file already exercises elsewhere.)
 
-In `test_wake_custom_model.py:156` the assertion `plan.oww_keyword == "hey_jarvis"` sits in a stale-custom-model scenario — the phrase there is the jarvis default; re-pin to the generic keyword slug (`assert plan.oww_keyword == "hey_jarvis"` becomes `assert plan.oww_keyword == "hey_jarvis"` ONLY if `_canonical_keyword("Hey Jarvis")` still slugs to `hey_jarvis` — it does (slug of the phrase), so this line may survive verbatim; verify against the new `_canonical_keyword`).
+In `test_wake_custom_model.py:156` the assertion `plan.oww_keyword == "hey_jarvis"` sits in a stale-custom-model scenario — the phrase there is the nexus default; re-pin to the generic keyword slug (`assert plan.oww_keyword == "hey_jarvis"` becomes `assert plan.oww_keyword == "hey_jarvis"` ONLY if `_canonical_keyword("Hey Nexus")` still slugs to `hey_jarvis` — it does (slug of the phrase), so this line may survive verbatim; verify against the new `_canonical_keyword`).
 
 - [ ] **Step 2: Run those tests — expect FAIL** (new tests fail against old code)
 
@@ -280,7 +280,7 @@ Expected: new generic tests FAIL (plan resolves to `openwakeword`).
 
 - [ ] **Step 4: Implement in `wake_constants.py`**
 
-Delete `KNOWN_OWW_MODELS`, `_NON_WAKE_OWW_MODELS`, `match_known_oww_model`, `resolve_oww_model_path`, `_bundled_dir`, `_package_models_dir` (grep first: `_bundled_dir` must have no other consumer — `jarvis/assets/__init__.py` has its own copy). Remove the three `__all__` entries. Rewrite docstring lines 15-20 to describe the generic resolver only.
+Delete `KNOWN_OWW_MODELS`, `_NON_WAKE_OWW_MODELS`, `match_known_oww_model`, `resolve_oww_model_path`, `_bundled_dir`, `_package_models_dir` (grep first: `_bundled_dir` must have no other consumer — `nexus/assets/__init__.py` has its own copy). Remove the three `__all__` entries. Rewrite docstring lines 15-20 to describe the generic resolver only.
 
 - [ ] **Step 5: Run the wake test modules — expect PASS**
 
@@ -290,7 +290,7 @@ Expected: PASS. Iterate on failures — the honest-degrade tests (`test_wake_phr
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/speech/wake_constants.py jarvis/speech/wake_phrase.py tests/unit/speech/test_wake_phrase.py tests/unit/speech/test_wake_custom_model.py tests/unit/speech/test_pipeline_wake_plan.py tests/unit/speech/test_wake_live_apply.py tests/unit/ui/test_wake_word_route.py
+git add nexus/speech/wake_constants.py nexus/speech/wake_phrase.py tests/unit/speech/test_wake_phrase.py tests/unit/speech/test_wake_custom_model.py tests/unit/speech/test_pipeline_wake_plan.py tests/unit/speech/test_wake_live_apply.py tests/unit/ui/test_wake_word_route.py
 git commit -m "feat(wake): remove pretrained brand-model resolution — generic engine chain only"
 ```
 
@@ -299,16 +299,16 @@ git commit -m "feat(wake): remove pretrained brand-model resolution — generic 
 ### Task 4: Delete the bundled branded models + provider fallback
 
 **Files:**
-- Delete: `jarvis/assets/wakeword/hey_jarvis_v0.1.onnx`, `jarvis/assets/wakeword/hey_rhasspy_v0.1.onnx` (via `git rm`)
-- Modify: `jarvis/assets/__init__.py:28-32` (`_WAKEWORD_FILES`), docstrings L4-7/L49
-- Modify: `jarvis/plugins/wake/openwakeword_provider.py` (L144 `supported_keywords`, L148 ctor default, L164-168 model_path comment, L262-299 `_model_kwargs`, L304-306 docstring, module docstring L4, comments L138-140)
-- Modify: `jarvis/speech/pipeline.py:914` (ctor default), `pipeline.py:1135-1138` (legacy else-branch), `pipeline.py:8218` (demo block), `jarvis/ui/desktop_app.py:2338`, `jarvis/speech/watchdog.py:133`
-- Modify: `jarvis/speech/wake_verifier.py:3` (docstring `hey_jarvis_v0.1` mention)
+- Delete: `nexus/assets/wakeword/hey_jarvis_v0.1.onnx`, `nexus/assets/wakeword/hey_rhasspy_v0.1.onnx` (via `git rm`)
+- Modify: `nexus/assets/__init__.py:28-32` (`_WAKEWORD_FILES`), docstrings L4-7/L49
+- Modify: `nexus/plugins/wake/openwakeword_provider.py` (L144 `supported_keywords`, L148 ctor default, L164-168 model_path comment, L262-299 `_model_kwargs`, L304-306 docstring, module docstring L4, comments L138-140)
+- Modify: `nexus/speech/pipeline.py:914` (ctor default), `pipeline.py:1135-1138` (legacy else-branch), `pipeline.py:8218` (demo block), `nexus/ui/desktop_app.py:2338`, `nexus/speech/watchdog.py:133`
+- Modify: `nexus/speech/wake_verifier.py:3` (docstring `hey_jarvis_v0.1` mention)
 - Test: `tests/unit/plugins/wake/test_openwakeword_bundled.py`
 
 **Interfaces:**
 - Consumes: Task 3 (no code resolves a bundled model anymore).
-- Produces: `jarvis.assets.bundled_wakeword_models()` returns `{"melspec": Path, "embedding": Path}` or None. `OpenWakeWordProvider` without `model_path` degrades to the existing logged no-op (`_runtime_unavailable`-style) — it must NEVER pass bare keyword names to openWakeWord (that triggers the upstream brand-model auto-download).
+- Produces: `nexus.assets.bundled_wakeword_models()` returns `{"melspec": Path, "embedding": Path}` or None. `OpenWakeWordProvider` without `model_path` degrades to the existing logged no-op (`_runtime_unavailable`-style) — it must NEVER pass bare keyword names to openWakeWord (that triggers the upstream brand-model auto-download).
 
 - [ ] **Step 1: Update `test_openwakeword_bundled.py` to the new contract**
 
@@ -338,8 +338,8 @@ Run: `.venv\Scripts\python.exe -m pytest tests/unit/plugins/wake/ -v`
 
 - [ ] **Step 3: Implement**
 
-1. `git rm jarvis/assets/wakeword/hey_jarvis_v0.1.onnx jarvis/assets/wakeword/hey_rhasspy_v0.1.onnx`
-2. `jarvis/assets/__init__.py`: `_WAKEWORD_FILES = {"melspec": "melspectrogram.onnx", "embedding": "embedding_model.onnx"}`; update docstrings (bundle = word-agnostic backbones for user-trained models).
+1. `git rm nexus/assets/wakeword/hey_jarvis_v0.1.onnx nexus/assets/wakeword/hey_rhasspy_v0.1.onnx`
+2. `nexus/assets/__init__.py`: `_WAKEWORD_FILES = {"melspec": "melspectrogram.onnx", "embedding": "embedding_model.onnx"}`; update docstrings (bundle = word-agnostic backbones for user-trained models).
 3. `openwakeword_provider.py::_model_kwargs`: keep the `self._model_path` branch (unchanged semantics); replace BOTH no-model_path branches (L289-299) with `return None` plus a comment: "No model configured -> nothing to arm. Never fall back to openWakeWord built-in keyword names: that auto-downloads third-party brand models (design 2026-07-07)." Make the caller (`_ensure_model` or equivalent — find where `_model_kwargs()` is consumed) treat `None` as: log one warning `"OpenWakeWord armed without a model — wake via this provider is disabled."`, set the existing `_runtime_unavailable = True` degrade flag, and return without constructing a model.
 4. Neutralize keyword defaults: `supported_keywords = ()` (L144), ctor `keywords: tuple[str, ...] = ()` (L148), `pipeline.py:914` `wake_keywords: tuple[str, ...] = ()`, and the three call sites `desktop_app.py:2338`, `watchdog.py:133`, `pipeline.py:8218` → `wake_keywords=()`. The legacy else-branch `pipeline.py:1135-1138` stays structurally (it now builds a no-op provider; the plan-driven branch is the live path).
 5. Sweep the touched files' comments/docstrings for `hey_jarvis`/`hey_rhasspy`/`alexa`/`mycroft` mentions and rewrite them generically (`wake_verifier.py:3`, provider module docstring L4, L138-140, L153, L166-168, L172, L304-306).
@@ -352,41 +352,41 @@ Iterate until green.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add -A jarvis/assets/wakeword jarvis/assets/__init__.py jarvis/plugins/wake/openwakeword_provider.py jarvis/speech/pipeline.py jarvis/ui/desktop_app.py jarvis/speech/watchdog.py jarvis/speech/wake_verifier.py tests/unit/plugins/wake/test_openwakeword_bundled.py
+git add -A nexus/assets/wakeword nexus/assets/__init__.py nexus/plugins/wake/openwakeword_provider.py nexus/speech/pipeline.py nexus/ui/desktop_app.py nexus/speech/watchdog.py nexus/speech/wake_verifier.py tests/unit/plugins/wake/test_openwakeword_bundled.py
 git commit -m "feat(wake): remove bundled branded wake models; provider without a model is an honest no-op"
 ```
 
-(`git add -A <path>` scoped to `jarvis/assets/wakeword` records the deletions; every other path is explicit.)
+(`git add -A <path>` scoped to `nexus/assets/wakeword` records the deletions; every other path is explicit.)
 
 ---
 
-### Task 5: Retire the jarvis-family special case (pattern + is_jarvis_default)
+### Task 5: Retire the nexus-family special case (pattern + is_nexus_default)
 
 **Files:**
-- Modify: `jarvis/speech/wake_constants.py:46-53` (delete `JARVIS_WAKE_PATTERN` + `__all__` L306), docstring L12-14
-- Modify: `jarvis/speech/wake_phrase.py:33` (import), `:131/:139/:145-147` (`is_jarvis_default` field/property), `:244-245` (special-case in `compile_wake_matcher`), `:512` (`verify_prefix=matcher.is_jarvis_default` → `verify_prefix=False`)
-- Modify: `jarvis/speech/rolling_whisper_wake.py:41-47` (DEFAULT_PATTERN re-export), `:185` (ctor default)
-- Modify: `jarvis/speech/wake_verifier.py:24-28` (WAKE_PREFIX_PATTERN), `:107` (fallback), docstrings L1-14/L100-103/L120-121
+- Modify: `nexus/speech/wake_constants.py:46-53` (delete `NEXUS_WAKE_PATTERN` + `__all__` L306), docstring L12-14
+- Modify: `nexus/speech/wake_phrase.py:33` (import), `:131/:139/:145-147` (`is_nexus_default` field/property), `:244-245` (special-case in `compile_wake_matcher`), `:512` (`verify_prefix=matcher.is_nexus_default` → `verify_prefix=False`)
+- Modify: `nexus/speech/rolling_whisper_wake.py:41-47` (DEFAULT_PATTERN re-export), `:185` (ctor default)
+- Modify: `nexus/speech/wake_verifier.py:24-28` (WAKE_PREFIX_PATTERN), `:107` (fallback), docstrings L1-14/L100-103/L120-121
 - Test: `tests/unit/speech/test_wake_phrase.py:67-88`, `tests/unit/speech/test_wake_matcher_integration.py:25`, rolling-whisper tests constructing without a pattern
 
 **Interfaces:**
 - Consumes: Task 3/4 (no other consumer of the pattern remains).
-- Produces: `compile_wake_matcher("Hey Jarvis")` returns the ordinary generic `WakeMatcher`; `RollingWhisperWake(pattern=...)` is REQUIRED (no default); `verify_wake_prefix(..., matcher=None)` fails OPEN (returns verified) with one warning log.
+- Produces: `compile_wake_matcher("Hey Nexus")` returns the ordinary generic `WakeMatcher`; `RollingWhisperWake(pattern=...)` is REQUIRED (no default); `verify_wake_prefix(..., matcher=None)` fails OPEN (returns verified) with one warning log.
 
-- [ ] **Step 1: Re-pin the BUG-009 guard on the generic matcher** — rewrite `test_wake_phrase.py:67-88` (family-match + is_jarvis_default tests) to:
+- [ ] **Step 1: Re-pin the BUG-009 guard on the generic matcher** — rewrite `test_wake_phrase.py:67-88` (family-match + is_nexus_default tests) to:
 
 ```python
 def test_hey_jarvis_phrase_matches_prefixed_and_rejects_bare_word():
-    """BUG-009 invariant on the GENERIC matcher (jarvis special-case removed)."""
-    m = compile_wake_matcher("Hey Jarvis")
-    assert m.search("hey jarvis") is not None
-    assert m.search("hallo jarvis") is not None   # prefix variants via WAKE_PREFIXES
-    assert m.search("jarvis") is None              # bare word must NOT fire
+    """BUG-009 invariant on the GENERIC matcher (nexus special-case removed)."""
+    m = compile_wake_matcher("Hey Nexus")
+    assert m.search("hey nexus") is not None
+    assert m.search("hallo nexus") is not None   # prefix variants via WAKE_PREFIXES
+    assert m.search("nexus") is None              # bare word must NOT fire
     assert m.search("Thank you") is None
     assert m.search("Vielen Dank") is None  # i18n-allow: German STT token under test
 ```
 
-Adjust the exact accepted-variant expectations to the real generic-matcher behavior discovered when running (the invariants that MUST hold: prefixed phrase matches; bare core word and unrelated speech do not). Delete `test_wake_matcher_integration.py:25` (`DEFAULT_PATTERN is JARVIS_WAKE_PATTERN`) and re-point that integration test at a generic compiled matcher.
+Adjust the exact accepted-variant expectations to the real generic-matcher behavior discovered when running (the invariants that MUST hold: prefixed phrase matches; bare core word and unrelated speech do not). Delete `test_wake_matcher_integration.py:25` (`DEFAULT_PATTERN is NEXUS_WAKE_PATTERN`) and re-point that integration test at a generic compiled matcher.
 
 - [ ] **Step 2: Run — expect FAIL/ERROR** (old special-case still active)
 
@@ -394,9 +394,9 @@ Run: `.venv\Scripts\python.exe -m pytest tests/unit/speech/test_wake_phrase.py t
 
 - [ ] **Step 3: Implement**
 
-1. `wake_phrase.py`: delete L244-245 special-case; remove the `is_jarvis_default` ctor param/backing/property; `:512` → `verify_prefix=False,` with comment "generic phrases carry no prefix-verify special case; custom_onnx plans keep verify_prefix=True".
-2. `wake_constants.py`: delete `JARVIS_WAKE_PATTERN` (L46-53) + `__all__` entry + docstring L12-14.
-3. `rolling_whisper_wake.py`: delete the L47 re-export; make `pattern` a required ctor argument (remove the `= DEFAULT_PATTERN` default at L185). Grep all constructors: `grep -rn "RollingWhisperWake(" jarvis/ tests/` — every call site must pass the plan matcher (production already does via the wake plan; fix any test that relied on the default by passing `compile_wake_matcher("hey test")`).
+1. `wake_phrase.py`: delete L244-245 special-case; remove the `is_nexus_default` ctor param/backing/property; `:512` → `verify_prefix=False,` with comment "generic phrases carry no prefix-verify special case; custom_onnx plans keep verify_prefix=True".
+2. `wake_constants.py`: delete `NEXUS_WAKE_PATTERN` (L46-53) + `__all__` entry + docstring L12-14.
+3. `rolling_whisper_wake.py`: delete the L47 re-export; make `pattern` a required ctor argument (remove the `= DEFAULT_PATTERN` default at L185). Grep all constructors: `grep -rn "RollingWhisperWake(" nexus/ tests/` — every call site must pass the plan matcher (production already does via the wake plan; fix any test that relied on the default by passing `compile_wake_matcher("hey test")`).
 4. `wake_verifier.py`: delete L24 import + L28 `WAKE_PREFIX_PATTERN`; at L107, `matcher is None` → log warning `"Wake verify called without a matcher — failing open."` and return the verified/positive result (mirror the function's existing degrade-open return shape); rewrite the branded docstrings.
 
 - [ ] **Step 4: Run the full speech suite — expect PASS**
@@ -407,8 +407,8 @@ The AP-27 recall guard (`test_rolling_whisper_wake_silence_ghost.py`) MUST stay 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/wake_constants.py jarvis/speech/wake_phrase.py jarvis/speech/rolling_whisper_wake.py jarvis/speech/wake_verifier.py tests/unit/speech/test_wake_phrase.py tests/unit/speech/test_wake_matcher_integration.py
-git commit -m "feat(wake): retire the jarvis-family special case — one generic matcher path"
+git add nexus/speech/wake_constants.py nexus/speech/wake_phrase.py nexus/speech/rolling_whisper_wake.py nexus/speech/wake_verifier.py tests/unit/speech/test_wake_phrase.py tests/unit/speech/test_wake_matcher_integration.py
+git commit -m "feat(wake): retire the nexus-family special case — one generic matcher path"
 ```
 
 (Add any further test files you had to touch in step 3.4 to the `git add` list explicitly.)
@@ -435,14 +435,14 @@ probe. If this test fails, a branded wake artifact is creeping back in.
 import re
 from pathlib import Path
 
-import jarvis.speech.wake_constants as wake_constants
+import nexus.speech.wake_constants as wake_constants
 
 _REPO = Path(__file__).resolve().parents[3]
-_ASSETS = _REPO / "jarvis" / "assets" / "wakeword"
+_ASSETS = _REPO / "nexus" / "assets" / "wakeword"
 _WAKE_SOURCES = [
-    *(_REPO / "jarvis" / "speech").glob("wake*.py"),
-    *(_REPO / "jarvis" / "plugins" / "wake").glob("*.py"),
-    _REPO / "jarvis" / "assets" / "__init__.py",
+    *(_REPO / "nexus" / "speech").glob("wake*.py"),
+    *(_REPO / "nexus" / "plugins" / "wake").glob("*.py"),
+    _REPO / "nexus" / "assets" / "__init__.py",
 ]
 _BRANDS = re.compile(r"hey_jarvis|hey_rhasspy|alexa|mycroft", re.IGNORECASE)
 
@@ -456,7 +456,7 @@ def test_brand_map_and_probe_are_gone():
     assert not hasattr(wake_constants, "KNOWN_OWW_MODELS")
     assert not hasattr(wake_constants, "match_known_oww_model")
     assert not hasattr(wake_constants, "resolve_oww_model_path")
-    assert not hasattr(wake_constants, "JARVIS_WAKE_PATTERN")
+    assert not hasattr(wake_constants, "NEXUS_WAKE_PATTERN")
 
 
 def test_wake_sources_carry_no_brand_tokens():
@@ -484,8 +484,8 @@ git commit -m "test(wake): guard against branded wake artifacts returning"
 ### Task 7: Stale-comment sweep in config + settings surface
 
 **Files:**
-- Modify: `jarvis/core/config.py:133-139` (wake comment block)
-- Modify: `jarvis/ui/web/settings_routes.py` (~L448/465, only if it imports removed symbols — verify)
+- Modify: `nexus/core/config.py:133-139` (wake comment block)
+- Modify: `nexus/ui/web/settings_routes.py` (~L448/465, only if it imports removed symbols — verify)
 
 **Interfaces:** none downstream. `INSTANT_WAKE_PHRASES` (empty tuple) STAYS — `settings_routes.py:465` serves it and the frontend contract (`useWakeWord.ts:14`) plus `WakeWordPanel.test.tsx:83` pin "no chips rendered"; removing the API key buys nothing.
 
@@ -505,7 +505,7 @@ git commit -m "test(wake): guard against branded wake artifacts returning"
 
 - [ ] **Step 2: Verify settings_routes still imports cleanly**
 
-Run: `.venv\Scripts\python.exe -c "import jarvis.ui.web.settings_routes; import jarvis.core.config; print('ok')"`
+Run: `.venv\Scripts\python.exe -c "import nexus.ui.web.settings_routes; import nexus.core.config; print('ok')"`
 Expected: `ok`.
 
 - [ ] **Step 3: Run config tests + commit**
@@ -513,7 +513,7 @@ Expected: `ok`.
 Run: `.venv\Scripts\python.exe -m pytest tests/unit/core/test_wake_word_config.py tests/unit/core/test_trigger_require_hey_prefix.py -v`
 
 ```bash
-git add jarvis/core/config.py
+git add nexus/core/config.py
 git commit -m "docs(config): describe the generic wake engine chain in the wake-word comments"
 ```
 
@@ -539,18 +539,18 @@ git commit -m "docs(config): describe the generic wake engine chain in the wake-
 ```markdown
 # How to Set Your Wake Word
 
-Personal Jarvis has no built-in wake word. You pick any phrase you like
+Personal Nexus has no built-in wake word. You pick any phrase you like
 during onboarding (or later in Settings); the recognizer is fully generic.
 
 ## Where to set it
 1. Desktop app → Settings → Wake Word (or the first-run onboarding step)
-2. Terminal wizard: `python -m jarvis --wizard` (SSH / headless setups)
+2. Terminal wizard: `python -m nexus --wizard` (SSH / headless setups)
 
 ## How recognition works (engine "auto")
 1. Your own trained model (`custom_onnx`) if you supplied one for this phrase
 2. Any-word keyword spotting (Vosk) — works offline on every machine, CPU only
 3. Local-Whisper transcript match — higher accuracy; part of the full install
-4. If none of these can serve the phrase, the wake word stays OFF and Jarvis
+4. If none of these can serve the phrase, the wake word stays OFF and Nexus
    says so — use the hotkey / push-to-talk instead. There is no hidden
    fallback word.
 
@@ -579,11 +579,11 @@ git commit -m "docs: one official full install; rewrite wake-word guide brand-fr
 
 **Files:** none new — fix whatever this uncovers.
 
-- [ ] **Step 1: Lint/format touched Python**: `.venv\Scripts\python.exe -m ruff check jarvis/ tests/ install/` then `ruff format --check` on the touched files; fix findings.
+- [ ] **Step 1: Lint/format touched Python**: `.venv\Scripts\python.exe -m ruff check nexus/ tests/ install/` then `ruff format --check` on the touched files; fix findings.
 - [ ] **Step 2: Fast suite**: `.venv\Scripts\python.exe -m pytest tests/ -m "not slow" -q` — iterate to green.
 - [ ] **Step 3: Full suite**: `.venv\Scripts\python.exe -m pytest tests/ -q` — iterate to green (integration tests self-skip when prereqs missing; that is fine, but read WHY each skips).
 - [ ] **Step 4: Guards**: run `python scripts/ci/check_requirements_sync.py`, `python scripts/ci/check_lockfile_universal.py`, `python scripts/ci/check_no_new_german.py` (if it supports local run), `python scripts/ci/sync_agents_md.py --check` — all must pass.
-- [ ] **Step 5: Cold import smoke**: `.venv\Scripts\python.exe -c "import jarvis; import jarvis.speech.wake_phrase; import jarvis.speech.pipeline; print('ok')"`.
+- [ ] **Step 5: Cold import smoke**: `.venv\Scripts\python.exe -c "import nexus; import nexus.speech.wake_phrase; import nexus.speech.pipeline; print('ok')"`.
 - [ ] **Step 6: Spec §6 non-maintainer trace** — write a short honest trace (in the final report, not a repo file): (a) fresh full install on a keyless box → wake via vosk works, whisper path present; (b) headless base floor → boots, wake degrades honestly; (c) no cross-family regression (wake has no cloud provider).
 - [ ] **Step 7: Final commit if fixes were needed**, message `fix(wake|packaging): <what the verification uncovered>`.
 

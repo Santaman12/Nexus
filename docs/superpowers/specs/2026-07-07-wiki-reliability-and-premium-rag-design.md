@@ -5,7 +5,7 @@
 Implementation is phased (maintainer decision 2026-07-07): **Pillar A ships
 first and alone** (rollout steps 1–3); Pillar B (Premium tier) is deferred to
 a later, separate implementation plan.
-**Scope:** `jarvis/memory/wiki/*`, wiki tools, wiki routes/UI, Obsidian setup flow
+**Scope:** `nexus/memory/wiki/*`, wiki tools, wiki routes/UI, Obsidian setup flow
 
 ## 1. Problem
 
@@ -21,25 +21,25 @@ install (weak free default model) degrades into silence — the AP-23 class.
 Ranked root causes found in the current code:
 
 1. The weak free default model never calls `wiki-ingest`; the system prompt
-   even biases against manual storing (`jarvis/brain/tool_use_loop.py:106-108,
+   even biases against manual storing (`nexus/brain/tool_use_loop.py:106-108,
    225-228,644-656`). Explicit user requests therefore do nothing.
 2. The conversation feed writes to a SQLite candidate journal, not vault
    files, and consolidates only at >= 8 pending candidates
-   (`jarvis/core/config.py:896`) — a short test session produces zero `.md`
+   (`nexus/core/config.py:896`) — a short test session produces zero `.md`
    files even when extraction works.
 3. Extractor/curator LLM failures (empty salience, malformed JSON, exhausted
    provider chain) are swallowed to `[]` with a log line only
-   (`jarvis/memory/wiki/curator_llm.py:368-450`,
+   (`nexus/memory/wiki/curator_llm.py:368-450`,
    `provider_chain.py:113-123`).
-4. "Connect Obsidian" registers Jarvis's own auto-created vault, never the
-   user's existing vault (`jarvis/setup/obsidian.py:364`,
-   `jarvis/ui/web/setup_routes.py:90-108`).
+4. "Connect Obsidian" registers Nexus's own auto-created vault, never the
+   user's existing vault (`nexus/setup/obsidian.py:364`,
+   `nexus/ui/web/setup_routes.py:90-108`).
 5. Relative `vault_root` resolves against `Path.cwd()`
-   (`jarvis/core/config.py:1789`, `jarvis/ui/web/server.py:2186-2190`).
+   (`nexus/core/config.py:1789`, `nexus/ui/web/server.py:2186-2190`).
 
 The read path already exists and is keyword-only: `WikiContextInjector`
 prepends FTS5 results to every router turn within an 80 ms budget
-(`jarvis/brain/wiki_context.py`, wired at `jarvis/brain/factory.py:1194-1229`),
+(`nexus/brain/wiki_context.py`, wired at `nexus/brain/factory.py:1194-1229`),
 plus `wiki-recall` / `wiki-page-read` router tools. There are no embeddings.
 
 ## 2. Maintainer decisions (fixed)
@@ -50,7 +50,7 @@ plus `wiki-recall` / `wiki-page-read` router tools. There are no embeddings.
     local embedding model ships or downloads.
 - Reliability fixes (Pillar A) apply to **both** tiers.
 - "Connect Obsidian" lets the user **choose** between writing into their
-  existing vault (dedicated Jarvis subfolder) or a separate Jarvis vault; the
+  existing vault (dedicated Nexus subfolder) or a separate Nexus vault; the
   UI always shows the active target.
 - Approach: evolve the existing subsystem ("repair + premium"), no greenfield
   rebuild, no external RAG framework.
@@ -62,7 +62,7 @@ plus `wiki-recall` / `wiki-page-read` router tools. There are no embeddings.
 - G1: An explicit "write this to the wiki" request produces a visible note
   file on ANY install (any OS, weakest free model, any single key) or an
   honest spoken/written failure message — never silence.
-- G2: Jarvis confirms wiki writes only AFTER the file exists on disk.
+- G2: Nexus confirms wiki writes only AFTER the file exists on disk.
 - G3: Ambient capture becomes visible quickly (small journal threshold +
   idle/time-based flush) without touching voice latency.
 - G4: Wiki health (last write, vault path, provider-chain state, tier) is
@@ -86,7 +86,7 @@ plus `wiki-recall` / `wiki-page-read` router tools. There are no embeddings.
 
 ### A1. Deterministic wiki-intent capture
 
-A small deterministic matcher (module `jarvis/memory/wiki/intent.py`) runs on
+A small deterministic matcher (module `nexus/memory/wiki/intent.py`) runs on
 the final user transcript in the router pre-pass, alongside the existing
 navigation-intent / local-action gates. It recognizes explicit wiki-write
 commands in all supported languages (de/en/es token sets are
@@ -141,7 +141,7 @@ an equally honest failure line naming the cause category and the in-app fix
 ### A5. Wiki health surface
 
 - New `GET /api/wiki/health` (mounted in `wiki_routes.py`; CLI coverage per
-  `check_cli_coverage.py`, e.g. `jarvis wiki health`): tier, active vault
+  `check_cli_coverage.py`, e.g. `nexus wiki health`): tier, active vault
   path, curator bootstrapped y/n, last write (ts + ok/error + cause), provider
   chain state, journal backlog size, embedding index stats (Premium).
 - Wiki tab renders it as a compact status panel; ERROR states are visible
@@ -152,13 +152,13 @@ an equally honest failure line naming the cause category and the in-app fix
 ### A6. Obsidian connect with vault choice
 
 - The connect flow (`setup_routes.py` + `ObsidianSetupDialog`) gains a step:
-  **[use existing vault]** (Jarvis writes into `<vault>/Jarvis/`; vault list
-  read from `obsidian.json`) or **[create separate Jarvis vault]** (today's
+  **[use existing vault]** (Nexus writes into `<vault>/Nexus/`; vault list
+  read from `obsidian.json`) or **[create separate Nexus vault]** (today's
   behavior). The choice updates `[wiki_integration].vault_root` atomically
   via `config_writer` (AP-7).
 - After connect, UI + health panel always display the active target.
-- Existing-vault mode constrains ALL wiki writes to the `Jarvis/` subtree
-  (guard in `AtomicWriter`) so Jarvis can never touch foreign notes; the FTS
+- Existing-vault mode constrains ALL wiki writes to the `Nexus/` subtree
+  (guard in `AtomicWriter`) so Nexus can never touch foreign notes; the FTS
   boot index reindexes on vault switch.
 - Obsidian detection stays Windows-registry/exe-probe based where available
   and degrades to a quiet, clearly-messaged no-op elsewhere; vault choice
@@ -169,7 +169,7 @@ an equally honest failure line naming the cause category and the in-app fix
 ### A7. CWD-independent vault root
 
 Relative `vault_root` resolves against the repo/app root anchor from
-`jarvis/core/paths.py` (import-time absolute), never `Path.cwd()`. Migration:
+`nexus/core/paths.py` (import-time absolute), never `Path.cwd()`. Migration:
 if the legacy CWD-resolved vault exists, is non-empty, and differs from the
 new anchor resolution, keep using the populated one and flag the ambiguity in
 the health panel instead of silently forking the vault.
@@ -186,7 +186,7 @@ metadata), so it follows the five-layer anti-drift pattern with a parity test
 
 ### B2. Embedding provider chain
 
-`jarvis/memory/wiki/semantic/embedder.py` mirrors
+`nexus/memory/wiki/semantic/embedder.py` mirrors
 `provider_chain.py`: a key-aware, cross-family chain over cloud embedding
 APIs (initial families: OpenAI, Gemini, Voyage, Cohere, Mistral; extensible
 via the provider registry). Gated on a new capability flag
@@ -199,7 +199,7 @@ catalog, overridable in config.
 
 ### B3. Vector store
 
-New migration `jarvis/memory/migrations/0006_wiki_embeddings.sql`: one table
+New migration `nexus/memory/migrations/0006_wiki_embeddings.sql`: one table
 (`page_chunk_embeddings`: chunk id, page path, chunk text hash, provider +
 model id, dimension, vector BLOB, updated ts) in the existing SQLite DB.
 Query = brute-force cosine over numpy arrays loaded lazily — no new heavy
@@ -254,7 +254,7 @@ from `_heavy_backend_bg`/post-ready hooks only, never the boot critical path.
   `wiki-recall` consumers, per-query FTS5 fallback.
 - **Paths:** vault root resolution is CWD-independent on Windows AND POSIX;
   legacy-vault migration preference; existing-vault mode never writes outside
-  `Jarvis/`.
+  `Nexus/`.
 - **Tier parity test** across Python/TS/UI layers (five-layer pattern).
 - **Obsidian connect:** both vault choices update config atomically; POSIX
   hosts without Obsidian degrade quietly (extend

@@ -4,11 +4,11 @@
 
 **Status:** Superseded on 2026-10-01 by the
 [local live voice rebuild plan](local-live-voice-rebuild.md) and
-[ADR-0037](adr/0037-jarvis-owned-local-voice-engine.md). The ranked backlog
+[ADR-0037](adr/0037-nexus-owned-local-voice-engine.md). The ranked backlog
 below is closed: the supervised server it describes is being replaced, not
 repaired.
 
-**Scope:** The managed local realtime provider Jarvis owns and runs — crash
+**Scope:** The managed local realtime provider Nexus owns and runs — crash
 behaviour, time-to-ready, and portability to machines the maintainer cannot
 test. Companion to [`local-realtime-runtime-deep-dive.md`](local-realtime-runtime-deep-dive.md)
 (2026-08-08), which diagnosed the architecture. This one audits what the code
@@ -135,7 +135,7 @@ at 3.9 MB and grows for as long as the server is healthy.
 **L1. Models load serially before the port exists.** *(structural)* Measured on
 the reference machine from the shipped statistics: boots of **43.1, 75.5 and
 75.6 seconds**. A healthy cold process is indistinguishable from a dead one for
-that entire window. Nothing in Jarvis can fix this inside the pinned server;
+that entire window. Nothing in Nexus can fix this inside the pinned server;
 only prewarming moves it off the call path, which `prespawn_transport` now does
 at the earliest possible moment.
 
@@ -156,7 +156,7 @@ faster *and* protect better, but it interacts with C2 and should be measured
 before changing.
 
 **L5. `install.server_status()` runs in the revive hot loop.** *(open)* It
-SHA-256s the whole patched `service.py`, parses all of `jarvis.toml`, and on
+SHA-256s the whole patched `service.py`, parses all of `nexus.toml`, and on
 POSIX globs the venv lib directory — on every `_revive_from_monitor` attempt,
 which during a `refused:rate-limited` stretch means once per second.
 
@@ -180,8 +180,8 @@ of the class: correct on Windows, silently broken elsewhere.
 **P2. `create_time` drift across suspend/resume (Linux).** Ownership matches
 the recorded start stamp within one second. psutil derives that stamp from
 `/proc/stat`'s `btime` plus jiffies, and `btime` can shift after a suspend or
-an NTP step. A laptop that slept between two Jarvis runs may therefore fail the
-match, leaving a healthy server running that Jarvis can no longer own, monitor,
+an NTP step. A laptop that slept between two Nexus runs may therefore fail the
+match, leaving a healthy server running that Nexus can no longer own, monitor,
 or stop deliberately. Windows and macOS use absolute stamps and are unaffected.
 A second identity proof (executable path, already computed by
 `_process_identity_is_managed`) would make the check robust without loosening
@@ -214,11 +214,11 @@ a freshly created venv with one entry; wrong for a venv carried across a Python
 upgrade.
 
 **P7. Test isolation.** Three provider tests read the *real* pidfile, boot
-statistics and server log because they never set `JARVIS_DATA_DIR`. On CI and
+statistics and server log because they never set `NEXUS_DATA_DIR`. On CI and
 on a machine with no managed server they pass; on a machine actually running
 one they assert against its live boot stage and parse its multi-megabyte log —
 which also inverted a timing assertion. Fixed for those three; there is no
-project-wide fixture pinning `JARVIS_DATA_DIR` the way `tests/conftest.py`
+project-wide fixture pinning `NEXUS_DATA_DIR` the way `tests/conftest.py`
 already pins the Agentic-IDE history, so the class can recur.
 
 ## Landed in this pass
@@ -258,7 +258,7 @@ make a failing install cycle *faster*.
 4. **Add the executable-identity proof to ownership (P2).** Survives a Linux
    `btime` shift without weakening PID-reuse safety.
 5. **Budget macOS memory against *free* unified memory (P3).**
-6. **Project-wide `JARVIS_DATA_DIR` fixture (P7).** The pattern already exists
+6. **Project-wide `NEXUS_DATA_DIR` fixture (P7).** The pattern already exists
    in `tests/conftest.py` for Agentic-IDE history.
 7. **Reconsider the flat 60 s first retry (L4)** once 1–3 are in and the
    statistics can show whether early crashes are common.

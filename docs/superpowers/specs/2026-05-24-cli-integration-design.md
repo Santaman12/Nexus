@@ -1,4 +1,4 @@
-# CLI Integration — Make Jarvis Drive Any CLI As Seamlessly As MCPs/Plugins
+# CLI Integration — Make Nexus Drive Any CLI As Seamlessly As MCPs/Plugins
 
 Date: 2026-05-24
 Status: Design (autonomous goal-run; approval gate waived per explicit user autonomy mandate)
@@ -6,13 +6,13 @@ Author: Orchestrator (Opus 4.7)
 
 ## Goal
 
-Jarvis must control arbitrary command-line tools (gcloud, aws, gh, docker, kubectl,
+Nexus must control arbitrary command-line tools (gcloud, aws, gh, docker, kubectl,
 firebase, …) through natural language, exactly as seamlessly as it already calls MCP
 servers and plugins. A dedicated section in the desktop app ("CLI Test Hub") lets the
-user issue a plain-language instruction and watch Jarvis pick the right `cli_<name>`
+user issue a plain-language instruction and watch Nexus pick the right `cli_<name>`
 tool, run a real command through the safety gate, and report the real result.
 
-The subsystem `jarvis/clis/` already exists and is well-built (catalog of 20 CLIs,
+The subsystem `nexus/clis/` already exists and is well-built (catalog of 20 CLIs,
 prober, auth manager, usage log, REST API, ClisView UI) — but it was never correctly
 wired into the production brain. This is the "we did it before but it didn't work well"
 the user referenced.
@@ -21,8 +21,8 @@ the user referenced.
 
 1. **CLI tools invisible to the production brain.**
    `cli-tools` (the virtual loader) is listed only in `_legacy_full_brain`'s
-   `active_tools` set (`jarvis/brain/factory.py:876-877`), reachable solely via
-   `JARVIS_BRAIN=legacy`. The production path is
+   `active_tools` set (`nexus/brain/factory.py:876-877`), reachable solely via
+   `NEXUS_BRAIN=legacy`. The production path is
    `build_default_brain()` → `_phase2_full_brain(tier="router")` →
    `_load_tools_for_tier("router")`, which filters entry-points against the
    `ROUTER_TOOLS` frozenset (`factory.py:40-77`). **`cli-tools` is not in `ROUTER_TOOLS`**,
@@ -30,23 +30,23 @@ the user referenced.
 
 2. **Split-brain registry.**
    `CliToolLoader.__init__` constructs its **own** `CliToolRegistry()`
-   (`jarvis/clis/loader.py:33`). The UI server constructs a **different** registry,
+   (`nexus/clis/loader.py:33`). The UI server constructs a **different** registry,
    bootstraps it, attaches the bus, and publishes it via `set_active_registry()`
-   (`jarvis/ui/web/server.py:475-481`). The loader's private registry is never
+   (`nexus/ui/web/server.py:475-481`). The loader's private registry is never
    bootstrapped in the async server context, so `expand()` returns `[]`
    (`loader.py:36-51`). Meanwhile the safety layer reads patterns from the *UI*
-   registry via `get_active_registry()` (`jarvis/clis/risk_integration.py:32-36`).
+   registry via `get_active_registry()` (`nexus/clis/risk_integration.py:32-36`).
    Tools and safety patterns come from two different registry instances.
 
 3. **Dead entry point.**
    `pyproject.toml:184` registers
-   `spawn-cli-worker = "jarvis.plugins.tool.spawn_cli_worker:SpawnCliWorkerTool"` —
+   `spawn-cli-worker = "nexus.plugins.tool.spawn_cli_worker:SpawnCliWorkerTool"` —
    the file does not exist.
 
-4. **Zero test coverage.** No test imports `jarvis.clis` (grep confirmed).
+4. **Zero test coverage.** No test imports `nexus.clis` (grep confirmed).
 
 5. **Live-reload half-wired.** `BrainManager.attach_to_bus()` subscribes to
-   `BrainToolsChanged` → `refresh_tools()` (`jarvis/brain/manager.py:2472-2495`), but
+   `BrainToolsChanged` → `refresh_tools()` (`nexus/brain/manager.py:2472-2495`), but
    the CLI registry only publishes `CliStatusChanged` on connect/disconnect
    (`registry.py:131-166`). Connecting a CLI in the UI therefore does not refresh the
    live brain's tool set.
@@ -61,8 +61,8 @@ Only connected CLIs become tools, so the router's tool surface stays small (typi
 ### Backend (Agent A — "feature")
 
 - **A1 Shared registry.** `CliToolLoader.expand()` resolves the shared registry via
-  `jarvis.clis.shared.get_active_registry()` first. Fallback to a lazily-bootstrapped
-  private registry only when no active registry exists (headless `jarvis-ask` / voice
+  `nexus.clis.shared.get_active_registry()` first. Fallback to a lazily-bootstrapped
+  private registry only when no active registry exists (headless `nexus-ask` / voice
   without web). Brain and UI must see the same connected CLIs on the same bus.
 - **A2 Wire into the router.** Add `"cli-tools"` to `ROUTER_TOOLS` (`factory.py:40`).
   The virtual-loader expansion path already handles it (`factory.py:206-213`). Amend
@@ -78,7 +78,7 @@ Only connected CLIs become tools, so the router's tool surface stays small (typi
 - **A5 Headless robustness.** `_phase2_full_brain` / `build_default_brain` must work
   when no UI server is running (shared registry is `None`).
 - **A6 Test Hub endpoint (interface contract below).** Add `POST /api/clis/test-run`
-  to `jarvis/ui/web/cli_routes.py`.
+  to `nexus/ui/web/cli_routes.py`.
 - **A7 Tests.** Unit (spec validation, all 10 prober parse strategies, CliTool
   binary-guard + truncation, registry `_is_usable`, risk-pattern prefixing),
   integration (loader expand with shared registry, `cli-tools ∈ ROUTER_TOOLS`,
@@ -93,7 +93,7 @@ Only connected CLIs become tools, so the router's tool surface stays small (typi
 - **B2** UI: list connected CLIs (reuse `useClisList`); a natural-language prompt box;
   a Run button calling `POST /api/clis/test-run`; a result panel showing the chosen
   tool, the exact command (monospace), risk tier (severity-coded), exit code,
-  stdout/stderr, duration, and Jarvis's summary.
+  stdout/stderr, duration, and Nexus's summary.
 - **B3** Show the safety tier of the resolved command (safe/monitor/ask/block).
 - **B4** Logic review + hardening of the existing `ClisView` (the user explicitly wants
   bugs/logic issues found and fixed).
@@ -132,11 +132,11 @@ Existing `GET /api/clis` (already implemented) supplies the connected-CLI list.
 
 ### File ownership (no collisions)
 
-- **Agent A:** `jarvis/clis/**`, `jarvis/brain/factory.py`, `jarvis/brain/manager.py`
-  (only if needed), `jarvis/plugins/tool/spawn_cli_worker.py`, `pyproject.toml`,
-  `jarvis/ui/web/cli_routes.py`, `jarvis/ui/web/server.py` (registry wiring only),
+- **Agent A:** `nexus/clis/**`, `nexus/brain/factory.py`, `nexus/brain/manager.py`
+  (only if needed), `nexus/plugins/tool/spawn_cli_worker.py`, `pyproject.toml`,
+  `nexus/ui/web/cli_routes.py`, `nexus/ui/web/server.py` (registry wiring only),
   `docs/adr/*`, `tests/**` (backend), `scripts/probe_cli_e2e.py`.
-- **Agent B:** `jarvis/ui/web/frontend/src/**` only (+ vitest files). No Python edits.
+- **Agent B:** `nexus/ui/web/frontend/src/**` only (+ vitest files). No Python edits.
 
 ## Acceptance criteria
 

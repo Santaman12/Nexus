@@ -151,5 +151,5 @@ Add focused tests around the selector and existing loop integration:
 - 429 messages that mention depleted credits, billing, quota exhaustion, or
   payment problems are treated as account-blocked for the session, not as a
   short cooldown. Plain transient 429/rate-limit messages stay cooldown-only.
-- The selector starts in `jarvis/harness/computer_use_planner.py`. Broader
+- The selector starts in `nexus/harness/computer_use_planner.py`. Broader
   provider-health extraction can happen later only if a second caller needs it.

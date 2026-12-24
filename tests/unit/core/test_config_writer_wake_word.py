@@ -1,4 +1,4 @@
-"""config_writer.set_wake_word persists the custom wake word to jarvis.toml.
+"""config_writer.set_wake_word persists the custom wake word to nexus.toml.
 
 Toml-only by design (see the set_wake_word docstring): wake_word is NOT tracked
 by the drift-guard, so a plain atomic toml write survives — and a stale soll/ENV  # i18n-allow: "soll" is the real config_writer identifier, not prose
@@ -10,7 +10,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 _SAMPLE = """\
 [trigger]
@@ -18,7 +18,7 @@ _SAMPLE = """\
 single_turn_mode = false
 
 [trigger.wake_word]
-phrase = "Hey Jarvis"
+phrase = "Hey Nexus"
 engine = "auto"
 custom_model_path = ""
 sensitivity = 0.5
@@ -27,7 +27,7 @@ fuzzy_match_ratio = 0.8
 
 
 def _write(tmp_path: Path, *, bom: bool = False) -> Path:
-    f = tmp_path / "jarvis.toml"
+    f = tmp_path / "nexus.toml"
     data = _SAMPLE
     if bom:
         f.write_bytes(b"\xef\xbb\xbf" + data.encode("utf-8"))
@@ -79,7 +79,7 @@ def test_set_wake_word_updates_all_provided_fields(tmp_path: Path) -> None:
 
 def test_set_wake_word_no_longer_accepts_sensitivity_kwarg(tmp_path: Path) -> None:
     # Guard: the Sensitivity slider was removed 2026-07-10 — set_wake_word() has
-    # no sensitivity parameter any more (a legacy jarvis.toml value is left
+    # no sensitivity parameter any more (a legacy nexus.toml value is left
     # untouched by set_wake_word since it is simply never in the update set).
     import inspect
 
@@ -103,7 +103,7 @@ def test_set_wake_word_is_bom_safe(tmp_path: Path) -> None:
 
 
 def test_set_wake_word_creates_section_if_missing(tmp_path: Path) -> None:
-    f = tmp_path / "jarvis.toml"
+    f = tmp_path / "nexus.toml"
     f.write_text("[trigger]\nsingle_turn_mode = false\n", encoding="utf-8")
     config_writer.set_wake_word("Computer", engine="stt_match", path=f)
     ww = _load(f)["trigger"]["wake_word"]
@@ -120,7 +120,7 @@ def test_set_wake_language_writes_the_pin_and_preserves_siblings(tmp_path: Path)
     data = _load(f)
     ww = data["trigger"]["wake_word"]
     assert ww["language"] == "de"
-    assert ww["phrase"] == "Hey Jarvis"  # sibling wake keys untouched
+    assert ww["phrase"] == "Hey Nexus"  # sibling wake keys untouched
     assert data["trigger"]["single_turn_mode"] is False
     assert "keep this comment" in f.read_text(encoding="utf-8")
     # And back to the legacy-cascade default.
@@ -129,7 +129,7 @@ def test_set_wake_language_writes_the_pin_and_preserves_siblings(tmp_path: Path)
 
 
 def test_set_wake_language_is_bom_safe_and_creates_section(tmp_path: Path) -> None:
-    f = tmp_path / "jarvis.toml"
+    f = tmp_path / "nexus.toml"
     f.write_bytes(b"\xef\xbb\xbf" + b"[trigger]\nsingle_turn_mode = false\n")
     config_writer.set_wake_language("es", path=f)
     raw = f.read_bytes()

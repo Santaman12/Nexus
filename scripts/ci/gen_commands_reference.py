@@ -1,6 +1,6 @@
 """Generate docs/commands-reference.md from the Command Registry.
 
-Walks ``jarvis/commands/registry.py`` (the one machine-readable catalog of
+Walks ``nexus/commands/registry.py`` (the one machine-readable catalog of
 user-facing app commands) and emits a markdown reference: what each command
 does, its arguments, whether it requires confirmation, where it lives in the
 desktop UI, an English voice example, and the backing REST endpoint. Personal
@@ -23,7 +23,7 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO))
 
-from jarvis.commands.registry import get_registry  # noqa: E402
+from nexus.commands.registry import get_registry  # noqa: E402
 
 _OUT = _REPO / "docs" / "commands-reference.md"
 
@@ -53,15 +53,15 @@ def _build_reference() -> str:
         "Every command below is available on four surfaces backed by the SAME "
         "endpoint and validation chain:",
         "",
-        "- **Voice/chat** — Jarvis's `app-command` tool (say it naturally).",
+        "- **Voice/chat** — Nexus's `app-command` tool (say it naturally).",
         "- **Desktop UI** — the sidebar section named per command.",
-        "- **CLI** — `jarvis commands list` / `jarvis commands show <id>` to "
-        "browse; execute via the curated command or `jarvis api <tag> <op>`.",
+        "- **CLI** — `nexus commands list` / `nexus commands show <id>` to "
+        "browse; execute via the curated command or `nexus api <tag> <op>`.",
         "- **REST** — the endpoint listed per command "
         "(machine-readable catalog: `GET /api/commands`).",
         "",
         "Commands marked **requires confirmation** never run on a bare voice "
-        "request — Jarvis asks first (two-turn confirm); the CLI needs "
+        "request — Nexus asks first (two-turn confirm); the CLI needs "
         "`--yes`.",
         "",
     ]

@@ -43,13 +43,13 @@ CostMeter.close(ctx.trace_id)
 ```
 
 ### Cost calculation
-Via the `Brain.estimate_cost` protocol method (already present) and the `usage.input_tokens` / `output_tokens` / `cache_hit_tokens` from `BrainDelta`. Price table per provider/model in `jarvis.toml:[cost.prices]` (input/output USD per 1M tokens).
+Via the `Brain.estimate_cost` protocol method (already present) and the `usage.input_tokens` / `output_tokens` / `cache_hit_tokens` from `BrainDelta`. Price table per provider/model in `nexus.toml:[cost.prices]` (input/output USD per 1M tokens).
 
 ### Persistence
-The daily total is accumulated in the `data/jarvis.db` table `cost_ledger (day, provider, model, tokens_in, tokens_out, cost_usd)`. At app start, today's daily total is loaded. The cooldown-end timestamp lives in `data/cost_cooldown.json` (so a restart does not forget the cooldown).
+The daily total is accumulated in the `data/nexus.db` table `cost_ledger (day, provider, model, tokens_in, tokens_out, cost_usd)`. At app start, today's daily total is loaded. The cooldown-end timestamp lives in `data/cost_cooldown.json` (so a restart does not forget the cooldown).
 
 ### Exchange rate
-The mandate is in euros, API prices are in USD. Fixed rate in `jarvis.toml:[cost] eur_per_usd = 0.92` (maintain manually once a year). Non-critical (the budget cap is a safety net, not accounting).
+The mandate is in euros, API prices are in USD. Fixed rate in `nexus.toml:[cost] eur_per_usd = 0.92` (maintain manually once a year). Non-critical (the budget cap is a safety net, not accounting).
 
 ## Consequences
 

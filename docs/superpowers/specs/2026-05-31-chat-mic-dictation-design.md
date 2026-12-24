@@ -13,7 +13,7 @@ appears progressively as the user speaks, Claude-style). The transcript is
 edits and sends it manually (Enter / send button).
 
 This is **dictation**, not a voice turn. It must never trigger the Router-Brain,
-TTS, or a mission. It is orthogonal to the existing "Hey Jarvis" voice path.
+TTS, or a mission. It is orthogonal to the existing "Hey Nexus" voice path.
 
 ## Non-goals
 
@@ -59,13 +59,13 @@ clients ignore it — low drift risk, but documented here.
 
 New `WSCommand.action` value `"stt_dictate"`, payload `{ "mode": "start" | "stop" }`.
 
-- **Python source of truth:** `jarvis/ui/web/schema.py` `WSCommand.action` Literal.
-- **TS mirror:** `jarvis/ui/web/frontend/src/schema/ws.ts` `WSCommand.action` enum.
+- **Python source of truth:** `nexus/ui/web/schema.py` `WSCommand.action` Literal.
+- **TS mirror:** `nexus/ui/web/frontend/src/schema/ws.ts` `WSCommand.action` enum.
 - Both must be updated together (drift guard).
 
 Server handler: new `elif cmd.action == "stt_dictate":` branch in
 `server.py:_handle_command` (line ~988). It resolves the live pipeline via
-`jarvis.core.runtime_refs.get_speech_pipeline()`:
+`nexus.core.runtime_refs.get_speech_pipeline()`:
 
 - `None` (headless / voice disabled) → publish an `ErrorOccurred`
   (recoverable) + a `ToastNotification` ("dictation needs the desktop voice
@@ -76,7 +76,7 @@ Server handler: new `elif cmd.action == "stt_dictate":` branch in
 
 1. **Mic button** in the composer (`ChatInput.tsx`), to the left of send.
    - idle: outline mic icon
-   - recording: filled / pulsing (reuses `animate-jarvis-pulse`)
+   - recording: filled / pulsing (reuses `animate-nexus-pulse`)
    - click toggles → sends `{type:"command", action:"stt_dictate", payload:{mode}}`.
 2. **Live-text binding:** `ChatInput` subscribes to a small store field
    `dictationText`. The WS handler (`useWebSocket.ts`) writes
@@ -98,13 +98,13 @@ user wants the composer centered in the empty state (separate follow-up).
 
 | File | Change |
 |---|---|
-| `jarvis/speech/pipeline.py` | add `start_dictation` / `stop_dictation` / `_dictation_session` (additive; no edit to `_handle_utterance`) |
-| `jarvis/ui/web/schema.py` | add `"stt_dictate"` to `WSCommand.action` |
-| `jarvis/ui/web/server.py` | add `elif cmd.action == "stt_dictate":` handler |
-| `jarvis/ui/web/frontend/src/schema/ws.ts` | mirror `"stt_dictate"` |
-| `jarvis/ui/web/frontend/src/store/events.ts` | add `dictationText` + setter |
-| `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts` | route `dictation`-tagged `TranscriptionUpdate` → `dictationText` |
-| `jarvis/ui/web/frontend/src/components/ChatInput.tsx` | mic button + live-text binding |
+| `nexus/speech/pipeline.py` | add `start_dictation` / `stop_dictation` / `_dictation_session` (additive; no edit to `_handle_utterance`) |
+| `nexus/ui/web/schema.py` | add `"stt_dictate"` to `WSCommand.action` |
+| `nexus/ui/web/server.py` | add `elif cmd.action == "stt_dictate":` handler |
+| `nexus/ui/web/frontend/src/schema/ws.ts` | mirror `"stt_dictate"` |
+| `nexus/ui/web/frontend/src/store/events.ts` | add `dictationText` + setter |
+| `nexus/ui/web/frontend/src/hooks/useWebSocket.ts` | route `dictation`-tagged `TranscriptionUpdate` → `dictationText` |
+| `nexus/ui/web/frontend/src/components/ChatInput.tsx` | mic button + live-text binding |
 
 ## Testing
 

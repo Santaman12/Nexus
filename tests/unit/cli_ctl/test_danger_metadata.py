@@ -1,4 +1,4 @@
-"""Danger-metadata contract: server-declared x-jarvis-dangerous drives the
+"""Danger-metadata contract: server-declared x-nexus-dangerous drives the
 CLI safety gate, and the CI gate's marker list never drifts from safety.py."""
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 import click
 from click.testing import CliRunner
 
-from jarvis.cli_ctl import safety
-from jarvis.cli_ctl.dynamic import build_api_group
+from nexus.cli_ctl import safety
+from nexus.cli_ctl.dynamic import build_api_group
 
 _REPO = Path(__file__).resolve().parents[3]
 
@@ -51,7 +51,7 @@ def _spec_with_flag(flagged: bool) -> dict:
         "summary": "Wipe",
     }
     if flagged:
-        op["x-jarvis-dangerous"] = True
+        op["x-nexus-dangerous"] = True
     return {
         "openapi": "3.1.0",
         "info": {"version": "1"},
@@ -67,17 +67,17 @@ def _invoke(spec: dict, args: list[str]):
         return {"ok": True}
 
     group = build_api_group(spec, runner)
-    root = click.Group("jarvis")
+    root = click.Group("nexus")
     root.add_command(group)
     result = CliRunner().invoke(root, args)
     return result, calls
 
 
 def test_flagged_op_requires_yes_even_without_marker_match(monkeypatch) -> None:
-    """/api/demo/wipe matches NO legacy marker — only the x-jarvis-dangerous
+    """/api/demo/wipe matches NO legacy marker — only the x-nexus-dangerous
     flag makes it destructive. Non-interactive without --yes must fail closed
     and send nothing."""
-    monkeypatch.delenv("JARVIS_CLI_ASSUME_YES", raising=False)
+    monkeypatch.delenv("NEXUS_CLI_ASSUME_YES", raising=False)
     result, calls = _invoke(_spec_with_flag(True), ["api", "demo", "wipe-everything"])
     assert result.exit_code == 1
     assert calls == []
@@ -92,7 +92,7 @@ def test_flagged_op_requires_yes_even_without_marker_match(monkeypatch) -> None:
 def test_unflagged_op_keeps_heuristic_behavior(monkeypatch) -> None:
     """Without the flag, a marker-free POST is a plain reversible mutation:
     it proceeds without --yes (agent-first), exactly as before."""
-    monkeypatch.delenv("JARVIS_CLI_ASSUME_YES", raising=False)
+    monkeypatch.delenv("NEXUS_CLI_ASSUME_YES", raising=False)
     result, calls = _invoke(_spec_with_flag(False), ["api", "demo", "wipe-everything"])
     assert result.exit_code == 0
     assert calls == [("post", "/api/demo/wipe")]

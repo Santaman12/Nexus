@@ -13,7 +13,7 @@ Invocation pattern (manual):
 
 The output is plain text/YAML — no TTS call. The user plays the lines
 through their voice pipeline (or reads them to the LLM) and rates them
-against the patterns from `JARVIS_PERSONA.md` §RESPONSE ARCHITECTURE.
+against the patterns from `NEXUS_PERSONA.md` §RESPONSE ARCHITECTURE.
 """
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ def _render_all() -> str:
     lines = [
         "# Voice compare — 10 scenarios for subjective acceptance testing",
         "# After the persona refactor on 2026-04-23.",
-        "# Expectation per scenario, see `pattern`. Source: `jarvis/brain/JARVIS_PERSONA.md`.",
+        "# Expectation per scenario, see `pattern`. Source: `nexus/brain/NEXUS_PERSONA.md`.",
         "",
     ]
     for s in SCENARIOS:

@@ -8,16 +8,16 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.plugins.tool.delegate_to_agent import DelegateToAgentTool, SocietyStatusTool
-from jarvis.society.events import MsgType
-from jarvis.society.runtime import SocietyRuntime
+from nexus.plugins.tool.delegate_to_agent import DelegateToAgentTool, SocietyStatusTool
+from nexus.society.events import MsgType
+from nexus.society.runtime import SocietyRuntime
 
 
 class FakeChat:
     """Enough of AgentChatService for a dispatch: the turn never ends here."""
 
     def __init__(self, db: Path) -> None:
-        from jarvis.agent_chat.store import AgentChatStore
+        from nexus.agent_chat.store import AgentChatStore
 
         self.store = AgentChatStore(db)
         self.sent: list[tuple[str, str]] = []
@@ -48,7 +48,7 @@ async def runtime(tmp_path: Path):
     cfg = SimpleNamespace(memory=SimpleNamespace(data_dir=str(tmp_path / "data")))
     rt = SocietyRuntime(tmp_path, chat_service=lambda: chat, cfg=lambda: cfg)
     await rt.ensure_started()
-    # Only Jarvis is seeded by default (maintainer, 2026-09-02): the two
+    # Only Nexus is seeded by default (maintainer, 2026-09-02): the two
     # teammates these tests address are created here.
     await rt.roster.create(name="Scout", provider="openai", model="gpt-5.2")
     await rt.roster.create(name="Archivist", provider="openai", model="gpt-5.2")
@@ -77,7 +77,7 @@ async def test_delegate_acks_and_assigns(runtime):
     assert "Find the best VPS." in chat.sent[0][1]
     events = await rt.store.events_since(0)
     assert [e.msg_type for e in events][-2:] == [MsgType.ASSIGN, MsgType.CLAIM]
-    assert events[-2].from_agent == "jarvis"
+    assert events[-2].from_agent == "nexus"
 
 
 async def test_delegate_speaks_english_when_the_turn_is_english(runtime):
@@ -247,7 +247,7 @@ async def test_assignment_preserves_context_criteria_and_tracking(runtime):
     assert status.output["events"][0]["parent_event_id"] == assignment_id
     await rt.say(
         from_agent="scout",
-        to_agent="jarvis",
+        to_agent="nexus",
         text="Waiting for supplier access.",
         trace_id=trace_id,
         msg_type=MsgType.RESULT,
@@ -270,7 +270,7 @@ async def test_assignment_preserves_context_criteria_and_tracking(runtime):
 
 
 async def test_unrelated_claim_does_not_confirm_assignment(runtime):
-    from jarvis.society.events import SocietyEnvelope
+    from nexus.society.events import SocietyEnvelope
 
     rt, chat = runtime
     rt.scheduler.detach()
@@ -281,7 +281,7 @@ async def test_unrelated_claim_does_not_confirm_assignment(runtime):
             SocietyEnvelope(
                 msg_type=MsgType.CLAIM,
                 from_agent="scout",
-                to_agent="jarvis",
+                to_agent="nexus",
                 trace_id=assignment.trace_id,
                 parent_event_id="some-other-assignment",
             )
@@ -372,20 +372,20 @@ async def test_latest_assignment_survives_unrelated_history_without_previous_too
     rt, _ = runtime
     rt.scheduler.detach()
     await rt.say(
-        from_agent="jarvis",
+        from_agent="nexus",
         to_agent="scout",
         text="Old task.",
         msg_type=MsgType.ASSIGN,
     )
     newest = await rt.say(
-        from_agent="jarvis",
+        from_agent="nexus",
         to_agent="scout",
         text="Compare supplier prices.",
         msg_type=MsgType.ASSIGN,
     )
     await rt.say(
         from_agent="scout",
-        to_agent="jarvis",
+        to_agent="nexus",
         text="Compared three suppliers.",
         msg_type=MsgType.RESULT,
         trace_id=newest.trace_id,
@@ -400,7 +400,7 @@ async def test_latest_assignment_survives_unrelated_history_without_previous_too
         msg_type=MsgType.ASSIGN,
     )
     for i in range(25):
-        await rt.say(from_agent="scout", to_agent="jarvis", text=f"Unrelated message {i}.")
+        await rt.say(from_agent="scout", to_agent="nexus", text=f"Unrelated message {i}.")
     status = await SocietyStatusTool(runtime_resolver=lambda: rt).execute(
         {"agent": "Scout", "latest_assignment": True},
         _ctx(),

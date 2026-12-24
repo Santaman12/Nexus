@@ -8,21 +8,21 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.control import (
+from nexus.control import (
     BudgetConfig,
     CancelScope,
     CostMeter,
     KillSwitch,
     ModelPrice,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     BudgetExceeded,
     BudgetWarning,
     CooldownEnded,
     CooldownStarted,
 )
-from jarvis.core.protocols import CostRecord
+from nexus.core.protocols import CostRecord
 
 
 def _make_config(**overrides) -> BudgetConfig:
@@ -47,7 +47,7 @@ def _make_config(**overrides) -> BudgetConfig:
 def _make_meter(tmp_path: Path, config: BudgetConfig, **kwargs) -> CostMeter:
     return CostMeter(
         config=config,
-        db_path=tmp_path / "jarvis.db",
+        db_path=tmp_path / "nexus.db",
         cooldown_path=tmp_path / "cost_cooldown.json",
         **kwargs,
     )
@@ -66,7 +66,7 @@ def _record(trace_id, usd: float, provider="claude-api", model="test-model") -> 
 # ---------------------------------------------------------------------
 
 def test_protocol_structural_match(tmp_path):
-    from jarvis.core.protocols import CostMeter as CostMeterProto
+    from nexus.core.protocols import CostMeter as CostMeterProto
     meter = _make_meter(tmp_path, _make_config())
     assert isinstance(meter, CostMeterProto)
 
@@ -238,7 +238,7 @@ def test_ledger_persists_on_close(tmp_path):
     meter.add(_record(tid, 0.42))
     meter.close(tid)
 
-    with sqlite3.connect(tmp_path / "jarvis.db") as conn:
+    with sqlite3.connect(tmp_path / "nexus.db") as conn:
         row = conn.execute(
             "SELECT cost_usd FROM cost_ledger WHERE provider=? AND model=?",
             ("claude-api", "test-model"),
@@ -251,7 +251,7 @@ def test_ledger_loads_today_total_on_init(tmp_path):
     import sqlite3
     # First put an entry from today into the DB
     (tmp_path / "").mkdir(exist_ok=True)
-    db_path = tmp_path / "jarvis.db"
+    db_path = tmp_path / "nexus.db"
     from datetime import datetime
     today = datetime.now().strftime("%Y-%m-%d")
 

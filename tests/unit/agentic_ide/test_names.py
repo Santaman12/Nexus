@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide.names import (
+from nexus.agentic_ide.names import (
     RESERVED_NAMES,
     canonical_positions,
     default_names,
@@ -34,7 +34,7 @@ class TestPositionsAreAssignedByPlace:
 
     def test_a_full_workspace_needs_no_fallback_shape(self) -> None:
         """Every pane of the biggest allowed workspace has a speakable name."""
-        from jarvis.agentic_ide.session import MAX_TERMINALS
+        from nexus.agentic_ide.session import MAX_TERMINALS
 
         names = default_names(MAX_TERMINALS)
         assert len(set(names)) == MAX_TERMINALS

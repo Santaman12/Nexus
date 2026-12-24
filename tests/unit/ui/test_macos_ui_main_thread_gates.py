@@ -30,13 +30,13 @@ class _ThreadSpawnRecorder:
         )
 
 
-def test_jarvisbar_start_in_thread_is_noop_on_macos(monkeypatch, caplog) -> None:
-    from jarvis.ui.jarvisbar import overlay as bar_mod
+def test_nexusbar_start_in_thread_is_noop_on_macos(monkeypatch, caplog) -> None:
+    from nexus.ui.nexusbar import overlay as bar_mod
 
     monkeypatch.setattr("sys.platform", "darwin")
     recorder = _ThreadSpawnRecorder()
     monkeypatch.setattr(bar_mod.threading, "Thread", recorder)
-    bar = bar_mod.JarvisBarOverlay(persistent=True, accent="#e7c46e")
+    bar = bar_mod.NexusBarOverlay(persistent=True, accent="#e7c46e")
     with caplog.at_level(logging.INFO):
         bar.start_in_thread(timeout=0.1)
     assert recorder.spawned == []
@@ -73,8 +73,8 @@ def test_desktop_build_overlay_surface_on_macos(monkeypatch) -> None:
     # CHILD's main thread — legal on Aqua-Tk): the bar via
     # SubprocessBarOverlay, the mascot via SubprocessMascotOverlay. Neither
     # path may create an in-process Tk root.
-    from jarvis.ui.desktop_app import DesktopApp
-    from jarvis.ui.jarvisbar.subprocess_overlay import (
+    from nexus.ui.desktop_app import DesktopApp
+    from nexus.ui.nexusbar.subprocess_overlay import (
         SubprocessBarOverlay,
         SubprocessMascotOverlay,
     )
@@ -89,13 +89,13 @@ def test_desktop_build_overlay_surface_on_macos(monkeypatch) -> None:
     app = DesktopApp.__new__(DesktopApp)  # bypass heavy __init__
     app.cfg = SimpleNamespace(
         ui=SimpleNamespace(
-            orb_style="jarvis_bar",
+            orb_style="nexus_bar",
             bar_persistent=True,
             bar_accent="#e7c46e",
             orb_mascot_path="",
         )
     )
-    surface = app._build_overlay_surface("jarvis_bar")
+    surface = app._build_overlay_surface("nexus_bar")
     assert isinstance(surface, SubprocessBarOverlay)
     assert not isinstance(surface, SubprocessMascotOverlay)
     assert surface._persistent is True
@@ -113,9 +113,9 @@ def test_desktop_build_overlay_surface_macos_bar_falls_back_to_null(
 ) -> None:
     # Fail-safe: a broken host spawn must never block the boot (BUG-057
     # class) — the bar degrades to the no-op surface instead.
-    from jarvis.ui.desktop_app import DesktopApp
-    from jarvis.ui.jarvisbar.null_overlay import NullOverlay
-    from jarvis.ui.jarvisbar.subprocess_overlay import SubprocessBarOverlay
+    from nexus.ui.desktop_app import DesktopApp
+    from nexus.ui.nexusbar.null_overlay import NullOverlay
+    from nexus.ui.nexusbar.subprocess_overlay import SubprocessBarOverlay
 
     monkeypatch.setattr("sys.platform", "darwin")
 
@@ -126,13 +126,13 @@ def test_desktop_build_overlay_surface_macos_bar_falls_back_to_null(
     app = DesktopApp.__new__(DesktopApp)
     app.cfg = SimpleNamespace(
         ui=SimpleNamespace(
-            orb_style="jarvis_bar",
+            orb_style="nexus_bar",
             bar_persistent=True,
             bar_accent="#e7c46e",
             orb_mascot_path="",
         )
     )
-    assert isinstance(app._build_overlay_surface("jarvis_bar"), NullOverlay)
+    assert isinstance(app._build_overlay_surface("nexus_bar"), NullOverlay)
 
 
 def test_desktop_build_overlay_surface_macos_mascot_falls_back_to_null(
@@ -140,9 +140,9 @@ def test_desktop_build_overlay_surface_macos_mascot_falls_back_to_null(
 ) -> None:
     # Fail-safe: a broken mascot host spawn must never block the boot
     # (BUG-057 class) — the mascot degrades to the no-op surface instead.
-    from jarvis.ui.desktop_app import DesktopApp
-    from jarvis.ui.jarvisbar.null_overlay import NullOverlay
-    from jarvis.ui.jarvisbar.subprocess_overlay import SubprocessMascotOverlay
+    from nexus.ui.desktop_app import DesktopApp
+    from nexus.ui.nexusbar.null_overlay import NullOverlay
+    from nexus.ui.nexusbar.subprocess_overlay import SubprocessMascotOverlay
 
     monkeypatch.setattr("sys.platform", "darwin")
 
@@ -167,7 +167,7 @@ def test_desktop_build_overlay_surface_windows_mascot_stays_in_process(
 ) -> None:
     # AD-7 guard: off macOS the mascot keeps its in-process OrbOverlay — the
     # darwin subprocess host must not leak onto other platforms.
-    from jarvis.ui.desktop_app import DesktopApp
+    from nexus.ui.desktop_app import DesktopApp
     from ui.orb.overlay import OrbOverlay
 
     monkeypatch.setattr("sys.platform", "win32")
@@ -196,8 +196,8 @@ def test_overlay_factory_selects_tray_floor_on_macos() -> None:
     # surface on darwin would abort the process natively. The tray floor is
     # the designed degrade (AD-11) — and the tray itself no-ops on darwin
     # (BUG-056), so macOS gets no crash and no stray window.
-    from jarvis.overlay.surface import make_overlay_surface
-    from jarvis.overlay.tray_surface import TrayOnlySurface
+    from nexus.overlay.surface import make_overlay_surface
+    from nexus.overlay.tray_surface import TrayOnlySurface
     from tests.fakes.fake_capabilities import fake_macos_capabilities
 
     surface = make_overlay_surface(capabilities=fake_macos_capabilities())
@@ -206,7 +206,7 @@ def test_overlay_factory_selects_tray_floor_on_macos() -> None:
 
 def test_thread_spawners_still_run_on_windows(monkeypatch) -> None:
     # AD-7 guard: the darwin gates must not leak onto other platforms.
-    from jarvis.ui.jarvisbar import overlay as bar_mod
+    from nexus.ui.nexusbar import overlay as bar_mod
 
     monkeypatch.setattr("sys.platform", "win32")
     spawned: list[str] = []
@@ -218,8 +218,8 @@ def test_thread_spawners_still_run_on_windows(monkeypatch) -> None:
         def start(self) -> None: ...
 
     monkeypatch.setattr(bar_mod.threading, "Thread", _FakeThread)
-    bar = bar_mod.JarvisBarOverlay(persistent=True, accent="#e7c46e")
+    bar = bar_mod.NexusBarOverlay(persistent=True, accent="#e7c46e")
     bar._started = threading.Event()
     bar._started.set()  # skip the wait — we only assert the spawn happened
     bar.start_in_thread(timeout=0.1)
-    assert spawned == ["jarvisbar-tk-mainloop"]
+    assert spawned == ["nexusbar-tk-mainloop"]

@@ -11,7 +11,7 @@ projects or asset packs has been imported into the application in this step.
 | [Quaternius Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html) | Author-declared CC0, 92 models, animated elements, Blend/glTF/FBX/OBJ. | Editable equipment and figure candidates after map proof. Preserve figure recipes and attachment contracts. |
 | [Agent Mars paper](https://arxiv.org/abs/2602.13291) and [author repository](https://github.com/ziyangwang007/AgentMars) | Base-operations research; repository inspected with README only, no reusable runtime or software license verified. | Conceptual reference only. Do not depend on unavailable implementation. |
 
-These are useful parts, not a verified drop-in Mars world for Jarvis. Retain Three.js
+These are useful parts, not a verified drop-in Mars world for Nexus. Retain Three.js
 and existing agent events, establish one authored spatial model, then assess imports.
 Keep provenance and exact license alongside each eventual download. The supplied
 picture informs composition rather than redistribution.

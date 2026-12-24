@@ -12,11 +12,11 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ObservationCaptured
-from jarvis.core.protocols import CancelToken, Observation, UIANode
-from jarvis.vision.cache import VisionCache
-from jarvis.vision.engine import VisionEngine
+from nexus.core.bus import EventBus
+from nexus.core.events import ObservationCaptured
+from nexus.core.protocols import CancelToken, Observation, UIANode
+from nexus.vision.cache import VisionCache
+from nexus.vision.engine import VisionEngine
 
 
 class _FakeScreenshotSource:

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.tool.run_shell import RunShellTool
-from jarvis.safety.explicit_intent import utterance_confirms_destruction
+from nexus.plugins.tool.run_shell import RunShellTool
+from nexus.safety.explicit_intent import utterance_confirms_destruction
 
 
 @pytest.mark.parametrize(

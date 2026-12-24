@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
-from jarvis.speech.pipeline import SpeechPipeline
-from jarvis.speech.wake_phrase import resolve_wake_plan
+from nexus.speech.pipeline import SpeechPipeline
+from nexus.speech.wake_phrase import resolve_wake_plan
 
 
 @dataclass
@@ -30,7 +30,7 @@ class _FakeTTS:
 
 def _wake_cfg(**kw: object) -> SimpleNamespace:
     base = dict(
-        phrase="Hey Jarvis",
+        phrase="Hey Nexus",
         engine="auto",
         custom_model_path="",
         sensitivity=0.5,
@@ -86,4 +86,4 @@ def test_plan_matcher_drives_prefix_verifier_phrase(tmp_path: Path) -> None:
     pipe = _pipe(plan)
     # The verifier matcher confirms the configured phrase, nothing else.
     assert pipe._wake_matcher.search("hey fable") is not None
-    assert pipe._wake_matcher.search("hey jarvis") is None
+    assert pipe._wake_matcher.search("hey nexus") is None

@@ -1,11 +1,11 @@
-# Agent office map (Jarvis Verse)
+# Agent office map (Nexus Verse)
 
-Product name: **Jarvis Verse** (since 2026-09-30). The interface calls the
-whole map, the Map tab and the IDE side-panel tab "Jarvis Verse"; the code keeps
+Product name: **Nexus Verse** (since 2026-09-30). The interface calls the
+whole map, the Map tab and the IDE side-panel tab "Nexus Verse"; the code keeps
 its `office` identifiers, and rooms and floors inside it keep their own names.
 
 Status: **walkable prototype built 2026-09-28, awaiting the maintainer's visual review.**
-It replaces the Mars colony as the renderer behind **Agents > Jarvis Verse**. The Mars
+It replaces the Mars colony as the renderer behind **Agents > Nexus Verse**. The Mars
 code, its backend contracts and the communications station remain in the tree
 and reachable from the Agents workspace; only the map surface changed.
 
@@ -13,7 +13,7 @@ Per [game-art-pipeline.md](game-art-pipeline.md) §3 this runtime scene is the
 reference for the office direction. Do not roll its style out to other asset
 families or replace figures before the maintainer approves it.
 
-Code: `jarvis/ui/web/frontend/src/components/society/office/`.
+Code: `nexus/ui/web/frontend/src/components/society/office/`.
 
 ## 1. Why an office
 
@@ -59,7 +59,7 @@ target runs WebGL.
 - **North strip:** lead office (lead-tier agents), team room (long table, board),
   wardrobe (lockers, mirror). Glass walls with a door towards the office.
 - **Middle:** departments = provider families (`providerLabel`; empty means
-  Jarvis' own brain), two columns, at least four (spare ones are "Open space"),
+  Nexus' own brain), two columns, at least four (spare ones are "Open space"),
   at most six (the rest fold into "Other"). Benches of back-to-back desks.
 - **Spawn point (both floors):** a round pad with a terminal on the crossing of
   the centre aisle and the cross aisle nearest the floor's middle, the one plaza
@@ -93,7 +93,7 @@ target runs WebGL.
   character; zoom out and it is the overview. Everything stays clickable from
   afar, so walking is optional. A right-drag pan or a fly-to stops following;
   moving resumes it.
-- **Checkpoints** (`OfficePanels.tsx`): spawn point → spawn a new Jarvis agent
+- **Checkpoints** (`OfficePanels.tsx`): spawn point → spawn a new Nexus agent
   (existing create dialog; a host without one, like the IDE side panel, gets the
   office's own copy); reception → help, and create an agent too; agent board → list, show on map, open, agent management; team room →
   pick agents and create a team (existing chat groups), gather teams at the
@@ -148,7 +148,7 @@ the floor plan differ.
   terminal and fittings in each floor's own materials (oak, bronze and a mint
   glow with the brass ghost downstairs; walnut, brass and amber with a brass
   `>_` upstairs); two gyroscope rings turn round the floor token.
-- **Gigi follows**: on the coding floor Jarvis (Gigi) flies in "follow" mode,
+- **Gigi follows**: on the coding floor Nexus (Gigi) flies in "follow" mode,
   hovering beside and behind the person's head with a smoothed lag and never
   inside a wall, including in the elevator. In the agents office Gigi keeps
   its lead-office behaviour.

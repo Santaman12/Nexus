@@ -13,11 +13,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain import ollama_inventory as inventory
-from jarvis.core import config as cfg_mod
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.local_models import assistant_test
-from jarvis.local_models.assistant_test import NOT_SET, run_setup_test
+from nexus.brain import ollama_inventory as inventory
+from nexus.core import config as cfg_mod
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.local_models import assistant_test
+from nexus.local_models.assistant_test import NOT_SET, run_setup_test
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 
@@ -40,8 +40,8 @@ class _Probe:
         return _HealthResult(model not in self.failing, self.failing.get(model))
 
 
-def _cfg(**picks: str) -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg(**picks: str) -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["ollama"] = BrainProviderConfig(
         model=picks.get("chat", ""),
         tool_model=picks.get("tools_screen", ""),

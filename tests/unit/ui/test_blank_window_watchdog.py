@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.ui.window_watchdog import (
+from nexus.ui.window_watchdog import (
     Action,
     BlankReason,
     BlankWindowPolicy,
@@ -156,7 +156,7 @@ def test_confirmed_late_blank_recovers_even_when_later_probes_time_out() -> None
     assert verdict.action is Action.RELOAD
     assert verdict.after_up is True
     assert wd._apply(window, verdict)
-    assert window.loaded_urls == ["http://127.0.0.1:47821?jarvis_recovery=1"]
+    assert window.loaded_urls == ["http://127.0.0.1:47821?nexus_recovery=1"]
 
 
 def test_late_recovery_preserves_existing_url_query() -> None:
@@ -166,7 +166,7 @@ def test_late_recovery_preserves_existing_url_query() -> None:
     wd._policy.decide(_obs(10.0, page="blank"))
     verdict = wd._policy.decide(_obs(10.0 + GRACE + 1, page="blank"))
     assert wd._apply(window, verdict)
-    assert window.loaded_urls == ["http://127.0.0.1:47821/?dev=1&jarvis_recovery=1"]
+    assert window.loaded_urls == ["http://127.0.0.1:47821/?dev=1&nexus_recovery=1"]
 
 
 # --- the recoverable freeze -------------------------------------------------
@@ -341,7 +341,7 @@ def test_every_reason_renders_a_page_that_can_leave_itself(reason: BlankReason) 
     html = render_notice(reason=reason, url="http://127.0.0.1:47821", theme="dark")
     # The marker the watchdog reads back, so its own page is never mistaken for
     # a blank one and reloaded in a loop.
-    assert "__jarvisWatchdogNotice" in html
+    assert "__nexusWatchdogNotice" in html
     # The way out, and the reason, both present without a bundle.
     assert "http://127.0.0.1:47821" in html
     assert reason.value in html
@@ -368,7 +368,7 @@ def test_the_page_brings_itself_back_without_being_clicked() -> None:
 
 def test_the_page_carries_the_users_theme_not_a_hardcoded_dark() -> None:
     """A black rectangle inside a paper-white frame is its own bug report."""
-    from jarvis.ui.theme import WINDOW_BACKGROUND
+    from nexus.ui.theme import WINDOW_BACKGROUND
 
     light = render_notice(reason=BlankReason.VIEW_EMPTY, url="http://x", theme="light")
     assert WINDOW_BACKGROUND["light"] in light
@@ -445,7 +445,7 @@ def test_the_watchdog_reloads_the_configured_url() -> None:
     wd = _watchdog(window, url="http://127.0.0.1:1234")
     wd._apply(window, wd._policy.decide(_obs(0.0)))  # WAIT, still in grace
     assert window.loaded_urls == []
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     wd._apply(window, Verdict(Action.RELOAD))
     assert window.loaded_urls == ["http://127.0.0.1:1234"]
@@ -453,7 +453,7 @@ def test_the_watchdog_reloads_the_configured_url() -> None:
 
 def test_a_hung_reload_ends_the_renderer_first_and_gets_a_fresh_probe() -> None:
     """A same-origin reload is committed to the busy renderer and never lands."""
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     window = _FakeWindow()
     calls: list[str] = []
@@ -466,12 +466,12 @@ def test_a_hung_reload_ends_the_renderer_first_and_gets_a_fresh_probe() -> None:
     old_caller = wd._caller
     assert wd._apply(window, Verdict(Action.RELOAD, after_up=True, hung=True))
     assert calls == ["end:0"], "the renderer must be ended BEFORE the reload"
-    assert window.loaded_urls == ["http://127.0.0.1:47821?jarvis_recovery=1"]
+    assert window.loaded_urls == ["http://127.0.0.1:47821?nexus_recovery=1"]
     assert wd._caller is not old_caller
 
 
 def test_an_ordinary_reload_never_ends_a_renderer() -> None:
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     window = _FakeWindow()
     calls: list[int] = []
@@ -481,7 +481,7 @@ def test_an_ordinary_reload_never_ends_a_renderer() -> None:
 
 
 def test_a_failing_renderer_end_still_reloads() -> None:
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     def _boom() -> list[int]:
         raise RuntimeError("access denied")
@@ -494,7 +494,7 @@ def test_a_failing_renderer_end_still_reloads() -> None:
 
 def test_ending_busy_renderers_without_any_renderer_is_a_no_op() -> None:
     """In-process web views (macOS, Linux) and the test runner have no renderer child."""
-    from jarvis.ui.window_watchdog import end_busy_renderers
+    from nexus.ui.window_watchdog import end_busy_renderers
 
     assert end_busy_renderers(sample_s=0.0) == []
 
@@ -502,7 +502,7 @@ def test_ending_busy_renderers_without_any_renderer_is_a_no_op() -> None:
 def test_the_watchdog_writes_the_detail_it_was_given() -> None:
     window = _FakeWindow()
     wd = _watchdog(window, failure_detail=lambda: "ModuleNotFoundError: click")
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     wd._apply(window, Verdict(Action.EXPLAIN, BlankReason.BACKEND_DEAD))
     assert window.loaded_html
@@ -529,7 +529,7 @@ def test_a_window_that_is_not_there_yet_costs_nothing() -> None:
 
     window = _NotYet()
     wd = _watchdog(window, policy=_policy())  # type: ignore[arg-type]
-    from jarvis.ui.window_watchdog import Verdict
+    from nexus.ui.window_watchdog import Verdict
 
     wd._policy.decide(_obs(0.0))
     assert wd._apply(window, Verdict(Action.RELOAD)) is False

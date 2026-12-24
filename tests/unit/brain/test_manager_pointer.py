@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ImageBlock
-from jarvis.pointer import turn as pturn
-from jarvis.pointer.context import PointerContext
-from jarvis.screen_context.turn import TurnScreenContext
-from jarvis.vision.pointer_types import PointerElement
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ImageBlock
+from nexus.pointer import turn as pturn
+from nexus.pointer.context import PointerContext
+from nexus.screen_context.turn import TurnScreenContext
+from nexus.vision.pointer_types import PointerElement
 from tests.fakes.fake_capabilities import fake_headless_capabilities
 
 _DRAFT_FOR_REVIEW = (
@@ -55,7 +55,7 @@ class _Recorder:
 def _manager(
     tools: dict | None = None, vision_images: tuple = ()
 ) -> tuple[BrainManager, _Recorder]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools=tools or {})
     rec = _Recorder()
@@ -149,7 +149,7 @@ async def test_headless_pointer_instruction_requires_a_visual_request(
 ) -> None:
     """A draft must not acquire the missing-cursor refusal on a headless host."""
     monkeypatch.setattr(
-        "jarvis.platform.capabilities.detect_capabilities", fake_headless_capabilities
+        "nexus.platform.capabilities.detect_capabilities", fake_headless_capabilities
     )
     manager, rec = _manager()
     assert manager._config.pointer.enabled

@@ -2,18 +2,18 @@
 
 - **Date:** 2026-06-15
 - **Status:** Approved (design), implementation in progress
-- **Scope:** `jarvis/harness/screenshot_only_loop.py` only (Computer-Use loop)
+- **Scope:** `nexus/harness/screenshot_only_loop.py` only (Computer-Use loop)
 - **Branch:** `fix/cu-fail-gate-completion-enforcement-20260615`
 
 ## Problem (evidence-grounded)
 
 A live Computer-Use turn was recorded giving up mid-task. Reconstructed from
-`data/sessions.db` and `data/jarvis_desktop.log` (2026-06-15 18:58):
+`data/sessions.db` and `data/nexus_desktop.log` (2026-06-15 18:58):
 
 ```
 User:    "Could you please open my sniping tool and do a screenshot?"
 Tier:    fast  -> gemini/gemini-3.5-flash
-Jarvis:  "I have initiated the process to open the Snipping Tool..."   (optimistic ACK)
+Nexus:  "I have initiated the process to open the Snipping Tool..."   (optimistic ACK)
 18:58:52 step 4 click_element 'Snipping Tool'  -> FAILED (no matching element)
 18:58:54 step 5 click 'Snipping Tool icon'
 18:58:58 step 7 click_element 'Neu'            -> FAILED; available labels: ['Snipping Tool Ueberlagerung'...]
@@ -25,8 +25,8 @@ Exit code 5 is `_FAIL_EXIT_CODE` — the model voluntarily emitted
 Snipping capture overlay (`Snipping Tool Ueberlagerung`): the goal was nearly
 achieved and the model quit one action short.
 
-This was **not** a Jarvis-Agent mission (no mission row created after 17:02). It
-was the Computer-Use loop in `jarvis/harness/screenshot_only_loop.py`.
+This was **not** a Nexus-Agent mission (no mission row created after 17:02). It
+was the Computer-Use loop in `nexus/harness/screenshot_only_loop.py`.
 
 ## Root cause
 
@@ -59,7 +59,7 @@ becomes actually completing the task.
 A numeric "reward score" is explicitly rejected: a number the model optimizes
 invites Goodhart's-law gaming. Symmetry of terminal conditions is the mechanism.
 
-## Components (all in `jarvis/harness/screenshot_only_loop.py`)
+## Components (all in `nexus/harness/screenshot_only_loop.py`)
 
 ### 1. `_FAIL_VERIFIER_SYSTEM_PROMPT`
 A strict feasibility judge prompt, sibling of `_GENERIC_VERIFIER_SYSTEM_PROMPT`.
@@ -139,7 +139,7 @@ the backstop, then honors it — no infinite loop, and still no free early quit.
 
 ## Out of scope (YAGNI)
 
-- The Jarvis-Agent Worker-Critic mission loop (`jarvis/missions/`) — its give-up
+- The Nexus-Agent Worker-Critic mission loop (`nexus/missions/`) — its give-up
   paths differ; deferred per scoping decision.
 - Model-tier change for the CU planner/judge — adds latency/cost, violating the
   no-slowdown constraint; the structural gate is model-agnostic. Possible

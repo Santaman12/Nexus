@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from jarvis.skills.authoring import SkillDraft, write_draft
-from jarvis.skills.authoring.draft_writer import UnsafeSkillError
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.schema import SkillLifecycleState
+from nexus.skills.authoring import SkillDraft, write_draft
+from nexus.skills.authoring.draft_writer import UnsafeSkillError
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.schema import SkillLifecycleState
 
 # ----------------------------------------------------------------------
 # Fixtures

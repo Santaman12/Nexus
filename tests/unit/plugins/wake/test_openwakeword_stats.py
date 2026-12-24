@@ -25,8 +25,8 @@ from collections.abc import AsyncIterator
 import numpy as np
 import pytest
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.wake.openwakeword_provider import (
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.wake.openwakeword_provider import (
     OWW_FRAME_SAMPLES,
     PRODUCTION_WAKE_THRESHOLD,
     OpenWakeWordProvider,
@@ -124,10 +124,10 @@ async def _one_frame(peak: float) -> AsyncIterator[AudioChunk]:
 
 
 async def test_detect_resets_stale_loud_gain_envelope_on_entry() -> None:
-    # A loud burst at the END of the previous interaction (e.g. Jarvis's own
+    # A loud burst at the END of the previous interaction (e.g. Nexus's own
     # TTS bleeding into the mic, or a door slam) arms the rolling-peak envelope.
     # If that envelope survived into the next listen, a normal-volume "Hey
-    # Jarvis" would be left UN-amplified for ~1.5 s and under-score the
+    # Nexus" would be left UN-amplified for ~1.5 s and under-score the
     # threshold — the wake "randomly stops working". detect() must reset the
     # envelope on entry so the first quiet frame is amplified as if it were the
     # first one ever.

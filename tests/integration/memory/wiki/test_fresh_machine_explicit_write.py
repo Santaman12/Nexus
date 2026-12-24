@@ -43,24 +43,24 @@ from typing import Any
 
 import pytest_asyncio
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     WikiCuratorConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.intent import match_wiki_intent
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.protocols import PageUpdate
-from jarvis.memory.wiki.vault_index import VaultIndex
-from jarvis.plugins.tool.wiki_ingest import WikiIngestTool
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.intent import match_wiki_intent
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.protocols import PageUpdate
+from nexus.memory.wiki.vault_index import VaultIndex
+from nexus.plugins.tool.wiki_ingest import WikiIngestTool
 
 
 class _FakeCuratorLLM:
@@ -222,7 +222,7 @@ async def tmp_vault_dead_curator(tmp_path: Path):
     dead-chain path, not the salience no-op branch. Yields
     ``(curator, vault_root)``."""
     vault_root = _build_vault(tmp_path)
-    cfg = JarvisConfig(
+    cfg = NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3-flash-preview")},

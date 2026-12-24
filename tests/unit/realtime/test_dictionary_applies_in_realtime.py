@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.realtime import session as session_module
-from jarvis.speech import stt_dictionary
+from nexus.realtime import session as session_module
+from nexus.speech import stt_dictionary
 
 
 @pytest.fixture

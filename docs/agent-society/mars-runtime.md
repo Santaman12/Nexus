@@ -14,7 +14,7 @@ form or player view; use the Agents tab to leave that view explicitly.
 
 ## Boundaries
 
-The packaged `jarvis/society/mars/definition.json` defines metre/Y-up placement,
+The packaged `nexus/society/mars/definition.json` defines metre/Y-up placement,
 stable district/building/station IDs and navigation version. The frontend copy
 is synchronized by `python scripts/sync_mars_definition.py --check` and a
 contract test. No old-world terrain or figure art is the new visual foundation.
@@ -35,9 +35,9 @@ pedestrian visit requests and movement-only stops. Dynamic CLI discovery respect
 selected server and isolates cached schemas by its full base URL. Example:
 
 ```text
-jarvis --url http://127.0.0.1:47869 api mars --help
-jarvis --url http://127.0.0.1:47869 --json api mars get-mars-snapshot
-jarvis --url http://127.0.0.1:47869 --json api mars get-mars-navigation-snapshot
+nexus --url http://127.0.0.1:47869 api mars --help
+nexus --url http://127.0.0.1:47869 --json api mars get-mars-snapshot
+nexus --url http://127.0.0.1:47869 --json api mars get-mars-navigation-snapshot
 ```
 
 ## Physical visits

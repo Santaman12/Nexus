@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.society.events import (
+from nexus.society.events import (
     AgentApprovalMode,
     AgentState,
     GrantMode,
     PermissionCeiling,
     Tier,
 )
-from jarvis.society.failure_reasons import FailureReason
-from jarvis.society.roster import Roster, RosterError, canonical_session_id, slugify
-from jarvis.society.store import SocietyStore
+from nexus.society.failure_reasons import FailureReason
+from nexus.society.roster import Roster, RosterError, canonical_session_id, slugify
+from nexus.society.store import SocietyStore
 
 
 @pytest.fixture
@@ -59,22 +59,22 @@ async def test_create_then_adopt_by_name(roster: Roster):
     assert len(await roster.list()) == 1
 
 
-async def test_only_jarvis_can_be_the_lead(roster: Roster):
+async def test_only_nexus_can_be_the_lead(roster: Roster):
     with pytest.raises(RosterError) as exc:
         await roster.create(name="Boss", tier=Tier.LEAD)
     assert exc.value.reason is FailureReason.TIER_NOT_ALLOWED
 
-    jarvis, _ = await roster.create(name="Jarvis", tier=Tier.LEAD, title="Lead")
-    assert jarvis.agent_id == "jarvis"
-    assert jarvis.may_assign
+    nexus, _ = await roster.create(name="Nexus", tier=Tier.LEAD, title="Lead")
+    assert nexus.agent_id == "nexus"
+    assert nexus.may_assign
 
     with pytest.raises(RosterError):
-        await roster.update("jarvis", {"tier": "specialist"})
+        await roster.update("nexus", {"tier": "specialist"})
     scout, _ = await roster.create(name="Scout")
     with pytest.raises(RosterError):
         await roster.update(scout.agent_id, {"tier": "lead"})
     with pytest.raises(RosterError):
-        await roster.archive("jarvis")
+        await roster.archive("nexus")
 
 
 async def test_orchestrator_defaults_and_parent_validation(roster: Roster):
@@ -156,9 +156,9 @@ async def test_rename_keeps_identity_and_rejects_duplicate_name(roster: Roster):
     with pytest.raises(RosterError):
         await roster.update(scout.agent_id, {"name": "bad/name"})
 
-    await roster.create(name="Jarvis", tier=Tier.LEAD)
+    await roster.create(name="Nexus", tier=Tier.LEAD)
     with pytest.raises(RosterError) as lead:
-        await roster.update("jarvis", {"name": "Other Lead"})
+        await roster.update("nexus", {"name": "Other Lead"})
     assert lead.value.reason is FailureReason.TIER_NOT_ALLOWED
 
 
@@ -182,7 +182,7 @@ async def test_name_rules(roster: Roster):
 def test_roster_has_no_session_pointer_column(tmp_path: Path):
     """The canonical chat is a pure function of agent_id; a pointer column is
     the drift bug this design refuses to ship."""
-    schema = (Path("jarvis/society/society_schema.sql")).read_text(encoding="utf-8")
+    schema = (Path("nexus/society/society_schema.sql")).read_text(encoding="utf-8")
     conn = sqlite3.connect(tmp_path / "probe.db")
     conn.executescript(schema)
     cols = {row[1] for row in conn.execute("PRAGMA table_info(society_agents)")}
@@ -191,7 +191,7 @@ def test_roster_has_no_session_pointer_column(tmp_path: Path):
 
 
 def test_record_to_dict_is_json_shaped(tmp_path: Path):
-    from jarvis.society.roster import AgentRecord
+    from nexus.society.roster import AgentRecord
 
     rec = AgentRecord.from_row(
         {

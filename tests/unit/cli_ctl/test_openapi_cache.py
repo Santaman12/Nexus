@@ -4,15 +4,15 @@ import time
 import httpx
 import pytest
 
-from jarvis.cli_ctl import openapi_cache as oc
+from nexus.cli_ctl import openapi_cache as oc
 
 SPEC = {"openapi": "3.1.0", "info": {"version": "1"}, "paths": {}}
 
 
 def _client(handler, *, base_url="http://t", control_key="jctl_k"):
-    from jarvis.cli_ctl.client import JarvisClient
+    from nexus.cli_ctl.client import NexusClient
 
-    return JarvisClient(base_url, control_key, transport=httpx.MockTransport(handler))
+    return NexusClient(base_url, control_key, transport=httpx.MockTransport(handler))
 
 
 def _cached(spec=SPEC, *, base_url="http://t", fetched_at=0):
@@ -24,7 +24,7 @@ def _cached(spec=SPEC, *, base_url="http://t", fetched_at=0):
 
 
 def test_fetches_and_caches(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     calls = {"n": 0}
 
     def handler(req):
@@ -41,7 +41,7 @@ def test_fetches_and_caches(tmp_path, monkeypatch):
 
 
 def test_unreachable_falls_back_to_stale_cache(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached()
 
     def handler(req):
@@ -52,7 +52,7 @@ def test_unreachable_falls_back_to_stale_cache(tmp_path, monkeypatch):
 
 
 def test_stale_cache_refetches_when_reachable(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached({"openapi": "3.1.0", "info": {"version": "old"}, "paths": {}})
     calls = {"n": 0}
 
@@ -67,7 +67,7 @@ def test_stale_cache_refetches_when_reachable(tmp_path, monkeypatch):
 
 
 def test_no_cache_and_unreachable_returns_none(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
 
     def handler(req):
         raise httpx.ConnectError("down")
@@ -77,7 +77,7 @@ def test_no_cache_and_unreachable_returns_none(tmp_path, monkeypatch):
 
 def test_future_fetched_at_is_treated_as_stale(tmp_path, monkeypatch):
     """Backward clock skew (VM restore) must not pin the cache 'fresh' forever."""
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached(
         {"openapi": "3.1.0", "info": {"version": "old"}, "paths": {}},
         fetched_at=time.time() + 10 * 24 * 3600,
@@ -94,7 +94,7 @@ def test_future_fetched_at_is_treated_as_stale(tmp_path, monkeypatch):
 
 
 def test_refresh_clears_cache(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     (tmp_path / "openapi.json").write_text("{}", encoding="utf-8")
     (tmp_path / "openapi.meta.json").write_text("{}", encoding="utf-8")
     oc._write_cache(SPEC, base_url="http://127.0.0.1:47821")
@@ -108,7 +108,7 @@ def test_refresh_clears_cache(tmp_path, monkeypatch):
 
 
 def test_two_server_origins_keep_separate_fresh_and_offline_schemas(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     first_url, second_url = "http://127.0.0.1:47821", "http://127.0.0.1:47869"
     second_spec = {**SPEC, "info": {"version": "mars"}}
     calls = []
@@ -139,7 +139,7 @@ def test_two_server_origins_keep_separate_fresh_and_offline_schemas(tmp_path, mo
 
 
 def test_an_unseen_offline_origin_never_receives_another_servers_schema(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     oc._write_cache(SPEC, base_url="http://127.0.0.1:47821")
 
     def offline(_request):
@@ -150,7 +150,7 @@ def test_an_unseen_offline_origin_never_receives_another_servers_schema(tmp_path
 
 
 def test_legacy_unbound_cache_is_not_trusted_for_offline_commands(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     (tmp_path / "openapi.json").write_text(json.dumps(SPEC), encoding="utf-8")
     (tmp_path / "openapi.meta.json").write_text(
         json.dumps({"fetched_at": time.time()}), encoding="utf-8"
@@ -164,7 +164,7 @@ def test_legacy_unbound_cache_is_not_trusted_for_offline_commands(tmp_path, monk
 
 
 def test_origin_metadata_and_cache_filenames_never_contain_credentials(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     url = (
         "https://fixture-user:fixture-password@EXAMPLE.test:443/?key=fixture-query#fixture-fragment"
     )
@@ -188,7 +188,7 @@ def test_origin_metadata_and_cache_filenames_never_contain_credentials(tmp_path,
 
 
 def test_mismatched_origin_metadata_is_rejected_even_in_matching_filename(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached()
     path = oc._cache_path("http://t")
     entry = json.loads(path.read_text(encoding="utf-8"))
@@ -198,14 +198,14 @@ def test_mismatched_origin_metadata_is_rejected_even_in_matching_filename(tmp_pa
 
 
 def test_http_credential_refusal_is_not_offline_cache_fallback(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached()
     with _client(lambda _request: httpx.Response(401, json={"detail": "unauthorized"})) as client:
         assert oc.load_spec(client, ttl_seconds=0) is None
 
 
 def test_two_base_paths_on_one_origin_keep_separate_schemas(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     primary_url, mars_url = "http://127.0.0.1:47869/primary", "http://127.0.0.1:47869/mars"
     mars_spec = {**SPEC, "info": {"version": "mars"}}
     requests = []
@@ -265,7 +265,7 @@ def test_base_path_normalization_preserves_httpx_request_boundaries():
 def test_reachable_invalid_schema_never_uses_or_caches_stale_commands(
     tmp_path, monkeypatch, status, payload
 ):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached()
 
     def handler(_request):
@@ -280,7 +280,7 @@ def test_reachable_invalid_schema_never_uses_or_caches_stale_commands(
 
 
 def test_invalid_cache_payload_and_direct_invalid_write_are_rejected(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _cached()
     path = oc._cache_path("http://t")
     entry = json.loads(path.read_text(encoding="utf-8"))

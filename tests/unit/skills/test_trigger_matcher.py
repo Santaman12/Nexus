@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.skills.loader import parse_skill
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.trigger_matcher import TriggerMatcher, normalize_hotkey
+from nexus.skills.loader import parse_skill
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.trigger_matcher import TriggerMatcher, normalize_hotkey
 
 
 def _write_skill(root: Path, name: str, body: str) -> None:
@@ -137,7 +137,7 @@ def test_normalize_hotkey_basic():
 
 import dataclasses
 
-from jarvis.skills.schema import SkillLifecycleState
+from nexus.skills.schema import SkillLifecycleState
 
 
 def _force_state(reg: SkillRegistry, skill_name: str, state: SkillLifecycleState) -> None:
@@ -200,7 +200,7 @@ def test_by_trigger_separation(registry: SkillRegistry):
 #
 # Real builtin skills (morning-routine, deep-work-mode) anchor their
 # voice patterns with ^...$, which forces an exact whole-utterance match.
-# A natural command like "Jarvis, bitte starte die Morgenroutine" must
+# A natural command like "Nexus, bitte starte die Morgenroutine" must
 # still fire — leading/trailing address + politeness fillers are stripped
 # before the anchored pattern is re-tried. A *casual* mention buried in a
 # narrative sentence must NOT fire (no false positives).
@@ -224,7 +224,7 @@ def test_anchored_still_matches_exact(anchored_registry: SkillRegistry):
 def test_anchored_matches_with_polite_prefix(anchored_registry: SkillRegistry):
     """Address + politeness before the command is tolerated."""
     m = TriggerMatcher(anchored_registry)
-    sk = m.match_voice("Jarvis, bitte starte die morgenroutine", lang="de")
+    sk = m.match_voice("Nexus, bitte starte die morgenroutine", lang="de")
     assert sk is not None
     assert sk.name == "voice_anchored"
 
@@ -239,7 +239,7 @@ def test_anchored_matches_with_polite_suffix(anchored_registry: SkillRegistry):
 
 def test_anchored_matches_with_prefix_and_suffix(anchored_registry: SkillRegistry):
     m = TriggerMatcher(anchored_registry)
-    sk = m.match_voice("hey jarvis guten morgen bitte", lang="de")
+    sk = m.match_voice("hey nexus guten morgen bitte", lang="de")
     assert sk is not None
 
 

@@ -22,25 +22,25 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import ExecutionContext
-from jarvis.core.review.audit import ReviewAudit
-from jarvis.core.review.checks import (
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import ExecutionContext
+from nexus.core.review.audit import ReviewAudit
+from nexus.core.review.checks import (
     PostCheckRunner,
     PreCheckRunner,
     output_not_empty,
     task_not_empty,
 )
-from jarvis.core.review.pipeline import ReviewPipeline
-from jarvis.core.review.policy import ReviewPolicy
-from jarvis.core.review.state import RunState
-from jarvis.core.review.verdict import (
+from nexus.core.review.pipeline import ReviewPipeline
+from nexus.core.review.policy import ReviewPolicy
+from nexus.core.review.state import RunState
+from nexus.core.review.verdict import (
     ReviewIssue,
     ReviewStatus,
     ReviewVerdict,
 )
-from jarvis.plugins.tool.dispatch_with_review import (
+from nexus.plugins.tool.dispatch_with_review import (
     VOICE_HOLDING_PHRASE_DE,
     DispatchWithReviewTool,
 )
@@ -73,7 +73,7 @@ def _captured_announcements(bus: EventBus) -> list[str]:
 
 
 def test_trivial_smalltalk_does_not_trigger_review() -> None:
-    """Plan §6.7 Smoke #1: Main-Jarvis's smalltalk classifier rejects
+    """Plan §6.7 Smoke #1: Main-Nexus's smalltalk classifier rejects
     trivial tasks — the dispatch_with_review path is NEVER entered.
 
     Verified via ReviewPolicy (Phase 8.4). Production path: the LLM
@@ -82,7 +82,7 @@ def test_trivial_smalltalk_does_not_trigger_review() -> None:
     """
     policy = ReviewPolicy()
     smalltalk_inputs = [
-        "hallo Jarvis, wie geht's?",
+        "hallo Nexus, wie geht's?",
         "danke dir!",
         "wie spät ist es",  # i18n-allow: simulated German smalltalk utterance, matched by ReviewPolicy
     ]

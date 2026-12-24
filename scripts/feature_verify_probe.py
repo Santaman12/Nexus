@@ -1,4 +1,4 @@
-"""Self-driving feature-verification harness for a LIVE Jarvis instance.
+"""Self-driving feature-verification harness for a LIVE Nexus instance.
 
 Connects to the running app's WebSocket (the same channel the chat UI uses),
 injects a user message, and records every bus event the server forwards back.
@@ -29,7 +29,7 @@ except Exception as exc:  # noqa: BLE001
 
 def _port() -> int:
     try:
-        d = json.loads(Path("data/.jarvis-running").read_text(encoding="utf-8"))
+        d = json.loads(Path("data/.nexus-running").read_text(encoding="utf-8"))
         return int(d.get("port", 47821))
     except Exception:  # noqa: BLE001
         return 47821

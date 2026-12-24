@@ -1,4 +1,4 @@
-"""Tests for ``jarvis.brain.mission_command_gate.match_mission_command``.
+"""Tests for ``nexus.brain.mission_command_gate.match_mission_command``.
 
 AD-12 + AP-OC5 (see ``docs/openclaw-bridge.md``):
 - Status phrases must be recognized, spawn suppressed.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.mission_command_gate import (
+from nexus.brain.mission_command_gate import (
     MissionCommandMatch,
     match_mission_command,
 )
@@ -29,7 +29,7 @@ from jarvis.brain.mission_command_gate import (
         "Läuft die Mission noch?",  # i18n-allow
         "Status?",
         "status",
-        "Jarvis, status",
+        "Nexus, status",
         "Status der Mission",  # i18n-allow
         "Status vom Sub",  # i18n-allow
         "Wie weit?",  # i18n-allow
@@ -79,7 +79,7 @@ def test_status_en_positive(phrase: str) -> None:
     [
         "brich ab",  # i18n-allow
         "Brich ab",  # i18n-allow
-        "Jarvis, brich ab",  # i18n-allow
+        "Nexus, brich ab",  # i18n-allow
         "Brich die Mission ab",  # i18n-allow
         "Brich den Auftrag ab",  # i18n-allow
         "Brich alles ab",  # i18n-allow
@@ -134,7 +134,7 @@ def test_cancel_en_positive(phrase: str) -> None:
     [
         "",
         "   ",
-        "Hallo Jarvis",  # i18n-allow
+        "Hallo Nexus",  # i18n-allow
         "Wie geht es dir?",  # i18n-allow
         "Was ist die Hauptstadt von Deutschland?",  # i18n-allow
         "Erzähl mir einen Witz",  # i18n-allow

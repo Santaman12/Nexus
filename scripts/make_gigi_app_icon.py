@@ -5,7 +5,7 @@
 The icon is drawn from vector geometry, not resampled from a raster. Every
 shape — the body path, the trim outline, eyes, mouth, scanlines, cheek slices,
 glitch pixels and arms — is copied from the canonical mascot in
-``jarvis/ui/web/frontend/src/components/MascotGigi.tsx`` (viewBox ``0 0 256
+``nexus/ui/web/frontend/src/components/MascotGigi.tsx`` (viewBox ``0 0 256
 256``); ``tests/test_app_icon.py`` fails if the two drift apart.
 
 **The lighting is the whole design.** Gigi's white accents are what make him
@@ -354,36 +354,36 @@ def main() -> None:
     tile_256 = render_tile(256)
     members = [render_tile(s) for s in sorted(ICO_SIZES, reverse=True)]
 
-    write_png(ROOT / "assets" / "icons" / "jarvis-1024.png", master)
+    write_png(ROOT / "assets" / "icons" / "nexus-1024.png", master)
     for path in (
-        ROOT / "jarvis" / "assets" / "icons" / "jarvis.png",
-        ROOT / "assets" / "icons" / "jarvis-gigi-256.png",
-        ROOT / "jarvis" / "ui" / "web" / "frontend" / "public" / "jarvis-gigi-256.png",
+        ROOT / "nexus" / "assets" / "icons" / "nexus.png",
+        ROOT / "assets" / "icons" / "nexus-gigi-256.png",
+        ROOT / "nexus" / "ui" / "web" / "frontend" / "public" / "nexus-gigi-256.png",
         # Bundled copy: imported by GigiMark so Vite gives it a content hash.
         # A public/ file keeps its name forever, and browsers keep serving the
         # cached one — the reason a redrawn icon does not show up in the app.
-        ROOT / "jarvis" / "ui" / "web" / "frontend" / "src" / "assets" / "jarvis-mark.png",
+        ROOT / "nexus" / "ui" / "web" / "frontend" / "src" / "assets" / "nexus-mark.png",
     ):
         write_png(path, tile_256)
     write_png(
-        ROOT / "jarvis" / "ui" / "web" / "frontend" / "public" / "jarvis-mark-256.png",
+        ROOT / "nexus" / "ui" / "web" / "frontend" / "public" / "nexus-mark-256.png",
         render_mark(256),
     )
     for path in (
-        ROOT / "jarvis" / "assets" / "icons" / "jarvis.ico",
-        ROOT / "assets" / "icons" / "jarvis.ico",
-        ROOT / "jarvis" / "ui" / "web" / "frontend" / "public" / "jarvis.ico",
-        ROOT / "jarvis" / "ui" / "web" / "frontend" / "public" / "jarvis-gigi.ico",
+        ROOT / "nexus" / "assets" / "icons" / "nexus.ico",
+        ROOT / "assets" / "icons" / "nexus.ico",
+        ROOT / "nexus" / "ui" / "web" / "frontend" / "public" / "nexus.ico",
+        ROOT / "nexus" / "ui" / "web" / "frontend" / "public" / "nexus-gigi.ico",
     ):
         write_ico(path, members)
     # The dev instance (``--instance dev``) shows its own DEV-badged copy on the
     # taskbar and in its shortcut. It is rendered here, from the same drawing,
     # so a redrawn Gigi can no longer leave the dev icon one draft behind.
     dev_members = [render_dev_tile(s) for s in sorted(ICO_SIZES, reverse=True)]
-    write_png(ROOT / "assets" / "icons" / "jarvis-dev.png", render_dev_tile(256))
+    write_png(ROOT / "assets" / "icons" / "nexus-dev.png", render_dev_tile(256))
     for path in (
-        ROOT / "jarvis" / "assets" / "icons" / "jarvis-dev.ico",
-        ROOT / "assets" / "icons" / "jarvis-dev.ico",
+        ROOT / "nexus" / "assets" / "icons" / "nexus-dev.ico",
+        ROOT / "assets" / "icons" / "nexus-dev.ico",
     ):
         write_ico(path, dev_members)
     print(

@@ -6,8 +6,8 @@ import ast
 import re
 from pathlib import Path
 
-import jarvis.voice_engine as engine
-from jarvis.voice_engine import models
+import nexus.voice_engine as engine
+from nexus.voice_engine import models
 
 PACKAGE = Path(engine.__file__).parent
 _HEAVY = {"onnxruntime", "sherpa_onnx", "torch", "pocket_tts", "faster_qwen3_tts", "mlx", "soxr",
@@ -32,7 +32,7 @@ def test_engine_imports_nothing_from_the_app() -> None:
         (path.name, module)
         for path in PACKAGE.rglob("*.py")
         for module, _ in _imports(path)
-        if module.startswith("jarvis.") and not module.startswith("jarvis.voice_engine")
+        if module.startswith("nexus.") and not module.startswith("nexus.voice_engine")
     ]
     assert offenders == []
 

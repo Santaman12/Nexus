@@ -27,8 +27,8 @@ from __future__ import annotations
 
 import json
 
-from jarvis.core.protocols import BrainMessage
-from jarvis.plugins.brain.gemini import _to_gemini_contents
+from nexus.core.protocols import BrainMessage
+from nexus.plugins.brain.gemini import _to_gemini_contents
 
 _NAME_MAP = {"github/search": "github_search"}
 
@@ -44,7 +44,7 @@ def _tool_loop_history() -> tuple[BrainMessage, ...]:
                     "type": "tool_use",
                     "id": "call_1",
                     "name": "github/search",
-                    "input": {"query": "personal jarvis"},
+                    "input": {"query": "personal nexus"},
                     "thought_signature": "c2lnbmF0dXJl",
                 },
             ],
@@ -72,7 +72,7 @@ def test_assistant_tool_use_becomes_native_function_call() -> None:
     assert call_parts, "tool_use must convert to a functionCall part"
     call = call_parts[0]["functionCall"]
     assert call["name"] == "github_search"  # wire-sanitized, matches declaration
-    assert call["args"] == {"query": "personal jarvis"}
+    assert call["args"] == {"query": "personal nexus"}
     # Gemini 3 validation: the original signature must ride on the part.
     assert call_parts[0]["thought_signature"] == "c2lnbmF0dXJl"
     # The leak trigger: no part may contain the JSON-dumped tool_use text.

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from jarvis.core.config import JarvisConfig, PointerConfig
+from nexus.core.config import NexusConfig, PointerConfig
 
 
 def test_pointer_config_defaults() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     assert cfg.pointer.enabled is True
     assert cfg.pointer.timeout_s == 0.12
     assert cfg.pointer.crop_radius == 110
@@ -19,8 +19,8 @@ def test_pointer_config_extra_allowed() -> None:
     assert pc.enabled is False
 
 
-def test_jarvis_config_loads_with_pointer_section() -> None:
-    cfg = JarvisConfig(pointer={"enabled": False, "timeout_s": 0.5, "crop_radius": 96})
+def test_nexus_config_loads_with_pointer_section() -> None:
+    cfg = NexusConfig(pointer={"enabled": False, "timeout_s": 0.5, "crop_radius": 96})
     assert cfg.pointer.enabled is False
     assert cfg.pointer.timeout_s == 0.5
     assert cfg.pointer.crop_radius == 96

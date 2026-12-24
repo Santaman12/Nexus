@@ -1,6 +1,6 @@
 """Conductor news must arrive as spoken words, in the user's language.
 
-Audit AU-01, the Jarvis half: Conductor decides WHETHER a finished run is news
+Audit AU-01, the Nexus half: Conductor decides WHETHER a finished run is news
 (``conductor.core.notify``, pinned in ``tests/unit/conductor/test_notify.py``);
 this bridge decides WHAT IS SAID and in WHICH LANGUAGE, and publishes it as an
 ``AnnouncementRequested`` — the same event the skill/task/workflow layers use.
@@ -22,9 +22,9 @@ from typing import Any
 import pytest
 
 from conductor import NEWS_EVENT
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.ui.desktop_app import _make_conductor_announcer
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.ui.desktop_app import _make_conductor_announcer
 
 
 class _Heard:
@@ -120,7 +120,7 @@ async def test_a_pin_beats_the_conversation_language() -> None:
 async def test_the_announcement_survives_a_hangup() -> None:
     """A job that breaks at 03:00 has to reach a user with no session open, so
     it must carry a readback kind (the pipeline's ``_READBACK_KINDS``)."""
-    from jarvis.speech.pipeline import _READBACK_KINDS
+    from nexus.speech.pipeline import _READBACK_KINDS
 
     bus = EventBus()
     heard = _Heard(bus)
@@ -186,7 +186,7 @@ async def test_an_unreadable_brain_still_gets_the_news_out() -> None:
 
 @pytest.mark.parametrize("language", ["de", "en", "es"])
 def test_every_supported_locale_has_both_sentences(language: str) -> None:
-    from jarvis.ui.desktop_app import _conductor_news_sentence
+    from nexus.ui.desktop_app import _conductor_news_sentence
 
     for kind in ("failing", "recovered"):
         text = _conductor_news_sentence(kind, "Nightly Backup", language)

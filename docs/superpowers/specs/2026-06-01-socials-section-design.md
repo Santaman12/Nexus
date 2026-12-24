@@ -15,7 +15,7 @@ the pywebview desktop runtime and the browser runtime.
 First seed (on first run, when no data file exists yet):
 
 1. **Discord** — `https://discord.gg/x7USduHxbc` (top)
-2. **GitHub (Repo)** — `https://github.com/PersonalJarvis/PersonalJarvis`
+2. **GitHub (Repo)** — `https://github.com/PersonalJarvis/PersonalNexus`
 3. **GitHub (Profile)** — placeholder `https://github.com/PersonalJarvis`
    (the maintainer corrects this to their real handle via the UI)
 
@@ -31,9 +31,9 @@ First seed (on first run, when no data file exists yet):
 
 Persist to `user_data_dir()/data/socials.json` via an atomic writer
 (`tempfile.mkstemp` in the target's parent dir → `os.fdopen` write → `os.replace`,
-mirroring `jarvis/ui/web/profile_routes.py` avatar write and `self_mod/writer.py`).
+mirroring `nexus/ui/web/profile_routes.py` avatar write and `self_mod/writer.py`).
 
-**Why not `jarvis.toml`:** the drift-guard daemon (BUG-010) watches `jarvis.toml`
+**Why not `nexus.toml`:** the drift-guard daemon (BUG-010) watches `nexus.toml`
 and would fire on every social edit; social links are *content*, not *config*.
 A dedicated JSON file satisfies the cloud-first €5-VPS doctrine just as well
 (no Windows / GPU / native dependency) and keeps config clean. The store does
@@ -58,7 +58,7 @@ avatar endpoints).
 }
 ```
 
-## Backend — `jarvis/ui/web/socials_routes.py`
+## Backend — `nexus/ui/web/socials_routes.py`
 
 `APIRouter(prefix="/api/socials", tags=["socials"])`, included in
 `server.py::_build_app()`.
@@ -75,9 +75,9 @@ avatar endpoints).
 - URL validation: must start with `http://` or `https://` (reject `javascript:`
   and other schemes — anti-XSS, since the URL becomes an `href`). Length cap.
 - Concurrency: a module-level lock around read-modify-write of the JSON file.
-- Atomic write helper shared in the module (no `jarvis.toml`, no `config_writer`).
+- Atomic write helper shared in the module (no `nexus.toml`, no `config_writer`).
 
-## Frontend — `jarvis/ui/web/frontend/src/views/socials/`
+## Frontend — `nexus/ui/web/frontend/src/views/socials/`
 
 - `SocialsView.tsx` — header + "Add" button + card grid + empty state.
 - `SocialCard.tsx` — brand logo, label, host, external-open anchor, edit/delete.

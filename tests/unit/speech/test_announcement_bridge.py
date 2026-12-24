@@ -21,14 +21,14 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     AnnouncementRequested,
-    JarvisAgentAnnouncement,
-    JarvisAgentBackgroundCompleted,
+    NexusAgentAnnouncement,
+    NexusAgentBackgroundCompleted,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -234,8 +234,8 @@ async def test_announcement_without_bus_is_safe() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_spawn_announcement_is_silent() -> None:
-    """``JarvisAgentAnnouncement`` must NOT speak via TTS anymore.
+async def test_nexus_agent_spawn_announcement_is_silent() -> None:
+    """``NexusAgentAnnouncement`` must NOT speak via TTS anymore.
 
     Spawn-ACK history:
     - 2026-04-25 .. 2026-05-10: silent (user request).
@@ -256,7 +256,7 @@ async def test_jarvis_agent_spawn_announcement_is_silent() -> None:
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentAnnouncement(
+        NexusAgentAnnouncement(
             trace_id=uuid4(),
             action="the workflow described by the user",
             target="",
@@ -271,15 +271,15 @@ async def test_jarvis_agent_spawn_announcement_is_silent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_background_success_with_summary_speaks() -> None:
-    """``JarvisAgentBackgroundCompleted(success=True, summary=...)`` → Voice-Ansage."""
+async def test_nexus_agent_background_success_with_summary_speaks() -> None:
+    """``NexusAgentBackgroundCompleted(success=True, summary=...)`` → Voice-Ansage."""
     bus = EventBus()
     tts = FakeTTS()
     player = FakePlayer()
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=True,
             utterance="recherchier mir fuenf themen",  # i18n-allow: simulated German user utterance under test
             summary="Fuenf Recherche-Themen liegen bereit.",  # i18n-allow: simulated German voice output under test
@@ -295,7 +295,7 @@ async def test_jarvis_agent_background_success_with_summary_speaks() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_background_success_no_summary_speaks_fertig() -> None:  # i18n-allow: identifier name, not translatable prose
+async def test_nexus_agent_background_success_no_summary_speaks_fertig() -> None:  # i18n-allow: identifier name, not translatable prose
     """Success with no summary → ``"Fertig."`` (output-filter-safe)."""  # i18n-allow: quotes the actual German TTS output under test
     bus = EventBus()
     tts = FakeTTS()
@@ -303,7 +303,7 @@ async def test_jarvis_agent_background_success_no_summary_speaks_fertig() -> Non
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=True, utterance="mach mir das", summary="", error="", duration_s=1.0,
         )
     )
@@ -313,7 +313,7 @@ async def test_jarvis_agent_background_success_no_summary_speaks_fertig() -> Non
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_background_failure_speaks_error() -> None:
+async def test_nexus_agent_background_failure_speaks_error() -> None:
     """``success=False`` → error announcement ``"Das hat nicht geklappt. ..."``."""  # i18n-allow: quotes the actual German TTS output under test
     bus = EventBus()
     tts = FakeTTS()
@@ -321,7 +321,7 @@ async def test_jarvis_agent_background_failure_speaks_error() -> None:
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=False, utterance="mach mir das", summary="",
             error="rate-limit reached", duration_s=2.0,
         )
@@ -398,7 +398,7 @@ async def test_empty_announcement_is_not_spoken() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_spawn_action_echo_is_not_spoken() -> None:
+async def test_nexus_agent_spawn_action_echo_is_not_spoken() -> None:
     """The spawn voice path has been completely silent since 2026-05-12.
 
     History of this test:
@@ -416,7 +416,7 @@ async def test_jarvis_agent_spawn_action_echo_is_not_spoken() -> None:
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentAnnouncement(
+        NexusAgentAnnouncement(
             trace_id=uuid4(),
             action="builds an app",
             target="in the workspace",
@@ -431,7 +431,7 @@ async def test_jarvis_agent_spawn_action_echo_is_not_spoken() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_completion_signal_does_speak_with_summary() -> None:
+async def test_nexus_agent_completion_signal_does_speak_with_summary() -> None:
     """The completion voice message MUST speak — user request 2026-05-11.
 
     Before 2026-05-11 this path was suppressed and the predecessor test
@@ -444,7 +444,7 @@ async def test_jarvis_agent_completion_signal_does_speak_with_summary() -> None:
     _make_pipeline(tts, bus, player)
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=True,
             utterance="baue mir etwas",
             summary="Fertig gebaut",  # i18n-allow: simulated German voice output under test
@@ -533,7 +533,7 @@ async def test_plain_late_announcement_still_dropped_after_hangup() -> None:
 
 @pytest.mark.asyncio
 async def test_background_completed_speaks_after_hangup() -> None:
-    """An JarvisAgentBackgroundCompleted readback is by definition fresh — it must
+    """An NexusAgentBackgroundCompleted readback is by definition fresh — it must
     be spoken even after hangup. RED before WS3b (the hangup gate dropped it)."""
     bus = EventBus()
     tts = FakeTTS()
@@ -542,7 +542,7 @@ async def test_background_completed_speaks_after_hangup() -> None:
     pipeline._hangup_event.set()  # type: ignore[attr-defined]
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=True,
             utterance="recherchier mir fuenf themen",  # i18n-allow: simulated German user utterance under test
             summary="Fuenf Recherche-Themen liegen bereit.",  # i18n-allow: simulated German voice output under test

@@ -11,11 +11,11 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-import jarvis.core.config as core_config
-from jarvis.brain import agent_instructions
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+import nexus.core.config as core_config
+from nexus.brain import agent_instructions
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def _isolate_data_dir(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     s = WebServer(cfg, bus=bus)

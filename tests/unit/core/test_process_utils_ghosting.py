@@ -1,6 +1,6 @@
 """Guards for ``disable_windows_app_ghosting`` (BUG-118).
 
-The bar's magenta colour key belongs to the window Jarvis owns. When that
+The bar's magenta colour key belongs to the window Nexus owns. When that
 window stops pumping messages, Windows substitutes an UNLAYERED ghost window at
 the same rectangle, the key is never applied to it, and the padding around the
 pill reaches the screen as an opaque black box. The helper turns the
@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from jarvis.core import process_utils
+from nexus.core import process_utils
 
 
 @pytest.fixture(autouse=True)

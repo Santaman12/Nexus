@@ -16,10 +16,10 @@ from typing import Any
 import httpx
 import pytest
 
-import jarvis.brain.ollama_pull as pull
-import jarvis.core.config as cfg
-from jarvis.brain import ollama_inventory
-from jarvis.core.config import JarvisConfig
+import nexus.brain.ollama_pull as pull
+import nexus.core.config as cfg
+from nexus.brain import ollama_inventory
+from nexus.core.config import NexusConfig
 
 #: Captured before any fixture swaps ``httpx.AsyncClient`` for the fake.
 _RealAsyncClient = httpx.AsyncClient
@@ -28,7 +28,7 @@ _RealAsyncClient = httpx.AsyncClient
 @pytest.fixture(autouse=True)
 def _clean_runs(monkeypatch):
     """No ambient config, no OLLAMA_HOST, no leftover runs between tests."""
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.delenv("OLLAMA_HOST", raising=False)
     pull._runs.clear()
     ollama_inventory._reset_for_tests()
@@ -365,7 +365,7 @@ def test_a_machine_with_no_readable_gpu_falls_back_to_the_ram_rule() -> None:
 
 
 def test_accelerator_probe_survives_a_missing_hardware_module(monkeypatch) -> None:
-    import jarvis.hardware.detection as detection
+    import nexus.hardware.detection as detection
 
     def _boom() -> tuple[float, str]:
         raise OSError("no nvidia-smi")
@@ -502,7 +502,7 @@ async def test_the_payload_names_the_hardware_it_judged_against(fake_tags, monke
 async def test_the_accelerator_is_probed_once_across_two_calls(fake_tags, monkeypatch) -> None:
     """``nvidia-smi`` costs hundreds of milliseconds; the section asks several
     times per paint, so the probe answers from a 60 s memo after the first."""
-    from jarvis.hardware import detection
+    from nexus.hardware import detection
 
     probes: list[int] = []
 
@@ -540,7 +540,7 @@ async def test_installed_models_reads_the_shared_snapshot_when_fresh(
 
     fake = FakeOllamaServer()
     fake.add("qwen3.5:latest")
-    fake.add("qwen3.5-latest-jarvis-ab12cd34:latest")
+    fake.add("qwen3.5-latest-nexus-ab12cd34:latest")
     # ``fake_tags`` swapped httpx.AsyncClient; the inventory sweep needs the
     # real one over the fake server's transport.
     monkeypatch.setattr(
@@ -554,7 +554,7 @@ async def test_installed_models_reads_the_shared_snapshot_when_fresh(
     assert error is None
     # Aliases count as "on the server" for the bookkeeping, even though the
     # ledger hides them.
-    assert installed == {"qwen3.5:latest", "qwen3.5-latest-jarvis-ab12cd34:latest"}
+    assert installed == {"qwen3.5:latest", "qwen3.5-latest-nexus-ab12cd34:latest"}
 
 
 def test_the_shortlist_only_advertises_roles_a_slot_can_take() -> None:
@@ -562,7 +562,7 @@ def test_the_shortlist_only_advertises_roles_a_slot_can_take() -> None:
     than offering none: the embedding role went with the UltraWiki semantic
     memory, and the shortlist kept urging `qwen3-embedding:4b` on people who
     then had nowhere to put it (BUG-207)."""
-    from jarvis.brain.ollama_roles import ROLES
+    from nexus.brain.ollama_roles import ROLES
 
     assignable = {spec.pull_role for spec in ROLES}
     orphaned = set(pull.ROLE_ORDER) - assignable

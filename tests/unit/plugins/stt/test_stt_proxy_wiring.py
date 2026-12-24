@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-import jarvis.core.config as cfg
-import jarvis.plugins.stt as stt_pkg
-from jarvis.core.config import ResolvedEndpoint, STTConfig
+import nexus.core.config as cfg
+import nexus.plugins.stt as stt_pkg
+from nexus.core.config import ResolvedEndpoint, STTConfig
 
 
 class _FakeGroq:

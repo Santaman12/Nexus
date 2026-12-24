@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain import ollama_runtime
+from nexus.brain import ollama_runtime
 
 
 @pytest.fixture(autouse=True)
 def _fresh_state(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     ollama_runtime._reset_for_tests()
     yield
     ollama_runtime._reset_for_tests()
@@ -137,7 +137,7 @@ def test_start_spawns_detached_and_waits_for_the_port(monkeypatch) -> None:
     ok, detail = ollama_runtime.start_server()
     assert ok is True
     assert spawned[0]["argv"] == ["/usr/bin/ollama", "serve"]
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
     assert spawned[0]["creationflags"] == NO_WINDOW_CREATIONFLAGS  # AP-1
 
@@ -292,11 +292,11 @@ def test_marker_records_the_method(tmp_path: Path) -> None:
     ollama_runtime._record_marker("winget")
     import json
 
-    payload = json.loads((tmp_path / "ollama_installed_by_jarvis.json").read_text(encoding="utf-8"))
+    payload = json.loads((tmp_path / "ollama_installed_by_nexus.json").read_text(encoding="utf-8"))
     assert payload["method"] == "winget"
 
 
-# ── stop_server: only the pid Jarvis spawned ─────────────────────────────
+# ── stop_server: only the pid Nexus spawned ─────────────────────────────
 class _FakeProcess:
     """A psutil.Process stand-in: alive until terminated, named like Ollama."""
 
@@ -337,11 +337,11 @@ def test_start_records_the_spawned_pid_beside_the_log(monkeypatch, tmp_path) -> 
 
 
 def test_stop_without_a_pid_file_refuses_honestly() -> None:
-    """A server Jarvis did not start is never touched — the sentence says
+    """A server Nexus did not start is never touched — the sentence says
     where to stop it instead of pretending nothing is running."""
     ok, detail = ollama_runtime.stop_server()
     assert ok is False
-    assert "not started by Jarvis" in detail
+    assert "not started by Nexus" in detail
     assert "stop it where you started it" in detail
 
 
@@ -359,7 +359,7 @@ def test_stop_with_a_dead_pid_forgets_the_record(monkeypatch, tmp_path) -> None:
     assert "no longer running" in detail
     assert not (tmp_path / "ollama_server.pid").exists()
     # The next answer is the plain "not ours" sentence again.
-    assert "not started by Jarvis" in ollama_runtime.stop_server()[1]
+    assert "not started by Nexus" in ollama_runtime.stop_server()[1]
 
 
 def test_stop_terminates_only_the_recorded_ollama_process(monkeypatch, tmp_path) -> None:

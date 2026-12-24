@@ -1,7 +1,7 @@
 """TriggerConfig keybind fields and retired push-to-talk compatibility."""
 from __future__ import annotations
 
-from jarvis.core.config import TriggerConfig
+from nexus.core.config import TriggerConfig
 
 
 def test_defaults_expose_the_four_shipped_shortcuts() -> None:
@@ -23,7 +23,7 @@ def test_both_dictation_shortcuts_ship_bound() -> None:
 
 def test_a_cleared_dictation_shortcut_is_still_a_valid_state() -> None:
     """Clearing a row in the Shortcuts tab must not be rejected — dictation
-    still runs from the bar, the UI and `jarvis api dictation start`."""
+    still runs from the bar, the UI and `nexus api dictation start`."""
     t = TriggerConfig(hotkey_dictate="", hotkey_dictate_toggle="")
     assert t.hotkey_dictate == ""
     assert t.hotkey_dictate_toggle == ""

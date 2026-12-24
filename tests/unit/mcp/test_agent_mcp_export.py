@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.mcp.agents import export
+from nexus.mcp.agents import export
 
 
 @pytest.fixture
@@ -36,11 +36,11 @@ def test_every_target_has_a_path_on_every_os(fake_home: Path) -> None:
 
 def test_stdio_entry_launches_the_bridge_and_holds_no_key(fake_home: Path) -> None:
     entry = export.stdio_entry()
-    assert entry["args"] == ["-m", "jarvis.mcp.agents.bridge"]
+    assert entry["args"] == ["-m", "nexus.mcp.agents.bridge"]
     assert entry["command"], "the entry must name an interpreter"
     # AP-12: a key in a config file is a key in a backup.
-    assert "JARVIS_CONTROL_KEY" not in entry["env"]
-    assert entry["env"]["JARVIS_API_URL"].startswith("http")
+    assert "NEXUS_CONTROL_KEY" not in entry["env"]
+    assert entry["env"]["NEXUS_API_URL"].startswith("http")
 
 
 def test_http_entry_points_at_the_agent_surface(fake_home: Path) -> None:
@@ -63,7 +63,7 @@ def test_install_keeps_every_other_server(fake_home: Path) -> None:
     assert result["ok"] is True
     assert result["replaced"] is False
     written = json.loads(path.read_text(encoding="utf-8"))
-    assert set(written["mcpServers"]) == {"blender", "jarvis-agents"}
+    assert set(written["mcpServers"]) == {"blender", "nexus-agents"}
     assert written["mcpServers"]["blender"] == {"command": "blender-mcp"}
 
 
@@ -75,9 +75,9 @@ def test_install_is_idempotent(fake_home: Path) -> None:
     assert first["replaced"] is False
     assert second["replaced"] is True
     written = json.loads((fake_home / ".cursor" / "mcp.json").read_text(encoding="utf-8"))
-    assert list(written["mcpServers"]) == ["jarvis-agents"]
+    assert list(written["mcpServers"]) == ["nexus-agents"]
     # No stray temp file left behind by the atomic write.
-    assert not list((fake_home / ".cursor").glob("*.jarvis-tmp"))
+    assert not list((fake_home / ".cursor").glob("*.nexus-tmp"))
 
 
 def test_a_broken_config_is_reported_not_overwritten(fake_home: Path) -> None:
@@ -97,7 +97,7 @@ def test_a_toml_client_gets_a_snippet_instead_of_a_write(fake_home: Path) -> Non
     result = export.install("codex")
 
     assert result["ok"] is False
-    assert "[mcp_servers.jarvis-agents]" in result["snippet"]
+    assert "[mcp_servers.nexus-agents]" in result["snippet"]
     assert not (fake_home / ".codex" / "config.toml").exists()
 
 
@@ -109,4 +109,4 @@ def test_an_unknown_client_names_the_known_ones(fake_home: Path) -> None:
 
 def test_snippet_is_valid_json_for_nested_clients(fake_home: Path) -> None:
     parsed = json.loads(export.snippet("claude-desktop"))
-    assert list(parsed["mcpServers"]) == ["jarvis-agents"]
+    assert list(parsed["mcpServers"]) == ["nexus-agents"]

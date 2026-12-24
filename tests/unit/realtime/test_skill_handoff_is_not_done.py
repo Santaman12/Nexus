@@ -2,7 +2,7 @@
 
 Live forensic 2026-08-22 18:16:21 (session c845a2ce, gemini-live, hybrid tool
 mode). The maintainer said "mach mal bitte schnell Musik an, entspannte".
-What happened, from ``voice_events`` and ``jarvis_desktop.log``:
+What happened, from ``voice_events`` and ``nexus_desktop.log``:
 
 * 18:16:21.942 the live model called ``run_skill`` for ``plugin-spotify``; the
   tool succeeded in 19 ms and returned the skill's INSTRUCTIONS ("use the
@@ -11,7 +11,7 @@ What happened, from ``voice_events`` and ``jarvis_desktop.log``:
 * 18:16:21.985 Gemini Live closed the turn 0.02 s after the tool response —
   no audio, no transcript, no further function call. The ``spotify`` tool was
   never called (it was not even declared natively: dropped under the
-  declaration budget, reachable only through ``jarvis_action``).
+  declaration budget, reachable only through ``nexus_action``).
 * 18:16:21.985 the empty-turn recovery found one SUCCESSFUL direct tool
   result, judged the turn finished, and sent the "just say it" prompt: *"the
   function call for the user's current request already finished ... use only
@@ -37,12 +37,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.realtime.session import (
+from nexus.realtime.session import (
     RealtimeVoiceSession,
     _direct_tool_result_retry_prompt,
     _is_skill_handoff_result,
 )
-from jarvis.voice.action_phrases import action_phrase
+from nexus.voice.action_phrases import action_phrase
 
 SPOTIFY_INSTRUCTIONS = (
     "Use the connected Spotify to play and steer the user's music. Play by "
@@ -315,7 +315,7 @@ def test_the_pending_instructions_prompt_orders_the_work() -> None:
     assert "not over" in lowered
     assert "carry the instructions out now" in lowered
     # The bridge to tools the live model has no function for.
-    assert "jarvis_action" in prompt
+    assert "nexus_action" in prompt
     # The claim is forbidden in so many words.
     assert "never say that something was played" in lowered
     assert "instructions themselves are not a result" in lowered

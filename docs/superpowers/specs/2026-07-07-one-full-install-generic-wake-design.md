@@ -15,7 +15,7 @@ Two maintainer directives (2026-07-07):
    may ship with the product, for trademark reasons. The wake system must be
    fully generic: any user-chosen phrase, on every machine, with neutral
    examples only. Removing the remaining branded artifacts must not break any
-   feature — a user who *chooses* "Hey Jarvis" as their phrase must still get
+   feature — a user who *chooses* "Hey Nexus" as their phrase must still get
    a working wake word (via the generic engines).
 2. **One official full installation.** Users see exactly ONE advertised
    install path, and it installs everything the repository offers (desktop,
@@ -27,7 +27,7 @@ Two maintainer directives (2026-07-07):
 Most of directive 1 already landed in earlier waves:
 
 - `DEFAULT_WAKE_PHRASE = ""` — no default wake word; the user opts in
-  (`jarvis/speech/wake_constants.py:44`).
+  (`nexus/speech/wake_constants.py:44`).
 - `INSTANT_WAKE_PHRASES = ()` — no advertised phrase list
   (`wake_constants.py:111`).
 - vosk (any-word KWS), openwakeword runtime, and CPU onnxruntime are **base**
@@ -35,49 +35,49 @@ Most of directive 1 already landed in earlier waves:
   (`pyproject.toml:27-47`).
 - Honest degrade: an unservable phrase arms NO detector and points to
   hotkey / push-to-talk — no silent branded substitute
-  (`jarvis/speech/wake_phrase.py:515-540`, product rule 2026-07-04).
+  (`nexus/speech/wake_phrase.py:515-540`, product rule 2026-07-04).
 
 Remaining hardcoded/branded surface:
 
-- Bundled pretrained models `jarvis/assets/wakeword/hey_jarvis_v0.1.onnx`
+- Bundled pretrained models `nexus/assets/wakeword/hey_jarvis_v0.1.onnx`
   and `hey_rhasspy_v0.1.onnx` (~3.9 MB with the feature models).
-- `KNOWN_OWW_MODELS = {"jarvis": "hey_jarvis", "rhasspy": "hey_rhasspy"}`
+- `KNOWN_OWW_MODELS = {"nexus": "hey_jarvis", "rhasspy": "hey_rhasspy"}`
   (`wake_constants.py:99-102`) plus a runtime probe that resolves ANY typed
   phrase against the pretrained models the installed `openwakeword` package
   exposes (`match_known_oww_model`, `wake_constants.py:190-210`) — typing
   "Alexa" would load the third-party brand model from the upstream package.
-- The jarvis-family special case: `JARVIS_WAKE_PATTERN`
-  (`wake_constants.py:50-53`), `matcher.is_jarvis_default`, and the
+- The nexus-family special case: `NEXUS_WAKE_PATTERN`
+  (`wake_constants.py:50-53`), `matcher.is_nexus_default`, and the
   `verify_prefix` special-handling in `resolve_wake_plan`.
 - Stale docs/prose that still advertise brand names or retired behavior:
   `docs/local-wakeword/USER-GUIDE-WAKE-WORD.md` (four "instant phrases" incl.
-  Alexa; "falls back to Hey Jarvis" — both no longer true),
+  Alexa; "falls back to Hey Nexus" — both no longer true),
   `wake_phrase.py` module docstring (retired Hey-Rhasspy degrade),
-  `core/config.py:137` comment ("jarvis/alexa/mycroft/rhasspy").
+  `core/config.py:137` comment ("nexus/alexa/mycroft/rhasspy").
 - Packaging: `[full]` deliberately EXCLUDES `[local-voice]`
   (`pyproject.toml:133-142`), and docs lead with the slim base install.
 
 ## 2. Decision D1 — fully generic wake system
 
 1. **Delete the branded models.** Remove `hey_jarvis_v0.1.onnx` and
-   `hey_rhasspy_v0.1.onnx` from `jarvis/assets/wakeword/`. Keep
+   `hey_rhasspy_v0.1.onnx` from `nexus/assets/wakeword/`. Keep
    `melspectrogram.onnx` and `embedding_model.onnx` — they are word-agnostic
    feature extractors required by user-trained custom openWakeWord models
    (and by the future generic KWS per the 2026-07-05 spec).
 2. **Empty the brand map, remove the upstream probe.**
    `KNOWN_OWW_MODELS := {}`; `match_known_oww_model` no longer probes the
    installed openwakeword package for pretrained brand models. A typed brand
-   word ("Alexa", "Hey Jarvis", …) is treated exactly like any other phrase.
+   word ("Alexa", "Hey Nexus", …) is treated exactly like any other phrase.
 3. **Engine chain becomes purely generic:**
    user-trained `custom_onnx` (if configured and matching the phrase) →
    `vosk_kws` (any word, base install) → `stt_match` (local-Whisper accuracy
    path where installed — everywhere on the full install) → `engine="none"`
    with the existing honest hotkey message.
-4. **Retire the jarvis-family special case.** `JARVIS_WAKE_PATTERN`, the
-   `is_jarvis_default` matcher flag, and their `verify_prefix` special-handling
+4. **Retire the nexus-family special case.** `NEXUS_WAKE_PATTERN`, the
+   `is_nexus_default` matcher flag, and their `verify_prefix` special-handling
    collapse into the generic sound-folded fuzzy matcher + the generic STT
    prefix verification already used for custom models. The BUG-009 guarantee
-   (bare "Jarvis" must NOT fire when the phrase is "Hey Jarvis") must be
+   (bare "Nexus" must NOT fire when the phrase is "Hey Nexus") must be
    preserved by the generic strict-adjacency matcher; its guard test stays.
 5. **Onboarding.** Default phrase stays empty; onboarding/Settings require an
    explicit phrase. Placeholder examples are neutral, non-branded words
@@ -95,7 +95,7 @@ Remaining hardcoded/branded surface:
 ## 3. Decision D2 — one official full installation
 
 1. **`[full]` now includes `[local-voice]`:**
-   `full = personal-jarvis[desktop,telephony,channels,local-voice]`. Platform
+   `full = personal-nexus[desktop,telephony,channels,local-voice]`. Platform
    markers keep skipping what an OS cannot use. GPU *acceleration* remains a
    runtime capability probe (AP-25) — the full install must not hard-require
    CUDA/nvidia wheels beyond what the existing `[local-voice]` pins pull.
@@ -135,10 +135,10 @@ Python/Git prerequisite may trigger one explicit install-consent prompt.
 
 - Update wake-plan/engine tests that assert `KNOWN_OWW_MODELS` or pretrained
   resolution (`tests/unit/speech/` incl. `test_wake_engine_parity.py`).
-- New guard test: `jarvis/assets/wakeword/` contains ONLY the word-agnostic
+- New guard test: `nexus/assets/wakeword/` contains ONLY the word-agnostic
   feature models (no `hey_*`/brand ONNX), and no branded wake-word names in
   source outside i18n-allow forensic quotes / migration notes.
-- BUG-009 guard (bare "Jarvis" must not fire) re-targeted at the generic
+- BUG-009 guard (bare "Nexus" must not fire) re-targeted at the generic
   matcher; AP-27 recall guard
   (`test_rolling_whisper_wake_silence_ghost.py`) stays green unchanged.
 - Packaging assertion: `[full]` includes `local-voice` (pyproject parse);
@@ -148,12 +148,12 @@ Python/Git prerequisite may trigger one explicit install-consent prompt.
 
 ## 7. Out of scope
 
-- Renaming the product itself ("Personal Jarvis" as a name is a separate
+- Renaming the product itself ("Personal Nexus" as a name is a separate
   trademark topic, explicitly not part of this change).
 - The neural generic-KWS training pipeline (2026-07-05 spec) — unchanged.
 - The onboarding step flow itself (2026-07-06 spec) — unchanged apart from
   the §4 amendment.
-- "Jarvis Hub": maintainer mentioned the term; no component under that name
+- "Nexus Hub": maintainer mentioned the term; no component under that name
   exists in-repo. The full install covers all repo components; to be
   clarified if it refers to something specific.
 

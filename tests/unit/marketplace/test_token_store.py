@@ -7,7 +7,7 @@ disappears across an app close / PC restart.
 
 import pytest
 
-from jarvis.marketplace.token_store import (
+from nexus.marketplace.token_store import (
     ChunkedBackend,
     InMemoryBackend,
     KeyringBackend,
@@ -128,7 +128,7 @@ def test_chunked_backend_cleanup_stops_after_silent_delete_failure():
 def test_keyring_delete_is_strict_but_housekeeping_remains_best_effort(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    from jarvis.core import config
+    from nexus.core import config
 
     monkeypatch.setattr(config, "delete_secret", lambda _key: False)
     backend = KeyringBackend()

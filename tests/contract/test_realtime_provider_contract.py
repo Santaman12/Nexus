@@ -10,13 +10,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
-from jarvis.plugins.realtime.openai_realtime import (
+from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
+from nexus.plugins.realtime.openai_realtime import (
     LocalRealtimeProvider,
     OpenAIRealtimeProvider,
 )
-from jarvis.realtime.protocol import RealtimeEvent, RealtimeProvider
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.realtime.protocol import RealtimeEvent, RealtimeProvider
+from nexus.realtime.session import RealtimeVoiceSession
 
 # Every installed provider that declares supports_direct_tools=False must pass
 # the delegate/decline contracts below. Empty today (the capability-limited
@@ -135,7 +135,7 @@ async def test_capability_limited_provider_declines_handoff_without_ending_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Losing the delegate costs one action, never the live conversation."""
-    from jarvis.core import runtime_refs
+    from nexus.core import runtime_refs
 
     monkeypatch.setattr(runtime_refs, "get_supervisor_tool_gateway", lambda: None)
     installed = provider_cls()
@@ -209,11 +209,11 @@ async def test_unconfigured_local_provider_probe_is_false() -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        Path("jarvis/plugins/realtime/openai_realtime.py"),
-        Path("jarvis/plugins/realtime/gemini_live.py"),
+        Path("nexus/plugins/realtime/openai_realtime.py"),
+        Path("nexus/plugins/realtime/gemini_live.py"),
     ],
 )
-def test_plugin_module_imports_no_jarvis_modules(path: Path):
+def test_plugin_module_imports_no_nexus_modules(path: Path):
     tree = ast.parse(path.read_text(encoding="utf-8"))
     imports = [node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
     direct_imports = [
@@ -222,15 +222,15 @@ def test_plugin_module_imports_no_jarvis_modules(path: Path):
         if isinstance(node, ast.Import)
         for alias in node.names
     ]
-    assert not any(name == "jarvis" or name.startswith("jarvis.") for name in imports)
-    assert not any(name == "jarvis" or name.startswith("jarvis.") for name in direct_imports)
+    assert not any(name == "nexus" or name.startswith("nexus.") for name in imports)
+    assert not any(name == "nexus" or name.startswith("nexus.") for name in direct_imports)
 
 
 @pytest.mark.parametrize(
     ("path", "sdk_root"),
     [
-        (Path("jarvis/plugins/realtime/openai_realtime.py"), "openai"),
-        (Path("jarvis/plugins/realtime/gemini_live.py"), "google"),
+        (Path("nexus/plugins/realtime/openai_realtime.py"), "openai"),
+        (Path("nexus/plugins/realtime/gemini_live.py"), "google"),
     ],
 )
 def test_provider_sdk_import_is_lazy(path: Path, sdk_root: str):
@@ -256,8 +256,8 @@ def test_headless_realtime_stack_reports_unavailable_without_audio_libraries() -
             "sys.modules['sounddevice'] = None",
             "sys.modules['aiortc'] = None",
             "sys.modules['av'] = None",
-            "from jarvis.audio.devices import list_devices",
-            "from jarvis.realtime.webrtc_transport import webrtc_unavailable_reason",
+            "from nexus.audio.devices import list_devices",
+            "from nexus.realtime.webrtc_transport import webrtc_unavailable_reason",
             "assert list_devices(output=True) == []",
             "reason = webrtc_unavailable_reason()",
             "assert reason and 'aiortc' in reason.lower(), reason",

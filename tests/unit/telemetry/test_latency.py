@@ -9,8 +9,8 @@ from __future__ import annotations
 import asyncio
 from uuid import uuid4
 
-from jarvis.core.events import LatencyPhase, LatencySpan
-from jarvis.telemetry.latency import LatencyTracker
+from nexus.core.events import LatencyPhase, LatencySpan
+from nexus.telemetry.latency import LatencyTracker
 
 
 class _CaptureBus:

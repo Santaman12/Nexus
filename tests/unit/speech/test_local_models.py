@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.speech import local_models
+from nexus.speech import local_models
 
 
 @pytest.fixture(autouse=True)
 def _isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep every probe away from the developer's real model cache."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
 
 
 def test_missing_engine_is_never_ready(monkeypatch: pytest.MonkeyPatch) -> None:

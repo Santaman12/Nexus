@@ -4,7 +4,7 @@
 
 **Goal:** Make every Brain provider actually consume the already-existing-but-unused `BrainProviderConfig.base_url`, via one shared resolver, so a custom endpoint (later: the team proxy) can be configured per provider.
 
-**Architecture:** A single `resolve_provider_endpoint()` helper in `jarvis/core/config.py` returns the effective `(base_url, credential)` for a provider id — the explicit `[brain.providers.<id>].base_url` override if set, else the vendor default; credential stays `get_provider_secret(...)`. Each Brain provider's `_ensure_client()` calls it instead of hardcoding its endpoint. Purely additive: with no override configured, behaviour is byte-for-byte the current behaviour.
+**Architecture:** A single `resolve_provider_endpoint()` helper in `nexus/core/config.py` returns the effective `(base_url, credential)` for a provider id — the explicit `[brain.providers.<id>].base_url` override if set, else the vendor default; credential stays `get_provider_secret(...)`. Each Brain provider's `_ensure_client()` calls it instead of hardcoding its endpoint. Purely additive: with no override configured, behaviour is byte-for-byte the current behaviour.
 
 **Tech Stack:** Python 3.11, Pydantic v2 config, `openai.AsyncOpenAI`, `anthropic.AsyncAnthropic`, `google-genai` (`genai.Client`), pytest (asyncio_mode=auto), fakes (not mock).
 
@@ -15,7 +15,7 @@
 ### Task 1: Endpoint resolver in config.py
 
 **Files:**
-- Modify: `jarvis/core/config.py` (add after `get_provider_secret`, ~line 2029)
+- Modify: `nexus/core/config.py` (add after `get_provider_secret`, ~line 2029)
 - Test: `tests/unit/core/test_provider_endpoint.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -25,25 +25,25 @@
 """W1a: resolve_provider_endpoint — explicit base_url override vs vendor default."""
 from __future__ import annotations
 
-import jarvis.core.config as cfg
-from jarvis.core.config import (
+import nexus.core.config as cfg
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     ResolvedEndpoint,
     resolve_provider_endpoint,
 )
 
 
-def _cfg_with(provider_id: str, base_url: str | None) -> JarvisConfig:
+def _cfg_with(provider_id: str, base_url: str | None) -> NexusConfig:
     providers = {provider_id: BrainProviderConfig(base_url=base_url)}
-    return JarvisConfig(brain=BrainConfig(providers=providers))
+    return NexusConfig(brain=BrainConfig(providers=providers))
 
 
 def test_returns_vendor_default_when_no_override(monkeypatch):
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-real")
     res = resolve_provider_endpoint(
-        "grok", vendor_default_base_url="https://api.x.ai/v1", config=JarvisConfig()
+        "grok", vendor_default_base_url="https://api.x.ai/v1", config=NexusConfig()
     )
     assert isinstance(res, ResolvedEndpoint)
     assert res.base_url == "https://api.x.ai/v1"
@@ -64,7 +64,7 @@ def test_explicit_override_wins(monkeypatch):
 
 def test_none_default_stays_none(monkeypatch):
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-real")
-    res = resolve_provider_endpoint("openai", vendor_default_base_url=None, config=JarvisConfig())
+    res = resolve_provider_endpoint("openai", vendor_default_base_url=None, config=NexusConfig())
     assert res.base_url is None
 
 
@@ -82,7 +82,7 @@ Expected: FAIL — `ImportError: cannot import name 'ResolvedEndpoint'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Add to `jarvis/core/config.py` immediately after `get_provider_secret` (line ~2029). `dataclass` is already imported in this module; if not, add `from dataclasses import dataclass` at the top with the other stdlib imports.
+Add to `nexus/core/config.py` immediately after `get_provider_secret` (line ~2029). `dataclass` is already imported in this module; if not, add `from dataclasses import dataclass` at the top with the other stdlib imports.
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -102,7 +102,7 @@ def resolve_provider_endpoint(
     provider_id: str,
     *,
     vendor_default_base_url: str | None = None,
-    config: "JarvisConfig | None" = None,
+    config: "NexusConfig | None" = None,
 ) -> ResolvedEndpoint:
     """Resolve the endpoint + credential for a provider.
 
@@ -128,7 +128,7 @@ Expected: PASS (4 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_provider_endpoint.py
+git add nexus/core/config.py tests/unit/core/test_provider_endpoint.py
 git commit -m "feat(config): resolve_provider_endpoint helper (W1a base_url wiring)"
 ```
 
@@ -137,7 +137,7 @@ git commit -m "feat(config): resolve_provider_endpoint helper (W1a base_url wiri
 ### Task 2: Wire OpenRouter
 
 **Files:**
-- Modify: `jarvis/plugins/brain/openrouter.py:30-45`
+- Modify: `nexus/plugins/brain/openrouter.py:30-45`
 - Test: `tests/unit/plugins/brain/test_provider_base_url.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -149,8 +149,8 @@ from __future__ import annotations
 
 from typing import Any
 
-import jarvis.core.config as cfg
-from jarvis.core.config import BrainConfig, BrainProviderConfig, JarvisConfig
+import nexus.core.config as cfg
+from nexus.core.config import BrainConfig, BrainProviderConfig, NexusConfig
 
 
 class _FakeOpenAI:
@@ -161,7 +161,7 @@ class _FakeOpenAI:
 
 
 def _override(provider_id: str, url: str, monkeypatch) -> None:
-    conf = JarvisConfig(brain=BrainConfig(providers={provider_id: BrainProviderConfig(base_url=url)}))
+    conf = NexusConfig(brain=BrainConfig(providers={provider_id: BrainProviderConfig(base_url=url)}))
     monkeypatch.setattr(cfg, "load_config", lambda: conf)
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-test")
 
@@ -171,7 +171,7 @@ def test_openrouter_uses_override(monkeypatch):
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
     _override("openrouter", "https://proxy/p/openrouter/v1", monkeypatch)
-    from jarvis.plugins.brain.openrouter import OpenRouterBrain
+    from nexus.plugins.brain.openrouter import OpenRouterBrain
 
     OpenRouterBrain()._ensure_client()
     assert _FakeOpenAI.last_kwargs["base_url"] == "https://proxy/p/openrouter/v1"
@@ -182,9 +182,9 @@ def test_openrouter_default_without_override(monkeypatch):
     import openai
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-test")
-    from jarvis.plugins.brain.openrouter import OpenRouterBrain
+    from nexus.plugins.brain.openrouter import OpenRouterBrain
 
     OpenRouterBrain()._ensure_client()
     assert _FakeOpenAI.last_kwargs["base_url"] == "https://openrouter.ai/api/v1"
@@ -197,7 +197,7 @@ Expected: FAIL — `base_url` is the hardcoded constant, not the override.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Replace `_ensure_client` in `jarvis/plugins/brain/openrouter.py`:
+Replace `_ensure_client` in `nexus/plugins/brain/openrouter.py`:
 
 ```python
     def _ensure_client(self) -> Any:
@@ -212,7 +212,7 @@ Replace `_ensure_client` in `jarvis/plugins/brain/openrouter.py`:
                 timeout=CLIENT_TIMEOUT,
                 default_headers={
                     "HTTP-Referer": "https://github.com/PersonalJarvis",
-                    "X-Title": "Personal Jarvis",
+                    "X-Title": "Personal Nexus",
                 },
             )
         return self._client
@@ -226,7 +226,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/brain/openrouter.py tests/unit/plugins/brain/test_provider_base_url.py
+git add nexus/plugins/brain/openrouter.py tests/unit/plugins/brain/test_provider_base_url.py
 git commit -m "feat(brain): OpenRouter honours resolved base_url (W1a)"
 ```
 
@@ -235,7 +235,7 @@ git commit -m "feat(brain): OpenRouter honours resolved base_url (W1a)"
 ### Task 3: Wire Grok
 
 **Files:**
-- Modify: `jarvis/plugins/brain/grok.py:30-42`
+- Modify: `nexus/plugins/brain/grok.py:30-42`
 - Test: `tests/unit/plugins/brain/test_provider_base_url.py` (append)
 
 - [ ] **Step 1: Write the failing test (append to the file from Task 2)**
@@ -246,7 +246,7 @@ def test_grok_uses_override(monkeypatch):
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
     _override("grok", "https://proxy/p/grok/v1", monkeypatch)
-    from jarvis.plugins.brain.grok import GrokBrain
+    from nexus.plugins.brain.grok import GrokBrain
 
     GrokBrain()._ensure_client()
     assert _FakeOpenAI.last_kwargs["base_url"] == "https://proxy/p/grok/v1"
@@ -256,9 +256,9 @@ def test_grok_default_without_override(monkeypatch):
     import openai
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-test")
-    from jarvis.plugins.brain.grok import GrokBrain
+    from nexus.plugins.brain.grok import GrokBrain
 
     GrokBrain()._ensure_client()
     assert _FakeOpenAI.last_kwargs["base_url"] == "https://api.x.ai/v1"
@@ -271,7 +271,7 @@ Expected: FAIL — hardcoded `BASE_URL`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Replace `_ensure_client` in `jarvis/plugins/brain/grok.py`:
+Replace `_ensure_client` in `nexus/plugins/brain/grok.py`:
 
 ```python
     def _ensure_client(self) -> Any:
@@ -297,7 +297,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/brain/grok.py tests/unit/plugins/brain/test_provider_base_url.py
+git add nexus/plugins/brain/grok.py tests/unit/plugins/brain/test_provider_base_url.py
 git commit -m "feat(brain): Grok honours resolved base_url (W1a)"
 ```
 
@@ -306,7 +306,7 @@ git commit -m "feat(brain): Grok honours resolved base_url (W1a)"
 ### Task 4: Wire OpenAI
 
 **Files:**
-- Modify: `jarvis/plugins/brain/openai.py:25-32`
+- Modify: `nexus/plugins/brain/openai.py:25-32`
 - Test: `tests/unit/plugins/brain/test_provider_base_url.py` (append)
 
 - [ ] **Step 1: Write the failing test (append)**
@@ -317,7 +317,7 @@ def test_openai_uses_override(monkeypatch):
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
     _override("openai", "https://proxy/p/openai/v1", monkeypatch)
-    from jarvis.plugins.brain.openai import OpenAIBrain
+    from nexus.plugins.brain.openai import OpenAIBrain
 
     OpenAIBrain()._ensure_client()
     assert _FakeOpenAI.last_kwargs["base_url"] == "https://proxy/p/openai/v1"
@@ -327,9 +327,9 @@ def test_openai_no_override_omits_base_url(monkeypatch):
     import openai
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-test")
-    from jarvis.plugins.brain.openai import OpenAIBrain
+    from nexus.plugins.brain.openai import OpenAIBrain
 
     OpenAIBrain()._ensure_client()
     # No override + no vendor default → base_url omitted so the SDK uses its own default.
@@ -343,7 +343,7 @@ Expected: FAIL — current code never sets `base_url`, so `test_openai_uses_over
 
 - [ ] **Step 3: Write minimal implementation**
 
-Replace `_ensure_client` in `jarvis/plugins/brain/openai.py`:
+Replace `_ensure_client` in `nexus/plugins/brain/openai.py`:
 
 ```python
     def _ensure_client(self) -> Any:
@@ -367,7 +367,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/brain/openai.py tests/unit/plugins/brain/test_provider_base_url.py
+git add nexus/plugins/brain/openai.py tests/unit/plugins/brain/test_provider_base_url.py
 git commit -m "feat(brain): OpenAI honours resolved base_url (W1a)"
 ```
 
@@ -376,7 +376,7 @@ git commit -m "feat(brain): OpenAI honours resolved base_url (W1a)"
 ### Task 5: Wire claude-api (Anthropic)
 
 **Files:**
-- Modify: `jarvis/plugins/brain/claude_api.py:30-41`
+- Modify: `nexus/plugins/brain/claude_api.py:30-41`
 - Test: `tests/unit/plugins/brain/test_provider_base_url.py` (append)
 
 - [ ] **Step 1: Write the failing test (append)**
@@ -394,7 +394,7 @@ def test_claude_api_uses_override(monkeypatch):
 
     monkeypatch.setattr(anthropic, "AsyncAnthropic", _FakeAnthropic)
     _override("claude-api", "https://proxy/p/claude-api", monkeypatch)
-    from jarvis.plugins.brain.claude_api import ClaudeAPIBrain
+    from nexus.plugins.brain.claude_api import ClaudeAPIBrain
 
     ClaudeAPIBrain()._ensure_client()
     assert _FakeAnthropic.last_kwargs["base_url"] == "https://proxy/p/claude-api"
@@ -405,9 +405,9 @@ def test_claude_api_no_override_omits_base_url(monkeypatch):
     import anthropic
 
     monkeypatch.setattr(anthropic, "AsyncAnthropic", _FakeAnthropic)
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: "sk-test")
-    from jarvis.plugins.brain.claude_api import ClaudeAPIBrain
+    from nexus.plugins.brain.claude_api import ClaudeAPIBrain
 
     ClaudeAPIBrain()._ensure_client()
     assert "base_url" not in _FakeAnthropic.last_kwargs
@@ -420,7 +420,7 @@ Expected: FAIL — `base_url` never set.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Replace `_ensure_client` in `jarvis/plugins/brain/claude_api.py`:
+Replace `_ensure_client` in `nexus/plugins/brain/claude_api.py`:
 
 ```python
     def _ensure_client(self) -> Any:
@@ -448,7 +448,7 @@ Expected: PASS (2 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/brain/claude_api.py tests/unit/plugins/brain/test_provider_base_url.py
+git add nexus/plugins/brain/claude_api.py tests/unit/plugins/brain/test_provider_base_url.py
 git commit -m "feat(brain): claude-api honours resolved base_url (W1a)"
 ```
 
@@ -457,12 +457,12 @@ git commit -m "feat(brain): claude-api honours resolved base_url (W1a)"
 ### Task 6: Wire Gemini
 
 **Files:**
-- Modify: `jarvis/plugins/brain/gemini.py` (the `genai.Client(...)` call in `_ensure_client`, ~line 318-328)
+- Modify: `nexus/plugins/brain/gemini.py` (the `genai.Client(...)` call in `_ensure_client`, ~line 318-328)
 - Test: `tests/unit/plugins/brain/test_provider_base_url.py` (append)
 
 - [ ] **Step 1: Read the exact current `_ensure_client` / `genai.Client(...)` call**
 
-Run: `grep -n "genai.Client\|def _ensure_client\|http_options" jarvis/plugins/brain/gemini.py`
+Run: `grep -n "genai.Client\|def _ensure_client\|http_options" nexus/plugins/brain/gemini.py`
 Note the exact kwargs already passed to `genai.Client(...)` (api_key, possibly http_options) so the edit preserves them.
 
 - [ ] **Step 2: Write the failing test (append)**
@@ -480,7 +480,7 @@ def test_gemini_uses_override(monkeypatch):
 
     monkeypatch.setattr(genai, "Client", _FakeGenaiClient)
     _override("gemini", "https://proxy/p/gemini", monkeypatch)
-    from jarvis.plugins.brain.gemini import GeminiBrain
+    from nexus.plugins.brain.gemini import GeminiBrain
 
     GeminiBrain()._ensure_client()
     http_opts = _FakeGenaiClient.last_kwargs.get("http_options")
@@ -525,11 +525,11 @@ Expected: PASS.
 
 Run: `pytest tests/unit/core/test_provider_endpoint.py tests/unit/plugins/brain/test_provider_base_url.py -v`
 Expected: all PASS.
-Run: `ruff check jarvis/core/config.py jarvis/plugins/brain/`
+Run: `ruff check nexus/core/config.py nexus/plugins/brain/`
 Expected: no new findings on touched lines.
 
 ```bash
-git add jarvis/plugins/brain/gemini.py tests/unit/plugins/brain/test_provider_base_url.py
+git add nexus/plugins/brain/gemini.py tests/unit/plugins/brain/test_provider_base_url.py
 git commit -m "feat(brain): Gemini honours resolved base_url via http_options (W1a)"
 ```
 

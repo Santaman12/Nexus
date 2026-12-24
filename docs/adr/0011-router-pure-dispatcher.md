@@ -9,49 +9,49 @@ phase: 5
 audience: developer
 ---
 
-# ADR-0011 — Main Jarvis is a Pure Dispatcher with EXACTLY four tools
+# ADR-0011 — Main Nexus is a Pure Dispatcher with EXACTLY four tools
 
 **Status:** Amended 2026-07-13
 **Phase:** Persona refactor §3 — routing fix
 
 ## Context
 
-The probe-drift inventory (`docs/persona-research.md` section 1) showed that 6 of 10 smalltalk inputs to `voice_e2e_probe` produced empty outputs — the main-Jarvis brain (Grok-4.1-fast or Gemini-2.5-flash as the router tier) reflexively issued `spawn_sub_jarvis` as a tool call. Cause: ROUTER_TOOLS in `factory.py` contained **eleven** tools (open-app, type-text, run-shell, search-web, screen-snapshot, remember, whoami, multi-spawn, spawn-sub-jarvis, plus hotkey/click from earlier work), while the ROUTER system prompt (`router.py:9`) explicitly promised only **four** (`run_shell`, `screenshot`, `multi_spawn`, `spawn_sub_jarvis`).
+The probe-drift inventory (`docs/persona-research.md` section 1) showed that 6 of 10 smalltalk inputs to `voice_e2e_probe` produced empty outputs — the main-Nexus brain (Grok-4.1-fast or Gemini-2.5-flash as the router tier) reflexively issued `spawn_sub_nexus` as a tool call. Cause: ROUTER_TOOLS in `factory.py` contained **eleven** tools (open-app, type-text, run-shell, search-web, screen-snapshot, remember, whoami, multi-spawn, spawn-sub-nexus, plus hotkey/click from earlier work), while the ROUTER system prompt (`router.py:9`) explicitly promised only **four** (`run_shell`, `screenshot`, `multi_spawn`, `spawn_sub_nexus`).
 
 That was the source of the drift:
 - The LLM had too many direct-action options.
 - The ROUTER prompt commanded "when in doubt, SPAWN" — so the brain chose the spawn reflex even for trivial smalltalk.
 - The force-spawn heuristic (`_FORCE_SPAWN_RE`) covered only repair verbs (`umsetz`/`reparier`/`fix`/`implementier`/`refactor`/`debug`) — **not** `lies`, `baue`, `installiere`, `öffne`, `mach`, `zeig`.
 
-Master plan §22 specifies: four router tools (`screen_snapshot`, `multi_spawn`, `spawn_sub_jarvis` + the existing `run_shell`). The code reality (11 tools) contradicts the spec.
+Master plan §22 specifies: four router tools (`screen_snapshot`, `multi_spawn`, `spawn_sub_nexus` + the existing `run_shell`). The code reality (11 tools) contradicts the spec.
 
 ## Decision
 
-**Main Jarvis = Pure Dispatcher.** Reduce ROUTER_TOOLS to exactly four, load the deterministic force-spawn heuristic from config, and add a ROUTER-DISCIPLINE prompt section.
+**Main Nexus = Pure Dispatcher.** Reduce ROUTER_TOOLS to exactly four, load the deterministic force-spawn heuristic from config, and add a ROUTER-DISCIPLINE prompt section.
 
 ### 1. ROUTER_TOOLS reduction
 
 ```python
-# jarvis/brain/factory.py
+# nexus/brain/factory.py
 ROUTER_TOOLS = frozenset({
     "run-shell",
     "screen-snapshot",
     "multi-spawn",
-    "spawn-sub-jarvis",
+    "spawn-sub-nexus",
 })
 ```
 
-Direct actions outside these four (`open_app`, `type_text`, `search_web`, `remember`, `whoami`) belong in the Jarvis-Agent tier — the router delegates them via `spawn_sub_jarvis`.
+Direct actions outside these four (`open_app`, `type_text`, `search_web`, `remember`, `whoami`) belong in the Nexus-Agent tier — the router delegates them via `spawn_sub_nexus`.
 
 ### 2. Deterministic force-spawn heuristic
 
-`BrainManager._should_force_sub_jarvis(text)` runs in `generate()` BEFORE the LLM tool-use loop. Three regex patterns from `BrainRoutingConfig`:
+`BrainManager._should_force_sub_nexus(text)` runs in `generate()` BEFORE the LLM tool-use loop. Three regex patterns from `BrainRoutingConfig`:
 
 - `spawn_verbs`: 30+ action verbs (DE+EN). Match → spawn (except the smalltalk allowlist).
 - `external_system_markers`: `pr`/`prs`/`issue`/`repo`/`github`/`gitlab`/`branch`. Match → spawn (except the smalltalk allowlist).
 - `smalltalk_allowlist`: Wins over verb/marker. `hallo`/`danke`/`wie geht`/`hauptstadt`/etc. → NEVER spawn.
 
-Configurable via `[brain.routing]` in `jarvis.toml`; defaults from `BrainRoutingConfig` (Pydantic).
+Configurable via `[brain.routing]` in `nexus.toml`; defaults from `BrainRoutingConfig` (Pydantic).
 
 ### 3. ROUTER-DISCIPLINE prompt
 
@@ -63,9 +63,9 @@ Du bist der Dispatcher. Du planst nicht, paraphrasierst nicht, zerlegst nicht.
 - Bei Smalltalk, einfachen Fakten oder allem in 1-2 Saetzen Beantwortbaren:
   antworte DIREKT ohne Tool-Call.
 - Bei allem, was Datei-Zugriff, Code-Ausfuehrung, Computer-Use, Multi-Step-Planung
-  oder externe Recherche erfordert: rufe spawn_sub_jarvis mit der User-Utterance
+  oder externe Recherche erfordert: rufe spawn_sub_nexus mit der User-Utterance
   VERBATIM auf (nicht zusammenfassen, nicht umformulieren).
-SPAWN-CRITERIA — rufe spawn_sub_jarvis auf, WENN:
+SPAWN-CRITERIA — rufe spawn_sub_nexus auf, WENN:
   • Verb deutet auf Datei-/Code-/System-Aktion
   • Request erwaehnt eine Datei, ein Projekt oder ein externes System
   • Multi-Step-Anweisung
@@ -78,12 +78,12 @@ DO-NOT-SPAWN — antworte direkt, WENN:
 
 ### 4. D9 recursion guard (unchanged, now explicitly tested)
 
-`spawn-sub-jarvis` must NEVER land in `SUB_TOOLS` — a Jarvis-Agent cannot recursively spawn new Jarvis-Agent instances. Master plan §6 D9. Test: `test_spawn_sub_jarvis_only_in_router_tools`.
+`spawn-sub-nexus` must NEVER land in `SUB_TOOLS` — a Nexus-Agent cannot recursively spawn new Nexus-Agent instances. Master plan §6 D9. Test: `test_spawn_sub_nexus_only_in_router_tools`.
 
 ## Consequences
 
 + **Smalltalk latency back under 1 s first token.** 5 smalltalk turns spawn 0 subprocesses (deterministically verified by tests: `test_smalltalk_dispatches_zero_spawn_calls` × 5).
-+ **Spawn behavior is configurable.** The user can adjust the verb list, markers, and allowlist in `jarvis.toml` without a code edit.
++ **Spawn behavior is configurable.** The user can adjust the verb list, markers, and allowlist in `nexus.toml` without a code edit.
 + **Code matches master plan §22.** Router tool set 1:1 as specified.
 + **Master-plan conflict resolved.** Before: the plan says 4 tools, the code loads 11. Now consistent.
 - **Known verb gaps** (e.g. rare DE conjugations like `läufst`, or technical-jargon verbs like `migriere`/`provisioniere`) → are caught by the LLM tool choice, not by the deterministic heuristic. Acceptable.
@@ -91,9 +91,9 @@ DO-NOT-SPAWN — antworte direkt, WENN:
 
 ## Alternatives Considered
 
-- **A third tier between `router` and `sub_jarvis`** (e.g. "router-light" for direct actions): the complexity cost (three tier configs, three tool sets, cross-tier promotion logic) without a clear gain — two tiers suffice when the router is a pure dispatcher. **Rejected.**
-- **Force-spawn heuristic as an LLM routing call** (Sonnet-4.6 as a pre-classifier): an extra 200 ms latency per turn, non-deterministic. JARVIS_REFACTOR_PLAN.md had proposed this — see `docs/persona-research.md` section 5.2. **Rejected** in favor of the faster regex heuristic.
-- **No tool set on the router at all** (only `spawn_sub_jarvis` as the sole tool): kills direct actions like `screen_snapshot` ("What do you see on my screen?") that the router itself should be able to answer. **Rejected.**
+- **A third tier between `router` and `sub_nexus`** (e.g. "router-light" for direct actions): the complexity cost (three tier configs, three tool sets, cross-tier promotion logic) without a clear gain — two tiers suffice when the router is a pure dispatcher. **Rejected.**
+- **Force-spawn heuristic as an LLM routing call** (Sonnet-4.6 as a pre-classifier): an extra 200 ms latency per turn, non-deterministic. NEXUS_REFACTOR_PLAN.md had proposed this — see `docs/persona-research.md` section 5.2. **Rejected** in favor of the faster regex heuristic.
+- **No tool set on the router at all** (only `spawn_sub_nexus` as the sole tool): kills direct actions like `screen_snapshot` ("What do you see on my screen?") that the router itself should be able to answer. **Rejected.**
 
 ## Subsequent Phase-7/8 Extensions
 
@@ -103,13 +103,13 @@ DO-NOT-SPAWN — antworte direkt, WENN:
 ### What changed since 2026-04-25
 
 ```python
-# jarvis/brain/factory.py (Stand 2026-04-28)
+# nexus/brain/factory.py (Stand 2026-04-28)
 ROUTER_TOOLS = frozenset({
     # Mandat-Phase-3 Baseline (Master-Plan §22, 4 Tools)
     "run-shell",
     "screen-snapshot",
     "multi-spawn",
-    "spawn-sub-jarvis",
+    "spawn-sub-nexus",
     # Phase-5-Endstand (re-introduziert):
     "dispatch-to-harness",
     # Phase 8.4 (Quality-Gate-Pipeline):
@@ -117,7 +117,7 @@ ROUTER_TOOLS = frozenset({
 })
 
 # Plus drei nicht-entry_points-Tools, direkt im _load_tools_for_tier
-# registriert (Phase 7.3 / Plan §AD-2 — Hauptjarvis-only Self-Mod):
+# registriert (Phase 7.3 / Plan §AD-2 — Hauptnexus-only Self-Mod):
 SELF_MOD_TOOL_NAMES_ROUTER = frozenset({
     "list_mutable_settings",
     "get_config_value",
@@ -129,22 +129,22 @@ SELF_MOD_TOOL_NAMES_ROUTER = frozenset({
 
 | Tool | Phase | Rationale | Recursion guard? |
 |---|---|---|---|
-| `dispatch-to-harness` | 5 (final state) | Main Jarvis needs the direct harness path without Jarvis-Agent spawn latency. Use case: the user asks "What do you see on the screen?" → Main Jarvis calls `screen-snapshot` and immediately `dispatch-to-harness` with the observation output to a coding harness, without triggering the 30-min-hard-cap Jarvis-Agent spawn. | n/a — the tool is not self-recursive. |
-| `dispatch-with-review` | 8.4 (Plan §6.4 quality-gate pipeline) | Main Jarvis calls the review pipeline explicitly. The pipeline worker IS itself a Jarvis-Agent-equivalent construct; if a Jarvis-Agent could in turn call `dispatch-with-review`, it would spawn the pipeline worker, which is again a Jarvis-Agent → a recursion vector analogous to `spawn-sub-jarvis`. | **Yes** — `SUB_TOOLS` does **not** contain the tool. Test: `test_recursive_tools_only_in_router` (`tests/unit/brain/test_routing.py`). |
-| `list_mutable_settings`, `get_config_value`, `set_config_value` | 7.3 (Plan §AD-2 self-mod) | Setting mutation may only be triggered by the main-Jarvis tier. A Jarvis-Agent worker (Opus 4.7) would carry too high a privilege-escalation potential. The tools are registered directly in the loader (not via entry_points), so an accidental sub-tier activation through entry_points discovery is ruled out. | **Yes** — the tools are hardcoded main-Jarvis-only. |
+| `dispatch-to-harness` | 5 (final state) | Main Nexus needs the direct harness path without Nexus-Agent spawn latency. Use case: the user asks "What do you see on the screen?" → Main Nexus calls `screen-snapshot` and immediately `dispatch-to-harness` with the observation output to a coding harness, without triggering the 30-min-hard-cap Nexus-Agent spawn. | n/a — the tool is not self-recursive. |
+| `dispatch-with-review` | 8.4 (Plan §6.4 quality-gate pipeline) | Main Nexus calls the review pipeline explicitly. The pipeline worker IS itself a Nexus-Agent-equivalent construct; if a Nexus-Agent could in turn call `dispatch-with-review`, it would spawn the pipeline worker, which is again a Nexus-Agent → a recursion vector analogous to `spawn-sub-nexus`. | **Yes** — `SUB_TOOLS` does **not** contain the tool. Test: `test_recursive_tools_only_in_router` (`tests/unit/brain/test_routing.py`). |
+| `list_mutable_settings`, `get_config_value`, `set_config_value` | 7.3 (Plan §AD-2 self-mod) | Setting mutation may only be triggered by the main-Nexus tier. A Nexus-Agent worker (Opus 4.7) would carry too high a privilege-escalation potential. The tools are registered directly in the loader (not via entry_points), so an accidental sub-tier activation through entry_points discovery is ruled out. | **Yes** — the tools are hardcoded main-Nexus-only. |
 
 ### What does NOT break the mandate-spirit guarantees
 
 - **Pure Dispatcher** is preserved: none of the Phase-7/8 tools is a direct action from the user's point of view (`open_app`, `type_text`, `search_web`, `remember`, `whoami` remain sub-tier-only). The two dispatch tools are meta-tools (they delegate to a worker), and the three self-mod tools are trivial state mutations.
-- **The deterministic force-spawn heuristic** is unchanged: `_should_force_sub_jarvis` still triggers on verb/marker and respects the smalltalk allowlist.
-- **The D9 recursion guard** was **extended** rather than weakened: two tools instead of one (`spawn-sub-jarvis` + `dispatch-with-review`) are explicitly excluded from `SUB_TOOLS`.
+- **The deterministic force-spawn heuristic** is unchanged: `_should_force_sub_nexus` still triggers on verb/marker and respects the smalltalk allowlist.
+- **The D9 recursion guard** was **extended** rather than weakened: two tools instead of one (`spawn-sub-nexus` + `dispatch-with-review`) are explicitly excluded from `SUB_TOOLS`.
 - **5 smalltalk inputs spawn 0 subprocesses** — the test `test_smalltalk_dispatches_zero_spawn_calls × 5` is still green.
 
 ### When the appearance of drift becomes a real violation
 
 - A **direct action** migrates into `ROUTER_TOOLS` (e.g. `open-app`). → Mandate violation; the ROUTER would again know direct actions, which we already had on 2026-04-23.
-- A **recursion-vector** tool migrates into `SUB_TOOLS`. → D9 violation; a Jarvis-Agent could recursively spawn.
-- `_should_force_sub_jarvis` is replaced by an LLM pre-classifier. → ADR-0011 "Alternatives Considered" explicitly rejected this; a code re-introduction would be worth a new ADR.
+- A **recursion-vector** tool migrates into `SUB_TOOLS`. → D9 violation; a Nexus-Agent could recursively spawn.
+- `_should_force_sub_nexus` is replaced by an LLM pre-classifier. → ADR-0011 "Alternatives Considered" explicitly rejected this; a code re-introduction would be worth a new ADR.
 
 If none of these three points occurs, the extension of the tool set is by definition within the pure-dispatcher corridor.
 
@@ -158,14 +158,14 @@ If none of these three points occurs, the extension of the tool set is by defini
 `ROUTER_TOOLS` gains one entry: `cli-tools`.
 
 ```python
-# jarvis/brain/factory.py (Stand 2026-05-24)
+# nexus/brain/factory.py (Stand 2026-05-24)
 ROUTER_TOOLS = frozenset({
     ...,            # unchanged Phase-3/5/7/8/Awareness/B5 set
     "cli-tools",    # NEW — virtual CLI loader
 })
 ```
 
-`cli-tools` is a **virtual loader** (`jarvis/clis/loader.py:CliToolLoader`,
+`cli-tools` is a **virtual loader** (`nexus/clis/loader.py:CliToolLoader`,
 `is_virtual_loader=True`). The `_load_tools_for_tier` expansion path
 (`factory.py`) recognises it and replaces the single entry with one
 `cli_<name>` tool per **connected & usable** CLI (`cli_gcloud`, `cli_gh`,
@@ -175,7 +175,7 @@ surface stays small (typically 1-5), not all 20 catalogued CLIs.
 ### Why it belongs in `ROUTER_TOOLS` (and nowhere else)
 
 The first integration attempt placed CLI tools only in the legacy full-brain's
-`active_tools` set, reachable solely via `JARVIS_BRAIN=legacy`. The production
+`active_tools` set, reachable solely via `NEXUS_BRAIN=legacy`. The production
 path (`build_default_brain` → `_phase2_full_brain("router")` →
 `_load_tools_for_tier("router")`) filters entry-points against `ROUTER_TOOLS`,
 which did not contain `cli-tools` — so the default voice/chat brain never saw a
@@ -183,7 +183,7 @@ single `cli_<name>` tool. Adding `cli-tools` to `ROUTER_TOOLS` is the fix.
 
 | Tool | Phase | Rationale | Recursion guard? |
 |---|---|---|---|
-| `cli-tools` | CLI integration | Each expanded `cli_<name>` tool is a **direct, safety-gated action** (the user wants "list my GCP projects" answered, not delegated to a 30-min worker spawn). It is the MCP/plugin model for command-line tools. Per-CLI risk patterns (`spec.risk.{whitelist,blacklist}_patterns`) flow into the `RiskTierEvaluator` via `make_cli_patterns_fn`. | **n/a as a recursion vector** — a `cli_<name>` tool runs a subprocess, it cannot spawn the supervisor. It is router-tier only and never enters any worker tool-set (AP-5/AP-14); the deleted Jarvis-Agent tier / `SUB_TOOLS` cannot re-acquire it. |
+| `cli-tools` | CLI integration | Each expanded `cli_<name>` tool is a **direct, safety-gated action** (the user wants "list my GCP projects" answered, not delegated to a 30-min worker spawn). It is the MCP/plugin model for command-line tools. Per-CLI risk patterns (`spec.risk.{whitelist,blacklist}_patterns`) flow into the `RiskTierEvaluator` via `make_cli_patterns_fn`. | **n/a as a recursion vector** — a `cli_<name>` tool runs a subprocess, it cannot spawn the supervisor. It is router-tier only and never enters any worker tool-set (AP-5/AP-14); the deleted Nexus-Agent tier / `SUB_TOOLS` cannot re-acquire it. |
 
 ### Pure-Dispatcher spirit is preserved
 
@@ -191,7 +191,7 @@ A `cli_<name>` tool is not a generic direct-action like `open_app`/`type_text`
 (those stay off the router by design). It is a **gated external-system call**
 with a declared binary, declared risk tier, and per-CLI allow/deny patterns —
 architecturally the same shape as the existing `dispatch-to-harness`
-meta-action: the router calls it directly instead of forcing a Jarvis-Agent spawn,
+meta-action: the router calls it directly instead of forcing a Nexus-Agent spawn,
 avoiding the spawn-latency tax for read-only CLI queries.
 
 ### Live-reload contract
@@ -201,7 +201,7 @@ from `CliStatusChanged` at the registry chokepoint), which the live
 `BrainManager.refresh_tools()` consumes to re-expand `cli-tools` — no restart.
 Both the brain (via `CliToolLoader.expand()`) and the safety layer (via
 `make_cli_patterns_fn`) resolve the SAME shared registry
-(`jarvis.clis.shared.get_active_registry`), eliminating the split-brain bug.
+(`nexus.clis.shared.get_active_registry`), eliminating the split-brain bug.
 
 ### Regression guards
 
@@ -223,10 +223,10 @@ Both the brain (via `CliToolLoader.expand()`) and the safety layer (via
 `ROUTER_TOOLS` gains a thirteenth entry: `computer-use`. It is a first-class,
 clearly-described tool the router calls to drive the user's **live desktop**
 (open apps, click, type, scroll, operate any GUI). Implementation:
-`jarvis/plugins/tool/computer_use_tool.py:ComputerUseTool` (LLM-facing name
-`computer_use`), wired in `jarvis/brain/factory.py:_load_tools_for_tier` with the
+`nexus/plugins/tool/computer_use_tool.py:ComputerUseTool` (LLM-facing name
+`computer_use`), wired in `nexus/brain/factory.py:_load_tools_for_tier` with the
 shared `HarnessManager`. It delegates to the in-process computer-use harness
-(`jarvis/plugins/harness/computer_use.py` → `screenshot_only_loop.py`).
+(`nexus/plugins/harness/computer_use.py` → `screenshot_only_loop.py`).
 
 ### Why it was needed (the bug)
 
@@ -255,7 +255,7 @@ desktop.
 type / key inside the loop is gated through the `ToolExecutor` risk tiers
 (ADR-0008). It is **not** a spawn — it cannot re-enter the supervisor, so it
 carries no D9 recursion risk and never enters a worker tool-set (AP-5/AP-14).
-It is router-tier only; the deleted Jarvis-Agent tier / `SUB_TOOLS` cannot
+It is router-tier only; the deleted Nexus-Agent tier / `SUB_TOOLS` cannot
 re-acquire it.
 
 ### Regression guards
@@ -377,10 +377,10 @@ unchanged: those are delegatable direct actions. `update-profile` is a
 
 ## References
 
-- Implementation: `jarvis/brain/factory.py:ROUTER_TOOLS` + `SELF_MOD_TOOL_NAMES_ROUTER`, `jarvis/brain/manager.py:_should_force_sub_jarvis`, `jarvis/brain/router.py:SYSTEM_PROMPT`.
-- Config: `jarvis/core/config.py:BrainRoutingConfig`, `jarvis.toml:[brain.routing]`.
+- Implementation: `nexus/brain/factory.py:ROUTER_TOOLS` + `SELF_MOD_TOOL_NAMES_ROUTER`, `nexus/brain/manager.py:_should_force_sub_nexus`, `nexus/brain/router.py:SYSTEM_PROMPT`.
+- Config: `nexus/core/config.py:BrainRoutingConfig`, `nexus.toml:[brain.routing]`.
 - Tests: `tests/unit/brain/test_routing.py` (26 cases: 5 smalltalk × 2 + 5 spawn × 2 + 3 PC-control + 4 consistency asserts including the new `test_recursive_tools_only_in_router`).
-- Persona mandate: `Jarvis-Behavior/persona-delegation-mandate.md` §"Phase 3 — Routing-Fix".
+- Persona mandate: `Nexus-Behavior/persona-delegation-mandate.md` §"Phase 3 — Routing-Fix".
 - Research: `docs/persona-research.md` sections 2 (routing-bug repro) + 5.1 (master-plan conflicts).
 - Master plan §22: `.claude/plans/also-er-muss-auch-lexical-pond.md` line 1610 ff.
 - Before/after: `docs/persona-refactor-results.md` section 1+2.
@@ -394,13 +394,13 @@ Three tools join the router set so the brain has a complete grip on the Desktop
 App configuration by voice/chat:
 
 - `describe-app-settings` (safe, read-only) - a complete, secret-free snapshot:
-  the active brain/TTS/STT/Jarvis-Agent provider (and which have a stored key), the
+  the active brain/TTS/STT/Nexus-Agent provider (and which have a stored key), the
   key settings, and the configured MCP servers. The "full overview" capability.
 - `switch-provider` (ask, echo-confirm) - switch *which* provider is active for a
   tier ("switch from Grok to Gemini"). Reuses the exact 3-layer persist +
-  live-apply path the REST endpoints use, via `jarvis.core.runtime_refs`.
+  live-apply path the REST endpoints use, via `nexus.core.runtime_refs`.
 - `manage-mcp-server` (ask, echo-confirm) - add/remove/enable/disable an MCP
-  server in `mcp.json` via `jarvis.mcp.state`. A newly added server starts
+  server in `mcp.json` via `nexus.mcp.state`. A newly added server starts
   **disabled** (review before activate - AP-15 spirit).
 
 All three are direct safe/ask-gated actions, NEVER spawns - they do not enter any
@@ -409,7 +409,7 @@ is ever accepted. `switch-provider` only flips the active provider (the target
 key must already exist in the Credential Manager); `manage-mcp-server` uses
 `$SECRET_NAME` placeholders. Raw key writes stay UI-only (`/api/secrets/{key}`)
 per AP-2 and the self-mod `FORBIDDEN_PATTERNS` doctrine. The shared credential
-check lives in `jarvis.brain.app_control.is_credential_present` and is imported
+check lives in `nexus.brain.app_control.is_credential_present` and is imported
 back by `provider_routes` so the UI and the tool never drift (BUG-008 class).
 
 Known follow-up: the deterministic pre-brain force-spawn gate
@@ -431,7 +431,7 @@ read, never a spawn**, so it never enters a worker tool set (AP-5/AP-14).
 
 This is the *pull* path for deictic questions ("what is this?", "was ist das
 da?"). The *push* path is separate and lives off the router schema: a fast
-regex deictic gate (`jarvis.pointer.intent`) in `BrainManager.generate()` rides
+regex deictic gate (`nexus.pointer.intent`) in `BrainManager.generate()` rides
 the resolved element (+ a tight crop only for unlabeled graphics) on the turn
 context, off the voice hot path with a hard timeout (AP-9). The gate vetoes
 demonstratives completed by a concrete noun ("was ist das *für ein Wetter*"), so
@@ -461,7 +461,7 @@ nowhere else: the router is the only tier that talks to the UI; a worker runs in
 an isolated worktree and has no UI bus.
 
 Anti-drift: the tool's `KNOWN` section ids mirror the frontend `SECTION_IDS`
-(`jarvis/ui/web/frontend/src/store/events.ts`); a parity test reads the TS array
+(`nexus/ui/web/frontend/src/store/events.ts`); a parity test reads the TS array
 and asserts equality, so a new section added on one side without the other fails
 CI (the wire-format-enum guard from `docs/anti-drift-three-layer.md`). The
 frontend's `isSectionId` check is the second layer of defense — an unknown id is
@@ -473,7 +473,7 @@ Regression guards: `tests/unit/brain/test_routing.py`
 
 ## Amendment: Contacts Tools (`contact-lookup`, `contact-upsert`, `call-contact`, 2026-06-02)
 
-Three tools are added to `ROUTER_TOOLS` for the `jarvis-contacts` feature (the
+Three tools are added to `ROUTER_TOOLS` for the `nexus-contacts` feature (the
 user-curated contact book + acting on a person by name). This is **Chunk B** of
 the plan `hallo-es-geht-darum-rosy-hinton.md`; it consumes two frozen contracts
 (`ContactStore`, owned by Chunk A; `place_call`, owned by Chunk C) and degrades
@@ -528,7 +528,7 @@ PFLICHT routing tests `test_mail_by_name_stays_router_tier` /
 
 ### What changed
 
-1. `ROUTER_TOOLS` gains `search-web` (`jarvis/plugins/tool/search_web.py:
+1. `ROUTER_TOOLS` gains `search-web` (`nexus/plugins/tool/search_web.py:
    SearchWebTool`, LLM-facing name `search_web`). Read-only DuckDuckGo
    Instant-Answer call via `httpx`, risk `safe`, no key required —
    cloud-first compatible (plain HTTPS, works on the €5-VPS baseline).
@@ -613,10 +613,10 @@ amendment removes it again — in the opposite direction this time
 
 The heavy tier itself was pinned to the frontier model `claude-fable-5`
 with NO automatic `claude-opus-*` fallback anywhere:
-`[brain.sub_jarvis] provider="claude-api", model="claude-fable-5"`,
+`[brain.sub_nexus] provider="claude-api", model="claude-fable-5"`,
 `[brain.providers.claude-api].deep_model="claude-fable-5"`,
 `claude_direct_worker._DEFAULT_CLAUDE_MODEL`, critic escalation
-(`jarvis/missions/critic/escalation.py` — escalation rounds now target
+(`nexus/missions/critic/escalation.py` — escalation rounds now target
 `FRONTIER_MODEL` instead of the `"opus"` CLI alias), and the computer-use
 planner default (`config.py plan_model`). Drift-guard source
 `scripts/config-soll.json` updated in the same change so the pin survives
@@ -630,7 +630,7 @@ the 5-minute drift sweep (BUG-010 triple defense).
 
 `ROUTER_TOOLS` gains one entry: `mcp-tools`.
 
-`mcp-tools` is a **virtual loader** (`jarvis/mcp/loader.py:McpToolLoader`,
+`mcp-tools` is a **virtual loader** (`nexus/mcp/loader.py:McpToolLoader`,
 `is_virtual_loader=True`). The `_load_tools_for_tier` expansion path
 (`factory.py`) recognises it and replaces the single entry with one
 `MCPToolAdapter` per tool of every **connected and running** MCP server
@@ -642,23 +642,23 @@ connected.
 
 Connected MCP servers (e.g. `notebooklm-mcp`, 32 tools) were invisible to
 the voice/router brain. Root cause: `_load_tools_for_tier` discovers tools
-via `jarvis.tool` entry-points filtered against `ROUTER_TOOLS`. Both
+via `nexus.tool` entry-points filtered against `ROUTER_TOOLS`. Both
 `cli-tools` and `plugin-tools` are virtual loaders in that set — but there
 was no equivalent for MCP tools. The `MCPToolAdapter` objects created at
 server-connect time never entered the brain's tool dict.
 
 ### Implementation
 
-- **`jarvis/mcp/loader.py`** — new `McpToolLoader`, structured exactly like
-  `PluginToolLoader` (mirror of `jarvis/marketplace/plugin_loader.py`).
+- **`nexus/mcp/loader.py`** — new `McpToolLoader`, structured exactly like
+  `PluginToolLoader` (mirror of `nexus/marketplace/plugin_loader.py`).
   Reads `client._tools_cache` **synchronously** (already populated during
   `MCPClient.start()`) — no network I/O, no `await`, no server start.
   Every failure path returns `[]` so a broken MCP server cannot crash the
   factory.
-- **`pyproject.toml`** — `[project.entry-points."jarvis.tool"]` gains
-  `mcp-tools = "jarvis.mcp.loader:McpToolLoader"`.
-- **`jarvis/brain/factory.py`** — `"mcp-tools"` added to `ROUTER_TOOLS`.
-- **`jarvis/core/capabilities.py`** — `_reset_registry_for_tests()` helper
+- **`pyproject.toml`** — `[project.entry-points."nexus.tool"]` gains
+  `mcp-tools = "nexus.mcp.loader:McpToolLoader"`.
+- **`nexus/brain/factory.py`** — `"mcp-tools"` added to `ROUTER_TOOLS`.
+- **`nexus/core/capabilities.py`** — `_reset_registry_for_tests()` helper
   added (test-only) so the `MCPToolAdapter` side-effect of registering a
   `Capability` in the global singleton does not leak across tests.
 
@@ -712,7 +712,7 @@ retry) and the `RefreshScheduler` keeps the refresh token warm.
 ## Amendment — `dispatch-to-harness` removed from the LLM-visible router set (2026-06-28)
 
 **Forensic.** A user said by voice, in effect, *"start a subagent that writes me
-a study sheet."* Jarvis replied: *"the harness 'openclaw' is not available;
+a study sheet."* Nexus replied: *"the harness 'openclaw' is not available;
 active are only mcp-remote, open-interpreter, python-script and screenshot."*
 The brain had chosen `dispatch_to_harness(harness="openclaw", …)` instead of
 `spawn_worker`. `HarnessManager.get("openclaw")` raised a `KeyError`, and its raw
@@ -721,10 +721,10 @@ aloud.
 
 **Root cause.** `dispatch-to-harness` exposed a free-form `harness` string
 parameter and its description advertised *"OpenClaw, Codex, Python-Script, MCP"*
-as Jarvis-Agent vehicles. But the legacy OpenClaw harness name is **not a registered harness** — it was
+as Nexus-Agent vehicles. But the legacy OpenClaw harness name is **not a registered harness** — it was
 removed in Welle 4 (~92% nested-claude hang; see `docs/BUGS.md`), and
 `pyproject.toml` registers only `open-interpreter`, `mcp-remote`,
-`python-script`, `screenshot`. So a "Jarvis-Agent" turn could name a phantom harness
+`python-script`, `screenshot`. So a "Nexus-Agent" turn could name a phantom harness
 that can never run. The capability surface compounded it: `tool.spawn-worker`
 was described as *"Spawn an OpenClaw sub-agent"* and a separate
 `harness.openclaw` capability advertised the dead vehicle.
@@ -733,7 +733,7 @@ was described as *"Spawn an OpenClaw sub-agent"* and a separate
 longer an LLM-selectable tool. The two legitimate paths are unchanged and
 sufficient:
 
-- **heavy Jarvis-Agent work → `spawn-worker`** (Mission-Manager → `ClaudeDirectWorker`);
+- **heavy Nexus-Agent work → `spawn-worker`** (Mission-Manager → `ClaudeDirectWorker`);
 - **live desktop control → `computer-use`**.
 
 The `DispatchToHarnessTool` class is **retained** for the internal, non-LLM
@@ -764,15 +764,15 @@ present (`warn_if_phantom_worker_harness`).
 
 **Context.** Voice-driven app control had three uneven paths: the deterministic
 pre-LLM gates (fast, but only for a hand-picked set), the self-mod
-`set_config_value` tools, and free-form `cli_jarvisctl` strings composed by the
+`set_config_value` tools, and free-form `cli_nexusctl` strings composed by the
 LLM — the least-validated route and the primary source of "the command did
 something else" failures. Meanwhile the app's command surface lived in four
 independent, hand-maintained registries (UI nav, CLI, brain tools, mirrored
 constants — the AP-4 drift class).
 
 **Decision.** `ROUTER_TOOLS` gains **`app-command`**
-(`jarvis/plugins/tool/app_command.py`): a single structured executor over the
-new Command Registry (`jarvis/commands/registry.py`). Constraints:
+(`nexus/plugins/tool/app_command.py`): a single structured executor over the
+new Command Registry (`nexus/commands/registry.py`). Constraints:
 
 - `command_id` is **enum-constrained** to the curated registry — the LLM cannot
   invent a target; arguments are validated against the command's JSON schema
@@ -790,7 +790,7 @@ new Command Registry (`jarvis/commands/registry.py`). Constraints:
   and must never enter a worker tool set (AP-5/AP-14).
 
 The deterministic pre-LLM gates stay untouched — they remain the zero-latency
-first line; `app-command` covers the validated long tail. `cli_jarvisctl`
+first line; `app-command` covers the validated long tail. `cli_nexusctl`
 remains as fallback for actions outside the registry.
 
 ### Regression guards
@@ -824,7 +824,7 @@ schemas + the provider-test regression).
 
 ### Context
 
-The live harness inventory no longer contains the historical Jarvis-Agent/Codex
+The live harness inventory no longer contains the historical Nexus-Agent/Codex
 vehicles advertised by `multi-spawn`. The tool therefore competed with the
 working `spawn-worker` mission path while offering backend names that could not
 run. This is the same phantom-capability failure class that previously required
@@ -864,7 +864,7 @@ but model-facing schemas and prompts must not advertise it.
 
 `dispatch-with-review` still exposed the retired Phase-8 review pipeline as a
 second model-visible heavy-work path. Its worker spawner can only select the
-unregistered `jarvis_agent` or `openclaw` harness names, while the production
+unregistered `nexus_agent` or `openclaw` harness names, while the production
 Mission Manager already applies `CriticRunner` to every supervised mission.
 Keeping both tools made an otherwise valid Realtime action nondeterministically
 choose a path that cannot execute on any supported installation.
@@ -889,7 +889,7 @@ it.
 
 ### Alternatives considered
 
-- Re-register the retired harnesses: rejected because the Jarvis-Agent (formerly
+- Re-register the retired harnesses: rejected because the Nexus-Agent (formerly
   OpenClaw) subprocess path was removed after repeated reliability failures.
 - Rewrite `dispatch-with-review` as a second alias for `spawn-worker`: rejected
   because duplicate schemas recreate nondeterministic model selection and split
@@ -958,7 +958,7 @@ self-reinforcing hallucination loop.
 ### Decision
 
 `ROUTER_TOOLS` gains `wiki-list`
-(`jarvis/plugins/tool/wiki_list.py::WikiListTool`): a read-only,
+(`nexus/plugins/tool/wiki_list.py::WikiListTool`): a read-only,
 risk-`safe`, deterministic listing of every markdown page in the vault
 (vault-relative path, size, first heading), with `type: meta` contract
 pages explicitly flagged as system files. Overview questions ("what is
@@ -968,7 +968,7 @@ prepends a deterministic provenance warning when serving a `type: meta`
 page.
 
 The router remains a pure dispatcher: the tool is a direct safe-gated read,
-never a spawn. Jarvis-Agents may access it only through ADR-0025's
+never a spawn. Nexus-Agents may access it only through ADR-0025's
 mission-scoped supervisor broker; the live object and vault path remain in the
 supervisor, and it never enters a legacy worker tier or direct worker tool set
 (AP-5/AP-14).
@@ -999,7 +999,7 @@ does expose exactly that.
 ### Decision
 
 `ROUTER_TOOLS` gains `home_assistant`
-(`jarvis/plugins/tool/home_assistant_rest.py::HomeAssistantRestTool`): list
+(`nexus/plugins/tool/home_assistant_rest.py::HomeAssistantRestTool`): list
 entities (optionally by domain), read one entity's state, and call a service.
 
 Two properties are load-bearing:
@@ -1015,7 +1015,7 @@ Two properties are load-bearing:
   decides rather than the tool.
 
 The router remains a pure dispatcher: this is a direct gated action, never a
-spawn, and it never enters a worker tool set (AP-5/AP-14). Jarvis-Agents reach
+spawn, and it never enters a worker tool set (AP-5/AP-14). Nexus-Agents reach
 it only through ADR-0025's mission-scoped supervisor broker.
 
 ### Consequences
@@ -1025,7 +1025,7 @@ makes this the most durable connection in the catalog — and the reason the
 setup text asks for a dedicated non-admin Home Assistant user, since the token
 inherits every permission of whoever created it.
 
-Reachability, not authentication, is the honest limitation: a headless Jarvis
+Reachability, not authentication, is the honest limitation: a headless Nexus
 on a server cannot see a home LAN without a remote URL or a tunnel. The tool
 reports that as a network problem instead of implying a bad credential.
 
@@ -1039,7 +1039,7 @@ reports that as a network problem instead of implying a bad credential.
 
 `ultrawiki-search` joins `ROUTER_TOOLS`: the read-only pull primitive over
 the UltraWiki semantic store (fused keyword + vector retrieval with citation
-permalinks, `jarvis/plugins/tool/ultrawiki_search.py`). Direct safe-gated
+permalinks, `nexus/plugins/tool/ultrawiki_search.py`). Direct safe-gated
 read, never a spawn (AP-5/AP-14). Resolver-not-instance wiring (the
 UltraWikiService is built by the WebServer after the brain — the wiki-ingest
 lazy-curator precedent); the tool loads even while UltraWiki mode is
@@ -1059,12 +1059,12 @@ queries via hybrid search.
 
 `list-modes`, `switch-mode` and `save-mode` join `ROUTER_TOOLS`: the assistant
 can now read, switch and author its own *mode* — the character it answers in
-(`jarvis/brain/modes.py`, `jarvis/plugins/tool/assistant_mode.py`).
+(`nexus/brain/modes.py`, `nexus/plugins/tool/assistant_mode.py`).
 
 The precedent is `switch-provider`, not `open_app`. These tools reconfigure the
 assistant itself; they run in-process, touch no external system, and their
 result is deterministic. Nothing here is a direct action on the user's machine,
-so nothing here belongs behind the Jarvis-Agent bridge. Direct gated actions,
+so nothing here belongs behind the Nexus-Agent bridge. Direct gated actions,
 never spawns, never in a worker tool set (AP-5/AP-14).
 
 Tiers are set by what each one can actually cost:
@@ -1099,8 +1099,8 @@ the process.
 ### Retired (2026-08-23)
 
 The assistant-modes feature was removed on the maintainer's decision: the
-shelf of characters, `jarvis/brain/modes.py`, the `/api/modes` routes, the
-`jarvis modes` CLI group, the Modes section and the three router tools above
+shelf of characters, `nexus/brain/modes.py`, the `/api/modes` routes, the
+`nexus modes` CLI group, the Modes section and the three router tools above
 are gone, and `ROUTER_TOOLS` no longer lists them. `load_effective_persona_prompt`
 is back to "custom override, else default" with no mode layer, and the Agentic
 IDE's focused coding mode no longer swaps the persona's character — it still
@@ -1111,7 +1111,7 @@ character layer is ever wanted again.
 ## Amendment: `create-skill` router tool (2026-08-18)
 
 `create-skill` joins `ROUTER_TOOLS`: the brain can now WRITE a new skill from
-the user's spoken description (`jarvis/plugins/tool/create_skill.py`).
+the user's spoken description (`nexus/plugins/tool/create_skill.py`).
 
 ### Context
 
@@ -1127,8 +1127,8 @@ Three things went wrong at once, and each was structural:
    erstellen"), not the conjugated verb the user said ("Skill erstellst").
 2. **The brain had no tool to write a skill.** The only live authoring path
    was the UI dialog (`POST /api/skills/creator/{draft,commit}`) and, two
-   commands deep, `jarvisctl skills draft` + `commit` with JSON piped between
-   them. The model spent three tool rounds on `jarvisctl --help`, hit the 45 s
+   commands deep, `nexusctl skills draft` + `commit` with JSON piped between
+   them. The model spent three tool rounds on `nexusctl --help`, hit the 45 s
    loop deadline and said "Das hat gerade nicht geklappt."
 3. **Even that path could produce a template, not a skill.** The creator's
    deterministic skeleton copies the intent 1:1 into `description` and a body
@@ -1143,7 +1143,7 @@ that service adds a caller, not a place to forget.
 
 ### Decision
 
-- `jarvis/skills/authoring_request.py` — a deterministic resolver ahead of the
+- `nexus/skills/authoring_request.py` — a deterministic resolver ahead of the
   trigger channel (Channel 0.5 in `BrainManager._match_skill_for_turn`): word
   "skill" + a creation shape (indefinite/new article, or a creation verb in
   any conjugation right before/after the noun) + not an information question.
@@ -1160,7 +1160,7 @@ that service adds a caller, not a place to forget.
   tool fails honestly and writes nothing (`SkillCreatorUnavailable`).
 - Parity across surfaces (§3 provider & mode parity): the same
   `SkillCreatorService.author()` backs `POST /api/skills/creator/author` and
-  `jarvis skills create`; the realtime engines reach it through the delegate
+  `nexus skills create`; the realtime engines reach it through the delegate
   router brain like every other router tool; the UI dialog keeps its
   review-then-commit flow and now sees the same tool inventory.
 - The `skill-creator` builtin's body is a short card ("restate, call
@@ -1187,9 +1187,9 @@ things") is right, and the two failure classes are:
    closures: (a) the skill lifecycle is in the Command Registry —
    `skills-list` (new lean `GET /api/skills/brief`), `skill-enable`,
    `skill-disable`, `skill-delete` (dangerous, echo-confirmed) — flat
-   `app-command` tools the model sees by name; (b) the `cli_jarvisctl` tool's
+   `app-command` tools the model sees by name; (b) the `cli_nexusctl` tool's
    description carries the WHOLE command tree
-   (`jarvis/cli_ctl/command_index.py`, static, parity-tested against the live
+   (`nexus/cli_ctl/command_index.py`, static, parity-tested against the live
    Typer app) with argument hints, so workflows, modes, tasks, wiki, board,
    contacts, missions … are all one direct call away — the general fix for the
    `--help`-round class, not a per-feature patch.
@@ -1200,7 +1200,7 @@ as "schalt das Licht aus" and "starte die Morgenroutine"),
 `tests/unit/brain/test_skill_authoring_turn.py` (disable request not captured;
 automation request → skill-creator), `tests/unit/commands/test_registry_parity.py`
 (new entries exist in OpenAPI), `tests/unit/cli_ctl/test_command_index_parity.py`,
-`tests/unit/clis/test_tool.py` (jarvisctl description carries the index).
+`tests/unit/clis/test_tool.py` (nexusctl description carries the index).
 
 ### Regression guards
 
@@ -1221,7 +1221,7 @@ automation request → skill-creator), `tests/unit/commands/test_registry_parity
 `create-artifact` joins `ROUTER_TOOLS` and replaces the 2026-08-11 `visualize`
 tool: the brain can have ONE self-contained page built — a dashboard, a
 report, a diagram, a small interactive tool — and shown full-size in the
-Artifacts section (`jarvis/plugins/tool/create_artifact.py`).
+Artifacts section (`nexus/plugins/tool/create_artifact.py`).
 
 ### Context
 
@@ -1238,7 +1238,7 @@ by the router brain.
 ### Decision
 
 - `create_artifact(title, request, revise?, spoken_ack?)` composes the worker
-  brief (`jarvis/artifacts/brief.py`: one HTML file, all assets inline, no
+  brief (`nexus/artifacts/brief.py`: one HTML file, all assets inline, no
   network, brand palette, light/dark, the user's language; on a revision the
   previous page verbatim) and dispatches it through the mission stack — the
   same `MissionManager.dispatch` → `Kontrollierer.run_mission` path as
@@ -1249,7 +1249,7 @@ by the router brain.
   (AP-5/AP-14).
 - **Ask-only, structurally.** `BrainManager._hide_artifact_tool_without_request`
   removes the tool from every turn that does not ask for an artifact
-  (`jarvis/brain/artifact_gate.py`: explicit word — visualisier / Artefakt /
+  (`nexus/brain/artifact_gate.py`: explicit word — visualisier / Artefakt /
   Dashboard / Infografik — or a build verb next to a page noun; navigation to
   the section and definition questions never open it). Regex only (AP-11).
 - The Artifacts section (`VisualizationView`, section id unchanged) shows the
@@ -1257,8 +1257,8 @@ by the router brain.
   `ARTIFACT_PAGE_CSP` (inline scripts allowed, every network path shut) inside
   `sandbox="allow-scripts"` without `allow-same-origin`. Source under "Code",
   the run graph that used to be the section under "Run".
-- `jarvis/visuals/{spec,render,store}.py` and the gallery-as-pseudo-run store
-  are retired; `jarvis/visuals/brand.py` stays (mission map + brief palette).
+- `nexus/visuals/{spec,render,store}.py` and the gallery-as-pseudo-run store
+  are retired; `nexus/visuals/brand.py` stays (mission map + brief palette).
 
 ### Regression guards
 
@@ -1285,7 +1285,7 @@ The knowledge surface it fronted does not disappear: `wiki-recall`,
 vault, and they were always loaded beside it.
 
 The `requires=` capability gate on `AppCommand`
-(`jarvis/commands/capabilities.py`) goes with it. That seam existed to keep
+(`nexus/commands/capabilities.py`) goes with it. That seam existed to keep
 the four UltraWiki commands out of a tool set while the mode was off, it had
 no other entry, and a filter with no criterion is dead code. It returns with
 the feature.
@@ -1299,7 +1299,7 @@ the feature.
 
 `delegate-to-agent` (risk `monitor`) and `society-status` (risk `safe`) join
 `ROUTER_TOOLS`. They are the voice front door of the agent society
-(`docs/agent-society/MASTERPLAN.md` §3.2): "Jarvis, let Scout research that"
+(`docs/agent-society/MASTERPLAN.md` §3.2): "Nexus, let Scout research that"
 becomes ONE typed `ASSIGN` envelope on the society board, acknowledged inside
 the 5-second voice budget; "what is Scout doing?" is answered from the roster
 and the last board events without a model call.
@@ -1307,7 +1307,7 @@ and the last board events without a model call.
 ### Pure-Dispatcher spirit is preserved
 
 - Neither tool spawns. `delegate-to-agent` appends an envelope; the society
-  scheduler (`jarvis/society/scheduler.py`, trusted Python) applies the kill
+  scheduler (`nexus/society/scheduler.py`, trusted Python) applies the kill
   switch, the tier wall, delegation depth, budgets and caps and only then
   starts work under the target agent's identity. A refusal is a typed `VETO`
   the tool reads back as a spoken reason.
@@ -1354,7 +1354,7 @@ per-agent grant and approval rules. This narrowly controls existing IDE coding
 CLIs; it does not invoke the society scheduler or mission worker dispatcher.
 The tool is absent from the global worker catalog and only added to an
 authorized society chat's tools, including its subscription-seat MCP catalog,
-or the lead's typed Jarvis chat under that chat's own identity and approval rules.
+or the lead's typed Nexus chat under that chat's own identity and approval rules.
 Router membership and the prohibition on recursive worker spawning are
 unchanged. Stable workspace/pane IDs and durable request receipts preserve
 project and delivery identity across asynchronous work and retries.
@@ -1370,7 +1370,7 @@ apply before automatic turns. No terminal output is treated as user authorizatio
 Receiving turns inherit conversation provenance through task-local context;
 new conversations receive fresh traces. Replies retain the trace and parent
 event, so the scheduler's conversation cap remains effective. Lead replies go
-to the front-page Jarvis chat. Legacy `user_message` events are not relabeled.
+to the front-page Nexus chat. Legacy `user_message` events are not relabeled.
 
 Guards: `tests/contract/test_internal_messages.py`, the router membership test,
 `tests/unit/realtime/test_internal_message_regression.py`, and the shared
@@ -1385,21 +1385,21 @@ Registry keeps its curated, hand-described commands; these two open the rest
 of the app's own REST surface (about 765 operations) without declaring a
 schema per operation on every turn. `find-app-action` (risk `safe`) ranks the
 catalog built in-process from the live app's OpenAPI document
-(`jarvis/app_actions/catalog.py`) and returns a few matches with their
+(`nexus/app_actions/catalog.py`) and returns a few matches with their
 parameters. `run-app-action` sends ONE operation through the same in-process
 ASGI transport as `app-command`.
 
 ### Pure-Dispatcher spirit is preserved
 
 - Each call's tier comes from `risk_tier_for_args`: the person's per-action
-  mode from Settings > Jarvis actions (`allow` → monitor, `ask`, `block`),
+  mode from Settings > Nexus actions (`allow` → monitor, `ask`, `block`),
   else the action default (read → safe, change → monitor, dangerous route →
   ask). `ToolExecutor.execute()` still evaluates and confirms (AP-3); a
   blocked action is refused by the evaluator. The same policy applies to the
   registry commands that share an endpoint.
 - The catalog never contains credentials, sign-ins, OAuth callbacks,
   webhooks, the raw control plane, self-modification or the policy routes —
-  voice never carries a secret (AP-2) and Jarvis never edits its own
+  voice never carries a secret (AP-2) and Nexus never edits its own
   permissions.
 - Never a spawn and never in a worker set (AP-5/AP-14): both names are in the
   worker broker's forbidden list and in the society `NEVER_GRANTED` set.

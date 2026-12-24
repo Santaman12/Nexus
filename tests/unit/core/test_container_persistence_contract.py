@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DATA_DIR = PurePosixPath("/app/data")
-_CONFIG_PATH = _DATA_DIR / "jarvis.toml"
+_CONFIG_PATH = _DATA_DIR / "nexus.toml"
 _HOME_DIR = _DATA_DIR / "home"
 
 
@@ -15,14 +15,14 @@ def test_non_root_image_keeps_config_inside_the_persisted_writable_volume() -> N
     dockerfile = (_REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
     compose = (_REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
 
-    assert f"JARVIS_CONFIG={_CONFIG_PATH.as_posix()}" in dockerfile
-    assert f"JARVIS_DATA_DIR={_DATA_DIR.as_posix()}" in dockerfile
+    assert f"NEXUS_CONFIG={_CONFIG_PATH.as_posix()}" in dockerfile
+    assert f"NEXUS_DATA_DIR={_DATA_DIR.as_posix()}" in dockerfile
     assert f"HOME={_HOME_DIR.as_posix()}" in dockerfile
     assert _CONFIG_PATH.parent == _DATA_DIR
-    assert f"jarvis-data:{_DATA_DIR.as_posix()}" in compose
+    assert f"nexus-data:{_DATA_DIR.as_posix()}" in compose
 
-    chown_data = "chown -R jarvis:jarvis /app/data"
-    non_root_user = "USER jarvis"
+    chown_data = "chown -R nexus:nexus /app/data"
+    non_root_user = "USER nexus"
     assert chown_data in dockerfile
     assert "mkdir -p /app/data/home" in dockerfile
     assert "libportaudio2 curl git" in dockerfile

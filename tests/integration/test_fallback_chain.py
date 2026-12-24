@@ -6,21 +6,21 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     _PROVIDER_DOWN_CAUSE_PHRASES,
     _PROVIDER_DOWN_PHRASES,
     BrainManager,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.core.events import ResponseGenerated
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.core.events import ResponseGenerated
 from tests.fixtures.brain.fake_brain import FakeBrain
 
 
 @pytest.mark.asyncio
 async def test_fallback_from_failing_fast_to_deep_model():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",
@@ -51,7 +51,7 @@ async def test_fallback_from_failing_fast_to_deep_model():
 @pytest.mark.asyncio
 async def test_all_providers_fail_returns_clear_error():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     manager = BrainManager(config=config, bus=bus, tools={})
     manager._registry._loaded = True
 
@@ -81,12 +81,12 @@ async def test_all_providers_fail_returns_clear_error():
 @pytest.mark.asyncio
 async def test_all_providers_fail_publishes_response_generated_for_transcript():
     """Regression (live 2026-06-20, session 09eef351): the total-failure apology
-    must reach the SessionRecorder so the voice transcript shows what Jarvis said.
+    must reach the SessionRecorder so the voice transcript shows what Nexus said.
 
-    The recorder fills ``voice_turns.jarvis_text`` ONLY from a ``ResponseGenerated``
+    The recorder fills ``voice_turns.nexus_text`` ONLY from a ``ResponseGenerated``
     event (``recorder.py::_on_response_generated``). The total-failure branch of
     ``generate`` returned the apology WITHOUT publishing that event, so the
-    recorded turn had an empty ``jarvis_text`` — the UI showed the user line but no
+    recorded turn had an empty ``nexus_text`` — the UI showed the user line but no
     reply, even though the user clearly heard "ich komme gerade nicht an mein  # i18n-allow
     Sprachmodell". The spoken apology must be published like any other reply.
     """
@@ -98,7 +98,7 @@ async def test_all_providers_fail_publishes_response_generated_for_transcript():
 
     bus.subscribe(ResponseGenerated, _capture)
 
-    config = JarvisConfig()
+    config = NexusConfig()
     manager = BrainManager(config=config, bus=bus, tools={})
     manager._registry._loaded = True
 
@@ -132,7 +132,7 @@ async def test_success_reply_language_is_resolved_not_looks_german():
 
     bus.subscribe(ResponseGenerated, _capture)
 
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "gemini"
     config.brain.providers["gemini"] = BrainProviderConfig(model="gemini-flash")
     manager = BrainManager(config=config, bus=bus, tools={})
@@ -158,7 +158,7 @@ async def test_success_reply_language_is_resolved_not_looks_german():
 async def test_router_picks_deep_for_research_intent():
     """Integration: deep-Intent → deep_model in Chain zuerst."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",
@@ -176,7 +176,7 @@ async def test_router_picks_deep_for_research_intent():
 @pytest.mark.asyncio
 async def test_router_picks_fast_for_simple_intent():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",
@@ -231,7 +231,7 @@ class _EmptyBrain:
     supports_vision = False
 
     async def complete(self, req):  # type: ignore[no-untyped-def]
-        from jarvis.core.protocols import BrainDelta
+        from nexus.core.protocols import BrainDelta
 
         yield BrainDelta(finish_reason="suppress_response")
 
@@ -243,7 +243,7 @@ class _EmptyBrain:
 async def test_empty_provider_response_is_silent_not_provider_error():
     """Regression: prompt-sanctioned silence must not become an API-key error."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "gemini"
     config.brain.providers["gemini"] = BrainProviderConfig(model="gemini-flash")
 
@@ -258,7 +258,7 @@ async def test_empty_provider_response_is_silent_not_provider_error():
 
 
 def test_provider_chain_error_keeps_primary_failure_before_missing_fallback_keys():
-    from jarvis.brain.manager import _format_provider_chain_error
+    from nexus.brain.manager import _format_provider_chain_error
 
     msg = _format_provider_chain_error([
         ("gemini", "gemini-2.5-flash", "call_fail", "Cannot connect"),
@@ -282,7 +282,7 @@ async def test_dead_provider_skipped_on_subsequent_turns():
     Build der Chain rausgefiltert.
     """
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "gemini"
     config.brain.providers["gemini"] = BrainProviderConfig(
         model="gemini-flash",
@@ -360,7 +360,7 @@ async def test_402_dead_lists_only_the_model_when_a_sibling_model_remains():
     provider-level dead-list (AP-22).
     """
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     manager = BrainManager(config=config, bus=bus, tools={})
     manager._registry._loaded = True
 
@@ -392,7 +392,7 @@ async def test_402_dead_lists_whole_provider_when_no_sibling_model_remains():
     — the exact behavior the depleted-credits forensic protects.
     """
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     manager = BrainManager(config=config, bus=bus, tools={})
     manager._registry._loaded = True
 
@@ -423,7 +423,7 @@ async def test_dead_providers_reset_on_switch():
     """A provider switch (user sets a key, says 'switch to gemini') resets
     the dead list so the fresh key takes effect immediately."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "gemini"
     config.brain.providers["gemini"] = BrainProviderConfig(model="gemini-flash")
     config.brain.providers["claude-subscription"] = BrainProviderConfig(model="haiku")

@@ -6,12 +6,12 @@ model picked in the per-provider model selector that wrote only the TOML would
 be rolled back by the drift-guard within 5 minutes — the same BUG-010 class
 that hit ``brain.primary``. ``set_brain_provider_model`` must therefore write:
 
-  1. ``jarvis.toml`` ``[brain.providers.<p>] model/deep_model``      (TOML)
+  1. ``nexus.toml`` ``[brain.providers.<p>] model/deep_model``      (TOML)
   2. ``scripts/config-soll.json`` ``brain.providers.<p>``            (drift-soll)  # i18n-allow
 
 There is intentionally NO ENV layer: per-provider model keys have no effective
-``JARVIS__*`` boot override (the override parser only nests on ``__``, and the
-drift-guard's dotted ``JARVIS__BRAIN.PROVIDERS.*`` vars are inert), so adding
+``NEXUS__*`` boot override (the override parser only nests on ``__``, and the
+drift-guard's dotted ``NEXUS__BRAIN.PROVIDERS.*`` vars are inert), so adding
 one would only create a new stale-override trap.
 
 Layer 2 is best-effort (cloud-first): graceful no-op on a headless VPS, never
@@ -26,15 +26,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [brain]
 primary = "gemini"
 
@@ -289,7 +289,7 @@ def test_receipt_reports_ok_when_the_baseline_followed(
     assert receipt.toml_ok is True
     assert receipt.baseline_ok is True
     assert receipt.baseline_path == str(sample_soll)  # i18n-allow
-    # An empty pick ("Let Jarvis pick") is a real value and must verify too.
+    # An empty pick ("Let Nexus pick") is a real value and must verify too.
     receipt = config_writer.set_brain_provider_model("gemini", model="", path=sample_toml)
     assert receipt.baseline_ok is True
     data = json.loads(sample_soll.read_text(encoding="utf-8"))  # i18n-allow
@@ -311,7 +311,7 @@ def test_receipt_flags_a_baseline_that_could_not_be_written(
         raise PermissionError(f"{path} is read-only")
 
     monkeypatch.setattr(config_writer, "_atomic_write_text", _refuse)
-    with caplog.at_level("ERROR", logger="jarvis.core.config_writer"):
+    with caplog.at_level("ERROR", logger="nexus.core.config_writer"):
         receipt = config_writer.set_brain_provider_model(
             "gemini", model="gemini-3.5-flash", path=sample_toml
         )

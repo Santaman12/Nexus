@@ -8,7 +8,7 @@ real numbers, including failures, rather than hand-wave compliance.
 
 **Run date:** 2026-05-27
 **Tag exercised:** `v0.3.0-supplychain-wave2`
-**Repo:** `github.com/PersonalJarvis/PersonalJarvis`
+**Repo:** `github.com/PersonalJarvis/PersonalNexus`
 **Operator:** SA-5 integrator, Wave 2 integration
 
 ---
@@ -185,7 +185,7 @@ SAST, vulnerabilities, …) on a 0–10 scale and aggregates them.
 docker run --rm \
   -e GITHUB_AUTH_TOKEN=$(gh auth token) \
   gcr.io/openssf/scorecard:stable \
-  --repo=github.com/PersonalJarvis/PersonalJarvis
+  --repo=github.com/PersonalJarvis/PersonalNexus
 ```
 
 ### Result — **3.0 / 10 aggregate** (real number; do not hide)

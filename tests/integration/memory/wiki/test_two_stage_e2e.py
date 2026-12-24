@@ -1,6 +1,6 @@
 """Wave-2 end-to-end acceptance (spec D5): the two-stage conversation curator.
 
-The product contract under test: *"when I tell Jarvis about a friend, a
+The product contract under test: *"when I tell Nexus about a friend, a
 friend page appears, links into the graph, and grows over time — zero
 junk."* A scripted FakeBrain plays BOTH stages (extractor + judge); the
 entire remaining stack is real: VoiceFactBridge → CandidateJournal →
@@ -35,33 +35,33 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     SchedulerConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.events import ResponseGenerated, TranscriptFinal
-from jarvis.core.protocols import BrainDelta, BrainRequest, Transcript
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.cleanup import dangling_link_targets
-from jarvis.memory.wiki.consolidator import Consolidator
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.extractor import ConversationFactExtractor
-from jarvis.memory.wiki.journal import CandidateJournal
-from jarvis.memory.wiki.lock import VaultLock
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.profile import ensure_profile_skeleton
-from jarvis.memory.wiki.scheduler import CuratorScheduler, TriggerSource
-from jarvis.memory.wiki.self_doc import refresh_memory_page
-from jarvis.memory.wiki.telemetry import telemetry
-from jarvis.memory.wiki.vault_index import VaultIndex
-from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+from nexus.core.events import ResponseGenerated, TranscriptFinal
+from nexus.core.protocols import BrainDelta, BrainRequest, Transcript
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.cleanup import dangling_link_targets
+from nexus.memory.wiki.consolidator import Consolidator
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.extractor import ConversationFactExtractor
+from nexus.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.lock import VaultLock
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.profile import ensure_profile_skeleton
+from nexus.memory.wiki.scheduler import CuratorScheduler, TriggerSource
+from nexus.memory.wiki.self_doc import refresh_memory_page
+from nexus.memory.wiki.telemetry import telemetry
+from nexus.memory.wiki.vault_index import VaultIndex
+from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
 # ---------------------------------------------------------------------------
 # Scripted two-role brain
@@ -178,7 +178,7 @@ async def stack(tmp_path: Path):
         encoding="utf-8",
     )
 
-    cfg = JarvisConfig(
+    cfg = NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -200,7 +200,7 @@ async def stack(tmp_path: Path):
         log_writer=LogWriter(log_path=vault_root / "log.md"),
         vault_root=vault_root,
     )
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     extractor = ConversationFactExtractor(
         config=cfg, journal=journal, registry=registry,
     )

@@ -7,7 +7,7 @@ on_script_notify" -> pywebview's ``webview/platforms/winforms.py``
 raises ``ctypes.ArgumentError`` because ``None`` can no longer be coerced
 to an int argument.
 
-Root cause: several Jarvis modules bound pointer-sized ``.argtypes`` /
+Root cause: several Nexus modules bound pointer-sized ``.argtypes`` /
 ``.restype`` on the PROCESS-GLOBAL ``ctypes.windll.user32`` /
 ``ctypes.windll.kernel32`` singleton. ``ctypes`` caches one function-pointer
 object per (dll instance, name), shared by every caller in the process —
@@ -15,7 +15,7 @@ pywebview's own ``SetWindowPos`` / ``GetWindowLongW`` / ``SetWindowLongW``
 calls pass plain Python ints/None and rely on that object staying
 argtypes-free so ctypes can coerce them loosely.
 
-Fix: every Jarvis module binds its prototypes on its OWN private
+Fix: every Nexus module binds its prototypes on its OWN private
 ``ctypes.WinDLL("user32", use_last_error=True)`` instance instead of
 mutating ``ctypes.windll.user32`` in place. This test exercises the fixed
 call paths and then asserts the shared, process-global object is still
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="ctypes.windll is Windows-only"
 )
 
-_MISSING_WINDOW_TITLE = "Jarvis Regression Test — window that does not exist 42fa9c"
+_MISSING_WINDOW_TITLE = "Nexus Regression Test — window that does not exist 42fa9c"
 
 
 def _assert_shared_user32_is_clean() -> None:
@@ -52,47 +52,47 @@ def _assert_shared_user32_is_clean() -> None:
 
 
 def test_window_state_focus_leaves_shared_user32_untouched() -> None:
-    """jarvis.platform.window_state binds SetWindowPos et al. on a private DLL."""
-    from jarvis.platform import window_state as ws
+    """nexus.platform.window_state binds SetWindowPos et al. on a private DLL."""
+    from nexus.platform import window_state as ws
 
     ws._find_and_focus_windows(_MISSING_WINDOW_TITLE)
     _assert_shared_user32_is_clean()
 
 
 def test_desktop_app_bring_to_front_leaves_shared_user32_untouched() -> None:
-    """jarvis.ui.desktop_app binds SetWindowPos et al. on a private DLL."""
-    from jarvis.ui import desktop_app
+    """nexus.ui.desktop_app binds SetWindowPos et al. on a private DLL."""
+    from nexus.ui import desktop_app
 
     desktop_app._bring_window_to_front_by_title(_MISSING_WINDOW_TITLE)
     _assert_shared_user32_is_clean()
 
 
 def test_cu_indicator_win32_leaves_shared_user32_untouched() -> None:
-    """jarvis.cu.indicator.win32 binds GetWindowLongW/SetWindowLongW on a
+    """nexus.cu.indicator.win32 binds GetWindowLongW/SetWindowLongW on a
     private DLL — those two are also called directly by pywebview."""
-    from jarvis.cu.indicator import win32 as cu_win32
+    from nexus.cu.indicator import win32 as cu_win32
 
     cu_win32.harden_window(0)
     _assert_shared_user32_is_clean()
 
 
 def test_capture_exclusion_leaves_shared_user32_untouched() -> None:
-    """jarvis.platform.capture_exclusion binds GetParent/SetWindowDisplayAffinity
+    """nexus.platform.capture_exclusion binds GetParent/SetWindowDisplayAffinity
     on a private DLL. hwnd=1 is a deliberately invalid-but-truthy handle: the
     real Win32 call just fails gracefully, it never dereferences memory."""
-    from jarvis.platform import capture_exclusion
+    from nexus.platform import capture_exclusion
 
     capture_exclusion.exclude_hwnd_from_capture(1)
     _assert_shared_user32_is_clean()
 
 
 def test_icon_utils_leaves_shared_user32_and_kernel32_untouched(tmp_path) -> None:
-    """jarvis.ui.icon_utils binds SetClassLongPtrW/FindWindowW/... on private
+    """nexus.ui.icon_utils binds SetClassLongPtrW/FindWindowW/... on private
     DLLs — set_window_icon_by_title with a nonexistent title exercises the
     configuring code path without needing a real HWND. The file only needs
     to exist; FindWindowW returns 0 for the missing title before any icon
     bytes are ever read."""
-    from jarvis.ui import icon_utils
+    from nexus.ui import icon_utils
 
     fake_ico = tmp_path / "fake.ico"
     fake_ico.write_bytes(b"")
@@ -101,9 +101,9 @@ def test_icon_utils_leaves_shared_user32_and_kernel32_untouched(tmp_path) -> Non
 
 
 def test_msix_redirection_leaves_shared_kernel32_untouched(monkeypatch) -> None:
-    """jarvis.ui.msix_redirection binds GetCurrentPackageFamilyName on a
+    """nexus.ui.msix_redirection binds GetCurrentPackageFamilyName on a
     private DLL. Reset the module's one-shot cache so the probe actually runs."""
-    from jarvis.ui import msix_redirection
+    from nexus.ui import msix_redirection
 
     monkeypatch.setattr(msix_redirection, "_FAMILY_PROBED", False)
     msix_redirection.package_family_name()

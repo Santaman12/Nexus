@@ -6,7 +6,7 @@ four times (AP-4 / BUG-008): the classic symptom is a style the backend offers
 that the picker renders as an unlabelled, previewless card — or worse, a style
 the UI can select and the surface factory silently drops.
 
-So this pins the layers to ``jarvis.ui.overlay_styles``:
+So this pins the layers to ``nexus.ui.overlay_styles``:
 
 * the REST options list,
 * the TypeScript ``OverlayStyle`` union and its client-side fallback array,
@@ -22,14 +22,14 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui.overlay_styles import (
+from nexus.ui.overlay_styles import (
     LEGACY_STYLE_ALIASES,
     ORB_STYLES,
     OVERLAY_STYLES,
     normalize_overlay_style,
 )
 
-_FRONTEND = Path(__file__).resolve().parents[3] / "jarvis/ui/web/frontend/src"
+_FRONTEND = Path(__file__).resolve().parents[3] / "nexus/ui/web/frontend/src"
 _LOCALES = _FRONTEND / "i18n/locales"
 
 
@@ -78,9 +78,9 @@ def test_every_style_has_its_own_preview_graphic() -> None:
 
 
 def test_surface_factory_knows_every_style() -> None:
-    # The factory branches on "none" / "jarvis_bar" and treats everything else
+    # The factory branches on "none" / "nexus_bar" and treats everything else
     # as an orb style, so the check is that the leftovers really ARE orb styles.
-    leftovers = set(OVERLAY_STYLES) - {"none", "jarvis_bar"}
+    leftovers = set(OVERLAY_STYLES) - {"none", "nexus_bar"}
     assert leftovers == set(ORB_STYLES)
 
 

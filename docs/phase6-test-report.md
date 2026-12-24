@@ -56,13 +56,13 @@
 
 **Pre-conditions:**
 - `claude` CLI in PATH, `claude /login` done once (OAuth token in the Keychain)
-- `jarvis.toml [tts]` with a working provider (grok-voice or elevenlabs)
+- `nexus.toml [tts]` with a working provider (grok-voice or elevenlabs)
 - Wake word via hotkey fallback `ctrl+right_alt+j` if needed
 
 **Steps:**
 ```bash
 # Terminal A — Backend + Voice-Pipeline + Orb-Overlay
-python -m jarvis
+python -m nexus
 
 # Browser
 # Open http://localhost:47821/
@@ -84,7 +84,7 @@ python -m jarvis
 
 ```bash
 # Terminal A
-python -m jarvis
+python -m nexus
 # Dispatch mission via voice or UI
 
 # While the mission is running:
@@ -92,7 +92,7 @@ python -m jarvis
 taskkill /F /IM pythonw.exe
 
 # Re-launch
-python -m jarvis
+python -m nexus
 ```
 
 Expectation:
@@ -104,11 +104,11 @@ Expectation:
 ### S4 — Budget-Stop
 
 ```bash
-# Edit jarvis.toml
+# Edit nexus.toml
 # [phase6.budget]
 # per_mission_usd = 0.05  # instead of 5.0
 
-python -m jarvis
+python -m nexus
 # Voice: "Bau mir die ganze README neu."
 ```
 
@@ -142,7 +142,7 @@ The unit test simulates diff output with `+++ b/.env` — Path-Guard blocks, Wor
 3. **Empty-Evidence-Reject** + adversarial-reframe retry, then raise
 
 ### Budget discipline
-- Per-mission $5 + daily $50 (default, overridable in jarvis.toml)
+- Per-mission $5 + daily $50 (default, overridable in nexus.toml)
 - 50%/80% voice warnings auto-emitted via the `MissionBudgetWarning` event
 - 100% raises `BudgetExceeded` → orchestrator catches → WorkerKilled(reason="budget") → MissionFailed
 - Concurrency-safe via asyncio.Lock in record()
@@ -172,7 +172,7 @@ The unit test simulates diff output with `+++ b/.env` — Path-Guard blocks, Wor
 
 3. **Multi-step mission decomposition** not yet E2E tested — the decomposer logic is verified via unit tests, but so far no run with a real brain has produced n_workers > 1.
 
-4. **Two-bus bridge** between `DesktopApp.server.bus` (Phase-1a) and `MissionBus` (Phase-6) not implemented. The DesktopApp's voice layer and the mission voice listener today work on **separate** buses — mission events reach the UI via WebSocket, not via the DesktopApp-internal bus. Consequence: a voice trigger ("Hey Jarvis, schreib X") currently lands at the **Phase-5 SubJarvisManager**, NOT at the Phase-6 Kontrollierer. Phase-7 task: the router heuristic in `BrainManager` must route mission-capable + call DesktopApp `bootstrap_missions()` instead of just starting the backend WS.
+4. **Two-bus bridge** between `DesktopApp.server.bus` (Phase-1a) and `MissionBus` (Phase-6) not implemented. The DesktopApp's voice layer and the mission voice listener today work on **separate** buses — mission events reach the UI via WebSocket, not via the DesktopApp-internal bus. Consequence: a voice trigger ("Hey Nexus, schreib X") currently lands at the **Phase-5 SubNexusManager**, NOT at the Phase-6 Kontrollierer. Phase-7 task: the router heuristic in `BrainManager` must route mission-capable + call DesktopApp `bootstrap_missions()` instead of just starting the backend WS.
 
 5. **Cross-Model-Critic** (worker=Claude, critic=Codex/GPT) is not in the default path — opt-in via config flag in `escalation.py`, but untested in real-LLM E2E.
 
@@ -189,7 +189,7 @@ The unit test simulates diff output with `+++ b/.env` — Path-Guard blocks, Wor
 ## Recommendations for Phase 7
 
 ### High-Priority
-1. **Two-bus bridge** between DesktopApp and MissionManager. Today the voice path is still at the Phase-5 `SubJarvisManager` for ALL missions. Phase 7 must finalize the router heuristic (`BrainManager._should_force_sub_jarvis` ↔ `should_dispatch_mission`).
+1. **Two-bus bridge** between DesktopApp and MissionManager. Today the voice path is still at the Phase-5 `SubNexusManager` for ALL missions. Phase 7 must finalize the router heuristic (`BrainManager._should_force_sub_nexus` ↔ `should_dispatch_mission`).
 2. **TTS wiring**: call `bootstrap_missions(tts_speak_fn=DesktopApp._tts.synthesize)` in the DesktopApp + inject a `BrainCaller` (instead of None).
 3. **`/p6-status` automation**: the slash-command file exists, but as a skill it is not in the registry — Phase 7 could add an automated status check per mission dispatch via the UI.
 

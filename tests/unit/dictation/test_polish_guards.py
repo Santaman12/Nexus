@@ -18,14 +18,14 @@ The two asymmetries get their own tests. They are not oversights:
 
 from __future__ import annotations
 
-from jarvis.core.turn_language import detect_text_language
-from jarvis.dictation.polish_guards import (
+from nexus.core.turn_language import detect_text_language
+from nexus.dictation.polish_guards import (
     DRIFT_REASONS,
     drift_reason,
     normalize_for_compare,
     rare_tokens,
 )
-from jarvis.dictation.polish_prompt import RAW_CLOSE_DELIMITER
+from nexus.dictation.polish_prompt import RAW_CLOSE_DELIMITER
 
 # The shipped defaults from the design (§C.4). Kept here as literals rather than
 # imported so a silent widening of the band shows up as a failing test.
@@ -160,7 +160,7 @@ def test_a_misheard_word_may_be_corrected_without_counting_as_a_loss() -> None:
     for raw, polished in (
         # A word cut short by the recognizer.
         ("Wieso legt die Javas Deskto App so extrem rum",  # i18n-allow: real transcript under test
-         "Wieso laggt die Jarvis Desktop App so extrem rum?"),  # i18n-allow
+         "Wieso laggt die Nexus Desktop App so extrem rum?"),  # i18n-allow
         # Two spoken words run together into one non-word.
         ("Ich haboogle Drive und so nicht mal offen",  # i18n-allow
          "Ich hab Google Drive und so nicht mal offen."),  # i18n-allow
@@ -589,7 +589,7 @@ def test_precision_mode_does_not_trade_the_verb_check_away() -> None:
     skipped there too, the strongest protection and the one that replaces it
     would both be gone at once — on the setting that most needs a backstop.
     """
-    from jarvis.dictation.polish_guards import (
+    from nexus.dictation.polish_guards import (
         PRECISION_DRIFT_REASONS,
         precision_drift_reason,
     )
@@ -619,7 +619,7 @@ def test_a_language_with_no_verb_table_has_no_opinion() -> None:
     a Polish sentence trips the rare-token guard first and would hide the
     answer this test is about.
     """
-    from jarvis.dictation.polish_guards import _lost_essential_word
+    from nexus.dictation.polish_guards import _lost_essential_word
 
     assert not _lost_essential_word(
         "jutro nie wysylam raportu", "Jutro wysylam raportu.", language="pl"

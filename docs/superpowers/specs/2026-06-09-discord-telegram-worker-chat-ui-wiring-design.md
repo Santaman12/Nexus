@@ -6,11 +6,11 @@
 
 ## Problem
 
-A user wants to chat with the assistant — and through it, Jarvis-Agent workers — from
+A user wants to chat with the assistant — and through it, Nexus-Agent workers — from
 Discord and Telegram. The bidirectional channel adapters that make this possible
-already exist (`jarvis/channels/{discord,telegram}.py`) and are fully wired into
+already exist (`nexus/channels/{discord,telegram}.py`) and are fully wired into
 the brain/worker pipeline through `ChannelChatBridge` → `MessageSent` →
-`BrainManager.generate` (force-spawn → Jarvis-Agents) → `ResponseGenerated` → channel
+`BrainManager.generate` (force-spawn → Nexus-Agents) → `ResponseGenerated` → channel
 outbound. But the feature is hard to reach and inconsistent:
 
 1. **Telegram** is wired into the Plugins UI: pasting a bot token calls
@@ -23,7 +23,7 @@ outbound. But the feature is hard to reach and inconsistent:
    gateway — two systems fighting over one bot token.
 3. There is no way, from the UI, to lock either bot to the owner only. The channel
    default is trust-on-first-contact (`pair_on_first_dm` / `pair_on_first_private_message`),
-   which is unsafe for a bot that can trigger real Jarvis-Agents actions.
+   which is unsafe for a bot that can trigger real Nexus-Agents actions.
 
 ## Goal
 
@@ -43,7 +43,7 @@ and disconnecting should reverse all of it (stop the live bot + disable + clear 
 - No new "send an arbitrary Discord message" tool. Discord becomes a chat channel
   exactly like Telegram; the `mcp-discord` server is removed to avoid the
   double-gateway conflict (AD-3).
-- No change to the brain/worker/Jarvis-Agents path. Everything routes through the existing
+- No change to the brain/worker/Nexus-Agents path. Everything routes through the existing
   EventBus; we only turn the channel on/off.
 
 ## Approach (A — targeted single-channel live restart)
@@ -69,11 +69,11 @@ config-only-plus-restart (rejected by the user; not live).
   `allowed_user_id`. When present, it is appended to `[integrations.<platform>].allowed_user_ids`
   and trust-on-first-contact is turned **off** (`pair_on_first_private_message=false`
   for Telegram, `pair_on_first_dm=false` for Discord). The numeric user ID is not a
-  secret and lives in `jarvis.toml`; the bot token stays in the credential store.
+  secret and lives in `nexus.toml`; the bot token stays in the credential store.
 
 - **AD-3 — One Discord integration = the chat channel.** Remove the `mcp_server` block
   from the Discord catalog entry and reword its description to match Telegram
-  ("Chat with Jarvis from Discord (your bot)"). A single bot token, one gateway, no
+  ("Chat with Nexus from Discord (your bot)"). A single bot token, one gateway, no
   competition for inbound messages.
 
 - **AD-4 — Live reload rebuilds the cached instance and the bridge consumer.** The
@@ -86,7 +86,7 @@ config-only-plus-restart (rejected by the user; not live).
 
 ## Components
 
-### 1. `jarvis/core/config_writer.py` (extend)
+### 1. `nexus/core/config_writer.py` (extend)
 New comment-preserving, lock-guarded, BOM-safe setters mirroring `set_telegram_enabled`:
 - `set_discord_enabled(enabled: bool)` → `[integrations.discord].enabled`
 - `set_telegram_pairing(on: bool)` → `[integrations.telegram].pair_on_first_private_message`
@@ -96,34 +96,34 @@ Implemented on a small private helper `_set_integration_value(platform, key, val
 that walks/creates the nested `[integrations.<platform>]` table. (`set_telegram_enabled`,
 `add_*_allowed_user_id` stay as-is — no unrelated refactor.)
 
-### 2. `jarvis/marketplace/discord_connect.py` (new — mirrors `telegram_connect.py`)
+### 2. `nexus/marketplace/discord_connect.py` (new — mirrors `telegram_connect.py`)
 - `on_discord_connected(token: str, allowed_user_id: int | None) -> None`: `set_secret("discord_bot_token", token)` (raise on failure) → `set_discord_enabled(True)` → if `allowed_user_id`: `add_discord_allowed_user_id(id)` + `set_discord_pairing(False)`.
 - `on_discord_disconnected() -> None`: `delete_secret("discord_bot_token")` → `set_discord_enabled(False)`.
 
-### 3. `jarvis/marketplace/telegram_connect.py` (extend)
+### 3. `nexus/marketplace/telegram_connect.py` (extend)
 - `on_telegram_connected(token, allowed_user_id: int | None = None)`: existing behavior + if `allowed_user_id`: `add_telegram_allowed_user_id(id)` + `set_telegram_pairing(False)`. (Signature stays backward-compatible.)
 
-### 4. `jarvis/channels/manager.py` (extend `ChannelManager`)
+### 4. `nexus/channels/manager.py` (extend `ChannelManager`)
 - `context` property (read-only accessor for the current `ChannelContext`).
 - `set_context(ctx: ChannelContext)` — swap the context used for future instantiation.
 - `async reload(name)` — `await stop(name)`; drop `_instances[name]` + `_start_errors[name]`; `await start(name)`. Re-instantiates from the current context, so a fresh config takes effect.
 
-### 5. `jarvis/channels/chat_bridge.py` (extend `ChannelChatBridge`)
+### 5. `nexus/channels/chat_bridge.py` (extend `ChannelChatBridge`)
 - `async refresh(name)` — cancel + await the existing consumer task for `name` (if any), then spawn a new `_consume(name, manager.get(name))` bound to the current instance. Idempotent; no-op-safe if the channel is unknown.
 
-### 6. `jarvis/marketplace/channel_runtime.py` (new — the live seam)
+### 6. `nexus/marketplace/channel_runtime.py` (new — the live seam)
 - `async apply_channel_live(app_state, name: str) -> bool` — read `channel_manager` + `channel_chat_bridge` from `app_state`; if absent, log + return `False`. Otherwise build a fresh `ChannelContext` (reuse the manager's bus + friend_registry, refresh `config` from `load_config().integrations`), `manager.set_context(ctx)`, `await manager.reload(name)`, `await bridge.refresh(name)`, return `True`. Catches and logs failures, returns `False`.
 
-### 7. `jarvis/ui/web/marketplace_routes.py` (wire)
+### 7. `nexus/ui/web/marketplace_routes.py` (wire)
 - `PatConnectBody`: add `allowed_user_id: int | None = None` (validated ≥ 0).
 - `connect_pat(plugin_id, body, request: Request)`: after the existing token store, branch on `plugin_id`: `telegram` → `on_telegram_connected(token, body.allowed_user_id)`; `discord` → `on_discord_connected(token, body.allowed_user_id)` (same strict 500+cleanup contract Telegram uses). Then `live = await apply_channel_live(request.app.state, plugin_id)` for both. Return includes `live_applied: live`.
 - `disconnect(plugin_id, request: Request)`: existing + `discord` → `on_discord_disconnected()`; then `await apply_channel_live(request.app.state, plugin_id)` for telegram + discord (reload now-disabled channel; bridge consumer rebinds to the disabled instance's empty inbox).
 
-### 8. `jarvis/marketplace/seed_catalog.json` (edit Discord entry — AD-3)
-Remove `mcp_server`; description → "Chat with Jarvis from Discord (your bot)";
-`post_install_hint_md` → mirror Telegram's ("This enables the Discord channel — message your bot to talk to Jarvis. Outbound replies pass through the voice scrubber and your allowlist.").
+### 8. `nexus/marketplace/seed_catalog.json` (edit Discord entry — AD-3)
+Remove `mcp_server`; description → "Chat with Nexus from Discord (your bot)";
+`post_install_hint_md` → mirror Telegram's ("This enables the Discord channel — message your bot to talk to Nexus. Outbound replies pass through the voice scrubber and your allowlist.").
 
-### 9. `jarvis/ui/web/frontend/src/views/PluginsView.tsx` (UI)
+### 9. `nexus/ui/web/frontend/src/views/PluginsView.tsx` (UI)
 - `connectMutation` sends `{ token, allowed_user_id }`.
 - `PatConnectDialog`: for an owner-lock plugin set (`telegram`, `discord`), render an extra optional numeric field "Your numeric user ID (only you can command the bot)" with a short helper line on how to find it. `onSubmit(token, allowedUserId)`.
 - Plugins outside that set are unaffected (field hidden, `allowed_user_id` omitted).
@@ -139,7 +139,7 @@ Remove `mcp_server`; description → "Chat with Jarvis from Discord (your bot)";
 - Owner lock (AD-2) is the headline guarantee: a fixed allowlist + pairing off means
   only the owner's numeric ID can command a worker-capable bot.
 - The bot token never leaves the credential store; only the non-secret numeric user ID
-  is written to `jarvis.toml`.
+  is written to `nexus.toml`.
 - Group/guild policy stays `allowlist` with empty channel/chat allowlists → DM-only by
   default; servers/groups require explicit opt-in (unchanged).
 - Outbound still passes through `scrub_for_voice` (unchanged).

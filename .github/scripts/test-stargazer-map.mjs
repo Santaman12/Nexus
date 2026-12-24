@@ -34,7 +34,7 @@ async function run({ exists = false, fail = false } = {}) {
     },
   } };
   await execute(() => ({ readFileSync: () => JSON.stringify(snapshot) }), github,
-    { repo: { owner: "PersonalJarvis", repo: "PersonalJarvis" } }, { info() {} });
+    { repo: { owner: "PersonalNexus", repo: "PersonalNexus" } }, { info() {} });
   return writes;
 }
 

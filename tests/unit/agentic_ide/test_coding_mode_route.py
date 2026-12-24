@@ -1,7 +1,7 @@
 """Coding mode has to be announced, not just stored.
 
 The app-wide indicator lives in the shell, which never mounts the workspace
-view. So every route that can change the answer to "is Jarvis an Agentic IDE
+view. So every route that can change the answer to "is Nexus an Agentic IDE
 right now?" must put it on the bus — otherwise the badge is only correct on the
 one screen where the user can already see the terminals, which is the screen it
 was not built for.
@@ -16,8 +16,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import Registry, reset_registry
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import Registry, reset_registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -33,7 +33,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
     monkeypatch.setattr(session_mod, "agent_argv", lambda name: (f"/usr/bin/{name}",))
     reg = Registry(pty_manager=FakePtyManager())
     monkeypatch.setattr(session_mod, "get_registry", lambda: reg)
-    from jarvis.ui.web import agentic_ide_routes
+    from nexus.ui.web import agentic_ide_routes
 
     monkeypatch.setattr(agentic_ide_routes, "get_registry", lambda: reg)
     return reg
@@ -64,7 +64,7 @@ def bus() -> _RecordingBus:
 
 @pytest.fixture
 def client(registry: Registry, bus: _RecordingBus) -> TestClient:
-    from jarvis.ui.web.agentic_ide_routes import router
+    from nexus.ui.web.agentic_ide_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -150,7 +150,7 @@ async def test_a_missing_bus_never_breaks_the_toggle(
     registry: Registry, tmp_path: Path
 ) -> None:
     """Headless hosts and tests have no bus; the mode must still switch."""
-    from jarvis.ui.web.agentic_ide_routes import router
+    from nexus.ui.web.agentic_ide_routes import router
 
     app = FastAPI()
     app.include_router(router)

@@ -8,7 +8,7 @@ reports it as installed and current.
 
 from __future__ import annotations
 
-from jarvis.core.desktop_entry import (
+from nexus.core.desktop_entry import (
     escape_value,
     exec_argument,
     exec_value,
@@ -57,7 +57,7 @@ def test_unescape_decodes_the_space_escape_and_keeps_unknown_ones() -> None:
 def test_exec_argument_leaves_a_plain_token_alone() -> None:
     assert exec_argument("/usr/bin/python3") == "/usr/bin/python3"
     assert exec_argument("-m") == "-m"
-    assert exec_argument("jarvis.ui.web.launcher") == "jarvis.ui.web.launcher"
+    assert exec_argument("nexus.ui.web.launcher") == "nexus.ui.web.launcher"
 
 
 def test_exec_argument_quotes_reserved_characters() -> None:
@@ -90,8 +90,8 @@ def test_exec_value_needs_four_backslashes_for_a_literal_one() -> None:
 
 
 def test_exec_value_renders_program_plus_args() -> None:
-    assert exec_value("/usr/bin/python3", ("-m", "jarvis.ui.web.launcher")) == (
-        "/usr/bin/python3 -m jarvis.ui.web.launcher"
+    assert exec_value("/usr/bin/python3", ("-m", "nexus.ui.web.launcher")) == (
+        "/usr/bin/python3 -m nexus.ui.web.launcher"
     )
 
 
@@ -106,10 +106,10 @@ _ENTRY = """\
 # a comment
 [Desktop Entry]
 Type=Application
-Name=Personal Jarvis
-Exec=/usr/bin/python3 -m jarvis.ui.web.launcher
-Path = /home/u/Personal Jarvis
-Name[de]=Persoenlicher Jarvis
+Name=Personal Nexus
+Exec=/usr/bin/python3 -m nexus.ui.web.launcher
+Path = /home/u/Personal Nexus
+Name[de]=Persoenlicher Nexus
 Hidden=false
 
 [Desktop Action new-window]
@@ -119,7 +119,7 @@ Exec=/somewhere/else --new-window
 
 def test_read_field_reads_the_desktop_entry_group() -> None:
     assert read_field(_ENTRY, "Type") == "Application"
-    assert read_field(_ENTRY, "Exec") == "/usr/bin/python3 -m jarvis.ui.web.launcher"
+    assert read_field(_ENTRY, "Exec") == "/usr/bin/python3 -m nexus.ui.web.launcher"
 
 
 def test_read_field_ignores_other_groups() -> None:
@@ -135,11 +135,11 @@ def test_read_field_ignores_other_groups() -> None:
 
 
 def test_read_field_tolerates_spaces_around_the_equals_sign() -> None:
-    assert read_field(_ENTRY, "Path") == "/home/u/Personal Jarvis"
+    assert read_field(_ENTRY, "Path") == "/home/u/Personal Nexus"
 
 
 def test_read_field_does_not_match_a_locale_suffixed_key() -> None:
-    assert read_field(_ENTRY, "Name") == "Personal Jarvis"
+    assert read_field(_ENTRY, "Name") == "Personal Nexus"
 
 
 def test_read_field_returns_none_for_a_missing_key() -> None:

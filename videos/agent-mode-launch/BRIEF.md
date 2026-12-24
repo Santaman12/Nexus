@@ -24,7 +24,7 @@ English matches the references and remains unchanged in the revision. 1920x1080,
 
 ## Assets
 
-Product source: personaljarvisweb/public/agents-demo/agents-feature-v4-sharp.mp4. Source implementation: personaljarvisweb/video/agents-hyperframes/capture/entry.tsx and actions.ts. Brand mark: video/public/jarvis-gigi.png. Brand: warm charcoal, warm gold, off-white, Inter.
+Product source: personalnexusweb/public/agents-demo/agents-feature-v4-sharp.mp4. Source implementation: personalnexusweb/video/agents-hyperframes/capture/entry.tsx and actions.ts. Brand mark: video/public/nexus-gigi.png. Brand: warm charcoal, warm gold, off-white, Inter.
 
 ## Revision 2 — accepted correction
 

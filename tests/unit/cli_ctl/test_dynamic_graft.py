@@ -6,8 +6,8 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-import jarvis.cli_ctl.__main__ as entry
-from jarvis.cli_ctl import openapi_cache
+import nexus.cli_ctl.__main__ as entry
+from nexus.cli_ctl import openapi_cache
 
 SPEC = {
     "openapi": "3.1.0",
@@ -31,15 +31,15 @@ MARS_SPEC = {
 
 
 def _mock_transport(monkeypatch, handler) -> None:
-    import jarvis.cli_ctl.client as client_mod
+    import nexus.cli_ctl.client as client_mod
 
-    real_init = client_mod.JarvisClient.__init__
+    real_init = client_mod.NexusClient.__init__
 
     def patched_init(self, base_url, control_key, **kw):
         kw["transport"] = httpx.MockTransport(handler)
         real_init(self, base_url, control_key, **kw)
 
-    monkeypatch.setattr(client_mod.JarvisClient, "__init__", patched_init)
+    monkeypatch.setattr(client_mod.NexusClient, "__init__", patched_init)
 
 
 def _no_network(monkeypatch) -> list[str]:
@@ -54,8 +54,8 @@ def _no_network(monkeypatch) -> list[str]:
 
 
 def test_grafted_root_has_api_group(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "jctl_x")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "jctl_x")
 
     def handler(req):
         if req.url.path == "/api/openapi.json":
@@ -72,8 +72,8 @@ def test_grafted_root_has_api_group(monkeypatch, tmp_path):
 
 
 def test_completion_marker_skips_network(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("_JARVISCTL_COMPLETE", "complete_bash")  # completion in flight
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("_NEXUSCTL_COMPLETE", "complete_bash")  # completion in flight
 
     network = _no_network(monkeypatch)
     # Even an `api` invocation stays cache-only while completing.
@@ -83,9 +83,9 @@ def test_completion_marker_skips_network(monkeypatch, tmp_path):
 
 
 def test_non_api_command_never_fetches(monkeypatch, tmp_path):
-    """`jarvis version` (or --help) must not pay a spec fetch — ever."""
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "jctl_x")
+    """`nexus version` (or --help) must not pay a spec fetch — ever."""
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "jctl_x")
 
     network = _no_network(monkeypatch)
     root = entry.build_root_command(["version"])
@@ -98,8 +98,8 @@ def test_non_api_command_never_fetches(monkeypatch, tmp_path):
 
 def test_non_api_command_grafts_from_stale_cache(monkeypatch, tmp_path):
     """A stale cache still lists the `api` group for help — without a refetch."""
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "jctl_x")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "jctl_x")
     url = entry._config.DEFAULT_BASE_URL
     openapi_cache._write_cache(SPEC, base_url=url)
     path = openapi_cache._cache_path(url)
@@ -115,8 +115,8 @@ def test_non_api_command_grafts_from_stale_cache(monkeypatch, tmp_path):
 
 def test_url_option_value_is_not_mistaken_for_subcommand(monkeypatch, tmp_path):
     """`--url <value>` consumes its value token when locating the subcommand."""
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "jctl_x")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "jctl_x")
 
     network = _no_network(monkeypatch)
     # "api" here is the --url VALUE, not the subcommand -> must stay cache-only.
@@ -136,9 +136,9 @@ def test_url_option_value_is_not_mistaken_for_subcommand(monkeypatch, tmp_path):
     ],
 )
 def test_dynamic_schema_honors_root_url_and_key_before_callback(monkeypatch, tmp_path, options):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_BASE_URL", "http://127.0.0.1:47821")
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "fixture-profile-key")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_BASE_URL", "http://127.0.0.1:47821")
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "fixture-profile-key")
     # Embedded invocations must not inherit the preceding callback's profile.
     monkeypatch.setitem(entry.STATE, "url", "http://127.0.0.1:47999")
     monkeypatch.setitem(entry.STATE, "key", "fixture-stale-key")
@@ -163,9 +163,9 @@ def test_dynamic_schema_honors_root_url_and_key_before_callback(monkeypatch, tmp
 
 
 def test_next_invocation_without_overrides_uses_profile_instead_of_old_state(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_BASE_URL", "http://127.0.0.1:47821")
-    monkeypatch.setenv("JARVISCTL_CONTROL_KEY", "fixture-profile-key")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_BASE_URL", "http://127.0.0.1:47821")
+    monkeypatch.setenv("NEXUSCTL_CONTROL_KEY", "fixture-profile-key")
     monkeypatch.setitem(entry.STATE, "url", "http://127.0.0.1:47869")
     monkeypatch.setitem(entry.STATE, "key", "fixture-old-key")
     observed = []
@@ -189,22 +189,22 @@ def test_next_invocation_without_overrides_uses_profile_instead_of_old_state(mon
     ],
 )
 def test_static_commands_and_root_help_remain_network_free(monkeypatch, tmp_path, argv):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     network = _no_network(monkeypatch)
     assert entry.build_root_command(argv) is not None
     assert not network
 
 
 def test_cache_only_graft_uses_selected_origin_for_help_and_completion(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
-    monkeypatch.setenv("JARVISCTL_BASE_URL", "http://127.0.0.1:47821")
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_BASE_URL", "http://127.0.0.1:47821")
     openapi_cache._write_cache(SPEC, base_url="http://127.0.0.1:47821")
     openapi_cache._write_cache(MARS_SPEC, base_url="http://127.0.0.1:47869")
     network = _no_network(monkeypatch)
     selected = entry.build_root_command(["--url", "http://127.0.0.1:47869", "--help"])
     assert "mars" in selected.commands["api"].commands
     assert "diag" not in selected.commands["api"].commands
-    monkeypatch.setenv("_JARVISCTL_COMPLETE", "complete_bash")
+    monkeypatch.setenv("_NEXUSCTL_COMPLETE", "complete_bash")
     completed = entry.build_root_command(["--url=http://127.0.0.1:47869", "api", "mars"])
     assert "mars" in completed.commands["api"].commands
     foreign = entry.build_root_command(["--url", "http://127.0.0.1:47999", "--help"])
@@ -232,7 +232,7 @@ def test_structured_option_parse_never_calls_parameter_or_command_callbacks():
 
 
 def test_dynamic_build_diagnostics_do_not_log_credentials(monkeypatch, tmp_path, caplog):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     caplog.set_level("DEBUG", logger=entry.__name__)
     credential = "fixture-private-key"
 
@@ -247,7 +247,7 @@ def test_dynamic_build_diagnostics_do_not_log_credentials(monkeypatch, tmp_path,
 
 
 def test_dynamic_click_usage_error_uses_cli_exit_semantics(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _mock_transport(monkeypatch, lambda _request: httpx.Response(200, json=MARS_SPEC))
     root = entry.build_root_command(["api", "mars", "missing-command"])
     result = CliRunner().invoke(root, ["api", "mars", "missing-command"])
@@ -257,7 +257,7 @@ def test_dynamic_click_usage_error_uses_cli_exit_semantics(monkeypatch, tmp_path
 
 
 def test_dynamic_help_returns_success_in_nonstandalone_mode(monkeypatch, tmp_path):
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path))
     _mock_transport(monkeypatch, lambda _request: httpx.Response(200, json=MARS_SPEC))
     root = entry.build_root_command(["api", "mars", "--help"])
     result = CliRunner().invoke(root, ["api", "mars", "--help"], standalone_mode=False)

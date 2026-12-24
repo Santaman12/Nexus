@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-import jarvis.plugins.stt as stt_plugins
-import jarvis.speech.stt_dictionary as dictionary
+import nexus.plugins.stt as stt_plugins
+import nexus.speech.stt_dictionary as dictionary
 
 
 class _RecordingProvider:
@@ -47,9 +47,9 @@ def _cfg(**overrides: Any) -> Any:
 def test_the_dictionary_is_merged_into_the_prompt_by_default(
     _cloud_provider: type[_RecordingProvider],
 ) -> None:
-    stt_plugins.build_stt_from_config(_cfg(bias_prompt="Jarvis"))
+    stt_plugins.build_stt_from_config(_cfg(bias_prompt="Nexus"))
 
-    assert _cloud_provider.built[0]["prompt"] == "Jarvis, GitHub, Agentic IDE"
+    assert _cloud_provider.built[0]["prompt"] == "Nexus, GitHub, Agentic IDE"
 
 
 def test_the_opt_out_sends_no_prompt_when_the_dictionary_is_the_only_bias(
@@ -63,9 +63,9 @@ def test_the_opt_out_sends_no_prompt_when_the_dictionary_is_the_only_bias(
 def test_the_opt_out_keeps_an_explicit_bias_prompt_but_not_the_dictionary(
     _cloud_provider: type[_RecordingProvider],
 ) -> None:
-    stt_plugins.build_stt_from_config(_cfg(bias_prompt="Jarvis"), dictionary_bias=False)
+    stt_plugins.build_stt_from_config(_cfg(bias_prompt="Nexus"), dictionary_bias=False)
 
-    assert _cloud_provider.built[0]["prompt"] == "Jarvis"
+    assert _cloud_provider.built[0]["prompt"] == "Nexus"
 
 
 def test_a_named_fallback_honours_the_opt_out_too(

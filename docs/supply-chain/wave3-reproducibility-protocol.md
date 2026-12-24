@@ -13,7 +13,7 @@
 > Status: **Foundation step.** This document defines the bar. The
 > scaffolding (`slsa-provenance.yml.tmpl`, `cross-runner-hash.yml.tmpl`,
 > `install/in-toto/layout.template.json`) is checked in and ready for
-> follow-up Jarvis-Agents SA-2 / SA-3 / SA-4 / SA-5 to wire into
+> follow-up Nexus-Agents SA-2 / SA-3 / SA-4 / SA-5 to wire into
 > `.github/workflows/sign-installer.yml`. No production workflow runs
 > Wave 3 logic yet.
 >
@@ -103,7 +103,7 @@ The two known failure modes are line-endings and BOM handling:
 
 - We do not claim binary-reproducibility of any Python wheel the
   installer ultimately fetches from PyPI. Wave 3 is about the install
-  scripts, not about `rich`, `packaging`, `jarvis`, or any transitive
+  scripts, not about `rich`, `packaging`, `nexus`, or any transitive
   dependency. The dependency tree's hash pinning is Wave 2 SA-4's
   scope (`requirements.lock` + `pip-audit`).
 - We do not claim runtime-reproducibility (same script, same flags,
@@ -330,7 +330,7 @@ USER  →  TLS  →  release URL  →  fetch artifact, .sig, .pem, .bundle,
                                  ↓
                          (3) slsa-verifier verify-artifact
                                  --provenance-path <artifact>.intoto.jsonl
-                                 --source-uri github.com/PersonalJarvis/PersonalJarvis
+                                 --source-uri github.com/PersonalJarvis/PersonalNexus
                                  --source-tag <release-tag>
                                  ↓
                          (4) in-toto layout verification

@@ -7,22 +7,22 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.workers.api_agent_worker import ApiAgentWorker
-from jarvis.missions.workers.capabilities import (
+from nexus.missions.workers.api_agent_worker import ApiAgentWorker
+from nexus.missions.workers.capabilities import (
     WorkerCapabilityInventory,
     restricted_worker_app_commands,
     restricted_worker_knowledge_tools,
 )
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.codex_direct_worker import (
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.codex_direct_worker import (
     CodexDirectWorker,
     _build_codex_direct_cmd,
 )
-from jarvis.missions.workers.gemini_worker import (
+from nexus.missions.workers.gemini_worker import (
     GeminiWorker,
     _build_isolated_gemini_env,
 )
-from jarvis.missions.workers.google_cli_worker import GoogleCliWorker
+from nexus.missions.workers.google_cli_worker import GoogleCliWorker
 
 
 def _inventory() -> WorkerCapabilityInventory:
@@ -123,7 +123,7 @@ def test_worker_knowledge_surface_baseline() -> None:
 
 
 def test_every_granted_knowledge_tool_passes_the_broker_denylist() -> None:
-    from jarvis.missions.workers.worker_tool_broker import worker_tool_name_allowed
+    from nexus.missions.workers.worker_tool_broker import worker_tool_name_allowed
 
     for name in restricted_worker_knowledge_tools():
         assert worker_tool_name_allowed(name), name
@@ -132,7 +132,7 @@ def test_every_granted_knowledge_tool_passes_the_broker_denylist() -> None:
 def test_mission_inventory_combines_wiki_reads_with_relevant_connectors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.missions import init as missions_init
+    from nexus.missions import init as missions_init
 
     monkeypatch.setattr(
         missions_init,
@@ -181,6 +181,6 @@ def test_gemini_worker_restricts_tools_without_hiding_auth_home(tmp_path: Path) 
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
     assert "admin" not in settings
     assert settings["mcp"]["allowed"] == [no_mcp_server]
-    assert no_mcp_server.startswith("jarvis-no-mcp-")
+    assert no_mcp_server.startswith("nexus-no-mcp-")
     assert settings["security"]["allowedExtensions"] == ["(?!)"]
     assert settings["hooksConfig"]["enabled"] is False

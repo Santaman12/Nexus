@@ -1,17 +1,17 @@
 TITLE
-Meet Agent Mode — Your AI Team, One Shared Brief | Personal Jarvis
+Meet Agent Mode — Your AI Team, One Shared Brief | Personal Nexus
 
 DESCRIPTION
 A launch is coming up. The open issues, release checklist and welcome email all need attention.
 
-Give Jarvis the brief. Watch Scout ask Archivist for context, go directly to a specialist, and bring the findings back into one clear launch briefing.
+Give Nexus the brief. Watch Scout ask Archivist for context, go directly to a specialist, and bring the findings back into one clear launch briefing.
 
 Your agents move the work forward. You keep the final call.
 
-Explore Personal Jarvis:
-https://github.com/PersonalJarvis/PersonalJarvis
+Explore Personal Nexus:
+https://github.com/PersonalJarvis/PersonalNexus
 
-This is an illustrative product demonstration made with actual Personal Jarvis UI components and synthetic example data. Conversations are staged and timing is edited for clarity; the film is not a benchmark or a recording of live external-service execution.
+This is an illustrative product demonstration made with actual Personal Nexus UI components and synthetic example data. Conversations are staged and timing is edited for clarity; the film is not a benchmark or a recording of live external-service execution.
 
 Rendered natively at 60 fps. The diagram and paper sequences illustrate how the example task is organized; they are editorial graphics.
 
@@ -22,4 +22,4 @@ Licensed under Creative Commons Attribution 4.0:
 https://creativecommons.org/licenses/by/4.0/
 Music has been excerpted, level-adjusted and faded for this video.
 
-#PersonalJarvis #AIAgents #AgentMode
+#PersonalNexus #AIAgents #AgentMode

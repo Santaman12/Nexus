@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-02
 **Status:** Approved (design), implementation pending
-**Author:** Jarvis-Agents (brainstormed with the maintainer)
+**Author:** Nexus-Agents (brainstormed with the maintainer)
 
 ---
 
@@ -11,9 +11,9 @@
 Add a dedicated **"Taskbar"** sidebar section to the desktop app (sibling to Socials/Chats)
 that owns the on-screen overlay settings, plus two dictation-style features:
 
-1. **Show bar at all times** — toggle the jarvis-bar's persistent/standby behaviour
-   (`[ui].bar_persistent`). OFF = no standby; the bar only pops up on "Hey Jarvis".
-2. **Mute music while dictating** — while Jarvis is in a voice session, mute every OTHER
+1. **Show bar at all times** — toggle the nexus-bar's persistent/standby behaviour
+   (`[ui].bar_persistent`). OFF = no standby; the bar only pops up on "Hey Nexus".
+2. **Mute music while dictating** — while Nexus is in a voice session, mute every OTHER
    app's audio (Spotify, browser music…) and restore it when the session ends.
 
 The existing Bar/Mascot/None style selector **moves** from Settings into this new section.
@@ -62,7 +62,7 @@ The existing Bar/Mascot/None style selector **moves** from Settings into this ne
 
 ### C) "Mute music while dictating" — audio ducking (new subsystem)
 
-New package `jarvis/audio/ducking/`, mirroring the `jarvis/platform/` seam:
+New package `nexus/audio/ducking/`, mirroring the `nexus/platform/` seam:
 
 - `protocol.py` — `AudioDucker` Protocol: `mute_others() -> list[int]`, `restore(pids) -> None`.
 - `windows.py` — `WindowsPycawDucker`: enumerate sessions via pycaw, mute every session whose
@@ -94,7 +94,7 @@ New package `jarvis/audio/ducking/`, mirroring the `jarvis/platform/` seam:
 - **Session boundary mute:** `VoiceSessionStarted` → controller (if enabled) → `to_thread` →
   pycaw mutes other-PID sessions → store muted PIDs. `VoiceSessionEnded` → sleep
   `restore_delay_ms` (TTS tail grace) → `to_thread` → unmute exactly those PIDs → clear.
-- **Own-PID exclusion is the TTS protection:** Jarvis's TTS plays via sounddevice in the same
+- **Own-PID exclusion is the TTS protection:** Nexus's TTS plays via sounddevice in the same
   `pythonw.exe`; its session's `ProcessId == os.getpid()`, excluded from the mute sweep → never
   muted. No "is this the TTS stream" detection needed.
 - **bar_persistent live:** PUT → `desktop_app.set_bar_persistent` flips two flags + show/hide.
@@ -138,5 +138,5 @@ Live sign-off (maintainer):
 - The exact `restore_delay_ms` (start 400 ms; tune for TTS tail).
 - Name allowlist for never-mute apps (Discord/Zoom/Teams) — config `[ducking].never_mute = []`,
   empty default; wire but not surfaced in UI for v1.
-- Whether "Show bar at all times" should be disabled in the UI when style != jarvis_bar (it only
+- Whether "Show bar at all times" should be disabled in the UI when style != nexus_bar (it only
   affects the bar). v1: always shown, applies to the bar.

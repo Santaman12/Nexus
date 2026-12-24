@@ -20,11 +20,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.agent_chat import remote_cli
-from jarvis.computers import identity, remote_os, service, toolbox
-from jarvis.computers.service import ComputerError, ComputerService
-from jarvis.computers.store import ComputerStore
-from jarvis.society import remote
+from nexus.agent_chat import remote_cli
+from nexus.computers import identity, remote_os, service, toolbox
+from nexus.computers.service import ComputerError, ComputerService
+from nexus.computers.store import ComputerStore
+from nexus.society import remote
 from tests.fakes.fake_ssh_server import FakeSshServer
 
 MAC_INSPECT = (
@@ -43,14 +43,14 @@ LINUX_INSPECT = (
 
 #: The only command lines a login shell is ever asked to parse.
 _SAFE_LINE = re.compile(
-    r"^(echo %OS% \$env:OS|/bin/(ba)?sh -s|/bin/sh jarvis-agents/\.launch/\S+)$"
+    r"^(echo %OS% \$env:OS|/bin/(ba)?sh -s|/bin/sh nexus-agents/\.launch/\S+)$"
 )
 
 
 @pytest.fixture
 def computers(tmp_path: Path, secret_box, monkeypatch: pytest.MonkeyPatch) -> ComputerService:  # noqa: ANN001
     path = tmp_path / "computers.json"
-    monkeypatch.setattr("jarvis.computers.store.default_path", lambda: path)
+    monkeypatch.setattr("nexus.computers.store.default_path", lambda: path)
     svc = ComputerService(ComputerStore(path))
     monkeypatch.setattr(service, "_SERVICE", svc)
     return svc
@@ -79,10 +79,10 @@ async def box(computers: ComputerService, ssh_server: FakeSshServer):  # noqa: A
 
 def test_the_login_path_is_read_between_markers_and_checked() -> None:
     path = "/opt/homebrew/bin:/Users/a/.local/bin:/usr/bin"
-    noisy = f"Welcome!\n__JARVIS_PATH__{path}__JARVIS_PATH__\n"
+    noisy = f"Welcome!\n__NEXUS_PATH__{path}__NEXUS_PATH__\n"
     assert remote_os.parse_login_path(noisy) == path
     assert remote_os.parse_login_path("no markers here") is None
-    assert remote_os.parse_login_path("__JARVIS_PATH__relative:bin__JARVIS_PATH__") is None
+    assert remote_os.parse_login_path("__NEXUS_PATH__relative:bin__NEXUS_PATH__") is None
     script = remote_os.login_path_script("-ilc")
     assert '"${SHELL:-/bin/sh}" -ilc' in script and "</dev/null" in script
 
@@ -96,8 +96,8 @@ def test_the_preamble_puts_the_users_path_and_the_install_folders_first() -> Non
     assert remote_os.env_preamble(remote_os.RemoteHost(os="windows")) == ""
     assert remote_os.RemoteHost(bash="/bin/bash").script_command() == "/bin/bash -s"
     assert remote_os.RemoteHost().script_command() == "/bin/sh -s"
-    assert remote_os.RemoteHost().launcher_command("jarvis-agents/.launch/x.sh") == (
-        "/bin/sh jarvis-agents/.launch/x.sh"
+    assert remote_os.RemoteHost().launcher_command("nexus-agents/.launch/x.sh") == (
+        "/bin/sh nexus-agents/.launch/x.sh"
     )
 
 
@@ -123,7 +123,7 @@ def test_the_preamble_runs_in_a_real_sh(tmp_path: Path) -> None:
 
 def test_a_bare_cli_name_is_the_program_not_its_first_argument() -> None:
     """Planned for another computer, argv starts with the bare name ("claude")."""
-    common = {"local_cwd": "/ws", "remote_cwd": "/home/u/jarvis-agents/a"}
+    common = {"local_cwd": "/ws", "remote_cwd": "/home/u/nexus-agents/a"}
     out = remote_cli.remote_argv(["claude", "--print"], binary="claude", **common)
     assert out == ["claude", "--print"]
     out = remote_cli.remote_argv(["codex.cmd", "exec", "-"], binary="codex", **common)
@@ -134,7 +134,7 @@ def test_a_bare_cli_name_is_the_program_not_its_first_argument() -> None:
 
 
 def test_a_macs_health_reading_has_memory_uptime_and_the_data_volume() -> None:
-    from jarvis.computers.probe import parse_probe
+    from nexus.computers.probe import parse_probe
 
     reading = parse_probe(
         "@@hostname\nmac-mini\n@@uname\nDarwin 24.0.0 arm64\n@@os\n"
@@ -198,7 +198,7 @@ async def test_detection_reads_the_login_shells_path(box, ssh_server: FakeSshSer
     assert host.home == "/home/test" and host.bash == "/bin/bash"
     assert host.login_shell == "/bin/bash"
     assert host.path == "/usr/local/bin:/usr/bin:/bin"
-    assert any("-ilc" in c and "__JARVIS_PATH__" in c for c in ssh_server.state.commands)
+    assert any("-ilc" in c and "__NEXUS_PATH__" in c for c in ssh_server.state.commands)
 
 
 async def test_no_script_ever_reaches_the_login_shell(
@@ -210,7 +210,7 @@ async def test_no_script_ever_reaches_the_login_shell(
 
     async def handler(command: str, process: Any) -> bool:
         if "command -v" in command and "pwd" in command:
-            process.stdout.write("/home/test/jarvis-agents/scout\nfound\n")
+            process.stdout.write("/home/test/nexus-agents/scout\nfound\n")
             process.exit(0)
             return True
         if "exec claude" in command:
@@ -243,7 +243,7 @@ async def test_a_claude_token_is_saved_owner_only_on_that_computer(
 ) -> None:
     token = "sk-ant-oat01-" + "a" * 40
     await toolbox.save_claude_token(box.id, token)
-    saved = ssh_server.sftp_root / ".config" / "jarvis" / "agent.env"
+    saved = ssh_server.sftp_root / ".config" / "nexus" / "agent.env"
     assert f"export CLAUDE_CODE_OAUTH_TOKEN={token}\n" in saved.read_text()
     if sys.platform != "win32":
         assert stat.S_IMODE(saved.stat().st_mode) == 0o600

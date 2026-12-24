@@ -1,4 +1,4 @@
-"""``jarvis.core.frozen`` — the install-kind probe, exercised by patching ``sys``."""
+"""``nexus.core.frozen`` — the install-kind probe, exercised by patching ``sys``."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import frozen
+from nexus.core import frozen
 
 
 def test_not_frozen_in_a_plain_interpreter() -> None:
@@ -26,10 +26,10 @@ def test_frozen_needs_both_pyinstaller_markers(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_roots_follow_the_onedir_layout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    bundle = tmp_path / "Jarvis"
+    bundle = tmp_path / "Nexus"
     internal = bundle / "_internal"
     internal.mkdir(parents=True)
-    exe = bundle / ("Jarvis.exe" if sys.platform == "win32" else "Jarvis")
+    exe = bundle / ("Nexus.exe" if sys.platform == "win32" else "Nexus")
     exe.write_bytes(b"")
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)

@@ -15,9 +15,9 @@ import re
 import numpy as np
 import pytest
 
-from jarvis.core.protocols import AudioChunk, Transcript
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
-from jarvis.speech.wake_phrase import compile_wake_matcher
+from nexus.core.protocols import AudioChunk, Transcript
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.speech.wake_phrase import compile_wake_matcher
 
 
 def _const_chunk(value: int, n: int = 1600) -> AudioChunk:

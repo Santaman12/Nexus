@@ -57,11 +57,11 @@ def main() -> int:
 
     port = _free_port()
     env = _bench_env(port)
-    env["JARVIS_DESKTOP_BENCH_PORT"] = str(port)
+    env["NEXUS_DESKTOP_BENCH_PORT"] = str(port)
     # "legacy" = classic _run_backend; "fastboot" = production launcher
     # _desktop_backend_main (the early-bind path). Both serve the real app.
     import os as _os
-    env["JARVIS_DESKTOP_BENCH_MODE"] = _os.environ.get("SMOKE_MODE", "legacy")
+    env["NEXUS_DESKTOP_BENCH_MODE"] = _os.environ.get("SMOKE_MODE", "legacy")
 
     proc = subprocess.Popen(
         [DEFAULT_PYTHON, str(DRIVER)],

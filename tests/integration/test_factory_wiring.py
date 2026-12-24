@@ -1,15 +1,15 @@
 """Regression tests for the factory wire-in.
 
-Wave-4 migration: there used to be two tiers, ``router`` and ``sub_jarvis``,
-and ``SUB_TOOLS`` was the tool list for the sub tier. The Sub-Jarvis tier
-was replaced by the Jarvis-Agents bridge (see docs/jarvis-agents-bridge.md §11)
+Wave-4 migration: there used to be two tiers, ``router`` and ``sub_nexus``,
+and ``SUB_TOOLS`` was the tool list for the sub tier. The Sub-Nexus tier
+was replaced by the Nexus-Agents bridge (see docs/nexus-agents-bridge.md §11)
 — only ``router`` remains; ``SUB_TOOLS`` has been deleted.
 
 Verifies:
 - build_default_brain(tier="router") returns a BrainManager with the router tier
 - spawn-worker is a tool in the router tool set (ROUTER_TOOLS constant)
 - the router system prompt is injected (via _system_prompt_extra)
-- JARVIS_BRAIN=legacy escape returns no spawn_worker
+- NEXUS_BRAIN=legacy escape returns no spawn_worker
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import os
 
 import pytest
 
-from jarvis.brain.factory import ROUTER_TOOLS, build_default_brain
+from nexus.brain.factory import ROUTER_TOOLS, build_default_brain
 
 
 def test_router_tools_has_spawn_worker() -> None:
@@ -25,7 +25,7 @@ def test_router_tools_has_spawn_worker() -> None:
 
 
 def test_build_default_brain_router_tier() -> None:
-    os.environ.pop("JARVIS_BRAIN", None)
+    os.environ.pop("NEXUS_BRAIN", None)
     brain = build_default_brain(tier="router")
     tools = getattr(brain, "_tools", {})
     # AD-OC1 Lazy-Resolver: ``spawn_worker`` is registered unconditionally,
@@ -42,7 +42,7 @@ def test_build_default_brain_router_tier() -> None:
 
 
 def test_router_system_prompt_is_injected() -> None:
-    os.environ.pop("JARVIS_BRAIN", None)
+    os.environ.pop("NEXUS_BRAIN", None)
     brain = build_default_brain(tier="router")
     extra = getattr(brain, "_system_prompt_extra", "")
     assert any(kw in extra for kw in ("Router", "Delegator", "spawn_worker", "SPAWN")), (
@@ -51,7 +51,7 @@ def test_router_system_prompt_is_injected() -> None:
 
 
 def test_legacy_mode_escape_works() -> None:
-    os.environ["JARVIS_BRAIN"] = "legacy"
+    os.environ["NEXUS_BRAIN"] = "legacy"
     try:
         brain = build_default_brain(tier="router")
         tools = getattr(brain, "_tools", {})
@@ -59,15 +59,15 @@ def test_legacy_mode_escape_works() -> None:
             "legacy path must not load spawn_worker"
         )
     finally:
-        os.environ.pop("JARVIS_BRAIN", None)
+        os.environ.pop("NEXUS_BRAIN", None)
 
 
 def test_echo_mode_escape_works() -> None:
-    os.environ["JARVIS_BRAIN"] = "echo"
+    os.environ["NEXUS_BRAIN"] = "echo"
     try:
         brain = build_default_brain(tier="router")
         import asyncio
         result = asyncio.run(brain("Hallo"))
         assert result.startswith("Echo:")
     finally:
-        os.environ.pop("JARVIS_BRAIN", None)
+        os.environ.pop("NEXUS_BRAIN", None)

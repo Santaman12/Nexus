@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.vision.tree_factory as factory_mod
-from jarvis.core.protocols import Observation, VisionSource
-from jarvis.platform.capabilities import reset_capabilities_cache
-from jarvis.vision.atspi_tree import AtspiTreeSource
-from jarvis.vision.ax_tree import AXTreeSource
-from jarvis.vision.tree_factory import NullUITreeSource, make_ui_tree_source
-from jarvis.vision.uia_tree import UIATreeSource
+import nexus.vision.tree_factory as factory_mod
+from nexus.core.protocols import Observation, VisionSource
+from nexus.platform.capabilities import reset_capabilities_cache
+from nexus.vision.atspi_tree import AtspiTreeSource
+from nexus.vision.ax_tree import AXTreeSource
+from nexus.vision.tree_factory import NullUITreeSource, make_ui_tree_source
+from nexus.vision.uia_tree import UIATreeSource
 
 
 @pytest.fixture(autouse=True)

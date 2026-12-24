@@ -1,6 +1,6 @@
 """Pin the hang-up-during-TTS abort contract of the streaming voice path.
 
-Live bug 2026-06-01 ("Jarvis shows SPEAKING the whole time even though it is
+Live bug 2026-06-01 ("Nexus shows SPEAKING the whole time even though it is
 not speaking"): a vision question ("Was siehst du hier?") runs a Gemini
 tool-use loop. The brain keeps streaming, so ``_merged_chunks`` never receives
 its end-sentinel and ``play_task`` in ``_brain_streaming`` never completes.
@@ -26,9 +26,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.bus import EventBus
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -99,7 +99,7 @@ def _make_pipeline(tts, player, brain) -> SpeechPipeline:
 
 @pytest.mark.asyncio
 async def test_hangup_during_tts_aborts_the_streaming_turn() -> None:
-    """A hangup fired while Jarvis is mid-utterance must stop the player and
+    """A hangup fired while Nexus is mid-utterance must stop the player and
     return promptly — never block until the brain stream ends. Pre-fix the
     ``asyncio.wait`` ignores the hangup event, so this turn hangs forever and
     the assertion below times out → RED."""
@@ -110,7 +110,7 @@ async def test_hangup_during_tts_aborts_the_streaming_turn() -> None:
 
     turn = asyncio.create_task(pipeline._brain_streaming("Was siehst du hier?", "de"))
 
-    # Wait until Jarvis is audibly mid-sentence, then the user hangs up.
+    # Wait until Nexus is audibly mid-sentence, then the user hangs up.
     assert await asyncio.wait_for(_event(player.play_started), timeout=2.0)
     pipeline._hangup_event.set()
 

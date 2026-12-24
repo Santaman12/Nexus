@@ -1,7 +1,7 @@
 # Deepgram STT — Research Dossier (2026-05-20)
 
 **Status:** Research-only when written. **Item 1 of the implementation list
-was built on 2026-08-23** — `jarvis/plugins/stt/deepgram_api.py`, batch REST
+was built on 2026-08-23** — `nexus/plugins/stt/deepgram_api.py`, batch REST
 against Nova-3, registered as the `deepgram-api` entry point and wired into the
 STT credential table and cross-family takeover order. Items 2-4 (a separate
 Nova-3 module, the Flux WebSocket plugin, and the pipeline rewiring that
@@ -11,13 +11,13 @@ one that gates the other two.
 1. Is Deepgram's **token / auth flow** different from Groq's simple static API key?
 2. Is Deepgram **agent-friendly** — does it deliver transcript tokens *while* the user is speaking (streaming / interim), not only after the utterance finishes?
 
-Produced by 4 parallel read-only research Jarvis-Agents (Auth, Streaming, Repo-State, Decision-Context).
+Produced by 4 parallel read-only research Nexus-Agents (Auth, Streaming, Repo-State, Decision-Context).
 
 ---
 
 ## TL;DR — answers to your two questions
 
-1. **Auth flow: YES, different — but not a problem for us.** Deepgram uses `Authorization: Token <key>` (not `Bearer`), and additionally supports short-lived ephemeral JWTs (`POST /v1/auth/grant`, 30 s default, 1 h max). For a *server-side* Python plugin (which is what Jarvis is) the static key with `Token` prefix is essentially identical effort to Groq. The ephemeral-token complexity only matters if you ship the key to a browser.
+1. **Auth flow: YES, different — but not a problem for us.** Deepgram uses `Authorization: Token <key>` (not `Bearer`), and additionally supports short-lived ephemeral JWTs (`POST /v1/auth/grant`, 30 s default, 1 h max). For a *server-side* Python plugin (which is what Nexus is) the static key with `Token` prefix is essentially identical effort to Groq. The ephemeral-token complexity only matters if you ship the key to a browser.
 
 2. **Agent-friendly streaming: YES, fully.** `interim_results=true` streams partial transcript tokens within ~150 ms while you are still speaking. `is_final`/`speech_final` flags mark preliminary vs committed. The **Flux** model goes further: built-in end-of-turn detection + `EagerEndOfTurn` so the LLM can start *before* you finish talking.
 
@@ -39,7 +39,7 @@ Produced by 4 parallel read-only research Jarvis-Agents (Auth, Streaming, Repo-S
   - The JWT only needs to be valid during the **WebSocket handshake**; the connection survives token expiry afterwards.
 - **WebSocket auth** (`wss://api.deepgram.com/v1/listen`):
   - Server-side: `Authorization: Token <key>` header on the upgrade → trivial
-  - Browser: `Sec-WebSocket-Protocol: token, <key>` workaround (browsers can't set Authorization on WS) → only relevant if Jarvis ever runs STT client-side
+  - Browser: `Sec-WebSocket-Protocol: token, <key>` workaround (browsers can't set Authorization on WS) → only relevant if Nexus ever runs STT client-side
 - **Project / key scoping:** per-key scopes (`usage:read`, `usage:write`, `keys:write`). Max 250 temp keys/day per project — Deepgram recommends the `/v1/auth/grant` JWT flow instead.
 
 ### Groq vs Deepgram (auth)
@@ -80,22 +80,22 @@ Produced by 4 parallel read-only research Jarvis-Agents (Auth, Streaming, Repo-S
 
 ## The Repo Reality Check (most important finding)
 
-The Jarvis-Agent that read the actual codebase found that **Deepgram has zero source code in the repo**:
+The Nexus-Agent that read the actual codebase found that **Deepgram has zero source code in the repo**:
 
 - `pyproject.toml` (lines ~109-115) registers `deepgram`, `deepgram-flux`, `deepgram-nova3` (plus `openai-api`) — **all point to Python modules that do not exist on disk.**
-- The contract test [`tests/contract/test_stt_protocol.py:44-47`](file:///<USER_HOME>/Desktop/Personal%20Jarvis/tests/contract/test_stt_protocol.py) literally documents them as ghost registrations and excludes them from `EXPECTED_PROVIDERS = {"groq-api"}`.
-- The `jarvis.toml` comments (`[turn] provider = "flux_integrated"`, the `deepgram-flux`/`deepgram-nova3` mentions) describe an **intended** architecture that was never built. `flux_integrated` is currently a NoOp plugin.
-- The wizard ([`wizard.py:87`](file:///<USER_HOME>/Desktop/Personal%20Jarvis/jarvis/setup/wizard.py)) and provider-spec UI already know the credential key name `deepgram_api_key` (ENV `DEEPGRAM_API_KEY`) — so the secret plumbing is ready, only the plugin module is missing.
+- The contract test [`tests/contract/test_stt_protocol.py:44-47`](file:///<USER_HOME>/Desktop/Personal%20Nexus/tests/contract/test_stt_protocol.py) literally documents them as ghost registrations and excludes them from `EXPECTED_PROVIDERS = {"groq-api"}`.
+- The `nexus.toml` comments (`[turn] provider = "flux_integrated"`, the `deepgram-flux`/`deepgram-nova3` mentions) describe an **intended** architecture that was never built. `flux_integrated` is currently a NoOp plugin.
+- The wizard ([`wizard.py:87`](file:///<USER_HOME>/Desktop/Personal%20Nexus/nexus/setup/wizard.py)) and provider-spec UI already know the credential key name `deepgram_api_key` (ENV `DEEPGRAM_API_KEY`) — so the secret plumbing is ready, only the plugin module is missing.
 
 **And the pipeline is batch-only:**
-- `_handle_utterance` ([`pipeline.py:~1929`](file:///<USER_HOME>/Desktop/Personal%20Jarvis/jarvis/speech/pipeline.py)) calls `self._utterance_stt.transcribe_pcm(full_pcm, ...)` — one call, one final transcript, after the mic closes.
+- `_handle_utterance` ([`pipeline.py:~1929`](file:///<USER_HOME>/Desktop/Personal%20Nexus/nexus/speech/pipeline.py)) calls `self._utterance_stt.transcribe_pcm(full_pcm, ...)` — one call, one final transcript, after the mic closes.
 - `stream_transcribe` exists in the protocol + Groq's shim but is **never called**.
 - There is no code path that reads interim transcripts during speech, regardless of provider.
 
 ### Groq = the parity target (what a finished Deepgram plugin needs)
-The working [`groq_api.py`](file:///<USER_HOME>/Desktop/Personal%20Jarvis/jarvis/plugins/stt/groq_api.py) has: 3-tier auth (ctor → ENV → keyring `groq_api_key`), `transcribe`, `stream_transcribe` shim, `transcribe_pcm`, `_ensure_model` no-op, `aclose`, `supports_streaming` class attr, name matching the entry-point, no `jarvis.*` imports, wizard + provider-spec UI entries, and 8 contract tests.
+The working [`groq_api.py`](file:///<USER_HOME>/Desktop/Personal%20Nexus/nexus/plugins/stt/groq_api.py) has: 3-tier auth (ctor → ENV → keyring `groq_api_key`), `transcribe`, `stream_transcribe` shim, `transcribe_pcm`, `_ensure_model` no-op, `aclose`, `supports_streaming` class attr, name matching the entry-point, no `nexus.*` imports, wizard + provider-spec UI entries, and 8 contract tests.
 
-### STT protocol contract ([`protocols.py:220-235`](file:///<USER_HOME>/Desktop/Personal%20Jarvis/jarvis/core/protocols.py))
+### STT protocol contract ([`protocols.py:220-235`](file:///<USER_HOME>/Desktop/Personal%20Nexus/nexus/core/protocols.py))
 Required: `name: str`, `supports_streaming: bool`, `async transcribe(AsyncIterator[AudioChunk]) -> Transcript`, `async stream_transcribe(...) -> AsyncIterator[Transcript]`. Plus the pipeline-practical `transcribe_pcm(...)` + `_ensure_model()`.
 
 ---
@@ -121,9 +121,9 @@ Required: `name: str`, `supports_streaming: bool`, `async transcribe(AsyncIterat
 
 ## What a future implementation would have to cover (NOT done — for the next decision)
 
-1. Build `jarvis/plugins/stt/deepgram.py` (batch REST, `name="deepgram"`, keyring `deepgram_api_key`, full protocol surface, no `jarvis.*` imports) — the Groq-parity baseline.
-2. Build `jarvis/plugins/stt/deepgram_nova3.py` (batch Nova-3).
-3. Build `jarvis/plugins/stt/deepgram_flux.py` (WebSocket streaming + EOT) — the hard one, and the one that delivers "tokens while speaking".
+1. Build `nexus/plugins/stt/deepgram.py` (batch REST, `name="deepgram"`, keyring `deepgram_api_key`, full protocol surface, no `nexus.*` imports) — the Groq-parity baseline.
+2. Build `nexus/plugins/stt/deepgram_nova3.py` (batch Nova-3).
+3. Build `nexus/plugins/stt/deepgram_flux.py` (WebSocket streaming + EOT) — the hard one, and the one that delivers "tokens while speaking".
 4. **Rewire the pipeline** to consume `stream_transcribe` / interim results + publish partial `TranscriptionUpdate` events — without this, streaming STT cannot be used regardless of provider.
 5. Contract-test coverage: add deepgram entries to `EXPECTED_PROVIDERS` + mocked-HTTP functional tests mirroring the 8 Groq tests.
 6. Config: `[stt]` keys for `model` (nova-3 / flux), `endpointing_ms`, `language` (de / multi), optional EU endpoint toggle.
@@ -136,7 +136,7 @@ Required: `name: str`, `supports_streaming: bool`, `async transcribe(AsyncIterat
 - Streaming: [Live streaming](https://developers.deepgram.com/docs/live-streaming-audio), [Interim results](https://developers.deepgram.com/docs/interim-results), [Endpointing](https://developers.deepgram.com/docs/endpointing), [Flux quickstart](https://developers.deepgram.com/docs/flux/quickstart)
 - Models/German: [Nova-3 German](https://deepgram.com/learn/deepgram-expands-nova-3-with-german-dutch-swedish-and-danish-support), [Multilingual code-switching](https://developers.deepgram.com/docs/multilingual-code-switching)
 - Pricing/Decision: [Pricing](https://deepgram.com/pricing), [Flux intro](https://deepgram.com/learn/introducing-flux-conversational-speech-recognition), [EU endpoint GA](https://deepgram.com/learn/deepgram-eu-endpoint-now-generally-available)
-- Repo evidence: `tests/contract/test_stt_protocol.py:34,44-47`, `pyproject.toml:109-115`, `jarvis/plugins/stt/groq_api.py`, `jarvis/core/protocols.py:220-235`, `jarvis/speech/pipeline.py:~1929`
+- Repo evidence: `tests/contract/test_stt_protocol.py:34,44-47`, `pyproject.toml:109-115`, `nexus/plugins/stt/groq_api.py`, `nexus/core/protocols.py:220-235`, `nexus/speech/pipeline.py:~1929`
 
 ---
 

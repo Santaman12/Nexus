@@ -15,7 +15,7 @@
 | AP-1 | Pipe `ptyprocess` `read()` straight into the str path (or `write()` a `str`) | Garbled / crashing terminal — str↔bytes mismatch at the PtyBackend seam |
 | AP-2 | Treat an empty macOS AX tree as "nothing clickable" | Silent dead feature hiding an ungranted Accessibility permission |
 | AP-3 | `pip install pyatspi` / put it in `pyproject.toml` | Linux install breaks — `pyatspi` is apt-only |
-| AP-4 | Register a Wayland global hotkey like on X11 | Hotkey silently never fires; user thinks Jarvis is deaf |
+| AP-4 | Register a Wayland global hotkey like on X11 | Hotkey silently never fires; user thinks Nexus is deaf |
 | AP-5 | Call `wm_attributes("-transparentcolor", …)` on X11 Tk | `TclError` at orb startup → crash instead of degrade |
 | AP-6 | Let a mass-skip / collection error read as green | A whole feature regresses invisibly under a "passing" matrix |
 | AP-7 | Port the 13 Windows admin ops literally via `sudo` | Nonsensical helper (`sudo winget`, `sudo sc`) — they have no Unix analogue |
@@ -76,7 +76,7 @@ and there is **no log line telling them to open System Settings → Privacy**.
 **Counter-pattern.** Detect-and-degrade per AD-13 + HN-5. Distinguish *empty* from
 *forbidden*: probe `AXIsProcessTrusted()` (cache the verdict in
 `capabilities.ax_permission_granted`); on `False`, log **one** clear English
-onboarding line (e.g. "Accessibility permission not granted — enable Jarvis in
+onboarding line (e.g. "Accessibility permission not granted — enable Nexus in
 System Settings → Privacy & Security → Accessibility to use UI-element clicking;
 falling back to pixel-click.") and then degrade to the already-working pixel path.
 Never silently empty; never hard-block.
@@ -114,10 +114,10 @@ events**. The hotkey looks wired but is dead.
 reports neither), ships "Linux hotkey done." A Wayland user (GNOME/KDE default on
 modern distros) presses the combo, nothing happens, no error, no log.
 
-**Counter-pattern.** AD-8 + HN-4. The `jarvis/platform/` capability sets
+**Counter-pattern.** AD-8 + HN-4. The `nexus/platform/` capability sets
 `is_wayland` (check `XDG_SESSION_TYPE` / `WAYLAND_DISPLAY`). On Wayland: do **not**
 register; log "Global hotkey unavailable on Wayland by OS design — use the wake-word
-to summon Jarvis" and no-op. Mirror the macOS "registered but zero events → guide to
+to summon Nexus" and no-op. Mirror the macOS "registered but zero events → guide to
 grant Input-Monitoring" detection. The hotkey is best-effort everywhere except
 Windows; the wake-word is the universal fallback.
 
@@ -142,7 +142,7 @@ A bare reuse turns the always-degrade orb into a hard crash.
 **Counter-pattern.** AD-11 `OverlaySurface` 3-tier ladder + HN-4. `TkColorKeyOverlay`
 is selected only where the attribute exists (Windows + macOS); Linux gets a
 best-effort transparent surface when a compositor is present, and the
-`TrayOnlySurface` fallback (driving the already-cross-platform `jarvis/ui/tray.py`
+`TrayOnlySurface` fallback (driving the already-cross-platform `nexus/ui/tray.py`
 pystray tray, which carries no platform marker) when it isn't. Wrap the attribute
 call in a capability check (`capabilities.has_overlay`), and on `TclError` log + fall
 to the tray tier — never let it propagate. (Wave 0 must first resolve the Tk-vs-PySide6
@@ -301,15 +301,15 @@ role/op vocabulary.
 ## AP-13 — the convenience module-scope import
 
 **The trap.** "It's a macOS-only file, surely I can `import Quartz` at the top." Any
-module-scope import of an OS-specific package executes during `import jarvis` on every
+module-scope import of an OS-specific package executes during `import nexus` on every
 platform, because the package tree is imported for entry-point discovery.
 
 **How it reproduces.** Author tops a new file with `import pyobjc` / `import pyatspi`
 / `from winpty import PtyProcess`. The import-cleanliness gate
-(`python -c "import jarvis"`, AD-4) goes red on the other two OSes; the matrix blocks
+(`python -c "import nexus"`, AD-4) goes red on the other two OSes; the matrix blocks
 the merge (or worse, a swallowed import feeds AP-6).
 
 **Counter-pattern.** HN-7 + HN-13. Lazy-import inside the function/branch that needs
 it, guarded by try/except that flips the capability, mirroring `pty_manager.py:71`
-and `ipc.py:99-110`. The capability probe lives in `jarvis/platform/`; consumers read
+and `ipc.py:99-110`. The capability probe lives in `nexus/platform/`; consumers read
 the boolean, never the import.

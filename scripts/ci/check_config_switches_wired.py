@@ -1,12 +1,12 @@
 """Dead-config-switch gate.
 
 A config field the user can set but that no code ever reads is worse than a
-missing feature: the settings screen and ``jarvis.toml`` promise behaviour that
+missing feature: the settings screen and ``nexus.toml`` promise behaviour that
 does not exist, and the user cannot tell the difference from the outside. A
-whole ``[jarvis_agents]`` section shipped that way.
+whole ``[nexus_agents]`` section shipped that way.
 
 This gate enforces the invariant: **every field declared on a config model in
-``jarvis/core/config.py`` is read by at least one line of shipped code.**
+``nexus/core/config.py`` is read by at least one line of shipped code.**
 
 What counts as reading it, deliberately narrowly:
 
@@ -19,7 +19,7 @@ Prose does not count. Field names are collected from the AST, so a comment or
 docstring merely *mentioning* a switch never keeps it alive — that is the
 difference between a switch being documented and a switch being wired. Tests do
 not count either: a switch only a test knows about is dead in the product,
-which is exactly the bug class this gate exists to catch. ``jarvis.toml`` does
+which is exactly the bug class this gate exists to catch. ``nexus.toml`` does
 not count, because writing a value is not reading it.
 
 Static analysis only — it never imports the app, so it is cheap and
@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
-_CONFIG = _REPO / "jarvis" / "core" / "config.py"
+_CONFIG = _REPO / "nexus" / "core" / "config.py"
 _SELF = Path(__file__).resolve()
 _BASELINE = Path(__file__).resolve().parent / "dead-config-switches-baseline.json"
 
@@ -48,7 +48,7 @@ _ALLOWLIST: dict[str, str] = {
     # Not a user-settable switch at all: SecretSlotScope is an internal frozen
     # dataclass describing where one keyring slot sits inside its provider
     # family. `primary_slot` IS read — by secret_family_save_plan() — but only
-    # inside jarvis/core/config.py, the one module this gate deliberately drops
+    # inside nexus/core/config.py, the one module this gate deliberately drops
     # from its corpus (see `path in (_CONFIG, _SELF)` below). An honest read
     # there can therefore never register, so the finding is a blind spot rather
     # than a dead switch.
@@ -56,10 +56,10 @@ _ALLOWLIST: dict[str, str] = {
 }
 
 #: Directories whose Python counts as a "reader" of a config field.
-_CODE_ROOTS = ("jarvis", "scripts")
+_CODE_ROOTS = ("nexus", "scripts")
 
 #: Frontend sources — a switch may be surfaced only by the settings UI.
-_FRONTEND = Path("jarvis") / "ui" / "web" / "frontend" / "src"
+_FRONTEND = Path("nexus") / "ui" / "web" / "frontend" / "src"
 
 _TS_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 _TS_TOKEN = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")

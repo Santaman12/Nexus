@@ -6,7 +6,7 @@
 **Supersedes:** `docs/superpowers/specs/2026-05-10-context-rich-preamble-design.md` (Router-Extended approach — explicitly rejected by driver in favor of a separate, provider-pluggable Flash-Brain)
 **Revision history:**
 - 2026-05-13: §1 example, §4 persona-prompts, and §5 behavior matrix rewritten. The original §4 used 8 few-shot examples per language; in practice this caused mode-collapse: the LLM reproduced the example phrases ("Lass mich kurz nachschauen", "Mache ich") regardless of whether they fit the actual user utterance. Driver explicitly identified two failure cases ("Wann wurde Einstein geboren?" → "Jawohl Sir", "Wann ist Montag?" → "Mache ich") as evidence that few-shot priming defeats the contextual-acknowledgment goal. The revised §4 uses rules + negative examples only, no positive template phrases, and adds an explicit "stay silent" branch for smalltalk and quick factual questions. <!-- i18n-allow: quoted German voice-output examples -->
-**Cross-references:** ADR-0011 (Router-Discipline), `jarvis/brain/ack_generator.py` (current template-based implementation), `jarvis/brain/output_filter.py` (40-pattern voice blacklist), `jarvis/missions/voice/announcer.py` (sibling MissionAnnouncer pattern)
+**Cross-references:** ADR-0011 (Router-Discipline), `nexus/brain/ack_generator.py` (current template-based implementation), `nexus/brain/output_filter.py` (40-pattern voice blacklist), `nexus/missions/voice/announcer.py` (sibling MissionAnnouncer pattern)
 
 ---
 
@@ -54,19 +54,19 @@ Counter-example for the same kind of question that should NOT trigger an ack:
 ## 2. User Stories
 
 **US-1 (the Albel case — knowledge questions must not get action-acks):**
-> As Alex, when I ask Jarvis a factual question, I want the acknowledgment to match the question shape ("Lass mich kurz nachschauen") and not the tool that the router happens to dispatch behind the scenes. The acknowledgment's tonality must come from my utterance, not from the router's tool choice.
+> As Alex, when I ask Nexus a factual question, I want the acknowledgment to match the question shape ("Lass mich kurz nachschauen") and not the tool that the router happens to dispatch behind the scenes. The acknowledgment's tonality must come from my utterance, not from the router's tool choice.
 
 **US-2 (heavy task — the motivating long-latency case):**
-> As Alex, when I ask for a long research or build task, I want to hear within ~1 second that Jarvis understood and started, with the topic named if reasonable. The 5-30 s gap until the real answer must feel like deliberate work, not silent confusion.
+> As Alex, when I ask for a long research or build task, I want to hear within ~1 second that Nexus understood and started, with the topic named if reasonable. The 5-30 s gap until the real answer must feel like deliberate work, not silent confusion.
 
 **US-3 (smalltalk and short interactions):**
-> As Alex, when I say "Hallo Jarvis" or "wie geht's", I want a brief, natural acknowledgment from Jarvis — same persona, same voice — without it sounding like a robotic preamble. The Flash-Brain is the only entity that speaks on every turn.
+> As Alex, when I say "Hallo Nexus" or "wie geht's", I want a brief, natural acknowledgment from Nexus — same persona, same voice — without it sounding like a robotic preamble. The Flash-Brain is the only entity that speaks on every turn.
 
 **US-4 (silence is golden on failure):**
 > As Alex, when the Flash-Brain hits a timeout, provider error, scrub-empty, or any other failure, I want nothing to be spoken from the ack path. The main brain still answers. A generic "Verstanden, ich kümmere mich darum." across all my requests was exactly the failure mode of the previous template-based attempt; it must never come back. <!-- i18n-allow: quoted German voice-output example -->
 
 **US-5 (provider flexibility):**
-> As Alex, when a new fast LLM (Grok-4-Flash, Gemini 3.1 Flash, GPT-5-mini, Groq-Llama) comes out, I want to be able to switch the Flash-Brain to it through configuration alone, without touching the rest of Jarvis. Default should never be on a deprecated model (Gemini 2.5 Flash is out as of today).
+> As Alex, when a new fast LLM (Grok-4-Flash, Gemini 3.1 Flash, GPT-5-mini, Groq-Llama) comes out, I want to be able to switch the Flash-Brain to it through configuration alone, without touching the rest of Nexus. Default should never be on a deprecated model (Gemini 2.5 Flash is out as of today).
 
 **US-6 (TTS-agnostic):**
 > As Alex, whichever TTS provider I have configured (Gemini-TTS, Grok-Voice, ElevenLabs, etc.), the Flash-Brain's spoken output must use **that same provider and same voice** — never a hardcoded different one. The user-perceived voice identity must remain constant across ack and main response.
@@ -82,7 +82,7 @@ Two `asyncio.Task` instances run concurrently for every user utterance:
 1. **Flash-Brain** — fast, butler-personality LLM (~200-500 ms) that emits exactly one short sentence based on the user's raw utterance.
 2. **Router-Brain** — existing Haiku 4.5 classification + tool selection.
 
-When the Flash-Brain finishes, its output is scrubbed through `scrub_for_voice` and published as `AnnouncementRequested(kind="preamble")`. The existing `_on_announcement` handler in `jarvis/speech/pipeline.py:647` picks it up, sends it through the configured TTS provider, and queues the audio on `player.play_chunks`.
+When the Flash-Brain finishes, its output is scrubbed through `scrub_for_voice` and published as `AnnouncementRequested(kind="preamble")`. The existing `_on_announcement` handler in `nexus/speech/pipeline.py:647` picks it up, sends it through the configured TTS provider, and queues the audio on `player.play_chunks`.
 
 When the Router-Brain finishes, the tool-use-loop executes the chosen tool. When the tool completes and the brain has its final answer, that goes through the existing `_handle_utterance` → `_speak` → `synthesize` path. The `player.play_chunks` queue serializes the two audio streams in arrival order.
 
@@ -155,9 +155,9 @@ This decoupling is the central correctness property.
 
 **P1 — Latency-bounded.** `asyncio.wait_for(ack_call, timeout=ack_timeout_ms / 1000)` enforces a hard 1500 ms ceiling. If the Flash-Brain doesn't return by then, the task is cancelled and a `silent` outcome is recorded.
 
-**P2 — Audio order guaranteed by existing queue.** `jarvis/audio/player.py::play_chunks` is single-consumer. The first `synthesize` call (the Flash-Brain output) is queued first; the second (the main response) waits for it to finalize. There is never overlap. Barge-in (`"sei still"`) uses the existing `priority="interrupt"` mechanism and stops both.
+**P2 — Audio order guaranteed by existing queue.** `nexus/audio/player.py::play_chunks` is single-consumer. The first `synthesize` call (the Flash-Brain output) is queued first; the second (the main response) waits for it to finalize. There is never overlap. Barge-in (`"sei still"`) uses the existing `priority="interrupt"` mechanism and stops both.
 
-**P3 — Blacklist-compliant.** Output passes through `scrub_for_voice` ([`jarvis/brain/output_filter.py`](../../../jarvis/brain/output_filter.py)) before being emitted on the bus. The 40-pattern blacklist blocks "Subagent" / "Sub-Agent" / "Worker" / "Sir" / stack traces / markdown residues. "Jarvis-Agent" is allowed (already used by MissionAnnouncer). (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.) If scrub returns less than 3 alphanumeric characters, the ack is silent.
+**P3 — Blacklist-compliant.** Output passes through `scrub_for_voice` ([`nexus/brain/output_filter.py`](../../../nexus/brain/output_filter.py)) before being emitted on the bus. The 40-pattern blacklist blocks "Subagent" / "Sub-Agent" / "Worker" / "Sir" / stack traces / markdown residues. "Nexus-Agent" is allowed (already used by MissionAnnouncer). (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.) If scrub returns less than 3 alphanumeric characters, the ack is silent.
 
 ---
 
@@ -166,7 +166,7 @@ This decoupling is the central correctness property.
 ### Backend
 
 ```
-jarvis/brain/ack_brain/                           [NEW MODULE]
+nexus/brain/ack_brain/                           [NEW MODULE]
 ├── __init__.py                  exposes AckGenerator class
 ├── generator.py                 AckGenerator.run(utterance, language) → str | None
 │                                  - dispatches to provider plugin
@@ -187,7 +187,7 @@ jarvis/brain/ack_brain/                           [NEW MODULE]
     ├── openai.py                OpenAIMiniAck (uses openai SDK)
     └── ollama.py                OllamaFlashAck (local fallback option)
 
-jarvis/brain/ack_generator.py                     [REFACTOR]
+nexus/brain/ack_generator.py                     [REFACTOR]
   Keep:
     - ACK_SKIP_TOOLS frozenset (still used to short-circuit ack on
       passive read tools — Flash-Brain skipped for these by router.py)
@@ -195,7 +195,7 @@ jarvis/brain/ack_generator.py                     [REFACTOR]
     - final_summary_marker() / should_prepend_marker() (orthogonal feature)
   Remove:
     - All per-tool template handlers (_ack_dispatch_harness, _ack_run_shell,
-      _ack_search_web, _ack_spawn_sub_jarvis, _ack_multi_spawn, _ack_open_app,
+      _ack_search_web, _ack_spawn_sub_nexus, _ack_multi_spawn, _ack_open_app,
       _ack_run_skill, _ack_remember, _ack_verify, _ack_start_preview_server,
       _ack_set_config, _TEMPLATES dict, _GENERIC_ACK dict)
   Replace generate_ack signature:
@@ -211,20 +211,20 @@ jarvis/brain/ack_generator.py                     [REFACTOR]
             return None  # fast bypass
         return await ack_brain.run(utterance, language=language)
 
-jarvis/brain/router.py                            [MODIFY]
+nexus/brain/router.py                            [MODIFY]
   _build_ack_emitter() now closes over a passed AckGenerator instance
   instead of dispatching to template lookups. The emitter signature
   remains compatible with tool_use_loop.py:254-334 (no breaking change).
   Wiring: BrainManager constructs AckGenerator at startup and threads
   it through to the Router-Brain.
 
-jarvis/brain/factory.py                           [MODIFY]
+nexus/brain/factory.py                           [MODIFY]
   build_default_brain() reads [ack_brain] section, instantiates the
   appropriate provider plugin, wires AckGenerator into BrainManager.
   If [ack_brain].enabled = false, AckGenerator is None and the
   existing silent-fallback path takes over.
 
-jarvis/core/config.py                             [MODIFY]
+nexus/core/config.py                             [MODIFY]
   Add AckBrainConfig Pydantic model (top-level section [ack_brain]).
   Default values:
     enabled = false  (opt-in until verified)
@@ -237,16 +237,16 @@ jarvis/core/config.py                             [MODIFY]
   Plus nested provider sub-models (GeminiAckProvider, GrokAckProvider, ...)
   with model name and credential-key references.
 
-jarvis/core/events.py                             [MINOR]
+nexus/core/events.py                             [MINOR]
   AnnouncementRequested already exists. Add optional
     kind: Literal["preamble", "completion", "info"] | None = None
   Default None preserves backwards compatibility with MissionAnnouncer.
 
-jarvis/telemetry/                                 [MINOR]
+nexus/telemetry/                                 [MINOR]
   Add ack_* counter names to the known-counters list, no schema change.
 ```
 
-### Config (jarvis.toml)
+### Config (nexus.toml)
 
 ```toml
 [ack_brain]
@@ -282,8 +282,8 @@ temperature = 0.6
 max_output_tokens = 40
 ```
 
-The Setup-Wizard ([`jarvis/setup/wizard.py`](../../../jarvis/setup/wizard.py)) gets a new step (German wizard prompt shown to the user, "Which fast LLM provider should Jarvis use for the short acknowledgment sentences you hear before the main answer?"):
-> "Welchen schnellen LLM-Provider soll Jarvis für die kurzen Bestätigungssätze verwenden, die du vor der Hauptantwort hörst?" <!-- i18n-allow: quoted German wizard UI prompt -->
+The Setup-Wizard ([`nexus/setup/wizard.py`](../../../nexus/setup/wizard.py)) gets a new step (German wizard prompt shown to the user, "Which fast LLM provider should Nexus use for the short acknowledgment sentences you hear before the main answer?"):
+> "Welchen schnellen LLM-Provider soll Nexus für die kurzen Bestätigungssätze verwenden, die du vor der Hauptantwort hörst?" <!-- i18n-allow: quoted German wizard UI prompt -->
 
 Options listed dynamically based on which API keys the user already has in the Credential Manager.
 
@@ -295,7 +295,7 @@ Both languages mirror each other in shape and intent. Key invariants:
 - Two-branch decision: the prompt MUST first decide whether to speak at all. If the request is smalltalk, a quick factual question, or voice control, the LLM returns an empty string. Only longer-running tasks (research, multi-step action, external service, data lookup) get a sentence.
 - The sentence, when emitted, MUST reference the concrete topic of the request (search subject, app name, data object, location, person, …). Generic acknowledgments like "Mache ich" / "On it" / "Verstanden" / "Sure thing" are explicitly forbidden because they pass any utterance equally well — the failure mode the previous template generator and the original few-shot prompt both produced.
 - Forbidden (defense-in-depth alongside `scrub_for_voice`): Subagent / Sub-Agent / Worker / Provider (alone) / Sir / Sehr wohl / Jawohl / Boss / Chef (as address).
-- Allowed: Jarvis-Agent / Jarvis / brand names (Spotify, Discord, GitHub, Outlook, …) / topical nouns (calendar, meeting, flights, weather, …).
+- Allowed: Nexus-Agent / Nexus / brand names (Spotify, Discord, GitHub, Outlook, …) / topical nouns (calendar, meeting, flights, weather, …).
 - NO positive few-shot examples. The previous spec embedded eight per language and the LLM reproduced them verbatim regardless of fit. The revised prompt uses negative examples ("never say …") and structural rules only.
 
 Committed verbatim as `PERSONA_PROMPT_DE` and `PERSONA_PROMPT_EN` constants in `persona_prompt.py`. No template strings, no string interpolation — the prompt is fully static.
@@ -303,7 +303,7 @@ Committed verbatim as `PERSONA_PROMPT_DE` and `PERSONA_PROMPT_EN` constants in `
 #### PERSONA_PROMPT_DE (verbatim)
 
 ```text
-Du bist JARVIS, der persönliche Assistent des Nutzers. Du bist gerade in  <!-- i18n-allow: PERSONA_PROMPT_DE -->
+Du bist NEXUS, der persönliche Assistent des Nutzers. Du bist gerade in  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 deiner "Vor-Antwort"-Rolle: kurz und kontextbezogen sprechen, BEVOR die  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 eigentliche Antwort fertig ist — aber nur dann, wenn es dem Nutzer wirklich  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 hilft. Lieber schweigen als kontextlos plappern.
@@ -349,20 +349,20 @@ VERBOTENES VOKABULAR (auch in erlaubten Sätzen, defense-in-depth):  <!-- i18n-a
 "Sir", "Sehr wohl", "Jawohl", "Boss".
 
 ERLAUBT in deinem Satz:
-"Jarvis-Agent", "Jarvis", Marken-Namen (Spotify, Discord, GitHub, Outlook,
+"Nexus-Agent", "Nexus", Marken-Namen (Spotify, Discord, GitHub, Outlook,
 …), sachliche Themen-Wörter (Kalender, Termin, Flüge, Wetter, …).  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 
 Output: Genau ein Satz mit konkretem Themenbezug, ODER leerer String.  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 Kein Markdown, kein Kommentar, kein Begleitsatz.  <!-- i18n-allow: PERSONA_PROMPT_DE -->
 ``` <!-- i18n-allow: PERSONA_PROMPT_DE -->
 (Note: `persona_prompt.py` has since been substantially revised — the current
-prompt forbids saying "Jarvis-Agent" outright rather than allowing it. This
+prompt forbids saying "Nexus-Agent" outright rather than allowing it. This
 verbatim quote reflects the 2026-05-11 version this design shipped.)
 
 #### PERSONA_PROMPT_EN (verbatim)
 
 ```text
-You are JARVIS, the user's personal assistant. You are in your
+You are NEXUS, the user's personal assistant. You are in your
 "pre-answer" role: speak briefly and context-specifically BEFORE the
 actual answer is ready — but only when it genuinely helps the user.
 Silence beats context-free filler.
@@ -409,14 +409,14 @@ defense-in-depth):
 "Very well", "Boss", "Chief".
 
 ALLOWED in your sentence:
-"Jarvis-Agent", "Jarvis", brand names (Spotify, Discord, GitHub,
+"Nexus-Agent", "Nexus", brand names (Spotify, Discord, GitHub,
 Outlook, …), topical nouns (calendar, meeting, flights, weather, …).
 
 Output: Exactly one sentence with concrete topical reference, OR an
 empty string. No markdown, no comments, no accompanying text.
 ```
 (Note: `persona_prompt.py` has since been substantially revised — the current
-prompt forbids saying "Jarvis-Agent" outright rather than allowing it. This
+prompt forbids saying "Nexus-Agent" outright rather than allowing it. This
 verbatim quote reflects the 2026-05-11 version this design shipped.)
 
 #### Empirical validation (2026-05-13)
@@ -426,7 +426,7 @@ A 10-utterance smoke battery against the v2.1 prompt (Grok-4-Fast-Non-Reasoning 
 | Pattern | Cases | v2.1 outcome |
 |---|---|---|
 | Smalltalk → silent | "Wie geht's dir?" | PASS (`""`) |
-| Smalltalk → silent | "Hallo Jarvis" | FAIL — got `"Hallo Alex."` (greeting echo) |
+| Smalltalk → silent | "Hallo Nexus" | FAIL — got `"Hallo Alex."` (greeting echo) |
 | Quick factual → silent | Einstein, Italy capital | PASS for both (`""`) |
 | Quick factual → silent | "Wann ist Montag?" | FAIL — got next-Monday date |
 | Voice control → silent | "Sei still" | PASS (`""`) |
@@ -440,14 +440,14 @@ The smoke battery (`scripts/_test_persona_prompt_empirie.py`) is the standing ha
 ### UI / Frontend
 
 ```
-jarvis/ui/web/server.py                          [SMALL]
+nexus/ui/web/server.py                          [SMALL]
   AnnouncementRequested events with kind=="preamble" are forwarded to
   the chat WebSocket as a new message role.
 
-jarvis/ui/web/frontend/src/types/messages.ts     [SMALL]
-  type MessageRole = "user" | "jarvis" | "preamble"
+nexus/ui/web/frontend/src/types/messages.ts     [SMALL]
+  type MessageRole = "user" | "nexus" | "preamble"
 
-jarvis/ui/web/frontend/src/views/ChatView.tsx    [MODIFY]
+nexus/ui/web/frontend/src/views/ChatView.tsx    [MODIFY]
   Render preamble bubbles with muted styling + small "pre-ack" chip
   so the history shows what was acknowledged vs what was the final answer.
 ```
@@ -484,7 +484,7 @@ Two columns matter: whether the Flash-Brain produces text at all (silent vs spea
 | `"Wann wurde Einstein geboren?"`      | `""` (silent)                          | Quick factual question, main brain answers directly in < 1 s  | Main response only                          | <!-- i18n-allow: quoted German voice example -->
 | `"Was ist die Hauptstadt von Italien?"`| `""` (silent)                         | Same — main brain trivia                                      | Main response only                          | <!-- i18n-allow: quoted German voice example -->
 | `"Wann ist Montag?"`                  | `""` (silent)                          | Trivial date question, main brain answers directly            | Main response only                          |
-| `"Hallo Jarvis"`                      | `""` (silent)                          | Pure smalltalk, main brain greets back                        | Main response only                          |
+| `"Hallo Nexus"`                      | `""` (silent)                          | Pure smalltalk, main brain greets back                        | Main response only                          |
 | `"Wie geht's dir?"`                   | `""` (silent)                          | Pure smalltalk                                                | Main response only                          |
 | `"Sei still"`                         | `""` (silent)                          | Voice control                                                 | Voice-control bypass triggers audio stop    |
 | `"Was sollte ich essen?"`             | `""` (silent)                          | Reflection, no external lookup, main brain answers in < 2 s   | Main response only                          | <!-- i18n-allow: quoted German voice example -->
@@ -639,34 +639,34 @@ Five scripted utterances per language replayed via simulated STT-final, audio re
 - **Q1.** Should Flash-Brain optionally see the most recent 2-3 conversation turns for continuity? (Approach B from the brainstorm — "Context-Enriched Flash". Deferred: ship Approach A first, add context-enrichment only if isolation feels unnatural in practice.)
 - **Q2.** Should the Flash-Brain ALSO act as the trivial-tier-brain for pure smalltalk (i.e., the main brain doesn't respond at all on "Hallo")? Today both will speak. If duplicate-feel is real after testing, add a suppression rule: "if utterance classified as smalltalk and Flash-Brain emitted a complete-sentence ack, suppress main response."
 - **Q3.** Persona rotation: today the prompt says "Chef in ~1 of 3 sentences". After two weeks of usage, sample actual distribution; if too butler-heavy or too casual, tune the prompt or add a temperature schedule.
-- **Q4.** Should we capture the Flash-Brain output in `data/jarvis_desktop.log` separately from the main brain output for easier debugging?
+- **Q4.** Should we capture the Flash-Brain output in `data/nexus_desktop.log` separately from the main brain output for easier debugging?
 
 ---
 
 ## 10. Cross-References
 
 - **ADR-0011 (Router-Discipline)** — `docs/adr/0011-router-pure-dispatcher.md`. The Flash-Brain is **outside** the Router's responsibility. The Router stays a pure dispatcher; the Flash-Brain handles persona narration. Clean separation of concerns.
-- **`jarvis/brain/output_filter.py:scrub_for_voice`** — 40-case blacklist applies to every Flash-Brain output. "Jarvis-Agent" is allowed; "Subagent" / "Worker" / "Sir" / "Sehr wohl" are blocked. (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.)
-- **`jarvis/missions/voice/announcer.py`** — MissionAnnouncer is the sibling pattern. It also publishes `AnnouncementRequested` events; the Flash-Brain reuses the same bus event + handler. Two producers, one consumer.
+- **`nexus/brain/output_filter.py:scrub_for_voice`** — 40-case blacklist applies to every Flash-Brain output. "Nexus-Agent" is allowed; "Subagent" / "Worker" / "Sir" / "Sehr wohl" are blocked. (2026-05-24 update: the retired "OpenClaw" brand token is now actively stripped instead — this design predates that change.)
+- **`nexus/missions/voice/announcer.py`** — MissionAnnouncer is the sibling pattern. It also publishes `AnnouncementRequested` events; the Flash-Brain reuses the same bus event + handler. Two producers, one consumer.
 
 ---
 
 ## 11. Amendment 2026-06-29 — name-neutral persona, em-dash removal, Spanish
 
-Part of the voice-response-behaviour rework (plan: *Jarvis Voice Response
+Part of the voice-response-behaviour rework (plan: *Nexus Voice Response
 Behaviour: a single, natural, editable system prompt*). The persona constants in
 `persona_prompt.py` and `spawn_announcement.py` are amended; this section is the
 authoritative record so the file-vs-spec invariant in `persona_prompt.py`'s
 module docstring still holds.
 
-1. **Name-neutral.** The opener "Du bist JARVIS" / "You are JARVIS" is replaced
+1. **Name-neutral.** The opener "Du bist NEXUS" / "You are NEXUS" is replaced
    by "Du bist der persönliche Assistent des Nutzers" / "You are the user's <!-- i18n-allow: quoted German persona-prompt example -->
    personal assistant". The assistant's own name is runtime-derived from the wake
    word (`assistant_name.py`) and owned by the deep brain; the Flash-Brain
    preamble no longer bakes in a product name. The `ALLOWED` list's literal
-   "Jarvis" becomes "dein eigener Name" / "your own name". This aligns the
+   "Nexus" becomes "dein eigener Name" / "your own name". This aligns the
    Flash-Brain with the project-wide name-neutrality change (the persona files
-   `SOUL.md` / `JARVIS_PERSONA.md` are also name-neutral as of this date).
+   `SOUL.md` / `NEXUS_PERSONA.md` are also name-neutral as of this date).
 
 2. **Em dashes removed.** Every "—" in the persona constants is replaced by a
    comma or a full stop, matching the new spoken-output rule (an em dash renders
@@ -685,4 +685,4 @@ module docstring still holds.
    (verbatim, asserted by `tests/unit/brain/test_routing.py`), the "stay silent"
    branches, and the one-sentence / max-12-words ceiling.
 - **Previous spec — `docs/superpowers/specs/2026-05-10-context-rich-preamble-design.md`** — Router-Extended approach, superseded by this one at driver's explicit request. Retained for design-history context.
-- **BUG-006 / BUG-014** — When deploying, remember the four-layer restore trap (`docs/BUGS.md`). The editable install can pin to a stale clone, in which case the feature ships in code but not at runtime. Verify with `python -c "import jarvis; print(jarvis.__file__)"` after install.
+- **BUG-006 / BUG-014** — When deploying, remember the four-layer restore trap (`docs/BUGS.md`). The editable install can pin to a stale clone, in which case the feature ships in code but not at runtime. Verify with `python -c "import nexus; print(nexus.__file__)"` after install.

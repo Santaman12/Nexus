@@ -1,4 +1,4 @@
-"""Unit tests for `jarvis.memory.curator.merger.Merger`.
+"""Unit tests for `nexus.memory.curator.merger.Merger`.
 
 Covers:
 - User facts land in USER.md (set + observation log).
@@ -13,11 +13,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.events import ProfileUpdated
-from jarvis.memory.curator.extractor import Candidate
-from jarvis.memory.curator.merger import Merger
-from jarvis.memory.people import PersonStore
-from jarvis.memory.user_profile import UserProfile
+from nexus.core.events import ProfileUpdated
+from nexus.memory.curator.extractor import Candidate
+from nexus.memory.curator.merger import Merger
+from nexus.memory.people import PersonStore
+from nexus.memory.user_profile import UserProfile
 
 
 # ----------------------------------------------------------------------

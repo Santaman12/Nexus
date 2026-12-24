@@ -1,13 +1,13 @@
 """Wake-model warm-up: the first LIVE transcription must not be cold.
 
-Forensic (2026-06-28): after a fresh boot the user had to say "Hey Jarvis"
+Forensic (2026-06-28): after a fresh boot the user had to say "Hey Nexus"
 TWICE — the first wake was swallowed, the second worked. Root cause: the boot
 path loaded the wake Whisper model with ``_ensure_model`` (weights into VRAM)
 and immediately reported "listening", but never ran a real inference. On a
 faster-whisper / CTranslate2 CUDA backend the FIRST ``model.transcribe`` pays a
 one-off cold cost (kernel selection/JIT, cuDNN algo search, memory-pool setup)
 of several seconds; steady state is ~100 ms. That cold inference landed on the
-user's first "Hey Jarvis": the rolling-window wake loop blocked on it long
+user's first "Hey Nexus": the rolling-window wake loop blocked on it long
 enough that the wake audio rolled out of the 1.8 s buffer before the transcript
 returned, so the first wake was missed.
 
@@ -17,8 +17,8 @@ turbo/cuda hot-swap, so the swapped-in model is warm too).
 """
 from __future__ import annotations
 
-from jarvis.plugins.stt import fwhisper
-from jarvis.plugins.stt.fwhisper import FasterWhisperProvider
+from nexus.plugins.stt import fwhisper
+from nexus.plugins.stt.fwhisper import FasterWhisperProvider
 
 
 class _FakeInfo:
@@ -46,7 +46,7 @@ def test_warm_up_runs_a_real_inference_not_just_model_load(monkeypatch) -> None:
     # Model loaded …
     assert p._model is model
     # … AND a real inference ran (this is what primes the CUDA/cuDNN kernels so
-    # the user's first "Hey Jarvis" hits a warm engine, not a cold one).
+    # the user's first "Hey Nexus" hits a warm engine, not a cold one).
     assert model.transcribe_calls >= 1
 
 

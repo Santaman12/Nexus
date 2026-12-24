@@ -12,16 +12,16 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import HarnessResult
-from jarvis.tasks.runner import TaskRunner, _safe_format
-from jarvis.tasks.schema import (
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import HarnessResult
+from nexus.tasks.runner import TaskRunner, _safe_format
+from nexus.tasks.schema import (
     HarnessDispatchAction,
     TaskSpec,
     TriggerOnEvent,
 )
-from jarvis.tasks.store import TaskStore
+from nexus.tasks.store import TaskStore
 
 
 class FakeHarnessManager:

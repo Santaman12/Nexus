@@ -24,8 +24,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.ui.web.fast_bootstrap import FastBootstrap
-from jarvis.ui.web.spa_build import (
+from nexus.ui.web.fast_bootstrap import FastBootstrap
+from nexus.ui.web.spa_build import (
     HOLDING_ATTRIBUTE,
     HOLDING_MARKER,
     build_is_complete,
@@ -151,7 +151,7 @@ class TestHoldingPage:
         assert f"indexOf('{HOLDING_ATTRIBUTE}')" in page
         assert f"indexOf('{HOLDING_MARKER}')" not in page
         root = Path(__file__).resolve().parents[4]
-        source = (root / "jarvis" / "ui" / "web" / "frontend" / "index.html").read_text(
+        source = (root / "nexus" / "ui" / "web" / "frontend" / "index.html").read_text(
             encoding="utf-8"
         )
         assert HOLDING_MARKER in source
@@ -163,13 +163,13 @@ class TestHoldingPage:
 
     def test_it_never_paints_a_trademarked_name(self) -> None:
         # The splash shows the user's own assistant name or nothing at all.
-        assert "Jarvis" not in holding_page_html()
+        assert "Nexus" not in holding_page_html()
 
     def test_it_resolves_the_theme_without_asking_the_backend(self) -> None:
         # Reading [ui] theme meant a synchronous load_config() on the one event
         # loop that is simultaneously serving every asset of the landing build.
         page = holding_page_html()
-        assert "jarvis.theme" in page
+        assert "nexus.theme" in page
         assert ":root.dark" in page
 
 
@@ -241,7 +241,7 @@ class TestTheRealAppServesTheHoldingPage:
 
     @staticmethod
     def _response(monkeypatch: pytest.MonkeyPatch, dist: Path) -> Any:
-        from jarvis.ui.web import server as server_mod
+        from nexus.ui.web import server as server_mod
 
         monkeypatch.setattr(server_mod, "DIST_DIR", dist)
         monkeypatch.setattr(server_mod, "INDEX_FILE", dist / "index.html")

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.events import EventEnvelope, MissionDispatched, now_ms
-from jarvis.missions.ids import uuid7_str
+from nexus.missions.events import EventEnvelope, MissionDispatched, now_ms
+from nexus.missions.ids import uuid7_str
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def make_envelope():
         *,
         mission_id: str | None = None,
         prompt: str = "test mission",
-        source_actor: str = "hauptjarvis",
+        source_actor: str = "hauptnexus",
     ) -> EventEnvelope:
         return EventEnvelope(
             mission_id=mission_id or uuid7_str(),

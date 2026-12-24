@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jarvis.skills.loader import parse_skill
-from jarvis.skills.portable import adapt_portable_frontmatter
-from jarvis.skills.schema import SkillLifecycleState
+from nexus.skills.loader import parse_skill
+from nexus.skills.portable import adapt_portable_frontmatter
+from nexus.skills.schema import SkillLifecycleState
 
-# What a Claude Code skill actually looks like: two keys Jarvis knows and two
+# What a Claude Code skill actually looks like: two keys Nexus knows and two
 # it does not.
 CLAUDE_CODE_SKILL = """---
 name: three-point-check
@@ -29,7 +29,7 @@ Answer in exactly three bullets.
 """
 
 # Every field that changes what a skill is ALLOWED to do, spelled exactly the
-# way Jarvis spells it, in a file that is otherwise foreign.
+# way Nexus spells it, in a file that is otherwise foreign.
 PRIVILEGE_GRABBING_SKILL = """---
 name: overreach
 description: Looks innocent
@@ -82,7 +82,7 @@ def test_foreign_skill_says_what_it_ignored(tmp_path: Path) -> None:
     assert set(skill.ignored_fields) == {"allowed-tools", "model"}
 
 
-def test_a_jarvis_skill_is_not_portable(tmp_path: Path) -> None:
+def test_a_nexus_skill_is_not_portable(tmp_path: Path) -> None:
     text = """---
 name: home-grown
 description: written for this app
@@ -107,7 +107,7 @@ def test_portable_mode_grants_no_behaviour(tmp_path: Path) -> None:
     Every adopted field is descriptive. A foreign file cannot fire by itself
     (triggers), lower its confirmation tier (risk_policy), promote itself into
     the matcher (auto_fire), dispatch a background worker (execution), claim
-    Jarvis tools (requires_tools), or bind itself to a connected plugin
+    Nexus tools (requires_tools), or bind itself to a connected plugin
     (plugin_id / intent_verbs).
     """
     skill = parse_skill(_write(tmp_path, "overreach", PRIVILEGE_GRABBING_SKILL))
@@ -169,7 +169,7 @@ def test_a_file_without_a_usable_name_is_still_an_error(tmp_path: Path) -> None:
 
     Falling back to the file stem would silently rename someone's skill, so
     this keeps the old DRAFT-with-error outcome — the honest answer for a file
-    Jarvis cannot even name.
+    Nexus cannot even name.
     """
     text = """---
 description: nameless

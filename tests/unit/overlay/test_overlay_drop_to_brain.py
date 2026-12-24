@@ -15,14 +15,14 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.drop_context import items_from_paths
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.overlay import drop_bridge
-from jarvis.ui.drop_intake import capture_presence_drop
+from nexus.brain.drop_context import items_from_paths
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.overlay import drop_bridge
+from nexus.ui.drop_intake import capture_presence_drop
 
 
 class _FakeBrain:
@@ -49,7 +49,7 @@ class _RecordingDispatcher:
 
 
 def _manager() -> tuple[BrainManager, _RecordingDispatcher]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     m = BrainManager(config=cfg, bus=EventBus(), tools={})
     rec = _RecordingDispatcher()
@@ -65,7 +65,7 @@ def teardown_function() -> None:
 
 
 def _wire_desktop_app_drop(manager, loop, done: asyncio.Event) -> None:
-    """Wire the overlay drop EXACTLY as jarvis/ui/desktop_app.py does.
+    """Wire the overlay drop EXACTLY as nexus/ui/desktop_app.py does.
 
     Including the return leg: the bar's visible confirmation is driven by the
     verdict reported here, so a test that omitted it would prove a chain the

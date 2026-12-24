@@ -5,8 +5,8 @@
 
 ## Goal
 
-Let the user pick, inside the Jarvis Settings view, (a) which audio OUTPUT
-device Jarvis's voice plays on and (b) which MICROPHONE Jarvis listens with —
+Let the user pick, inside the Nexus Settings view, (a) which audio OUTPUT
+device Nexus's voice plays on and (b) which MICROPHONE Nexus listens with —
 with an "Automatic" default, live application (no app restart), and graceful
 cross-platform / headless degradation.
 
@@ -16,20 +16,20 @@ The heavy lifting is already in place; this feature is mostly *surfacing* it:
 
 - `[audio].input_device` / `[audio].output_device` (str, default
   `"auto-headset"`) already exist in `AudioConfig`
-  (`jarvis/core/config.py:1125`) and are threaded into the `SpeechPipeline`
-  (`jarvis/ui/desktop_app.py:2404`) and the voice watchdog
-  (`jarvis/speech/watchdog.py:150`).
-- Output: `AudioPlayer` (`jarvis/audio/player.py`) resolves `"auto-headset"`,
+  (`nexus/core/config.py:1125`) and are threaded into the `SpeechPipeline`
+  (`nexus/ui/desktop_app.py:2404`) and the voice watchdog
+  (`nexus/speech/watchdog.py:150`).
+- Output: `AudioPlayer` (`nexus/audio/player.py`) resolves `"auto-headset"`,
   skips the localized MME/DirectSound mapper, HDMI/SPDIF sinks and the
   WDM-KS host API (BUG-014), and has a runtime `set_device()` hot-swap.
-- Input: `MicrophoneCapture` (`jarvis/audio/capture.py`) has the twin resolver
+- Input: `MicrophoneCapture` (`nexus/audio/capture.py`) has the twin resolver
   (loopback/virtual-mic aware, MME-preferred for 16 kHz) plus host-API
   fallback and a stall watchdog.
 - Live re-arm: the wake session already aborts + reopens the mic when
-  `SpeechPipeline._wake_reload_event` is set (`jarvis/speech/pipeline.py:4434`)
+  `SpeechPipeline._wake_reload_event` is set (`nexus/speech/pipeline.py:4434`)
   — built for live wake-word switches, reusable for a mic switch.
 - Settings pattern: the `tts-volume` GET/PUT route pair
-  (`jarvis/ui/web/settings_routes.py:1735`) + `useTtsVolume` hook +
+  (`nexus/ui/web/settings_routes.py:1735`) + `useTtsVolume` hook +
   `VolumeGroup.tsx` is the exact end-to-end template (persist via
   `config_writer`, live-apply via pipeline, i18n keys in en/de/es).
 - `[audio]` is NOT pinned in `scripts/config-soll.json`, so a plain TOML patch <!-- i18n-allow: filename reference -->
@@ -60,7 +60,7 @@ The heavy lifting is already in place; this feature is mostly *surfacing* it:
   power-user priority list with the explicit pick and would overwrite
   hand-maintained entries.
 
-### 1. New module `jarvis/audio/devices.py`
+### 1. New module `nexus/audio/devices.py`
 
 - `list_devices(*, output: bool) -> list[AudioDeviceInfo]` —
   `AudioDeviceInfo(name, is_default)`. Filters: direction-capable, not the

@@ -1,4 +1,4 @@
-"""`jarvis local-models ...` — the "Local models" section from a terminal.
+"""`nexus local-models ...` — the "Local models" section from a terminal.
 
 Every command must hit the exact mounted route with the exact body, the
 provider must default to ``ollama`` and follow ``--provider``, and the three
@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
+from nexus.cli_ctl.__main__ import app
 
 runner = CliRunner()
 _BASE = "/api/providers/ollama/local-models"

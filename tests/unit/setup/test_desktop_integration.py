@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.setup import desktop_integration as di
+from nexus.setup import desktop_integration as di
 
 
 def _managed_root(tmp_path: Path) -> Path:
@@ -26,7 +26,7 @@ def test_windows_uninstall_values_are_per_user_app_metadata(tmp_path: Path) -> N
 
     values = di.windows_uninstall_values(root, version="9.8.7", icon_path=icon)
 
-    assert values["DisplayName"] == "Personal Jarvis"
+    assert values["DisplayName"] == "Personal Nexus"
     assert values["DisplayVersion"] == "9.8.7"
     assert values["InstallLocation"] == str(root)
     assert str(root / "install" / "uninstall.ps1") in str(values["UninstallString"])
@@ -64,10 +64,10 @@ def test_linux_managed_install_gets_searchable_application_entry(tmp_path: Path)
 
     assert report.ok is True
     assert report.artifacts == ("applications_menu_entry",)
-    entry = apps / "personal-jarvis.desktop"
+    entry = apps / "personal-nexus.desktop"
     text = entry.read_text(encoding="utf-8")
-    assert "Name=Personal Jarvis" in text
-    assert "StartupWMClass=personal-jarvis" in text
+    assert "Name=Personal Nexus" in text
+    assert "StartupWMClass=personal-nexus" in text
 
 
 def test_headless_linux_does_not_create_desktop_artifacts(
@@ -97,7 +97,7 @@ def test_macos_managed_install_gets_real_app_bundle(
     # never succeed against it. The REAL darwin build + LaunchServices probe is
     # covered by the dedicated "Build and self-probe" step in
     # .github/workflows/macos-desktop.yml and tests/unit/setup/test_macos_app_bundle.py.
-    from jarvis.setup import macos_app_bundle as mab
+    from nexus.setup import macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "linux")
 
@@ -109,13 +109,13 @@ def test_macos_managed_install_gets_real_app_bundle(
 
     assert report.ok is True
     assert report.artifacts == ("applications_bundle",)
-    assert (apps / "Personal Jarvis.app" / "Contents" / "Info.plist").is_file()
+    assert (apps / "Personal Nexus.app" / "Contents" / "Info.plist").is_file()
 
 
 def test_macos_bundle_failure_warning_carries_recorded_reason(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     root = _managed_root(tmp_path)
 
@@ -143,7 +143,7 @@ def test_macos_bundle_failure_warning_carries_recorded_reason(
 def test_macos_bundle_failure_without_recorded_reason_says_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     root = _managed_root(tmp_path)
     monkeypatch.setattr(mab, "_LAST_ERROR", None)
@@ -164,7 +164,7 @@ def test_macos_bundle_failure_without_recorded_reason_says_unknown(
 def test_linux_uninstall_removes_application_entry(tmp_path: Path) -> None:
     apps = tmp_path / "applications"
     apps.mkdir()
-    entry = apps / "personal-jarvis.desktop"
+    entry = apps / "personal-nexus.desktop"
     entry.write_text("[Desktop Entry]\n", encoding="utf-8")
 
     report = di.remove_desktop_integration(
@@ -186,7 +186,7 @@ def test_windows_managed_install_is_visible_to_start_and_installed_apps(
     # A throwaway Desktop too — never write into the real one from a test.
     desktop = tmp_path / "Desktop"
     desktop.mkdir()
-    subkey = rf"Software\PersonalJarvisTests\DesktopIntegration\{tmp_path.name}"
+    subkey = rf"Software\PersonalNexusTests\DesktopIntegration\{tmp_path.name}"
     aumid = f"PersonalJarvis.Test.DesktopIntegration.{tmp_path.name}"
     aumid_subkey = rf"Software\Classes\AppUserModelId\{aumid}"
     try:
@@ -206,17 +206,17 @@ def test_windows_managed_install_is_visible_to_start_and_installed_apps(
             "installed_apps_registration",
             "windows_app_identity",
         }
-        assert (programs / "Personal Jarvis.lnk").is_file()
+        assert (programs / "Personal Nexus.lnk").is_file()
         # The Desktop entry is what Windows Search can actually see: the
         # per-user Start Menu lives under %APPDATA%, which the content index
         # excludes by default (forensic 2026-08-16 — the app was unfindable by
         # name on such a box while its Start-Menu .lnk sat right there).
-        assert (desktop / "Personal Jarvis.lnk").is_file()
+        assert (desktop / "Personal Nexus.lnk").is_file()
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, subkey) as key:
-            assert winreg.QueryValueEx(key, "DisplayName")[0] == "Personal Jarvis"
+            assert winreg.QueryValueEx(key, "DisplayName")[0] == "Personal Nexus"
             assert winreg.QueryValueEx(key, "InstallLocation")[0] == str(root)
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, aumid_subkey) as key:
-            assert winreg.QueryValueEx(key, "DisplayName")[0] == "Personal Jarvis"
+            assert winreg.QueryValueEx(key, "DisplayName")[0] == "Personal Nexus"
 
         removed = di.remove_desktop_integration(
             platform="win32",
@@ -226,9 +226,9 @@ def test_windows_managed_install_is_visible_to_start_and_installed_apps(
             windows_aumid=aumid,
         )
         assert removed.ok is True
-        assert not (programs / "Personal Jarvis.lnk").exists()
+        assert not (programs / "Personal Nexus.lnk").exists()
         # An uninstall that leaves an icon on the desktop has not uninstalled.
-        assert not (desktop / "Personal Jarvis.lnk").exists()
+        assert not (desktop / "Personal Nexus.lnk").exists()
         with pytest.raises(FileNotFoundError):
             winreg.OpenKey(winreg.HKEY_CURRENT_USER, subkey)
         with pytest.raises(FileNotFoundError):
@@ -242,7 +242,7 @@ def test_windows_managed_install_is_visible_to_start_and_installed_apps(
 
 
 def test_desktop_boot_repairs_registration_after_first_paint() -> None:
-    import jarvis.ui.desktop_app as desktop_app
+    import nexus.ui.desktop_app as desktop_app
 
     source = inspect.getsource(desktop_app.DesktopApp._inject_token)
     assert "_start_desktop_integration_repair" in source
@@ -255,12 +255,12 @@ def test_desktop_boot_repairs_registration_after_first_paint() -> None:
 # and removes them again on uninstall. Two things must therefore never happen
 # from inside a frozen app: writing a second, source-shaped launcher over the
 # installer's working one (a frozen executable cannot run
-# "<interpreter> -m jarvis.ui.web.launcher" at all), and deleting an artifact
+# "<interpreter> -m nexus.ui.web.launcher" at all), and deleting an artifact
 # it did not create.
 
 
 def _freeze(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Make ``jarvis.core.frozen.is_frozen()`` report a PyInstaller onedir bundle."""
+    """Make ``nexus.core.frozen.is_frozen()`` report a PyInstaller onedir bundle."""
 
     internal = tmp_path / "bundle" / "_internal"
     internal.mkdir(parents=True)
@@ -284,7 +284,7 @@ def test_frozen_install_registers_nothing(
         platform=platform,
         windows_programs_dir=programs,
         windows_desktop_dir=tmp_path / "Desktop",
-        windows_registry_subkey=rf"Software\PersonalJarvisTests\Frozen\{tmp_path.name}",
+        windows_registry_subkey=rf"Software\PersonalNexusTests\Frozen\{tmp_path.name}",
         windows_aumid=f"PersonalJarvis.Test.Frozen.{tmp_path.name}",
         macos_applications_dir=apps,
         linux_applications_dir=apps,
@@ -305,21 +305,21 @@ def test_frozen_uninstall_leaves_the_installers_artifacts_alone(
     _freeze(monkeypatch, tmp_path)
     apps = tmp_path / "applications"
     apps.mkdir()
-    entry = apps / "personal-jarvis.desktop"
+    entry = apps / "personal-nexus.desktop"
     entry.write_text("[Desktop Entry]\n", encoding="utf-8")
-    bundle_plist = apps / "Personal Jarvis.app" / "Contents" / "Info.plist"
+    bundle_plist = apps / "Personal Nexus.app" / "Contents" / "Info.plist"
     bundle_plist.parent.mkdir(parents=True)
     bundle_plist.write_text("<plist/>\n", encoding="utf-8")
     programs = tmp_path / "Programs"
     programs.mkdir()
-    shortcut = programs / "Personal Jarvis.lnk"
+    shortcut = programs / "Personal Nexus.lnk"
     shortcut.write_bytes(b"the installer's own launcher")
 
     report = di.remove_desktop_integration(
         platform=platform,
         windows_programs_dir=programs,
         windows_desktop_dir=tmp_path / "Desktop",
-        windows_registry_subkey=rf"Software\PersonalJarvisTests\Frozen\{tmp_path.name}",
+        windows_registry_subkey=rf"Software\PersonalNexusTests\Frozen\{tmp_path.name}",
         windows_aumid=f"PersonalJarvis.Test.Frozen.{tmp_path.name}",
         macos_applications_dir=apps,
         linux_applications_dir=apps,
@@ -342,7 +342,7 @@ def test_frozen_build_writes_no_linux_application_entry(
     # reachable off Linux, and inside an AppImage sys.executable points into a
     # mount that is gone the moment the app exits - so the entry this would
     # write launches nothing at all.
-    from jarvis.ui import icon_utils
+    from nexus.ui import icon_utils
 
     _freeze(monkeypatch, tmp_path)
     apps = tmp_path / "applications"
@@ -352,7 +352,7 @@ def test_frozen_build_writes_no_linux_application_entry(
 
 
 def test_windows_shortcut_writers_consult_the_frozen_guard() -> None:
-    from jarvis.ui import icon_utils
+    from nexus.ui import icon_utils
 
     for writer in (
         icon_utils.ensure_start_menu_shortcut,
@@ -366,7 +366,7 @@ def test_windows_shortcut_writers_consult_the_frozen_guard() -> None:
 def test_frozen_windows_build_does_not_touch_the_installers_shortcut(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.ui import icon_utils
+    from nexus.ui import icon_utils
 
     _freeze(monkeypatch, tmp_path)
     programs = tmp_path / "Programs"

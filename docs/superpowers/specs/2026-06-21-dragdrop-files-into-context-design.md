@@ -1,4 +1,4 @@
-# Drag-and-drop files & content onto Jarvis → proactive reaction in context
+# Drag-and-drop files & content onto Nexus → proactive reaction in context
 
 **Date:** 2026-06-21
 **Status:** Design approved (maintainer pre-approved the concept; one hard
@@ -7,9 +7,9 @@ condition — works on macOS, Windows AND Linux).
 ## 1. Goal & user intent
 
 The maintainer wants to drop **anything droppable** — a file, an image, a
-document, selected text, a URL — onto the on-screen Jarvis presence (the bar /
-the mascot ghost) and have the dropped content **become part of Jarvis'
-conversation context**, with Jarvis **reacting proactively** to it. The reaction
+document, selected text, a URL — onto the on-screen Nexus presence (the bar /
+the mascot ghost) and have the dropped content **become part of Nexus'
+conversation context**, with Nexus **reacting proactively** to it. The reaction
 is *decided by the model from the content*, not hard-coded: an image → comment
 on what stands out / "how does this look to you?" / analyse it; a document →
 "let me take a look". In the maintainer's words: trust the model's intelligence,
@@ -24,15 +24,15 @@ from dropping **mission cards** to dropping **arbitrary OS content**.
 The bar / mascot are separate **Tk overlay windows**; a native OS file-drop onto
 a Tk window is platform-specific and historically Windows-fragile. The
 2026-06-15 spec already resolved this for missions by making the **in-app React
-`JarvisDock`** the primary, cloud-first, all-OS drop surface (it mirrors the
+`NexusDock`** the primary, cloud-first, all-OS drop surface (it mirrors the
 active display style, so it *feels* like dropping onto the bar/ghost). We reuse
 that decision:
 
-- **PRIMARY (must-ship, fully cross-platform): extend `JarvisDock` to accept OS
+- **PRIMARY (must-ship, fully cross-platform): extend `NexusDock` to accept OS
   file/content drops via HTML5 `dataTransfer`.** HTML5 drag-and-drop in the
   pywebview/browser window natively yields files, `text/plain`, `text/uri-list`
   and images on Windows, macOS, Linux **and** any headless browser. This is the
-  faithful, robust realisation of "drop anything onto Jarvis" and satisfies the
+  faithful, robust realisation of "drop anything onto Nexus" and satisfies the
   hard cross-platform condition by construction.
 - **DESKTOP EXTRA (cross-platform, gated, graceful): native file/text drop on
   the floating Tk bar + mascot** via the cross-platform `tkdnd` Tcl extension
@@ -53,12 +53,12 @@ new mechanic is carrying **images** into that turn so the multimodal brain can
 *see* a dropped picture.
 
 ```
-Web dock:   [OS drag] → JarvisDock onDrop → FormData(files[], text, thread_id)
+Web dock:   [OS drag] → NexusDock onDrop → FormData(files[], text, thread_id)
                        → POST /api/chat/drop ─┐
 Tk overlay: [OS drag] → drop_target callback (Tk thread)                │
                        → marshal to loop → ingest_drop(...) ────────────┤
                                                                         v
-        jarvis/brain/drop_context.py
+        nexus/brain/drop_context.py
           1. classify each item by MIME → (directive text, ImageBlocks)
           2. brain.inject_images_for_turn(trace_id, images)      # image seam
           3. bus.publish(MessageSent(role="user", trace_id=trace_id,
@@ -115,26 +115,26 @@ directive language (same as mission-drop).
 ## 4. Components & files
 
 **Backend (new):**
-- `jarvis/brain/drop_context.py` — pure classify+compose + `ingest_drop(bus,
+- `nexus/brain/drop_context.py` — pure classify+compose + `ingest_drop(bus,
   brain, thread_id, items, dragged_text)`; no FastAPI import.
-- `jarvis/ui/web/drop_routes.py` — `POST /api/chat/drop` (multipart `files[]` +
+- `nexus/ui/web/drop_routes.py` — `POST /api/chat/drop` (multipart `files[]` +
   form `thread_id`, `text`, `surface`); reads UploadFiles → items → `ingest_drop`.
   Mirrors the avatar-upload pattern (size cap, bytes validation).
-- `jarvis/overlay/drop_target.py` — cross-platform `DropTarget` seam: `Protocol`
+- `nexus/overlay/drop_target.py` — cross-platform `DropTarget` seam: `Protocol`
   + `tkinterdnd2` impl + null no-op + `make_drop_target()` factory (AD-6 shape,
-  mirrors `jarvis/overlay/surface.py`). Lazy imports; never raises.
+  mirrors `nexus/overlay/surface.py`). Lazy imports; never raises.
 
 **Backend (touched):**
-- `jarvis/brain/manager.py` — `inject_images_for_turn` + the pop in
+- `nexus/brain/manager.py` — `inject_images_for_turn` + the pop in
   `_collect_vision_images`; add `"ui.drop"` to `_NON_SPAWN_SOURCE_LAYERS`.
-- `jarvis/ui/web/server.py` / route registration — mount `drop_routes`.
-- `ui/orb/overlay.py` + `jarvis/ui/jarvisbar/overlay.py` — attach the drop
+- `nexus/ui/web/server.py` / route registration — mount `drop_routes`.
+- `ui/orb/overlay.py` + `nexus/ui/nexusbar/overlay.py` — attach the drop
   target after the Tk root is built (additive; color-key rendering untouched, AD-7).
-- `jarvis/ui/desktop_app.py` — wire the overlay drop callback → marshal → ingest.
+- `nexus/ui/desktop_app.py` — wire the overlay drop callback → marshal → ingest.
 - `pyproject.toml` — `tkinterdnd2` in the `[desktop]` extra.
 
 **Frontend (touched):**
-- `components/JarvisDock.tsx` — accept native file/content drags (a file-drag
+- `components/NexusDock.tsx` — accept native file/content drags (a file-drag
   `armed` state independent of the mission-drag store; `dataTransfer.files` +
   `text/uri-list` + `text/plain`); build `FormData`; `POST /api/chat/drop`;
   reuse the existing bloom/flash/chime feedback.

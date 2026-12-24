@@ -11,18 +11,18 @@ from __future__ import annotations
 
 import re
 
-from jarvis.artifacts.brief import (
+from nexus.artifacts.brief import (
     MAX_PREVIOUS_HTML_CHARS,
     artifact_filename,
     build_artifact_brief,
 )
-from jarvis.artifacts.design_guide import (
+from nexus.artifacts.design_guide import (
     GIGI_MARK_SVG,
     PAGE_SKELETON,
     THEME_BOOTSTRAP_JS,
     THEME_CSS,
 )
-from jarvis.missions.stream_evidence import clean_request_body
+from nexus.missions.stream_evidence import clean_request_body
 
 
 def test_filename_comes_from_the_title_and_stays_short() -> None:
@@ -180,7 +180,7 @@ def test_the_brief_teaches_the_page_anatomy_and_the_writing() -> None:
 
 def test_the_colophon_carries_the_gigi_mark_and_never_the_star() -> None:
     assert GIGI_MARK_SVG in PAGE_SKELETON
-    assert "Personal Jarvis" in PAGE_SKELETON
+    assert "Personal Nexus" in PAGE_SKELETON
     assert 'class="eye"' in GIGI_MARK_SVG
     assert "star" not in GIGI_MARK_SVG.lower()
 

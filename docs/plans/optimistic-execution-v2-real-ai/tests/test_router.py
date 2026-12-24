@@ -106,7 +106,7 @@ class TestClassifySmallTalk:
         assert classify("Hallo") == RouteKind.SMALLTALK  # i18n-allow
 
     def test_hi_is_smalltalk(self):
-        assert classify("hi Jarvis") == RouteKind.SMALLTALK  # i18n-allow
+        assert classify("hi Nexus") == RouteKind.SMALLTALK  # i18n-allow
 
     def test_wie_geht_is_smalltalk(self):
         assert classify("wie geht es dir heute") == RouteKind.SMALLTALK  # i18n-allow
@@ -183,7 +183,7 @@ class TestClassifyLatency:
         "Trag einen Termin ein",  # i18n-allow
         "installier das Update",  # i18n-allow
         "öffne den Browser",  # i18n-allow
-        "hi Jarvis",  # i18n-allow
+        "hi Nexus",  # i18n-allow
         "wie geht es dir",  # i18n-allow
         "danke",  # i18n-allow
         "Lautstärke erhöhen",  # i18n-allow

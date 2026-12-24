@@ -7,50 +7,50 @@ import os
 
 import pytest
 
-import jarvis.core.branding as branding
+import nexus.core.branding as branding
 
 _CURRENT_IDENTITY = {
-    "PRODUCT_NAME": "Personal Jarvis",
-    "PRODUCT_COMPACT_NAME": "PersonalJarvis",
-    "PRODUCT_SLUG": "personal-jarvis",
-    "CONFIG_FILE_NAME": "jarvis.toml",
-    "KEYRING_SERVICE_NAME": "personal-jarvis",
+    "PRODUCT_NAME": "Personal Nexus",
+    "PRODUCT_COMPACT_NAME": "PersonalNexus",
+    "PRODUCT_SLUG": "personal-nexus",
+    "CONFIG_FILE_NAME": "nexus.toml",
+    "KEYRING_SERVICE_NAME": "personal-nexus",
     "CONTROL_KEY_PREFIX": "jctl_",
-    "SESSION_COOKIE_NAME": "jarvis_session",
-    "MANAGED_INSTALL_MARKER": ".jarvis-managed-install",
-    "DEFAULT_INSTALL_DIR_NAME": ".personal-jarvis",
-    "WINDOWS_USER_DATA_DIR_NAME": "Jarvis",
-    "FALLBACK_USER_DATA_DIR_NAME": ".jarvis",
-    "DESKTOP_OUTPUT_MIRROR_DIR_NAME": "Jarvis-Output",
-    "WINDOWS_MUTEX_NAME": r"Global\PersonalJarvis_v1",
+    "SESSION_COOKIE_NAME": "nexus_session",
+    "MANAGED_INSTALL_MARKER": ".nexus-managed-install",
+    "DEFAULT_INSTALL_DIR_NAME": ".personal-nexus",
+    "WINDOWS_USER_DATA_DIR_NAME": "Nexus",
+    "FALLBACK_USER_DATA_DIR_NAME": ".nexus",
+    "DESKTOP_OUTPUT_MIRROR_DIR_NAME": "Nexus-Output",
+    "WINDOWS_MUTEX_NAME": r"Global\PersonalNexus_v1",
     "WINDOWS_APP_USER_MODEL_ID": "PersonalJarvis.PersonalJarvis",
     "WINDOWS_UNINSTALL_REGISTRY_SUBKEY": (
-        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalJarvis"
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalNexus"
     ),
-    "WINDOWS_AUTOSTART_TASK_NAME": "Personal Jarvis Autostart",
-    "WINDOWS_SHORTCUT_FILE_NAME": "Personal Jarvis.lnk",
-    "WINDOWS_AUTOSTART_DESCRIPTION": "Personal Jarvis (Autostart)",
+    "WINDOWS_AUTOSTART_TASK_NAME": "Personal Nexus Autostart",
+    "WINDOWS_SHORTCUT_FILE_NAME": "Personal Nexus.lnk",
+    "WINDOWS_AUTOSTART_DESCRIPTION": "Personal Nexus (Autostart)",
     "WINDOWS_BRANDED_LAUNCHER_FILE_NAME": "PersonalJarvis.exe",
-    "WINDOWS_BRANDED_LAUNCHER_DIR_NAME": "PersonalJarvis",
-    "WINDOWS_BRANDED_LAUNCH_ENV_VAR": "JARVIS_BRANDED_LAUNCH",
-    "MACOS_APP_NAME": "Personal Jarvis",
-    "MACOS_APP_DIR_NAME": "Personal Jarvis.app",
-    "MACOS_EXECUTABLE_NAME": "PersonalJarvis",
-    "MACOS_BUNDLE_ID": "com.personal-jarvis.desktop",
+    "WINDOWS_BRANDED_LAUNCHER_DIR_NAME": "PersonalNexus",
+    "WINDOWS_BRANDED_LAUNCH_ENV_VAR": "NEXUS_BRANDED_LAUNCH",
+    "MACOS_APP_NAME": "Personal Nexus",
+    "MACOS_APP_DIR_NAME": "Personal Nexus.app",
+    "MACOS_EXECUTABLE_NAME": "PersonalNexus",
+    "MACOS_BUNDLE_ID": "com.personal-nexus.desktop",
     "MACOS_DMG_BUNDLE_ID": "ai.personaljarvis.desktop",
-    "MACOS_AUTOSTART_LABEL": "com.personal-jarvis.autostart",
-    "LINUX_APP_NAME": "Personal Jarvis",
-    "LINUX_DESKTOP_ENTRY_FILE_NAME": "personal-jarvis.desktop",
-    "LINUX_WM_CLASS": "personal-jarvis",
+    "MACOS_AUTOSTART_LABEL": "com.personal-nexus.autostart",
+    "LINUX_APP_NAME": "Personal Nexus",
+    "LINUX_DESKTOP_ENTRY_FILE_NAME": "personal-nexus.desktop",
+    "LINUX_WM_CLASS": "personal-nexus",
     "DEFAULT_OFFICIAL_REPO_SLUG": "PersonalJarvis/PersonalJarvis",
-    "OFFICIAL_REPO_SLUG_ENV_VAR": "JARVIS_OFFICIAL_REPO_SLUG",
+    "OFFICIAL_REPO_SLUG_ENV_VAR": "NEXUS_OFFICIAL_REPO_SLUG",
     "OFFICIAL_REPO_SLUG": "PersonalJarvis/PersonalJarvis",
-    "OFFICIAL_REPO_URL": "https://github.com/PersonalJarvis/PersonalJarvis",
+    "OFFICIAL_REPO_URL": "https://github.com/PersonalJarvis/PersonalNexus",
     "OFFICIAL_REPO_GIT_URL": "https://github.com/PersonalJarvis/PersonalJarvis.git",
     "OFFICIAL_RELEASES_LATEST_API_URL": (
         "https://api.github.com/repos/PersonalJarvis/PersonalJarvis/releases/latest"
     ),
-    "UPDATER_USER_AGENT": "PersonalJarvis-Updater",
+    "UPDATER_USER_AGENT": "PersonalNexus-Updater",
 }
 
 
@@ -69,7 +69,7 @@ def test_default_exported_identity_values_are_frozen() -> None:
 def test_official_repo_slug_override_is_exact() -> None:
     assert (
         branding.resolve_official_repo_slug(
-            {"JARVIS_OFFICIAL_REPO_SLUG": "RenamedOrg/RenamedRepo"}
+            {"NEXUS_OFFICIAL_REPO_SLUG": "RenamedOrg/RenamedRepo"}
         )
         == "RenamedOrg/RenamedRepo"
     )
@@ -89,4 +89,4 @@ def test_official_repo_slug_override_is_exact() -> None:
 )
 def test_official_repo_slug_override_rejects_non_exact_values(value: str) -> None:
     with pytest.raises(ValueError, match="exact owner/repository slug"):
-        branding.resolve_official_repo_slug({"JARVIS_OFFICIAL_REPO_SLUG": value})
+        branding.resolve_official_repo_slug({"NEXUS_OFFICIAL_REPO_SLUG": value})

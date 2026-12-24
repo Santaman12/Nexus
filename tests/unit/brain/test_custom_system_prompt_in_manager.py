@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.core.config as core_config
-from jarvis.brain import persona_loader
-from jarvis.brain.manager import BrainManager
-from jarvis.core.config import load_config
+import nexus.core.config as core_config
+from nexus.brain import persona_loader
+from nexus.brain.manager import BrainManager
+from nexus.core.config import load_config
 
 
 def _manager() -> BrainManager:
@@ -39,7 +39,7 @@ def _isolate_data_dir(tmp_path, monkeypatch: pytest.MonkeyPatch):
 
 def test_default_persona_block_present_without_custom() -> None:
     prompt = _manager()._build_system_prompt()
-    # A signature phrase from the packaged JARVIS_PERSONA.md persona block
+    # A signature phrase from the packaged NEXUS_PERSONA.md persona block
     # (persona was reworked; "voice companion" opens the new first sentence).
     assert "voice companion" in prompt
 

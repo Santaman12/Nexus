@@ -1,6 +1,6 @@
-# B5 — Jarvis ↔ Wiki Integration: Overview
+# B5 — Nexus ↔ Wiki Integration: Overview
 
-**Goal.** Make the long-term Obsidian wiki actively part of Jarvis: writes happen automatically at session end, reads happen automatically before the brain answers. End state: a voice turn like "Hey Jarvis, wann ist Alex geboren" returns the answer sourced from a wiki note that Jarvis previously wrote himself.
+**Goal.** Make the long-term Obsidian wiki actively part of Nexus: writes happen automatically at session end, reads happen automatically before the brain answers. End state: a voice turn like "Hey Nexus, wann ist Alex geboren" returns the answer sourced from a wiki note that Nexus previously wrote himself.
 
 **This document is the single source of truth for B5.** All four parallel coding agents read this first, then their own `AGENT-X-*.md` briefing.
 
@@ -10,7 +10,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Voice turn: "Hey Jarvis, …"                             │
+│  Voice turn: "Hey Nexus, …"                             │
 │                                                          │
 │   ┌────────────────┐         ┌──────────────────┐       │
 │   │ Brain (router) │ ──────▶ │ Tool: wiki-recall │ ←── Agent B
@@ -55,10 +55,10 @@ The whole stack runs on top of B0 (foundation), B1 (WikiCurator + supporting inf
 
 | Code | Name | Owns | One-sentence mission |
 |------|------|------|----------------------|
-| **A** | `write-wiring` | `jarvis/memory/wiki/integration.py` (new) + bootstrap hooks | Subscribe `IdleEntered`, drive `SessionRollupWorker` → `CuratorScheduler`, wire into `jarvis/ui/web/server.py` startup. |
-| **B** | `recall-tool` | `jarvis/memory/wiki/search.py` + `jarvis/plugins/tool/wiki_recall.py` | Provide a `VaultSearch` engine (file-walking + frontmatter-aware grep) and a `wiki-recall` Router tool that exposes it to the brain. |
-| **C** | `context-injection` | `jarvis/brain/wiki_context.py` (new) + hook in `manager.py` | Before each brain call, extract 1–3 keywords from user text, run `VaultSearch`, and prepend up to ~1500 chars of matched snippets to the system prompt. Latency-bounded. |
-| **D** | `scheduler` | `jarvis/memory/wiki/scheduler.py` + `jarvis/memory/wiki/lock.py` (new) | Coordinate when the Curator actually runs: post-session trigger, optional periodic, file-based lock to prevent two parallel curator runs. |
+| **A** | `write-wiring` | `nexus/memory/wiki/integration.py` (new) + bootstrap hooks | Subscribe `IdleEntered`, drive `SessionRollupWorker` → `CuratorScheduler`, wire into `nexus/ui/web/server.py` startup. |
+| **B** | `recall-tool` | `nexus/memory/wiki/search.py` + `nexus/plugins/tool/wiki_recall.py` | Provide a `VaultSearch` engine (file-walking + frontmatter-aware grep) and a `wiki-recall` Router tool that exposes it to the brain. |
+| **C** | `context-injection` | `nexus/brain/wiki_context.py` (new) + hook in `manager.py` | Before each brain call, extract 1–3 keywords from user text, run `VaultSearch`, and prepend up to ~1500 chars of matched snippets to the system prompt. Latency-bounded. |
+| **D** | `scheduler` | `nexus/memory/wiki/scheduler.py` + `nexus/memory/wiki/lock.py` (new) | Coordinate when the Curator actually runs: post-session trigger, optional periodic, file-based lock to prevent two parallel curator runs. |
 
 Agents work in **parallel** from the same baseline branch (see §6). The Wave-2 step is owned by the review agent (me), not by the four agents.
 
@@ -71,7 +71,7 @@ These signatures are **non-negotiable**. Any agent that deviates breaks the merg
 ### 3.1 `VaultSearch` (owned by Agent B, consumed by Agent C)
 
 ```python
-# jarvis/memory/wiki/search.py
+# nexus/memory/wiki/search.py
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,16 +93,16 @@ class VaultSearch:
         Returns [] (never raises) when vault_root is missing or empty."""
 ```
 
-### 3.2 `bootstrap_wiki_integration` (owned by Agent A, called by `jarvis/ui/web/server.py`)
+### 3.2 `bootstrap_wiki_integration` (owned by Agent A, called by `nexus/ui/web/server.py`)
 
 ```python
-# jarvis/memory/wiki/integration.py
+# nexus/memory/wiki/integration.py
 
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from jarvis.core.bus import EventBus
-from jarvis.core.config import WikiIntegrationConfig
-from jarvis.memory.wiki.protocols import PageRepository
+from nexus.core.bus import EventBus
+from nexus.core.config import WikiIntegrationConfig
+from nexus.memory.wiki.protocols import PageRepository
 
 class WikiIntegrationHandle:
     async def shutdown(self) -> None: ...
@@ -123,12 +123,12 @@ async def bootstrap_wiki_integration(
 ### 3.3 `CuratorScheduler` (owned by Agent D, called by Agent A in Wave 2)
 
 ```python
-# jarvis/memory/wiki/scheduler.py
+# nexus/memory/wiki/scheduler.py
 
 from enum import Enum
 from dataclasses import dataclass
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.lock import VaultLock
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.lock import VaultLock
 
 class TriggerSource(str, Enum):
     SESSION_END = "session_end"
@@ -161,7 +161,7 @@ class CuratorScheduler:
 ### 3.4 `WikiRecallTool` (owned by Agent B, called by the brain via `ROUTER_TOOLS`)
 
 ```python
-# jarvis/plugins/tool/wiki_recall.py
+# nexus/plugins/tool/wiki_recall.py
 
 class WikiRecallTool:
     name: str = "wiki-recall"
@@ -182,7 +182,7 @@ class WikiRecallTool:
     }
     input_examples: list[dict] = [
         {"query": "Alex birthday"},
-        {"query": "Personal Jarvis architecture"},
+        {"query": "Personal Nexus architecture"},
     ]
 
     def __init__(self, search: "VaultSearch") -> None: ...
@@ -192,7 +192,7 @@ class WikiRecallTool:
 ### 3.5 `WikiContextInjector` (owned by Agent C, called from `BrainManager.generate`)
 
 ```python
-# jarvis/brain/wiki_context.py
+# nexus/brain/wiki_context.py
 
 class WikiContextInjector:
     def __init__(
@@ -241,10 +241,10 @@ Each entry is a hard rule plus a one-line why. Violations are the most common re
 Each agent works in **its own git worktree**, branched off `b5-base` (set up by the review agent before spawning — see §6). Path convention:
 
 ```
-<USER_HOME>\Desktop\jarvis-b5-agent-A\
-<USER_HOME>\Desktop\jarvis-b5-agent-B\
-<USER_HOME>\Desktop\jarvis-b5-agent-C\
-<USER_HOME>\Desktop\jarvis-b5-agent-D\
+<USER_HOME>\Desktop\nexus-b5-agent-A\
+<USER_HOME>\Desktop\nexus-b5-agent-B\
+<USER_HOME>\Desktop\nexus-b5-agent-C\
+<USER_HOME>\Desktop\nexus-b5-agent-D\
 ```
 
 Worktree branch names: `impl/b5-agent-A`, `…B`, `…C`, `…D`.
@@ -340,11 +340,11 @@ After all four agents commit and report, the review agent:
    ```
 
 6. Runs the live voice demo:
-   - Launch desktop app: `Start-Process pythonw -ArgumentList "-m","jarvis.ui.web.launcher"`
-   - Say: "Hey Jarvis, schreib in dein Wiki: Alex wurde 1985 geboren."  <!-- i18n-allow: live voice-demo utterance, real speech input example -->
+   - Launch desktop app: `Start-Process pythonw -ArgumentList "-m","nexus.ui.web.launcher"`
+   - Say: "Hey Nexus, schreib in dein Wiki: Alex wurde 1985 geboren."  <!-- i18n-allow: live voice-demo utterance, real speech input example -->
    - Wait for `IdleEntered` (~2 minutes) or trigger `flush_session()` manually via the existing CLI.
    - Verify a new note appears under `wiki/obsidian-vault/10-notes/` mentioning Alex + 1985.
-   - Say: "Hey Jarvis, wann ist Alex geboren?"  <!-- i18n-allow: live voice-demo utterance, real speech input example -->
+   - Say: "Hey Nexus, wann ist Alex geboren?"  <!-- i18n-allow: live voice-demo utterance, real speech input example -->
    - Verify the TTS response references 1985, sourced from the wiki.
 
 If the voice demo passes, B5 is done.
@@ -355,6 +355,6 @@ If the voice demo passes, B5 is done.
 
 - All four agent branches merged into `impl/b5-base` without breaking the §6 pre-flight test set.
 - New integration tests under `tests/integration/memory/wiki/` are green.
-- The §7 voice demo succeeds end-to-end on the live Jarvis instance.
+- The §7 voice demo succeeds end-to-end on the live Nexus instance.
 - `docs/plans/b5/00-OVERVIEW.md` (this file) gets a final section appended titled `## Outcome` with one paragraph: what shipped, what was deferred, any follow-ups.
-- The dashboard `jarvis-status-dashboard.html` gets B5 flipped to "done".
+- The dashboard `nexus-status-dashboard.html` gets B5 flipped to "done".

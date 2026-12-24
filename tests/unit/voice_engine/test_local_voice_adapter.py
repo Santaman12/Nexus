@@ -11,16 +11,16 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import JarvisConfig, VoiceEngineConfig
-from jarvis.plugins.realtime.local_voice import (
+from nexus.core.config import NexusConfig, VoiceEngineConfig
+from nexus.plugins.realtime.local_voice import (
     EngineSettings,
     LocalVoiceProvider,
     _Engine,
 )
-from jarvis.realtime.protocol import RealtimeProvider
-from jarvis.voice_engine import models
-from jarvis.voice_engine.paths import venv_python
-from jarvis.voice_engine.protocol import AudioFrame
+from nexus.realtime.protocol import RealtimeProvider
+from nexus.voice_engine import models
+from nexus.voice_engine.paths import venv_python
+from nexus.voice_engine.protocol import AudioFrame
 
 
 @dataclass
@@ -69,7 +69,7 @@ def test_provider_satisfies_the_realtime_contract() -> None:
 @pytest.mark.asyncio
 async def test_a_session_round_trip_is_translated_both_ways() -> None:
     engine, client = await _running_engine()
-    cfg = SimpleNamespace(language="de", instructions="Du bist Jarvis.",  # i18n-allow
+    cfg = SimpleNamespace(language="de", instructions="Du bist Nexus.",  # i18n-allow
                           tools=({"name": "set_timer", "description": "", "parameters": {}},),
                           history=(), turn_pause_ms=None)
     session = await engine.open(LocalVoiceProvider(_settings()), cfg)
@@ -299,5 +299,5 @@ def test_the_model_comes_from_the_card_then_setup_then_the_default(tmp_path: Pat
     assert EngineSettings.from_config(cfg).llm_model == "granite4.2:8b"
     cfg.voice_engine.llm_model = "qwen3.5:2b"
     assert EngineSettings.from_config(cfg).llm_model == "qwen3.5:2b"
-    typed = JarvisConfig(voice_engine=VoiceEngineConfig(tts="nonsense", languages=[]))
+    typed = NexusConfig(voice_engine=VoiceEngineConfig(tts="nonsense", languages=[]))
     assert (typed.voice_engine.tts, typed.voice_engine.languages) == ("pocket", ["de", "en"])

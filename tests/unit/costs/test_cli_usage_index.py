@@ -1,4 +1,4 @@
-"""Tests for the coding-CLI usage index (``jarvis/costs/cli_usage_index.py``).
+"""Tests for the coding-CLI usage index (``nexus/costs/cli_usage_index.py``).
 
 Everything here runs against transcripts built inside ``tmp_path``. The real
 ``~/.claude`` and ``~/.codex`` are never read: every call passes the ``home``
@@ -28,7 +28,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from jarvis.costs.cli_usage_index import (
+from nexus.costs.cli_usage_index import (
     AGENT_AGY,
     AGENT_CLAUDE,
     AGENT_CODEX,
@@ -65,7 +65,7 @@ def _claude_line(
     msg_id: str,
     ts: str = "2026-08-23T17:16:09.424Z",
     session: str = "sess-1",
-    cwd: str = "/work/personal-jarvis",
+    cwd: str = "/work/personal-nexus",
     model: str = "claude-opus-5",
     input_tokens: int = 10,
     cache_creation: int = 5,
@@ -98,7 +98,7 @@ def _claude_line(
 
 
 def _claude_path(home: Path, name: str = "sess-1") -> Path:
-    return home / ".claude" / "projects" / "-work-personal-jarvis" / f"{name}.jsonl"
+    return home / ".claude" / "projects" / "-work-personal-nexus" / f"{name}.jsonl"
 
 
 def _codex_token_line(
@@ -235,8 +235,8 @@ def test_claude_transcript_is_indexed(tmp_path: Path) -> None:
     assert turn.tokens_cached == 7
     # Thinking is inside the output count, never added on top of it.
     assert turn.tokens_out == 20
-    assert turn.cwd == "/work/personal-jarvis"
-    assert turn.label == "personal-jarvis"
+    assert turn.cwd == "/work/personal-nexus"
+    assert turn.label == "personal-nexus"
     assert turn.ts_ms == 1787505369424
 
 
@@ -540,7 +540,7 @@ def test_an_index_built_under_an_older_rule_is_reread(tmp_path: Path) -> None:
     the table never empties, so a report taken mid-way is never a fraction."""
     import sqlite3
 
-    from jarvis.costs.cli_usage_index import index_db_path
+    from nexus.costs.cli_usage_index import index_db_path
 
     data = tmp_path / "data"
     session = "019ffba8-3748-7652-bf9d-f3b54697b10a"
@@ -595,10 +595,10 @@ def test_agy_legacy_wire_log_is_indexed(tmp_path: Path) -> None:
 
 
 def test_agy_current_layout_takes_its_folder_from_state_json(tmp_path: Path) -> None:
-    session = tmp_path / ".kimi-code" / "sessions" / "wd_jarvis_1fce" / "session_abc"
+    session = tmp_path / ".kimi-code" / "sessions" / "wd_nexus_1fce" / "session_abc"
     session.mkdir(parents=True)
     (session / "state.json").write_text(
-        json.dumps({"title": "New Session", "workDir": "/work/personal-jarvis"}),
+        json.dumps({"title": "New Session", "workDir": "/work/personal-nexus"}),
         encoding="utf-8",
     )
     _write(session / "agents" / "main" / "wire.jsonl", [_agy_line()])
@@ -608,8 +608,8 @@ def test_agy_current_layout_takes_its_folder_from_state_json(tmp_path: Path) -> 
 
     (turn,) = _all(data)
     assert turn.session_id == "session_abc"
-    assert turn.cwd == "/work/personal-jarvis"
-    assert turn.label == "personal-jarvis"
+    assert turn.cwd == "/work/personal-nexus"
+    assert turn.label == "personal-nexus"
 
 
 def _pb_varint(n: int) -> bytes:
@@ -652,7 +652,7 @@ def _agy_conversation_db(
     session_id: str,
     blobs: list[bytes],
     *,
-    cwd_uri: bytes = b"file:///C:/work/personal-jarvis",
+    cwd_uri: bytes = b"file:///C:/work/personal-nexus",
 ) -> Path:
     db = home / ".gemini" / "antigravity-cli" / "conversations" / f"{session_id}.db"
     db.parent.mkdir(parents=True, exist_ok=True)
@@ -695,7 +695,7 @@ def test_antigravity_conversation_db_is_indexed(tmp_path: Path) -> None:
     assert turn.tokens_out == 40
     assert turn.tokens_cached == 200
     assert turn.model == "gemini-3.7-flash"
-    assert "personal-jarvis" in turn.cwd or turn.cwd.endswith("personal-jarvis")
+    assert "personal-nexus" in turn.cwd or turn.cwd.endswith("personal-nexus")
 
 
 def test_antigravity_indexes_a_home_path_with_a_space(tmp_path: Path) -> None:
@@ -1079,7 +1079,7 @@ def _grok_session(home: Path, session: str, cwd: str = "/work/grok-app") -> Path
 
 def test_grok_turn_completed_is_one_row_per_turn(tmp_path: Path) -> None:
     """Per-turn usage; ``inputTokens`` includes the cached share (OpenAI style)."""
-    from jarvis.costs.cli_usage_index import AGENT_GROK
+    from nexus.costs.cli_usage_index import AGENT_GROK
 
     data = tmp_path / "data"
     session = "01a000c5-0f40-7652-9519-acd71f097d48"
@@ -1138,7 +1138,7 @@ def test_a_transcript_that_disappeared_keeps_its_rows(tmp_path: Path) -> None:
     """
     import sqlite3
 
-    from jarvis.costs.cli_usage_index import index_db_path
+    from nexus.costs.cli_usage_index import index_db_path
 
     data = tmp_path / "data"
     session = "019ffba8-3748-7652-bf9d-f3b54697b10a"
@@ -1188,7 +1188,7 @@ def test_a_schema_bump_keeps_the_rows_of_a_transcript_that_is_gone(tmp_path: Pat
     """
     import sqlite3
 
-    from jarvis.costs.cli_usage_index import index_db_path
+    from nexus.costs.cli_usage_index import index_db_path
 
     data = tmp_path / "data"
     kept = _claude_path(tmp_path, "kept")
@@ -1344,7 +1344,7 @@ def _opencode_message(db: Path, msg_id: str, ts: int, *, cost: float, model: str
 
 
 def test_opencode_messages_are_indexed_with_their_recorded_cost(tmp_path: Path) -> None:
-    from jarvis.costs.cli_usage_index import AGENT_OPENCODE
+    from nexus.costs.cli_usage_index import AGENT_OPENCODE
 
     data = tmp_path / "data"
     db = _opencode_store(tmp_path)
@@ -1377,7 +1377,7 @@ def test_opencode_reads_only_what_arrived_since_the_last_run(tmp_path: Path) -> 
 def test_an_index_from_version_two_keeps_its_rows_and_gains_the_column(tmp_path: Path) -> None:
     import sqlite3
 
-    from jarvis.costs.cli_usage_index import index_db_path
+    from nexus.costs.cli_usage_index import index_db_path
 
     data = tmp_path / "data"
     session = "019ffba8-3748-7652-bf9d-f3b54697b10a"

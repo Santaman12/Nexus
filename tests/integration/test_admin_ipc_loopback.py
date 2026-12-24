@@ -13,10 +13,10 @@ import uuid
 
 import pytest
 
-from jarvis.admin.executor import AdminExecutor
-from jarvis.admin.ipc import AdminPipeClient, AdminPipeServer
-from jarvis.admin.schema import ReadRegistryOp
-from jarvis.admin.transport import current_user_sid
+from nexus.admin.executor import AdminExecutor
+from nexus.admin.ipc import AdminPipeClient, AdminPipeServer
+from nexus.admin.schema import ReadRegistryOp
+from nexus.admin.transport import current_user_sid
 
 pytestmark = [pytest.mark.phase5, pytest.mark.skip_ci]
 
@@ -29,7 +29,7 @@ async def test_read_registry_roundtrip():
         pytest.skip("pywin32 not available")
 
     secret = b"X" * 32
-    pipe_name = rf"\\.\pipe\jarvis-admin-test-{uuid.uuid4().hex}"
+    pipe_name = rf"\\.\pipe\nexus-admin-test-{uuid.uuid4().hex}"
     executor = AdminExecutor()
     server = AdminPipeServer(secret, pipe_name, executor, sid=current_user_sid())
     client = AdminPipeClient(secret, pipe_name, io_timeout_s=10.0)

@@ -48,7 +48,7 @@ banner, a wizard, a readiness gate or refusing to let the OS show its own dialog
 
 **Ask when needed.** A feature asks the operating system at the moment the user first
 uses it or switches it on, from a user gesture, through one module,
-`jarvis/platform/permission_service.py`. macOS shows its own dialog. A denial degrades
+`nexus/platform/permission_service.py`. macOS shows its own dialog. A denial degrades
 that one feature honestly (originally with a card and a passive Settings > Privacy page; since
 the amendment below, with one short toast and one action). Nothing is asked at launch and
 nothing nags.
@@ -72,13 +72,13 @@ This is rule AP-35. Its nine principles are binding:
    why where the user is, offer one click to the right pane, stop. No repeated
    prompting, no polling banner. `tccutil reset` stays an explicit way to ask again
    (the in-app "Ask again" button is gone since the UI reset; the way is now
-   `jarvis permissions reset <permission>`).
+   `nexus permissions reset <permission>`).
 5. **Grants are detected by silent probing owned by the backend** and applied in
    process. A restart is only a hint, never forced.
 6. **Identity decides who may reset and whether we may auto-ask, not whether we may
    act.** We act on whatever grant exists. Native requests are made only from an
    installed app bundle, or after an explicit confirmation (since the UI reset: one click on a toast that
-   says the app that started Jarvis receives the grant).
+   says the app that started Nexus receives the grant).
    Reset runs only from the installed app's own bundle id.
 7. **Opt-in features own their permission.** A feature the user has not switched on
    never touches its permission (wake word, mute music, computer use, global shortcuts).
@@ -88,10 +88,10 @@ This is rule AP-35. Its nine principles are binding:
 9. **An AI agent never answers a system dialog.** Agent-facing text is prohibitive; the
    computer-use engine pauses while a macOS consent window is frontmost.
 
-The contract is the `PermissionGate` protocol (`jarvis/core/protocols.py`): `check`
+The contract is the `PermissionGate` protocol (`nexus/core/protocols.py`): `check`
 (silent, never prompts), `ensure` and `ensure_async` (interactive, only from a gesture
 entry), `ensure_all` and `open_settings`. The service
-(`jarvis/platform/permission_service.py`) adds `outstanding`, `add_listener`,
+(`nexus/platform/permission_service.py`) adds `outstanding`, `add_listener`,
 `report_failed_use`, `report_use_ok`, `note_reset` and `attach_bus`, which consumers reach
 only through the service or by capability lookup. Off macOS it returns NOT_REQUIRED
 before touching the port. Two frozen events, `PermissionNeeded` and
@@ -110,7 +110,7 @@ upgrade (`macos-tcc-reset.json`, `macos-automation-consent.json`, the stored ban
 dismissal key, a stored onboarding step `permissions`) are never read, or mapped,
 and never prompt. The port's old members (`FEATURE_REQUIREMENTS`, `active_features`,
 `runtime_access_granted`, the legacy `snapshot` / `request`) are deleted from
-`jarvis/platform/permissions.py`, and a ratchet test
+`nexus/platform/permissions.py`, and a ratchet test
 (`tests/unit/platform/test_no_legacy_permission_api.py`) fails if one returns. The
 source installer removes the two leftover state files once, on its next run
 (`remove_leftover_state_files`, called from `ensure_macos_app_bundle`). The frozen
@@ -134,7 +134,7 @@ Recording grant conflicts, so the design works either way: the backend re-probes
 tries a real capture, and offers "Quit and reopen" only after a real failed attempt.
 The app never restarts itself for a permission.
 
-**Event catalog exclusion.** `jarvis/tasks/event_catalog.py` excludes
+**Event catalog exclusion.** `nexus/tasks/event_catalog.py` excludes
 `PermissionNeeded` and `PermissionResolved` from routine triggers. A routine or agent
 reacting to a permission event could end up answering or steering a system dialog,
 which principle 9 forbids; the exclusion is a one-way decision recorded here. No agent
@@ -219,7 +219,7 @@ temporary branch push trigger of commit `59749f859` was reverted in `945fe7949`)
   `getUserMedia`; the delegate grant stays an open item (risk R1).
 - **`report_failed_use` coverage.** `report_failed_use` produces the `restart_hint` only
   for Screen Recording and Input Monitoring (`_RESTART_HINT_FAMILIES`). Its callers for
-  those are the Input Monitoring tap (`jarvis/trigger/backends/quartz.py`, once per tap
+  those are the Input Monitoring tap (`nexus/trigger/backends/quartz.py`, once per tap
   when no raw events arrive) and the Screen Recording capture path
   (`screen_access._unusable_grant_refusal`, when other apps' windows show no readable
   title while the state reads granted). Automation has its own path: the ducking module
@@ -256,7 +256,7 @@ still fails; that silence is the only gap left.
    note, tip, popover or Settings page for permissions. The deleted frontend pieces,
    their tests, the Python parity tests that read their TypeScript twins, the
    `shortcuts_status` field of `GET /api/settings/keybinds` with
-   `jarvis/trigger/shortcuts_status.py`, and about 170 of the 184 permission strings per
+   `nexus/trigger/shortcuts_status.py`, and about 170 of the 184 permission strings per
    language are removed. The service, its episodes and watcher, the routes (`status`, `{id}`,
    `request`, `open-settings`, `reset`), snapshot v2, the events, the CLI, the wake-loop resume,
    the hotkey re-arm and the boot rule stay.
@@ -269,7 +269,7 @@ still fails; that silence is the only gap left.
    toast is gone. A toast raised while the window was hidden is not queued. The
    action is **Open System Settings**; **Ask macOS now** when macOS can still ask or the app runs
    outside the installed bundle (the one click is the confirmation; the sentence says generically
-   that the app that started Jarvis receives the access, it names no app); **Quit and reopen**
+   that the app that started Nexus receives the access, it names no app); **Quit and reopen**
    for a granted permission that does not work. A background origin never toasts, except one
    toast per app session for a denied microphone for the wake word. The native bar text and the
    spoken computer-use readbacks are unchanged.
@@ -279,7 +279,7 @@ still fails; that silence is the only gap left.
    for a re-save of the combo already in force, `wait_s=0`, never failing the save; any caller
    that passes the route's auth counts as the gesture, like the wake-word switch), and the onboarding voice step's "Skip, I'll use the Call
    shortcut" click asks once. Nothing at launch.
-4. **Reset is a local command.** `jarvis permissions reset <permission>` runs `tccutil reset`
+4. **Reset is a local command.** `nexus permissions reset <permission>` runs `tccutil reset`
    for the installed app's own bundle id (both ids), macOS only, behind `--yes`. It does not use
    the HTTP route, which keeps refusing scripts (principle 4 and the prompt-loop argument stand).
 5. **The Info.plist strings are neutral and localized.** The Apple Events string names no single
@@ -293,7 +293,7 @@ AP-35 and the nine principles stay true as written; principle 8's UI half is ame
 
 - The permission surface of the app is one toast. Apple's dialog stays the place a person
   decides; ours only explains a silent failure.
-- The toast is web-styled, not an Apple alert, and invisible while the Jarvis window is hidden
+- The toast is web-styled, not an Apple alert, and invisible while the Nexus window is hidden
   (the native bar and the spoken readbacks cover dictation and computer use; a deaf shortcut
   tap has no other surface). Its look in the real web view is unverified.
 - The `?activated=1` refocus hint of the GET routes has no caller any more; a PROMPT-ONCE episode

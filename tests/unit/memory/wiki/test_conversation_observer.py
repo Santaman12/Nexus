@@ -25,19 +25,19 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.events import MessageSent, ResponseGenerated, TranscriptFinal
-from jarvis.core.protocols import BrainDelta, BrainRequest, Transcript
-from jarvis.memory.wiki.extractor import ConversationFactExtractor
-from jarvis.memory.wiki.journal import CandidateJournal
-from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+from nexus.core.events import MessageSent, ResponseGenerated, TranscriptFinal
+from nexus.core.protocols import BrainDelta, BrainRequest, Transcript
+from nexus.memory.wiki.extractor import ConversationFactExtractor
+from nexus.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
 FACT_SENTENCE = "Remember that my friend Lena moved to Hamburg last month."
 
@@ -94,8 +94,8 @@ class FakeRegistry:
         return self._brain
 
 
-def _config() -> JarvisConfig:
-    return JarvisConfig(
+def _config() -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -106,7 +106,7 @@ def _config() -> JarvisConfig:
 
 def _stack(tmp_path: Path, *, brain_sleep_s: float = 0.0):
     bus = EventBus()
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     brain = FakeBrain(sleep_s=brain_sleep_s)
     extractor = ConversationFactExtractor(
         config=_config(), journal=journal, registry=FakeRegistry(brain),

@@ -13,8 +13,8 @@ the same dead end.
 Contract under test (the marked block inside install/install.sh):
   1. A too-old interpreter is remembered and reported, not silently skipped.
   2. Well-known off-PATH install prefixes are probed (overridable via
-     JARVIS_PYTHON_SEARCH_DIRS for these tests).
-  3. JARVIS_PYTHON pins one interpreter authoritatively — used when suitable,
+     NEXUS_PYTHON_SEARCH_DIRS for these tests).
+  3. NEXUS_PYTHON pins one interpreter authoritatively — used when suitable,
      an honest failure (never a silent substitute) when not.
 """
 
@@ -56,16 +56,16 @@ set -u
 # Convert host-OS paths (possibly Windows-style) into the shell's own form
 # using only builtins, BEFORE we clamp PATH to the stub directory.
 if [ -n "${STUB_SEARCH_DIR:-}" ]; then
-    JARVIS_PYTHON_SEARCH_DIRS="$(cd "$STUB_SEARCH_DIR" && pwd)"
+    NEXUS_PYTHON_SEARCH_DIRS="$(cd "$STUB_SEARCH_DIR" && pwd)"
 else
-    JARVIS_PYTHON_SEARCH_DIRS='/jarvis-test-nonexistent'
+    NEXUS_PYTHON_SEARCH_DIRS='/nexus-test-nonexistent'
 fi
-export JARVIS_PYTHON_SEARCH_DIRS
+export NEXUS_PYTHON_SEARCH_DIRS
 if [ -n "${STUB_PIN_DIR:-}" ]; then
-    JARVIS_PYTHON="$(cd "$STUB_PIN_DIR" && pwd)/$STUB_PIN_NAME"
-    export JARVIS_PYTHON
+    NEXUS_PYTHON="$(cd "$STUB_PIN_DIR" && pwd)/$STUB_PIN_NAME"
+    export NEXUS_PYTHON
 else
-    unset JARVIS_PYTHON
+    unset NEXUS_PYTHON
 fi
 PATH="$(cd "$STUB_PATH_DIR" && pwd)"
 export PATH
@@ -112,8 +112,8 @@ def _run_detection(
         _make_stub(path_dir, name, version)
 
     env = os.environ.copy()
-    env.pop("JARVIS_PYTHON", None)
-    env.pop("JARVIS_PYTHON_SEARCH_DIRS", None)
+    env.pop("NEXUS_PYTHON", None)
+    env.pop("NEXUS_PYTHON_SEARCH_DIRS", None)
     env["STUB_PATH_DIR"] = _sh_path(path_dir)
 
     if search_stubs is not None:
@@ -176,7 +176,7 @@ def test_off_path_interpreter_is_found(tmp_path) -> None:
 
 
 @needs_bash
-def test_jarvis_python_pin_wins(tmp_path) -> None:
+def test_nexus_python_pin_wins(tmp_path) -> None:
     out = _run_detection(
         tmp_path,
         path_stubs={"python3": "3.8.2"},
@@ -206,7 +206,7 @@ def test_candidate_list_keeps_up_with_python_releases() -> None:
 
 def test_failure_message_advertises_the_pin_escape_hatch() -> None:
     src = INSTALL_SH.read_text(encoding="utf-8")
-    assert "JARVIS_PYTHON=" in src
+    assert "NEXUS_PYTHON=" in src
 
 
 def test_ps1_failure_reports_what_was_found() -> None:
@@ -241,14 +241,14 @@ def test_stale_venv_is_rebuilt_on_interpreter_version_change() -> None:
 def test_bootstraps_full_support_python_when_host_only_has_314() -> None:
     """Maintainer mandate 2026-07-14: the one-liner leaves NOTHING to install
     afterwards. A host offering only 3.14+ gets a self-contained CPython 3.13
-    fetched via uv; an explicit JARVIS_PYTHON pin is never substituted, and
-    JARVIS_NO_PYTHON_BOOTSTRAP=1 opts out."""
+    fetched via uv; an explicit NEXUS_PYTHON pin is never substituted, and
+    NEXUS_NO_PYTHON_BOOTSTRAP=1 opts out."""
     src = INSTALL_SH.read_text(encoding="utf-8")
     assert "bootstrap_full_support_python" in src
-    assert "JARVIS_NO_PYTHON_BOOTSTRAP" in src
+    assert "NEXUS_NO_PYTHON_BOOTSTRAP" in src
     assert "3.11|3.12|3.13" in src  # the full-wheel-support set
-    # Pin stays authoritative: the bootstrap hook is gated on no JARVIS_PYTHON.
-    assert '[ -z "${JARVIS_PYTHON:-}" ]' in src
+    # Pin stays authoritative: the bootstrap hook is gated on no NEXUS_PYTHON.
+    assert '[ -z "${NEXUS_PYTHON:-}" ]' in src
     # Honest degrade when the bootstrap fails.
     assert "the speech pack needs Python 3.11-3.13" in src
 
@@ -260,9 +260,9 @@ def test_update_run_stops_the_live_app_before_touching_the_venv() -> None:
     works'. install.sh must stop instances of THIS install before phase 3."""
     src = INSTALL_SH.read_text(encoding="utf-8")
     assert 'pkill -f "$VENV_PATH"' in src
-    assert "stopped the running Jarvis app for the update" in src
+    assert "stopped the running Nexus app for the update" in src
     # The stop must come BEFORE the venv rebuild block.
-    assert src.index("stopped the running Jarvis app") < src.index(
+    assert src.index("stopped the running Nexus app") < src.index(
         "rebuilding the Python environment"
     )
 
@@ -271,11 +271,11 @@ def test_welcome_gate_asks_before_touching_anything() -> None:
     """Maintainer request 2026-07-14: the very first thing the one-liner shows
     is a single choose-don't-type question. It must read keys from /dev/tty
     (stdin carries the piped script), skip cleanly without a tty (CI opt-in
-    = running the command), honor JARVIS_INSTALL_YES=1, and exit 0 on No
+    = running the command), honor NEXUS_INSTALL_YES=1, and exit 0 on No
     having touched nothing."""
     src = INSTALL_SH.read_text(encoding="utf-8")
-    assert "Would you like to install Personal Jarvis?" in src
-    assert "JARVIS_INSTALL_YES" in src
+    assert "Would you like to install Personal Nexus?" in src
+    assert "NEXUS_INSTALL_YES" in src
     assert "< /dev/tty" in src
     assert "nothing was installed" in src
     # The gate runs BEFORE phase 1 (prerequisites) — nothing precedes consent.

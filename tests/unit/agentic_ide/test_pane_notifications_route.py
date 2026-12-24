@@ -2,7 +2,7 @@
 
 The panel in the header is one client of this. The other is a terminal: the
 same three questions ("what stopped?", "stop counting these", "throw them
-away") have to be answerable from `jarvis api agentic-ide ...` without the
+away") have to be answerable from `nexus api agentic-ide ...` without the
 desktop app being open, which is exactly the situation somebody checking on a
 long-running fleet is in.
 """
@@ -13,7 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import notifications
+from nexus.agentic_ide import notifications
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def _clean_store():
 
 @pytest.fixture
 def client() -> TestClient:
-    from jarvis.ui.web.agentic_ide_routes import router
+    from nexus.ui.web.agentic_ide_routes import router
 
     app = FastAPI()
     app.include_router(router)

@@ -4,7 +4,7 @@ The providers are **not** instantiated (that would require API keys); instead
 we only check that the classes have the required fields + methods.
 
 Ollama providers were removed from the repo in 2025 via commit
-`f646273 chore: Ollama komplett entfernt` (the jarvis.toml comment at the
+`f646273 chore: Ollama komplett entfernt` (the nexus.toml comment at the
 time read: "Ollama-Provider entfernt"). The expected list wasn't updated
 along with it back then — caught up here.
 """
@@ -14,7 +14,7 @@ import inspect
 
 import pytest
 
-from jarvis.brain.provider_registry import BrainProviderRegistry
+from nexus.brain.provider_registry import BrainProviderRegistry
 
 BRAIN_PROVIDERS = [
     "claude-api",

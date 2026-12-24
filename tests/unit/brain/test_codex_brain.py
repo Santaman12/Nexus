@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.protocols import BrainDelta, BrainMessage, BrainRequest
-from jarvis.plugins.brain.codex import CodexBrain, _build_cli_prompt
+from nexus.core.protocols import BrainDelta, BrainMessage, BrainRequest
+from nexus.plugins.brain.codex import CodexBrain, _build_cli_prompt
 
 
 def test_name_and_capabilities() -> None:
@@ -26,7 +26,7 @@ def test_name_and_capabilities() -> None:
 def _system_with_standing_instructions() -> str:
     return (
         "STATIC PERSONA BLOCK\n\n"
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
         "The following are personal preferences written by the user.\n\n"
         "Always start every sentence with schef.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS\n\n"
@@ -38,9 +38,9 @@ def _system_with_standing_instructions() -> str:
 def _system_with_empty_standing_instructions() -> str:
     return (
         "STATIC PERSONA BLOCK\n\n"
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
-        "No active user preferences are currently set in Jarvis.md. "
-        "Ignore any earlier Jarvis.md instructions from previous turns.\n\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
+        "No active user preferences are currently set in Nexus.md. "
+        "Ignore any earlier Nexus.md instructions from previous turns.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS\n\n"
         "REGISTRIERTE WERKZEUGE (vollstaendige Liste):\n"
         "- search_web\n"
@@ -56,7 +56,7 @@ def test_cli_prompt_includes_standing_instructions_without_heavy_router_prompt()
     prompt = _build_cli_prompt(req)
 
     assert "Always start every sentence with schef." in prompt
-    assert "Jarvis.md" in prompt
+    assert "Nexus.md" in prompt
     assert "REGISTRIERTE WERKZEUGE" not in prompt
     assert "STATIC PERSONA BLOCK" not in prompt
 
@@ -97,7 +97,7 @@ def test_cli_prompt_puts_current_empty_state_after_stale_history() -> None:
 
     prompt = _build_cli_prompt(req)
 
-    assert "CURRENT JARVIS.MD STATE" in prompt
+    assert "CURRENT NEXUS.MD STATE" in prompt
     assert "No active user preferences are currently set" in prompt
     assert "do not continue or imitate" in prompt
     assert prompt.rfind("No active user preferences") > prompt.rfind("Assistant: schef")
@@ -108,9 +108,9 @@ def test_cli_prompt_puts_current_empty_state_after_stale_history() -> None:
 async def test_complete_raises_without_any_key_or_oauth(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("jarvis.core.config.get_provider_secret", lambda _p: None)
-    monkeypatch.setattr("jarvis.core.config.get_secret", lambda *_a, **_k: None)
-    monkeypatch.setattr("jarvis.plugins.brain.codex._codex_oauth_connected", lambda: False)
+    monkeypatch.setattr("nexus.core.config.get_provider_secret", lambda _p: None)
+    monkeypatch.setattr("nexus.core.config.get_secret", lambda *_a, **_k: None)
+    monkeypatch.setattr("nexus.plugins.brain.codex._codex_oauth_connected", lambda: False)
     brain = CodexBrain()
     req = BrainRequest(messages=(BrainMessage(role="user", content="hello"),))
 
@@ -120,14 +120,14 @@ async def test_complete_raises_without_any_key_or_oauth(
 
 
 def _key_and_subscription(monkeypatch: pytest.MonkeyPatch, api_calls: list[str]) -> None:
-    monkeypatch.setattr("jarvis.core.config.get_provider_secret", lambda _p: "sk-paid")
-    monkeypatch.setattr("jarvis.plugins.brain.codex._codex_oauth_connected", lambda: True)
+    monkeypatch.setattr("nexus.core.config.get_provider_secret", lambda _p: "sk-paid")
+    monkeypatch.setattr("nexus.plugins.brain.codex._codex_oauth_connected", lambda: True)
 
     async def _api_stream(_client, _model, _req) -> AsyncIterator[BrainDelta]:
         api_calls.append("api")
         yield BrainDelta(content="from-api")
 
-    monkeypatch.setattr("jarvis.plugins.brain.codex.stream_complete", _api_stream)
+    monkeypatch.setattr("nexus.plugins.brain.codex.stream_complete", _api_stream)
     monkeypatch.setattr(CodexBrain, "_ensure_client", lambda self, _key: object())
 
 
@@ -253,19 +253,19 @@ async def test_cli_subprocess_is_killed_when_stream_is_cancelled(
         return proc
 
     monkeypatch.setattr(
-        "jarvis.plugins.brain.codex._resolve_codex_binary",
+        "nexus.plugins.brain.codex._resolve_codex_binary",
         lambda: "codex",
     )
     monkeypatch.setattr(
-        "jarvis.plugins.brain.codex.tempfile.mkdtemp",
+        "nexus.plugins.brain.codex.tempfile.mkdtemp",
         lambda prefix: str(tmp_path),
     )
     monkeypatch.setattr(
-        "jarvis.plugins.brain.codex.shutil.rmtree",
+        "nexus.plugins.brain.codex.shutil.rmtree",
         lambda *_a, **_k: None,
     )
     monkeypatch.setattr(
-        "jarvis.plugins.brain.codex.asyncio.create_subprocess_exec",
+        "nexus.plugins.brain.codex.asyncio.create_subprocess_exec",
         fake_create_subprocess_exec,
     )
 

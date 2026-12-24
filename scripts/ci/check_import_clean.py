@@ -3,14 +3,14 @@
 
 Two checks:
 
-1. ``import jarvis`` must succeed in the current interpreter. On a Linux/macOS
+1. ``import nexus`` must succeed in the current interpreter. On a Linux/macOS
    CI leg a module-scope ``import win32pipe`` / ``winreg`` / ``global_hotkeys``
    would crash here — this proves the package imports clean on the €5-VPS target.
 
-2. Belt-and-braces AST walk: no ``.py`` under ``jarvis/`` may import a
+2. Belt-and-braces AST walk: no ``.py`` under ``nexus/`` may import a
    platform-only package at MODULE scope. The same import is allowed inside a
    function body (lazy) or inside a ``try:``/``except ImportError:`` block (the
-   guarded pattern at ``jarvis/plugins/tool/app_resolver.py:24``).
+   guarded pattern at ``nexus/plugins/tool/app_resolver.py:24``).
 
 Exit 0 = clean. Exit non-zero = a regression that would break Mac/Linux.
 """
@@ -49,7 +49,7 @@ FORBIDDEN_MODULE_SCOPE = {
 }
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-JARVIS_DIR = REPO_ROOT / "jarvis"
+NEXUS_DIR = REPO_ROOT / "nexus"
 
 
 def _root_name(dotted: str) -> str:
@@ -80,16 +80,16 @@ def main() -> int:
 
     # Check 1 — the package imports in this interpreter.
     try:
-        import jarvis  # noqa: F401
+        import nexus  # noqa: F401
 
-        print(f"OK   import jarvis -> {jarvis.__file__}")
+        print(f"OK   import nexus -> {nexus.__file__}")
     except Exception as exc:  # noqa: BLE001
-        print(f"FAIL import jarvis raised: {exc!r}")
-        failures.append("import jarvis failed")
+        print(f"FAIL import nexus raised: {exc!r}")
+        failures.append("import nexus failed")
 
     # Check 2 — AST walk.
     scanned = 0
-    for py in sorted(JARVIS_DIR.rglob("*.py")):
+    for py in sorted(NEXUS_DIR.rglob("*.py")):
         scanned += 1
         try:
             # utf-8-sig tolerates a leading BOM (a few legacy files carry one).
@@ -104,7 +104,7 @@ def main() -> int:
                 f"(move it inside a function or a try/except ImportError block)"
             )
 
-    print(f"OK   scanned {scanned} files under jarvis/")
+    print(f"OK   scanned {scanned} files under nexus/")
 
     if failures:
         print("\nIMPORT-CLEANLINESS FAILURES:")

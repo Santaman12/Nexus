@@ -4,7 +4,7 @@
 # -f bump=patch`). It:
 #
 #   1. refuses unless the latest `CI gate` on main is green,
-#   2. bumps pyproject.toml + jarvis/__init__.py and writes the CHANGELOG
+#   2. bumps pyproject.toml + nexus/__init__.py and writes the CHANGELOG
 #      section (scripts/ci/cut_release.py: [Unreleased] notes, or the
 #      Conventional Commits since the last tag),
 #   3. checks the version commit through a candidate PR, then merges it normally,
@@ -12,7 +12,7 @@
 #      on it (PyPI, desktop installers, signed installer). Each of them starts
 #      with release-gate.yml, which waits for CI on the release commit.
 #   5. publishes the GitHub Release with the notes and the resumable
-#      personal-jarvis-src.tar.gz asset the install scripts fall back to. The
+#      personal-nexus-src.tar.gz asset the install scripts fall back to. The
 #      in-app updater follows releases/latest, so this is the step that reaches
 #      users.
 #
@@ -104,9 +104,9 @@ jobs:
         env:
           V: ${{ steps.bump.outputs.version }}
         run: |
-          git config user.name "jarvis-release[bot]"
+          git config user.name "nexus-release[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml jarvis/__init__.py uv.lock CHANGELOG.md
+          git add pyproject.toml nexus/__init__.py uv.lock CHANGELOG.md
           git commit -m "chore(release): publish v$V"
           sha="$(git rev-parse HEAD)"
           candidate="release-cut/v${V}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -143,7 +143,7 @@ jobs:
         run: |
           sha="$(git rev-parse HEAD)"
           python scripts/ci/release_admit.py --tag "v$V" --sha "$sha" --repo "$GITHUB_REPOSITORY"
-          git config user.name "jarvis-release[bot]"
+          git config user.name "nexus-release[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git show-ref --verify --quiet "refs/tags/v$V"; then
             [ "$(git rev-parse "v$V^{}")" = "$sha" ] || { echo "::error::The tag already names another commit."; exit 1; }
@@ -182,10 +182,10 @@ jobs:
       - name: Publish the Release + resumable source asset
         run: |
           python scripts/ci/cut_release.py --print-notes "$V" > "$RUNNER_TEMP/notes.md"
-          git archive --format=tar.gz --prefix=personal-jarvis/ -o personal-jarvis-src.tar.gz "v$V"
+          git archive --format=tar.gz --prefix=personal-nexus/ -o personal-nexus-src.tar.gz "v$V"
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release edit "v$V" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
-            gh release upload "v$V" personal-jarvis-src.tar.gz --clobber
+            gh release upload "v$V" personal-nexus-src.tar.gz --clobber
           else
-            gh release create "v$V" --title "v$V" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag personal-jarvis-src.tar.gz
+            gh release create "v$V" --title "v$V" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag personal-nexus-src.tar.gz
           fi

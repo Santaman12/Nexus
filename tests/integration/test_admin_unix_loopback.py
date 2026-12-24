@@ -25,16 +25,16 @@ pytestmark = pytest.mark.skipif(
 )
 
 if sys.platform != "win32":
-    from jarvis.admin.executor import AdminExecutor
-    from jarvis.admin.ipc import AdminPipeClient, AdminPipeServer
-    from jarvis.admin.schema import ReadRegistryOp
-    from jarvis.admin.unix_socket import UnixSocketTransport
+    from nexus.admin.executor import AdminExecutor
+    from nexus.admin.ipc import AdminPipeClient, AdminPipeServer
+    from nexus.admin.schema import ReadRegistryOp
+    from nexus.admin.unix_socket import UnixSocketTransport
 
 
 @pytest.mark.asyncio
 async def test_signed_envelope_roundtrips_over_unix_socket(tmp_path):
     secret = b"X" * 32
-    sock_path = str(tmp_path / "jarvis-admin-loopback.sock")
+    sock_path = str(tmp_path / "nexus-admin-loopback.sock")
     pipe_name = sock_path  # the "address" the HMAC core does not care about
 
     executor = AdminExecutor()
@@ -79,7 +79,7 @@ async def test_tampered_hmac_rejected_over_unix_socket(tmp_path):
     import json
 
     secret = b"X" * 32
-    sock_path = str(tmp_path / "jarvis-admin-tamper.sock")
+    sock_path = str(tmp_path / "nexus-admin-tamper.sock")
     server_transport = UnixSocketTransport(sock_path)
     server = AdminPipeServer(
         secret,

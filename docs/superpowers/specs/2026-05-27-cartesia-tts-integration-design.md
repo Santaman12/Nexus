@@ -1,16 +1,16 @@
 # Cartesia TTS Integration — Design
 
 **Date:** 2026-05-27
-**Author:** Jarvis-Agents (background session)
+**Author:** Nexus-Agents (background session)
 **Status:** Pending user review
 **Related plan:** `~/.claude/plans/also-er-muss-auch-lexical-pond.md` (Phase L.4 — Streaming TTS) <!-- i18n-allow: literal filename identifier, must match the real file -->
-**Related code-pattern:** `jarvis/plugins/tts/grok_voice_tts.py` (template)
+**Related code-pattern:** `nexus/plugins/tts/grok_voice_tts.py` (template)
 
 ---
 
 ## 1. Goal
 
-Add Cartesia.ai as a fully functional TTS provider option in Personal Jarvis, selectable
+Add Cartesia.ai as a fully functional TTS provider option in Personal Nexus, selectable
 in the desktop app under **API Keys → TTS**, alongside Gemini Flash TTS and Grok Voice.
 
 Success criteria from the user:
@@ -22,11 +22,11 @@ Success criteria from the user:
 ## 2. Current state
 
 - **Entry-point stub exists** in `pyproject.toml:149`:
-  `cartesia-sonic3 = "jarvis.plugins.tts.cartesia_sonic3:CartesiaSonic3TTS"`
-- **Plugin module does NOT exist** — `jarvis/plugins/tts/cartesia_sonic3.py` is missing.
-- **`ProviderSpec` entry missing** in `jarvis/ui/web/provider_spec.py:PROVIDERS` — without
+  `cartesia-sonic3 = "nexus.plugins.tts.cartesia_sonic3:CartesiaSonic3TTS"`
+- **Plugin module does NOT exist** — `nexus/plugins/tts/cartesia_sonic3.py` is missing.
+- **`ProviderSpec` entry missing** in `nexus/ui/web/provider_spec.py:PROVIDERS` — without
   it, the API Keys UI cannot render the Cartesia card, even if the plugin is implemented.
-- **Stray TOML comment** in `jarvis.toml:100-102` mentions an unused `voice_id` for an
+- **Stray TOML comment** in `nexus.toml:100-102` mentions an unused `voice_id` for an
   imagined active `cartesia-sonic3` — comment-only, no actual `[tts.cartesia]` section.
 
 The integration is therefore: write the missing plugin, register it in the UI spec,
@@ -41,7 +41,7 @@ add a config section, build the frontend, verify.
   ```json
   {
     "model_id": "sonic-3.5",
-    "transcript": "Hallo, ich bin Jarvis.",
+    "transcript": "Hallo, ich bin Nexus.",
     "voice": { "mode": "id", "id": "<voice-uuid>" },
     "output_format": {
       "container": "raw",
@@ -69,10 +69,10 @@ plugin name never embedded `gemini-3.1`).
 ### AD-CT2 — Dedicated secret slot, not shared
 
 Cartesia is its own organization with its own billing. There is no Cartesia brain
-provider in Jarvis to share a key with (unlike the xAI Grok case, where one token
+provider in Nexus to share a key with (unlike the xAI Grok case, where one token
 serves brain + voice). The secret slot is therefore `cartesia_api_key` (env fallback
 `CARTESIA_API_KEY`), stored in the Windows Credential Manager under service
-`personal-jarvis`. This keeps the API Keys card unambiguous in the UI.
+`personal-nexus`. This keeps the API Keys card unambiguous in the UI.
 
 ### AD-CT3 — Pseudo-streaming first, real SSE later
 
@@ -91,11 +91,11 @@ the body of `_synthesize_one()` and keep the public `synthesize()` API unchanged
 
 ### AD-CT4 — Three-layer config pin (BUG-010 defense)
 
-A second concurrent Claude session has historically rewritten `jarvis.toml` and rolled
+A second concurrent Claude session has historically rewritten `nexus.toml` and rolled
 back provider settings (BUG-010, three episodes). Any new TTS provider config must land
 in **all three** layers simultaneously:
 
-1. `jarvis.toml` — declared config (`[tts.cartesia]`).
+1. `nexus.toml` — declared config (`[tts.cartesia]`).
 2. `scripts/config-soll.json` — drift-guard target the daemon re-applies every 5 min. <!-- i18n-allow: literal filename identifier -->
 3. Environment variable hint (documented in the new section's comment).
 
@@ -104,7 +104,7 @@ Without this pin, the daemon will silently roll back any cartesia-related edit.
 ### AD-CT5 — Fallback chain mirrors Grok
 
 `Cartesia → Gemini Flash TTS → (optional) SAPI5`. The Gemini step reuses the existing
-helper `jarvis.plugins.tts.gemini_flash_tts.GeminiFlashTTS`; the SAPI5 step reuses the
+helper `nexus.plugins.tts.gemini_flash_tts.GeminiFlashTTS`; the SAPI5 step reuses the
 existing `_sapi5_synthesize` function. This means **zero new fallback infrastructure**
 and keeps the AP-2/AD-OE6 invariant (never silently drop a voice turn).
 
@@ -112,7 +112,7 @@ and keeps the AP-2/AD-OE6 invariant (never silently drop a voice turn).
 
 Cartesia's voice catalog uses opaque UUIDs (e.g. `694f9389-aac1-45b6-b726-9d9369183238`).
 Hard-coding any UUID in code creates a hidden coupling to Cartesia's library state. The
-plugin reads `voice_id` from `[tts.cartesia].voice_id`. Default in `jarvis.toml` is a
+plugin reads `voice_id` from `[tts.cartesia].voice_id`. Default in `nexus.toml` is a
 well-known stable Cartesia example voice; the user can swap it in the TOML or via a
 runtime API later. Documenting the swap path in the section header comment is part of
 the deliverable.
@@ -121,15 +121,15 @@ the deliverable.
 
 The implementation plan that follows this design will cover, in this order:
 
-1. **Plugin module** `jarvis/plugins/tts/cartesia_tts.py` (class `CartesiaTTS`, name
+1. **Plugin module** `nexus/plugins/tts/cartesia_tts.py` (class `CartesiaTTS`, name
    `"cartesia"`, structural copy of `GrokVoiceTTS` with Cartesia-specific endpoint,
    payload shape, and error mapping).
 2. **Entry-point rename** in `pyproject.toml:149`
    (`cartesia-sonic3` → `cartesia`) + `pip install -e . --no-deps` to make it active.
-3. **`ProviderSpec` entry** in `jarvis/ui/web/provider_spec.py:PROVIDERS` —
+3. **`ProviderSpec` entry** in `nexus/ui/web/provider_spec.py:PROVIDERS` —
    `id="cartesia"`, `tier="tts"`, `auth_mode="api_key"`,
    `secret_keys=("cartesia_api_key",)`, `dashboard_url="https://play.cartesia.ai/keys"`.
-4. **Config section** `[tts.cartesia]` in `jarvis.toml` with sensible defaults:
+4. **Config section** `[tts.cartesia]` in `nexus.toml` with sensible defaults:
    `model_id="sonic-3.5"`, `language="auto"`, `voice_id="<documented Sarah UUID>"`,
    `chunk_by_sentence=true`, `speed=1.0`, `allow_sapi5_fallback=false`, plus
    inline help comments.
@@ -142,7 +142,7 @@ The implementation plan that follows this design will cover, in this order:
    - `test_empty_body_does_not_raise` (soft-fail to fallback)
    - `test_missing_voice_id_raises_at_construction` (fail-fast config error)
    - `test_list_voices_returns_configured_id`
-7. **Frontend build** `npm --prefix jarvis/ui/web/frontend run build`.
+7. **Frontend build** `npm --prefix nexus/ui/web/frontend run build`.
 8. **Verification:** launch the desktop app, screenshot the API Keys view with the
    Cartesia card visible. Optionally run a smoke synthesis through
    `scripts/voice_compare.py` (cartesia-only) once a real key is present.
@@ -164,22 +164,22 @@ The implementation plan that follows this design will cover, in this order:
 | Risk | Mitigation |
 |---|---|
 | Cartesia returns 200 OK with empty body (silent failure) | Soft-fail to Gemini via the same `b""`-check used in `grok_voice_tts.py`. AD-OE6 invariant preserved. |
-| Drift-guard rolls back the `[tts.cartesia]` section | AD-CT4 pins all three layers (jarvis.toml + config-soll.json + ENV doc). | <!-- i18n-allow: literal filename identifier -->
+| Drift-guard rolls back the `[tts.cartesia]` section | AD-CT4 pins all three layers (nexus.toml + config-soll.json + ENV doc). | <!-- i18n-allow: literal filename identifier -->
 | User accidentally activates Cartesia without a key | `ProviderSpec.auth_mode="api_key"` + `secret_keys=("cartesia_api_key",)`; `ApiKeysView` already shows "needs key" badge and refuses activation (see `ProviderCard.activate` in `ApiKeysView.tsx:135`). |
 | Plugin module name collides with Cartesia's official Python SDK (`cartesia`) | We import lazily inside `_ensure_client()` only and use `httpx` directly. No top-level `import cartesia`. |
 | voice_id becomes invalid (Cartesia removes the example voice) | Plugin logs the upstream `400 invalid voice_id` body verbatim, falls back to Gemini. User updates `[tts.cartesia].voice_id`. |
 
 ## 8. Acceptance criteria
 
-- [ ] `python -m jarvis --plugins` lists `cartesia` in the `jarvis.tts` group.
+- [ ] `python -m nexus --plugins` lists `cartesia` in the `nexus.tts` group.
 - [ ] `GET /api/providers` returns a `cartesia` descriptor with `tier="tts"`.
 - [ ] API Keys view renders a Cartesia card under the TTS section.
 - [ ] Entering a key + clicking the activation radio switches `[tts].provider` to
-      `"cartesia"` and persists it (verified via `jarvis.toml` diff).
+      `"cartesia"` and persists it (verified via `nexus.toml` diff).
 - [ ] Unit tests pass: `pytest tests/unit/plugins/tts/test_cartesia_tts.py -v`.
 - [ ] Existing TTS tests still pass:
       `pytest tests/unit/plugins/tts/ tests/contract/ -v`.
-- [ ] Frontend build clean: `npm --prefix jarvis/ui/web/frontend run build` exits 0.
+- [ ] Frontend build clean: `npm --prefix nexus/ui/web/frontend run build` exits 0.
 - [ ] Screenshot captured showing the Cartesia card in the API Keys view.
 
 ## 9. Spec self-review notes

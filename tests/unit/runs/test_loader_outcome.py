@@ -1,7 +1,7 @@
 """RunLoader must attach outcome (success/partial/failed) + activity to runs."""
-from jarvis.clis.usage_log import UsageLog
-from jarvis.runs.loader import RunLoader
-from jarvis.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
+from nexus.runs.loader import RunLoader
+from nexus.sessions.store import SessionStore
 
 
 def _loader(store, tmp_path):
@@ -12,7 +12,7 @@ def _loader(store, tmp_path):
 def test_failed_cu_action_makes_run_partial_with_activity(tmp_path):
     store = SessionStore(tmp_path / "chats.db")
     store.open()
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.upsert_turn(turn_id="t1", session_id="s1", idx=0, started_ms=1000)
     store.append_event(session_id="s1", turn_id="t1", ts_ms=1010, kind="ResponseGenerated",
                        payload={"text": "Ich versuche es."})
@@ -21,7 +21,7 @@ def test_failed_cu_action_makes_run_partial_with_activity(tmp_path):
     store.append_event(session_id="s1", turn_id="t1", ts_ms=1030, kind="ActionExecuted",
                        payload={"tool_name": "open_app", "success": False, "error": "not found"})
     store.finalize_turn(turn_id="t1", ended_ms=1500, user_text="öffne X", user_lang="de",
-                        jarvis_text="Ich versuche es.", jarvis_lang="de", tier="deep",
+                        nexus_text="Ich versuche es.", nexus_lang="de", tier="deep",
                         provider="gemini", model="flash", tokens_in=5, tokens_out=3,
                         cost_usd=0.0, latency_total_ms=100, tool_calls=["open_app"],
                         think_ms=0, speak_ms=0)
@@ -43,7 +43,7 @@ def test_failed_cu_action_makes_run_partial_with_activity(tmp_path):
 def test_list_item_outcome_and_feature_tags(tmp_path):
     store = SessionStore(tmp_path / "chats.db")
     store.open()
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.upsert_turn(turn_id="t1", session_id="s1", idx=0, started_ms=1000)
     store.append_event(session_id="s1", turn_id="t1", ts_ms=1010, kind="ResponseGenerated",
                        payload={"text": "Alles gut."})

@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig, SafetyConfig
-from jarvis.core.protocols import BrainDelta, ExecutionContext, ToolResult
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig, SafetyConfig
+from nexus.core.protocols import BrainDelta, ExecutionContext, ToolResult
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 from tests.fixtures.brain.fake_brain import FakeBrain, tool_call_delta
 
 
@@ -40,13 +40,13 @@ class _RecallTool:
 
     async def execute(self, args, ctx: ExecutionContext) -> ToolResult:
         self.calls.append(args)
-        return ToolResult(success=True, output="wiki says: jarvis is a project")
+        return ToolResult(success=True, output="wiki says: nexus is a project")
 
 
 @pytest.mark.asyncio
 async def test_stream_error_after_tools_speaks_honest_notice() -> None:
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",
@@ -66,7 +66,7 @@ async def test_stream_error_after_tools_speaks_honest_notice() -> None:
     # provider stream dies — finish_reason="error", no content (the live
     # OpenRouter mid-stream error shape).
     primary = FakeBrain(script=[
-        [tool_call_delta("wiki-recall", {"query": "jarvis"}, call_id="c1")],
+        [tool_call_delta("wiki-recall", {"query": "nexus"}, call_id="c1")],
         [BrainDelta(finish_reason="error")],
     ])
     fallback = FakeBrain(text_response="I must not be called")
@@ -78,7 +78,7 @@ async def test_stream_error_after_tools_speaks_honest_notice() -> None:
         ("claude-subscription", "opus-model"),
     ]
 
-    result = await manager.generate("was steht im wiki zu jarvis", use_history=False)
+    result = await manager.generate("was steht im wiki zu nexus", use_history=False)
 
     assert isinstance(result, str) and result.strip(), (
         "a stream error after executed tools must produce a SPOKEN notice, "

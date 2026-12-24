@@ -18,7 +18,7 @@ Plus every realtime transport-health class from the ``RealtimeSessionPostmortem`
 event (splice seams, ungrounded caption/refusal storms, event-loop stalls,
 sender-behind-wall-clock, rebuild loops, mute emergency releases, language
 flips, spawn budget) — the verdict logic is shared with the codex live-call
-probe via ``jarvis.diagnostics.realtime_forensics`` so the two can never
+probe via ``nexus.diagnostics.realtime_forensics`` so the two can never
 disagree.
 
 Usage::
@@ -46,8 +46,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from jarvis.brain.action_honesty import has_unbacked_action_claim  # noqa: E402
-from jarvis.diagnostics.realtime_forensics import (  # noqa: E402
+from nexus.brain.action_honesty import has_unbacked_action_claim  # noqa: E402
+from nexus.diagnostics.realtime_forensics import (  # noqa: E402
     evaluate_postmortem,
     extract_postmortems,
 )
@@ -112,16 +112,16 @@ def _check_promise_without_action(session: Session) -> None:
         if event.get("event") != "VoiceTurnCompleted":
             continue
         payload = event.get("payload") or {}
-        jarvis_text = str(payload.get("jarvis_text", "") or "")
+        nexus_text = str(payload.get("nexus_text", "") or "")
         tool_calls = payload.get("tool_calls") or ()
-        if jarvis_text and not tool_calls and has_unbacked_action_claim(jarvis_text):
+        if nexus_text and not tool_calls and has_unbacked_action_claim(nexus_text):
             session.findings.append(
                 Finding(
                     severity="high",
                     kind="promise-without-action",
                     detail=(
                         "turn ended on a future-work claim with no tool call: "
-                        f"\"{_preview(jarvis_text)}\""
+                        f"\"{_preview(nexus_text)}\""
                     ),
                 )
             )
@@ -211,9 +211,9 @@ def _check_silent_turns(session: Session) -> None:
             continue
         payload = event.get("payload") or {}
         user_text = str(payload.get("user_text", "") or "").strip()
-        jarvis_text = str(payload.get("jarvis_text", "") or "").strip()
+        nexus_text = str(payload.get("nexus_text", "") or "").strip()
         # A one/two-word interjection ("Hm?") legitimately gets no reply.
-        if jarvis_text or len(user_text.split()) < 3:
+        if nexus_text or len(user_text.split()) < 3:
             continue
         session.findings.append(
             Finding(

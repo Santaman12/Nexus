@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from jarvis.society.capabilities import build_catalog
-from jarvis.society.roster import Roster
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.seeds import STARTER_TEAM, propose_seeds, seed_first_run
-from jarvis.society.store import SocietyStore
+from nexus.society.capabilities import build_catalog
+from nexus.society.roster import Roster
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.seeds import STARTER_TEAM, propose_seeds, seed_first_run
+from nexus.society.store import SocietyStore
 
 
 def _tool(name: str, desc: str = "x.") -> SimpleNamespace:
@@ -34,20 +34,20 @@ async def test_starter_team_is_seeded_once(tmp_path: Path):
 
 
 async def test_runtime_seeds_only_the_lead_by_default(tmp_path: Path):
-    """Only Jarvis is on the roster out of the box (maintainer, 2026-09-02); the
+    """Only Nexus is on the roster out of the box (maintainer, 2026-09-02); the
     starter team is a seed PROPOSAL, seeded only when asked for."""
     runtime = SocietyRuntime(tmp_path)
     await runtime.ensure_started()
     try:
         lead = await runtime.roster.list()
-        assert [a.agent_id for a in lead] == ["jarvis"]
+        assert [a.agent_id for a in lead] == ["nexus"]
         assert lead[0].avatar["archetype"] == "spirit" and lead[0].avatar["base"] == "gigi"
     finally:
         await runtime.close()
     team = SocietyRuntime(tmp_path / "team", seed_starter_team=True)
     await team.ensure_started()
     try:
-        assert [a.agent_id for a in await team.roster.list()] == ["jarvis", "scout", "archivist"]
+        assert [a.agent_id for a in await team.roster.list()] == ["nexus", "scout", "archivist"]
     finally:
         await team.close()
 

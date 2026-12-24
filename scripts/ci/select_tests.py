@@ -8,7 +8,7 @@ to main and nightly) and ``scripts/agent_land.py``'s fast local check.
 Selection is textual and deliberately generous — FAIL OPEN:
 
 * a changed test file selects itself;
-* a changed ``jarvis/a/b.py`` selects every test that names ``jarvis.a.b``
+* a changed ``nexus/a/b.py`` selects every test that names ``nexus.a.b``
   (import or monkeypatch target) and every ``test_b*.py``;
 * any other changed file (frontend source, docs, assets) selects the tests
   that mention its path or its file stem;
@@ -42,10 +42,10 @@ _EVERYTHING_FILES = {
     "pyproject.toml",
     "requirements.txt",
     "uv.lock",
-    "jarvis/__init__.py",
+    "nexus/__init__.py",
 }
 # The contract guards AGENTS.md names: cheap, and they pin the invariants a
-# change anywhere in jarvis/ can break without importing them by name.
+# change anywhere in nexus/ can break without importing them by name.
 SMOKE = (
     "tests/unit/brain/test_routing.py",
     "tests/unit/brain/test_output_filter.py",
@@ -57,7 +57,7 @@ _MIN_STEM = 5
 
 def _needles(path: str) -> list[str]:
     stem = Path(path).stem
-    if path.startswith("jarvis/") and path.endswith(".py"):
+    if path.startswith("nexus/") and path.endswith(".py"):
         dotted = path[:-3].replace("/", ".")
         if dotted.endswith(".__init__"):
             dotted = dotted[: -len(".__init__")]
@@ -85,7 +85,7 @@ def select(changed: list[str], tests: list[str], texts: dict[str, str]) -> tuple
         if path in test_set:
             chosen.add(path)
             continue
-        if path.startswith("jarvis/"):
+        if path.startswith("nexus/"):
             touches_product = True
         stem = Path(path).stem
         if path.endswith(".py") and stem != "__init__":

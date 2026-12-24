@@ -1,6 +1,6 @@
 # Agent routines
 
-Routines run on the task store and scheduler (`jarvis/tasks`). Each routine
+Routines run on the task store and scheduler (`nexus/tasks`). Each routine
 belongs to an agent, appears in its Routines rail, and executes
 through that agent's canonical chat with its current instructions and permissions.
 Creating a routine never grants additional plugin permissions.
@@ -55,7 +55,7 @@ not guessed into calendar schedules; ask to update them. The frontend's daily
 composer and new template requests now include calendar timezone information.
 Legacy template API requests without a timezone retain interval semantics.
 
-Jarvis must be running for triggers to execute. The scheduler's existing misfire
+Nexus must be running for triggers to execute. The scheduler's existing misfire
 policy skips stale recurring slots after sleep or downtime rather than replaying
 a backlog. The rail shows the saved zone and the next run in the viewer's zone.
 
@@ -91,7 +91,7 @@ instead use the same token as their webhook Secret: the receiver checks
 `X-Hub-Signature-256` against the exact raw body, following
 [GitHub's signature format](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries).
 External services need a reachable HTTPS address with the corresponding host
-configured in Jarvis. Creating a routine does not open a tunnel or expose the
+configured in Nexus. Creating a routine does not open a tunnel or expose the
 desktop automatically.
 
 Authenticated integrations can publish named events to `POST /api/tasks/events`

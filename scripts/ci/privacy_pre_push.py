@@ -113,7 +113,7 @@ def offenders_from_log(log_text: str, private_emails: set[str]) -> list[dict]:
 
 
 def forbidden_file(name: str, forbidden: set[str]) -> bool:
-    """True iff the basename is a forbidden secret file (e.g. .env, jarvis.toml)."""
+    """True iff the basename is a forbidden secret file (e.g. .env, nexus.toml)."""
     return name in forbidden
 
 
@@ -123,7 +123,7 @@ def is_public_catalog_mcp(rel: str, text: str) -> bool:
     This exempts the filename only; callers must still scan the original text
     for secret patterns. Personal MCP configuration is never exempted.
     """
-    match = re.fullmatch(r"jarvis/marketplace/plugins/([a-z0-9]+(?:-[a-z0-9]+)*)/mcp\.json", rel)
+    match = re.fullmatch(r"nexus/marketplace/plugins/([a-z0-9]+(?:-[a-z0-9]+)*)/mcp\.json", rel)
     if match is None:
         return False
     plugin_id = match.group(1)
@@ -171,9 +171,9 @@ def is_public_catalog_mcp(rel: str, text: str) -> bool:
             return False
         if server["type"] != "stdio" or server["command"] != "python":
             return False
-        expected = ["-m", "jarvis.plugins.tool.connected_server", plugin_id.replace("-", "_")]
+        expected = ["-m", "nexus.plugins.tool.connected_server", plugin_id.replace("-", "_")]
         return server["args"] == expected or (
-            plugin_id == "amd-gpu" and server["args"] == ["-m", "jarvis.marketplace.amd_mcp"]
+            plugin_id == "amd-gpu" and server["args"] == ["-m", "nexus.marketplace.amd_mcp"]
         )
     except (ValueError, TypeError, RecursionError):
         # Malformed or ambiguous JSON/URLs remain forbidden, without echoing content.
@@ -294,7 +294,7 @@ _FALLBACK_SECRET_PATTERNS: dict[str, str] = {
 
 #: Basenames that must never be pushed, mirrored for the same fallback reason.
 _FALLBACK_FORBIDDEN_BASENAMES: frozenset[str] = frozenset(
-    {".env", "jarvis.toml", "credentials.json", "token.json", "id_rsa", "id_ed25519"}
+    {".env", "nexus.toml", "credentials.json", "token.json", "id_rsa", "id_ed25519"}
 )
 
 

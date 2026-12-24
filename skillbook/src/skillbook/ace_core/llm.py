@@ -7,7 +7,7 @@ Reflector + Curator depend on; concrete adapters for Claude, Gemini, Grok
 
 Resolution order in ``default_llm()``:
 
-  1. Explicit ``provider=`` argument from the caller (Jarvis-side wiring
+  1. Explicit ``provider=`` argument from the caller (Nexus-side wiring
      reads ``cfg.brain.primary`` and passes it).
   2. ``SKB_BRAIN_PROVIDER`` env var (``claude`` / ``gemini`` / ``grok`` /
      ``openai``).
@@ -166,7 +166,7 @@ def default_llm(*, provider: str | None = None) -> LLM:
     """Construct the LLM adapter for the active brain provider.
 
     - ``provider`` (caller-explicit) wins. Pass ``cfg.brain.primary`` from
-      the Jarvis-side wiring to honor the UI's "Als aktiv" toggle.
+      the Nexus-side wiring to honor the UI's "Als aktiv" toggle.
     - Otherwise the ``SKB_BRAIN_PROVIDER`` env var is consulted.
     - Otherwise the four providers are tried in the order
       ``claude``, ``gemini``, ``grok``, ``openai`` and the first that has

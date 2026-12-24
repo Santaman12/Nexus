@@ -23,15 +23,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.manager import TIER_DEFAULTS_BY_PROVIDER
-from jarvis.brain.model_catalog import catalog_spec
-from jarvis.brain.provider_registry import BrainProviderRegistry
-from jarvis.core.config import (
-    JARVIS_AGENT_SECRET_CANDIDATES,
+from nexus.brain.manager import TIER_DEFAULTS_BY_PROVIDER
+from nexus.brain.model_catalog import catalog_spec
+from nexus.brain.provider_registry import BrainProviderRegistry
+from nexus.core.config import (
+    NEXUS_AGENT_SECRET_CANDIDATES,
     PROVIDER_SECRET_CANDIDATES,
 )
-from jarvis.core.registry import list_plugins
-from jarvis.ui.web.provider_spec import PROVIDERS
+from nexus.core.registry import list_plugins
+from nexus.ui.web.provider_spec import PROVIDERS
 
 #: One provider id per tier. The whole promise of the family in one table.
 VERTEX_IDS_BY_TIER = {
@@ -43,10 +43,10 @@ VERTEX_IDS_BY_TIER = {
 
 #: Entry-point group each tier's plugin is discovered through.
 _GROUP_BY_TIER = {
-    "brain": "jarvis.brain",
-    "stt": "jarvis.stt",
-    "tts": "jarvis.tts",
-    "realtime": "jarvis.realtime",
+    "brain": "nexus.brain",
+    "stt": "nexus.stt",
+    "tts": "nexus.tts",
+    "realtime": "nexus.realtime",
 }
 
 
@@ -83,7 +83,7 @@ def test_every_card_has_a_picker_catalog(tier: str, provider_id: str) -> None:
     """Realtime uses the dedicated /realtime-options catalog; the other three
     would 400 without a catalog_spec entry."""
     if tier == "realtime":
-        from jarvis.brain.model_catalog import REALTIME_MODELS, REALTIME_VOICES
+        from nexus.brain.model_catalog import REALTIME_MODELS, REALTIME_VOICES
 
         assert REALTIME_MODELS.get(provider_id), (
             f"{provider_id!r} has no REALTIME_MODELS entry — the picker is empty"
@@ -106,7 +106,7 @@ def test_the_vertex_key_slot_is_shared_by_every_tier() -> None:
     shared = "vertex_api_key"
     brain_slots = {slot for slot, _env in PROVIDER_SECRET_CANDIDATES["vertex"]}
     realtime_slots = {slot for slot, _env in PROVIDER_SECRET_CANDIDATES["vertex-live"]}
-    agent_slots = {slot for slot, _env in JARVIS_AGENT_SECRET_CANDIDATES["vertex"]}
+    agent_slots = {slot for slot, _env in NEXUS_AGENT_SECRET_CANDIDATES["vertex"]}
     assert shared in brain_slots
     assert shared in realtime_slots
     assert shared in agent_slots
@@ -115,7 +115,7 @@ def test_the_vertex_key_slot_is_shared_by_every_tier() -> None:
 def test_realtime_and_agent_tiers_keep_their_own_dedicated_slot_first() -> None:
     """A scoped key must win on its own surface, exactly like its siblings."""
     assert PROVIDER_SECRET_CANDIDATES["vertex-live"][0][0] == "realtime_vertex_api_key"
-    assert JARVIS_AGENT_SECRET_CANDIDATES["vertex"][0][0] == "jarvis_agent_vertex_api_key"
+    assert NEXUS_AGENT_SECRET_CANDIDATES["vertex"][0][0] == "nexus_agent_vertex_api_key"
 
 
 def test_vertex_never_reads_a_gemini_slot_and_gemini_never_reads_a_vertex_one() -> None:
@@ -145,13 +145,13 @@ def test_vertex_never_reads_a_gemini_slot_and_gemini_never_reads_a_vertex_one() 
 
 def test_the_brain_plugin_pins_the_vertex_route() -> None:
     """Unpinned, an ``AIza`` Cloud key would be probed onto AI Studio and fail."""
-    from jarvis.plugins.brain.vertex import VertexBrain
+    from nexus.plugins.brain.vertex import VertexBrain
 
     assert VertexBrain.pinned_route == "vertex"
     assert VertexBrain.provider_id == "vertex"
     assert VertexBrain.name == "vertex"
     # Inherited, not reimplemented: the whole point of the subclass.
-    from jarvis.plugins.brain.gemini import GeminiBrain
+    from nexus.plugins.brain.gemini import GeminiBrain
 
     assert issubclass(VertexBrain, GeminiBrain)
     assert VertexBrain.supports_tools is True
@@ -160,7 +160,7 @@ def test_the_brain_plugin_pins_the_vertex_route() -> None:
 
 def test_the_gemini_brain_is_left_on_the_inferring_route() -> None:
     """The existing behaviour for a key in a Gemini slot must not change."""
-    from jarvis.plugins.brain.gemini import GeminiBrain
+    from nexus.plugins.brain.gemini import GeminiBrain
 
     assert GeminiBrain.pinned_route is None
     assert GeminiBrain.provider_id == "gemini"
@@ -182,7 +182,7 @@ def test_the_brain_is_registered_and_loadable() -> None:
 
 def test_the_tool_model_tier_can_select_vertex() -> None:
     """The tool model is its own selection, and must reach Vertex like any other."""
-    from jarvis.brain import resolver
+    from nexus.brain import resolver
 
     resolver._reset_for_tests()
     config = SimpleNamespace(
@@ -201,7 +201,7 @@ def test_the_tool_model_tier_can_select_vertex() -> None:
 
 
 def test_stt_knows_the_vertex_family_and_will_cross_to_it() -> None:
-    from jarvis.plugins.stt import (
+    from nexus.plugins.stt import (
         _STT_CROSS_FAMILY_ORDER,
         _STT_SECRET_CANDIDATES,
         stt_family_id,
@@ -214,7 +214,7 @@ def test_stt_knows_the_vertex_family_and_will_cross_to_it() -> None:
 
 
 def test_tts_knows_the_vertex_family_and_will_cross_to_it() -> None:
-    from jarvis.plugins.tts import (
+    from nexus.plugins.tts import (
         _TTS_CROSS_FAMILY_ORDER,
         _TTS_SECRET_CANDIDATES,
         _canonical_tts_name,
@@ -231,7 +231,7 @@ def test_tts_knows_the_vertex_family_and_will_cross_to_it() -> None:
 
 def test_realtime_declares_a_distinct_credential_family() -> None:
     """Equal families would turn a real cross-account fallback into a doomed retry."""
-    from jarvis.plugins.realtime.gemini_live import (
+    from nexus.plugins.realtime.gemini_live import (
         GeminiLiveProvider,
         VertexLiveProvider,
     )
@@ -251,8 +251,8 @@ def test_realtime_is_eligible_on_a_keyless_cloud_project(
     Without that declaration the documented production setup — a Cloud project,
     no key anywhere — would never even become a realtime candidate.
     """
-    from jarvis.core import config as cfg
-    from jarvis.plugins.realtime.gemini_live import VertexLiveProvider
+    from nexus.core import config as cfg
+    from nexus.plugins.realtime.gemini_live import VertexLiveProvider
 
     monkeypatch.setattr(cfg, "vertex_credential_configured", lambda *_a, **_k: True)
     assert VertexLiveProvider.external_login_ready(None) is True
@@ -275,9 +275,9 @@ async def test_the_realtime_warm_up_really_warms_the_shared_credentials(
     """
     import threading
 
-    from jarvis.core import config as cfg
-    from jarvis.core import google_genai as gg
-    from jarvis.plugins.realtime.gemini_live import VertexLiveProvider
+    from nexus.core import config as cfg
+    from nexus.core import google_genai as gg
+    from nexus.plugins.realtime.gemini_live import VertexLiveProvider
 
     loop_thread = threading.get_ident()
     calls: list[int] = []
@@ -303,8 +303,8 @@ async def test_the_ai_studio_live_route_warms_the_shared_trust_store(
     warms the same shared context at boot, off the loop."""
     import threading
 
-    from jarvis.core import google_genai as gg
-    from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
+    from nexus.core import google_genai as gg
+    from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
 
     loop_thread = threading.get_ident()
     calls: list[int] = []
@@ -326,7 +326,7 @@ async def test_the_ai_studio_live_route_warms_the_shared_trust_store(
 
 def test_a_vertex_subagent_runs_on_vertex_rather_than_falling_back_to_claude() -> None:
     """Picking a provider must RUN that provider — the standing mandate here."""
-    from jarvis.missions.init import (
+    from nexus.missions.init import (
         _API_AGENT_SLUGS,
         _select_subagent_worker_kind,
         subagent_runs_on_claude_fallback,
@@ -340,7 +340,7 @@ def test_a_vertex_subagent_runs_on_vertex_rather_than_falling_back_to_claude() -
 
 
 def test_the_subagent_worker_can_build_a_vertex_brain() -> None:
-    from jarvis.missions.workers.api_agent_worker import (
+    from nexus.missions.workers.api_agent_worker import (
         _BRAIN_BY_PROVIDER,
         _DEFAULT_MODEL,
         _build_brain,
@@ -366,8 +366,8 @@ def test_a_keyless_cloud_project_reads_as_configured_on_every_card(
     access is a service account would be told to add a key it does not need —
     the "I set it up and nothing happened" failure.
     """
-    from jarvis.brain import app_control
-    from jarvis.core import config as cfg
+    from nexus.brain import app_control
+    from nexus.core import config as cfg
 
     spec = next(s for s in PROVIDERS if s.id == provider_id)
     monkeypatch.setattr(cfg, "vertex_credential_configured", lambda *_a, **_k: True)
@@ -380,8 +380,8 @@ def test_no_key_and_no_project_still_reads_as_unconfigured(
     provider_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The rescue must not turn every Vertex card permanently green."""
-    from jarvis.brain import app_control
-    from jarvis.core import config as cfg
+    from nexus.brain import app_control
+    from nexus.core import config as cfg
 
     spec = next(s for s in PROVIDERS if s.id == provider_id)
     monkeypatch.setattr(cfg, "vertex_credential_configured", lambda *_a, **_k: False)
@@ -391,8 +391,8 @@ def test_no_key_and_no_project_still_reads_as_unconfigured(
 
 def test_the_keyless_rescue_is_scoped_to_vertex(monkeypatch: pytest.MonkeyPatch) -> None:
     """A missing Gemini key must still read as missing, probe or no probe."""
-    from jarvis.brain import app_control
-    from jarvis.core import config as cfg
+    from nexus.brain import app_control
+    from nexus.core import config as cfg
 
     spec = next(s for s in PROVIDERS if s.id == "gemini")
     monkeypatch.setattr(cfg, "vertex_credential_configured", lambda *_a, **_k: True)
@@ -401,14 +401,14 @@ def test_the_keyless_rescue_is_scoped_to_vertex(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_the_subagent_tab_can_map_the_vertex_slug() -> None:
-    from jarvis.missions.worker_runtime.provider_map import (
+    from nexus.missions.worker_runtime.provider_map import (
         env_vars_for,
-        to_jarvis_from_worker_slug,
+        to_nexus_from_worker_slug,
         to_worker_slug,
         validate_configured_providers,
     )
 
     assert to_worker_slug("vertex") == "vertex"
-    assert to_jarvis_from_worker_slug("vertex") == "vertex"
+    assert to_nexus_from_worker_slug("vertex") == "vertex"
     assert env_vars_for("vertex")[0] == "VERTEX_API_KEY"
     assert validate_configured_providers(["vertex"]) == []

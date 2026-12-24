@@ -1,4 +1,4 @@
-// Brand tokens + shared motion helpers for the Personal Jarvis Wiki tutorial.
+// Brand tokens + shared motion helpers for the Personal Nexus Wiki tutorial.
 // Palette is binding: warm charcoal base (never pure #000) + one gold accent.
 // Adapted from the promo film's brand.ts so the whole product stays on-brand.
 import { Easing, interpolate, spring } from "remotion";

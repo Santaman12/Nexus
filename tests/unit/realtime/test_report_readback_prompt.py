@@ -1,6 +1,6 @@
 """A live voice model thinks about an agent's report instead of relaying a line.
 
-Background results (a coding pane finishing a job Jarvis handed it, a Jarvis
+Background results (a coding pane finishing a job Nexus handed it, a Nexus
 agent reporting back) carry a short deterministic line AND the agent's full
 report. Every live engine hands the report to its model with the request to
 work out what the user needs to hear; classic TTS keeps speaking the line.
@@ -14,13 +14,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import AudioChunk
-from jarvis.live.native import NativeLiveVoiceSession
-from jarvis.live.session import LiveVoiceSession
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.report_prompt import REPORT_PROMPT_CHARS, report_update_prompt
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import AudioChunk
+from nexus.live.native import NativeLiveVoiceSession
+from nexus.live.session import LiveVoiceSession
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.report_prompt import REPORT_PROMPT_CHARS, report_update_prompt
+from nexus.realtime.session import RealtimeVoiceSession
 from tests.unit.realtime.test_session import FakeBus, TextResultGatedProvider, _cfg
 from tests.unit.speech.test_realtime_announcement_bridge import _pipeline
 

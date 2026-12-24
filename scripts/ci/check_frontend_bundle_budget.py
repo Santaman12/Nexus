@@ -19,7 +19,7 @@ hashed chunks from earlier builds), plus the stylesheet it loads. Lazy chunks
 are deliberately NOT counted: they are the fix, and they load off the critical
 path.
 
-Budget: ``JARVIS_BUNDLE_BUDGET_ENTRY_KB`` (default 1350). Set from what the
+Budget: ``NEXUS_BUNDLE_BUDGET_ENTRY_KB`` (default 1350). Set from what the
 first screen genuinely needs, re-measured 2026-08-20: the entry is ~1320 KB,
 and roughly 300 KB of that is framer-motion, whose layout-projection engine the
 mission deck uses in its FIRST frame — the orb travels from the standby stage
@@ -46,7 +46,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DIST = REPO_ROOT / "jarvis" / "ui" / "web" / "dist"
+DIST = REPO_ROOT / "nexus" / "ui" / "web" / "dist"
 INDEX_HTML = DIST / "index.html"
 
 SKIP_EXIT = 78  # "could not measure" — neutral, not a failure
@@ -94,7 +94,7 @@ def main() -> int:
 
     try:
         budget_kb = float(
-            os.environ.get("JARVIS_BUNDLE_BUDGET_ENTRY_KB", DEFAULT_ENTRY_BUDGET_KB)
+            os.environ.get("NEXUS_BUNDLE_BUDGET_ENTRY_KB", DEFAULT_ENTRY_BUDGET_KB)
         )
     except ValueError:
         budget_kb = DEFAULT_ENTRY_BUDGET_KB

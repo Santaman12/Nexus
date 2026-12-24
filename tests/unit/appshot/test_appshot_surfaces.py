@@ -10,11 +10,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.config_writer import set_appshot_settings
-from jarvis.live.native import NativeLiveVoiceSession
-from jarvis.live.session import LiveVoiceSession
-from jarvis.screen_context.intent import classify, mentions_appshot
-from jarvis.screen_context.models import VisualIntent
+from nexus.core.config_writer import set_appshot_settings
+from nexus.live.native import NativeLiveVoiceSession
+from nexus.live.session import LiveVoiceSession
+from nexus.screen_context.intent import classify, mentions_appshot
+from nexus.screen_context.models import VisualIntent
 
 # ------------------------------------------------------------------ speech
 
@@ -144,7 +144,7 @@ async def test_native_live_without_image_input_declines() -> None:
 
 
 def test_appshot_patch_writes_one_table(tmp_path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text("[ui]\nsound_effects = true\n", encoding="utf-8")
 
     set_appshot_settings({"hotkey": "alt+alt", "target": "message", "sound": False}, path=path)
@@ -155,7 +155,7 @@ def test_appshot_patch_writes_one_table(tmp_path) -> None:
 
 
 def test_appshot_patch_rejects_unknown_keys_before_writing(tmp_path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text("", encoding="utf-8")
 
     with pytest.raises(ValueError, match="unknown appshot"):
@@ -168,7 +168,7 @@ def test_appshot_patch_rejects_unknown_keys_before_writing(tmp_path) -> None:
 
 @pytest.fixture
 def client() -> TestClient:
-    from jarvis.ui.web.appshot_routes import router
+    from nexus.ui.web.appshot_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -185,7 +185,7 @@ def test_an_unknown_destination_is_refused(client) -> None:
 
 
 def test_take_reports_a_refusal_as_data(client, monkeypatch) -> None:
-    import jarvis.appshot.service as service
+    import nexus.appshot.service as service
 
     async def refuse(**_kwargs):
         return service.AppshotResult(status="refused", reason_code="disabled", message="off")
@@ -196,7 +196,7 @@ def test_take_reports_a_refusal_as_data(client, monkeypatch) -> None:
 
 
 def test_the_parked_appshot_is_claimed_once(client) -> None:
-    from jarvis.appshot.store import Appshot, get_store
+    from nexus.appshot.store import Appshot, get_store
 
     store = get_store()
     store.clear()

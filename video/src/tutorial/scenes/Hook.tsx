@@ -34,7 +34,7 @@ export const Hook: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
         >
           <Title size={78} delay={h2}>
             Personal{" "}
-            <span style={{ color: COLORS.primary }}>Jarvis</span>
+            <span style={{ color: COLORS.primary }}>Nexus</span>
           </Title>
           <Kicker delay={h2 + 8}>Say it. It happens.</Kicker>
         </div>

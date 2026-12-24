@@ -1,4 +1,4 @@
-"""Turn-language resolution (live forensic 2026-06-10 23:12, data/jarvis_desktop.log).
+"""Turn-language resolution (live forensic 2026-06-10 23:12, data/nexus_desktop.log).
 
 ``[stt].language = "de"`` pins Groq Whisper to German, and Whisper echoes the
 pin back in its response — so EVERY transcript was tagged ``language=german``,
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.turn_language import (
+from nexus.core.turn_language import (
     DEFAULT_LOCALE,
     detect_language_request,
     detect_text_language,
@@ -228,7 +228,7 @@ def test_conversation_language_used_as_default_for_ambiguous_substantive() -> No
         ("Sprich bitte Deutsch", "de"),  # i18n-allow: medial politeness
         ("Antworte bitte auf Englisch", "en"),  # i18n-allow: medial politeness
         ("Sollst auf deutsch antworten.", "de"),  # i18n-allow: incident final turn
-        ("Jarvis, bitte auf Deutsch!", "de"),  # i18n-allow: spoken correction
+        ("Nexus, bitte auf Deutsch!", "de"),  # i18n-allow: spoken correction
         ("Could you please reply in German?", "de"),
         ("in English", "en"),
         ("Please speak English.", "en"),

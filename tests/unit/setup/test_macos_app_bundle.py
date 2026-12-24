@@ -13,7 +13,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from jarvis.setup.macos_app_bundle import (
+from nexus.setup.macos_app_bundle import (
     APP_DIR_NAME,
     ensure_macos_app_bundle,
     macos_app_bundle_is_launchable,
@@ -29,13 +29,13 @@ def _no_signing_identity(monkeypatch):
     Without this every ``sys.platform = "darwin"`` test would shell out to
     the real ``security`` binary of the machine running the suite.
     """
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab, "ensure_local_signing_identity", lambda *, create: None)
 
 
 def _build(tmp_path: Path, monkeypatch) -> Path:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     # The explicit-path branch builds a structural native fixture off macOS.
     # Real clang/codesign/LaunchServices coverage lives in macOS CI.
@@ -58,7 +58,7 @@ def test_bundle_layout_and_plist(tmp_path: Path, monkeypatch) -> None:
     with plist_path.open("rb") as stream:
         info = plistlib.load(stream)
     executable_name = info["CFBundleExecutable"]
-    assert info["CFBundleIdentifier"] == "com.personal-jarvis.desktop"
+    assert info["CFBundleIdentifier"] == "com.personal-nexus.desktop"
     assert info["CFBundlePackageType"] == "APPL"
     assert "microphone" in info["NSMicrophoneUsageDescription"].lower()
     assert "screen" in info["NSScreenCaptureUsageDescription"].lower()
@@ -74,7 +74,7 @@ def test_bundle_plist_carries_the_shared_usage_strings_and_no_removed_key(
     tmp_path: Path, monkeypatch
 ) -> None:
     """The managed app shows the same permission dialogs as the .dmg app (one table)."""
-    from jarvis.core import macos_privacy_strings as table
+    from nexus.core import macos_privacy_strings as table
 
     bundle = _build(tmp_path, monkeypatch)
     info = plistlib.loads((bundle / "Contents" / "Info.plist").read_bytes())
@@ -104,7 +104,7 @@ def test_cosmetic_usage_strings_do_not_force_an_installed_bundle_rebuild(
     bundle = _build(tmp_path, monkeypatch)
     info = plistlib.loads((bundle / "Contents" / "Info.plist").read_bytes())
 
-    assert info["JarvisBundleFormatVersion"] == 3
+    assert info["NexusBundleFormatVersion"] == 3
     assert macos_app_bundle_is_launchable(bundle) is True
 
 
@@ -124,7 +124,7 @@ def test_rerun_preserves_existing_bundle_byte_for_byte(tmp_path: Path, monkeypat
 
 
 def test_failed_runtime_probe_rebuilds_instead_of_preserving(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     monkeypatch.setattr(mab.sys, "platform", "darwin")
@@ -161,7 +161,7 @@ def test_failed_runtime_probe_rebuilds_instead_of_preserving(tmp_path: Path, mon
 def test_running_canonical_app_skips_second_launchservices_probe(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     monkeypatch.setattr(mab.sys, "platform", "darwin")
@@ -189,7 +189,7 @@ def test_running_canonical_app_skips_second_launchservices_probe(
 def test_runtime_identity_probe_diagnoses_open_failure(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     monkeypatch.setattr(
@@ -217,7 +217,7 @@ def test_runtime_identity_probe_diagnoses_open_failure(
 def test_runtime_identity_probe_diagnoses_missing_probe_file(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     monkeypatch.setattr(
@@ -239,7 +239,7 @@ def test_runtime_identity_probe_diagnoses_missing_probe_file(
 
 
 def test_ensure_bundle_records_last_error_reason(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     monkeypatch.setattr(mab, "macos_app_bundle_is_launchable", lambda _bundle: False)
@@ -274,7 +274,7 @@ def test_bundle_path_and_launchservices_command(tmp_path: Path, monkeypatch) -> 
         bundle,
         wait_for_exit=True,
         new_instance=True,
-        arguments=("--jarvis-identity-probe", probe),
+        arguments=("--nexus-identity-probe", probe),
     ) == [
         "/usr/bin/open",
         "-W",
@@ -282,25 +282,25 @@ def test_bundle_path_and_launchservices_command(tmp_path: Path, monkeypatch) -> 
         "-a",
         str(bundle),
         "--args",
-        "--jarvis-identity-probe",
+        "--nexus-identity-probe",
         probe,
     ]
 
 
 def test_shell_executable_is_rejected(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "linux")
     bundle = tmp_path / APP_DIR_NAME
-    executable = bundle / "Contents" / "MacOS" / "PersonalJarvis"
+    executable = bundle / "Contents" / "MacOS" / "PersonalNexus"
     executable.parent.mkdir(parents=True)
     executable.write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
     executable.chmod(executable.stat().st_mode | stat.S_IXUSR)
     info = {
-        "CFBundleExecutable": "PersonalJarvis",
-        "CFBundleIdentifier": "com.personal-jarvis.desktop",
+        "CFBundleExecutable": "PersonalNexus",
+        "CFBundleIdentifier": "com.personal-nexus.desktop",
         "CFBundlePackageType": "APPL",
-        "JarvisBundleFormatVersion": 1,
+        "NexusBundleFormatVersion": 1,
     }
     with (bundle / "Contents" / "Info.plist").open("wb") as stream:
         plistlib.dump(info, stream)
@@ -318,7 +318,7 @@ def test_codesign_verify_never_uses_strict_or_deep(tmp_path: Path, monkeypatch) 
     validation rejects exactly that ("invalid destination for symbolic
     link") — it failed on every freshly built bundle on real macOS CI.
     Local verification must stay a plain identity check."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     seen: list[list[str]] = []
@@ -336,7 +336,7 @@ def test_codesign_verify_never_uses_strict_or_deep(tmp_path: Path, monkeypatch) 
 
 
 def test_sign_bundle_reports_the_codesign_verify_detail(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
 
@@ -355,7 +355,7 @@ def test_sign_bundle_reports_the_codesign_verify_detail(tmp_path: Path, monkeypa
 
 
 def test_resolve_runtime_dylib_standalone_layout(tmp_path: Path) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     prefix = tmp_path / "cpython-3.12.13-macos-aarch64-none"
     (prefix / "lib").mkdir(parents=True)
@@ -371,7 +371,7 @@ def test_resolve_runtime_dylib_standalone_layout(tmp_path: Path) -> None:
 
 
 def test_resolve_runtime_dylib_prefers_unversioned_uv_sibling(tmp_path: Path) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     versioned = tmp_path / "cpython-3.12.13-macos-aarch64-none"
     unversioned = tmp_path / "cpython-3.12-macos-aarch64-none"
@@ -390,7 +390,7 @@ def test_resolve_runtime_dylib_prefers_unversioned_uv_sibling(tmp_path: Path) ->
 
 
 def test_resolve_runtime_dylib_framework_layout(tmp_path: Path) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     framework_prefix = tmp_path / "Library" / "Frameworks"
     runtime = framework_prefix / "Python.framework" / "Versions" / "3.13"
@@ -407,7 +407,7 @@ def test_resolve_runtime_dylib_framework_layout(tmp_path: Path) -> None:
 
 
 def test_resolve_runtime_dylib_missing_names_every_candidate(tmp_path: Path) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     info = {
         "base_prefix": str(tmp_path / "prefix"),
@@ -424,13 +424,13 @@ def test_resolve_runtime_dylib_missing_names_every_candidate(tmp_path: Path) -> 
 
 def _native_build_fixture(tmp_path: Path, monkeypatch) -> SimpleNamespace:
     """Prepare a fake install root, runtime layout, and clang subprocess."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     monkeypatch.setattr(mab, "_try_build_icns", lambda _resources: None)
 
     install_root = tmp_path / "install"
-    entry = install_root / "jarvis" / "setup" / "macos_launcher_entry.py"
+    entry = install_root / "nexus" / "setup" / "macos_launcher_entry.py"
     entry.parent.mkdir(parents=True)
     entry.write_text("", encoding="utf-8")
     venv_python = install_root / ".venv" / "bin" / "python"
@@ -486,18 +486,18 @@ def test_build_native_bundle_layout_and_clang_invocation(
 
     assert bundle == work / APP_DIR_NAME
     info = plistlib.loads((bundle / "Contents" / "Info.plist").read_bytes())
-    assert info["CFBundleExecutable"] == "PersonalJarvis"
-    assert info["CFBundleIdentifier"] == "com.personal-jarvis.desktop"
-    from jarvis.setup.macos_app_bundle import _BUNDLE_FORMAT_VERSION
+    assert info["CFBundleExecutable"] == "PersonalNexus"
+    assert info["CFBundleIdentifier"] == "com.personal-nexus.desktop"
+    from nexus.setup.macos_app_bundle import _BUNDLE_FORMAT_VERSION
 
-    assert info["JarvisBundleFormatVersion"] == _BUNDLE_FORMAT_VERSION
+    assert info["NexusBundleFormatVersion"] == _BUNDLE_FORMAT_VERSION
     assert "other apps" in info["NSAppleEventsUsageDescription"].lower()
     # The German and Spanish dialog text is laid out with the bundle, before signing.
     assert info["CFBundleLocalizations"] == ["en", "de", "es"]
     for language in ("de", "es"):
         strings = bundle / "Contents" / "Resources" / f"{language}.lproj" / "InfoPlist.strings"
         assert "NSMicrophoneUsageDescription" in strings.read_text(encoding="utf-8")
-    executable = bundle / "Contents" / "MacOS" / "PersonalJarvis"
+    executable = bundle / "Contents" / "MacOS" / "PersonalNexus"
     assert executable.read_bytes()[:4] == b"\xcf\xfa\xed\xfe"
     if os.name != "nt":
         assert executable.stat().st_mode & stat.S_IXUSR
@@ -507,8 +507,8 @@ def test_build_native_bundle_layout_and_clang_invocation(
     assert command[command.index("-I") + 1] == str(fixture.include_dir)
     assert str(fixture.dylib) in command
     assert f"-Wl,-rpath,{fixture.dylib.parent}" in command
-    assert f'-DJARVIS_VENV_PYTHON="{fixture.venv_python.resolve()}"' in command
-    assert f'-DJARVIS_ENTRY_SCRIPT="{fixture.entry}"' in command
+    assert f'-DNEXUS_VENV_PYTHON="{fixture.venv_python.resolve()}"' in command
+    assert f'-DNEXUS_ENTRY_SCRIPT="{fixture.entry}"' in command
     assert command[command.index("-o") + 1] == str(executable)
 
 
@@ -541,26 +541,26 @@ def test_missing_clang_surfaces_xcode_hint_in_last_error(
 
 
 def test_launcher_identity_probe_uses_main_bundle(tmp_path: Path, monkeypatch) -> None:
-    from jarvis.setup.macos_launcher_entry import main
+    from nexus.setup.macos_launcher_entry import main
 
     bundle = SimpleNamespace(
-        bundleIdentifier=lambda: "com.personal-jarvis.desktop",
-        bundlePath=lambda: "/Users/test/Applications/Personal Jarvis.app",
+        bundleIdentifier=lambda: "com.personal-nexus.desktop",
+        bundlePath=lambda: "/Users/test/Applications/Personal Nexus.app",
         executablePath=lambda: (
-            "/Users/test/Applications/Personal Jarvis.app/Contents/MacOS/launcher"
+            "/Users/test/Applications/Personal Nexus.app/Contents/MacOS/launcher"
         ),
     )
     foundation = ModuleType("Foundation")
     foundation.NSBundle = SimpleNamespace(mainBundle=lambda: bundle)
     monkeypatch.setitem(sys.modules, "Foundation", foundation)
     probe = tmp_path / "probe.json"
-    assert main(["--jarvis-identity-probe", str(probe)]) == 0
+    assert main(["--nexus-identity-probe", str(probe)]) == 0
     assert json.loads(probe.read_text(encoding="utf-8")) == {
-        "bundle_id": "com.personal-jarvis.desktop",
-        "bundle_path": "/Users/test/Applications/Personal Jarvis.app",
-        "executable": ("/Users/test/Applications/Personal Jarvis.app/Contents/MacOS/launcher"),
+        "bundle_id": "com.personal-nexus.desktop",
+        "bundle_path": "/Users/test/Applications/Personal Nexus.app",
+        "executable": ("/Users/test/Applications/Personal Nexus.app/Contents/MacOS/launcher"),
         "launcher_file": str(
-            Path(__file__).resolve().parents[3] / "jarvis" / "ui" / "web" / "launcher.py"
+            Path(__file__).resolve().parents[3] / "nexus" / "ui" / "web" / "launcher.py"
         ),
         "install_root": str(Path(__file__).resolve().parents[3]),
         "python_version": f"{sys.version_info.major}.{sys.version_info.minor}",
@@ -575,7 +575,7 @@ def test_icns_iconset_members_use_only_apple_valid_names(
     out-of-grammar member (icon_64x64.png) makes it reject the whole iconset,
     so the app silently shipped without an icon."""
     pytest.importorskip("PIL")
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     captured: list[str] = []
@@ -591,7 +591,7 @@ def test_icns_iconset_members_use_only_apple_valid_names(
     resources = tmp_path / "Resources"
     resources.mkdir()
 
-    assert mab._try_build_icns(resources) == "jarvis"
+    assert mab._try_build_icns(resources) == "nexus"
 
     valid = {
         f"icon_{size}x{size}{scale}.png"
@@ -603,7 +603,7 @@ def test_icns_iconset_members_use_only_apple_valid_names(
 
 
 def test_tcc_reset_needed_only_on_a_real_signature_change() -> None:
-    from jarvis.setup.macos_app_bundle import _tcc_reset_needed
+    from nexus.setup.macos_app_bundle import _tcc_reset_needed
 
     # A rebuild that produced a NEW code signature orphans the recorded TCC
     # rows (BUG-083) — including the fresh-install case with no prior bundle.
@@ -616,7 +616,7 @@ def test_tcc_reset_needed_only_on_a_real_signature_change() -> None:
 
 
 def test_reset_stale_tcc_grants_scopes_every_service_to_our_bundle_id() -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     commands: list[list[str]] = []
 
@@ -643,7 +643,7 @@ def test_reset_stale_tcc_grants_scopes_every_service_to_our_bundle_id() -> None:
 
 
 def test_reset_stale_tcc_grants_survives_a_failing_tccutil() -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     attempts: list[str] = []
 
@@ -665,10 +665,10 @@ def _redirect_data_dir(tmp_path: Path, monkeypatch) -> Path:
     The deleted reset note was written under ``user_data_dir()``, never beside the
     bundle, so asserting an empty bundle folder alone could not see it come back.
     """
-    import jarvis.core.paths as paths
-    import jarvis.platform.permissions as permissions
+    import nexus.core.paths as paths
+    import nexus.platform.permissions as permissions
 
-    data = tmp_path / "jarvis-data"
+    data = tmp_path / "nexus-data"
     data.mkdir()
     monkeypatch.setattr(paths, "user_data_dir", lambda: data)
     monkeypatch.setattr(permissions, "_leftover_state_dir", lambda: data)
@@ -684,7 +684,7 @@ def test_an_identity_change_resets_the_own_rows_and_leaves_no_marker_behind(
     this layer only resets once per rebuild that really happened, and the app
     asks again just in time instead of explaining the reset up front.
     """
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     data = _redirect_data_dir(tmp_path, monkeypatch)
     monkeypatch.setattr(mab, "_bundle_tcc_identity", lambda _bundle: 'cdhash H"two"')
@@ -703,9 +703,9 @@ def test_a_leftover_state_file_of_an_earlier_build_is_removed_on_the_darwin_inst
     tmp_path: Path, monkeypatch
 ) -> None:
     """An upgrade deletes the two files the permission wall kept; it never asks anything."""
-    import jarvis.autostart.macos as autostart_macos
-    import jarvis.platform.permissions as permissions
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.autostart.macos as autostart_macos
+    import nexus.platform.permissions as permissions
+    import nexus.setup.macos_app_bundle as mab
 
     data = tmp_path / "data"
     data.mkdir()
@@ -731,8 +731,8 @@ def test_the_leftover_cleanup_leaves_other_installs_and_injected_dirs_alone(
     tmp_path: Path, monkeypatch, platform: str, inject_applications_dir: bool
 ) -> None:
     """Only the real darwin install path deletes; every other call keeps the files."""
-    import jarvis.platform.permissions as permissions
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.platform.permissions as permissions
+    import nexus.setup.macos_app_bundle as mab
 
     data = tmp_path / "data"
     data.mkdir()
@@ -764,7 +764,7 @@ def test_a_rebuild_that_reproduces_the_same_app_is_not_repeated(
     signature, and macOS answers a changed signature by orphaning every TCC
     grant — so the user allows everything, restarts, and is asked again.
     """
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     marker = tmp_path / "macos-bundle-rebuild.json"
@@ -797,7 +797,7 @@ def test_a_rebuild_that_reproduces_the_same_app_is_not_repeated(
 
 def test_a_changed_interpreter_still_earns_a_fresh_rebuild(tmp_path: Path, monkeypatch) -> None:
     """The guard suppresses a repeat, never a build that could come out different."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     marker = tmp_path / "macos-bundle-rebuild.json"
@@ -848,7 +848,7 @@ def test_a_broken_bundle_is_always_rebuilt_however_often_it_recurs(
     tmp_path: Path, monkeypatch
 ) -> None:
     """A bundle that cannot launch is a real repair — the loop guard must not block it."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     marker = tmp_path / "macos-bundle-rebuild.json"
@@ -883,7 +883,7 @@ def test_the_running_app_is_accepted_wherever_the_user_keeps_it(
     Both copies share our bundle id, so the rebuild's ``tccutil reset`` strips
     the permissions of the app that is running at that moment (BUG-161).
     """
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     shared_copy = tmp_path / "SharedApplications" / APP_DIR_NAME
@@ -909,8 +909,8 @@ def test_the_running_app_is_accepted_wherever_the_user_keeps_it(
 
 def test_the_running_bundle_probe_ignores_the_install_location(monkeypatch) -> None:
     """Only the bundle id and the managed checkout decide — never the path."""
-    import jarvis.setup.macos_app_bundle as mab
-    import jarvis.ui.web.launcher as launcher
+    import nexus.setup.macos_app_bundle as mab
+    import nexus.ui.web.launcher as launcher
 
     install_root = Path(launcher.__file__).resolve().parents[3]
     running = Path("/Applications") / APP_DIR_NAME
@@ -928,7 +928,7 @@ def test_the_running_bundle_probe_ignores_the_install_location(monkeypatch) -> N
 
 
 def test_a_foreign_bundle_id_is_never_taken_for_the_managed_app(monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     foundation = ModuleType("Foundation")
     foundation.NSBundle = SimpleNamespace(  # type: ignore[attr-defined]
@@ -951,26 +951,26 @@ def test_a_foreign_bundle_id_is_never_taken_for_the_managed_app(monkeypatch) -> 
 
 
 def test_designated_requirement_parsing_covers_both_signature_kinds() -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     adhoc = (
-        "Executable=/x/Personal Jarvis.app/Contents/MacOS/PersonalJarvis\n"
+        "Executable=/x/Personal Nexus.app/Contents/MacOS/PersonalNexus\n"
         '# designated => cdhash H"aa28"\n'
     )
     cert = (
         "Executable=/x\n"
-        '# designated => identifier "com.personal-jarvis.desktop" and certificate leaf = H"0e14"\n'
+        '# designated => identifier "com.personal-nexus.desktop" and certificate leaf = H"0e14"\n'
     )
     assert mab._parse_designated_requirement(adhoc) == 'cdhash H"aa28"'
     assert (
         mab._parse_designated_requirement(cert)
-        == 'identifier "com.personal-jarvis.desktop" and certificate leaf = H"0e14"'
+        == 'identifier "com.personal-nexus.desktop" and certificate leaf = H"0e14"'
     )
     assert mab._parse_designated_requirement("nothing here") is None
 
 
 def test_sign_bundle_uses_the_identity_when_there_is_one(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     commands: list[list[str]] = []
 
@@ -991,7 +991,7 @@ def test_a_healthy_adhoc_bundle_is_moved_onto_the_identity_once(
     tmp_path: Path, monkeypatch
 ) -> None:
     """The one migration the user pays for; after it no rebuild costs a grant."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     monkeypatch.setattr(mab.sys, "platform", "darwin")
@@ -1032,7 +1032,7 @@ def test_a_healthy_adhoc_bundle_is_moved_onto_the_identity_once(
 
 def test_the_running_app_is_never_resigned_underneath_itself(tmp_path: Path, monkeypatch) -> None:
     """The reset that follows a re-sign would strip the grants of this process."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     monkeypatch.setattr(mab.sys, "platform", "darwin")
     monkeypatch.setattr(mab, "ensure_local_signing_identity", lambda *, create: "ABCDEF")
@@ -1054,7 +1054,7 @@ def test_the_running_app_is_never_resigned_underneath_itself(tmp_path: Path, mon
 def test_resign_in_place_keeps_the_files_and_resets_against_the_old_identity(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     before = (bundle / "Contents" / "Info.plist").read_bytes()
@@ -1077,13 +1077,13 @@ def test_resign_in_place_keeps_the_files_and_resets_against_the_old_identity(
     assert (bundle / "Contents" / "Info.plist").read_bytes() == before
     assert len(signed) == 1 and signed[0][1] == "ABCDEF" and signed[0][0] != bundle
     assert resets == [(bundle, 'cdhash H"old"')]
-    assert not [p for p in bundle.parent.iterdir() if p.name.startswith(".jarvis-resign-")]
+    assert not [p for p in bundle.parent.iterdir() if p.name.startswith(".nexus-resign-")]
 
 
 def test_resign_in_place_rolls_back_when_the_result_cannot_launch(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     before = (bundle / "Contents" / "Info.plist").read_bytes()
@@ -1103,9 +1103,9 @@ def test_resign_in_place_rolls_back_when_the_result_cannot_launch(
 
 def test_a_rebuild_with_the_identity_never_resets_the_grants(tmp_path: Path, monkeypatch) -> None:
     """Same certificate before and after: TCC sees the same app, nothing to reset."""
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
-    same = 'identifier "com.personal-jarvis.desktop" and certificate leaf = H"0e14"'
+    same = 'identifier "com.personal-nexus.desktop" and certificate leaf = H"0e14"'
     monkeypatch.setattr(mab, "_bundle_tcc_identity", lambda _b: same)
     monkeypatch.setattr(mab, "_reset_stale_tcc_grants", lambda: pytest.fail("must not reset"))
     data = _redirect_data_dir(tmp_path, monkeypatch)
@@ -1117,7 +1117,7 @@ def test_a_rebuild_with_the_identity_never_resets_the_grants(tmp_path: Path, mon
 
 
 def _healthy_darwin_bundle(tmp_path: Path, monkeypatch, *, identity: str | None):
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     monkeypatch.setattr(mab.sys, "platform", "darwin")
@@ -1158,7 +1158,7 @@ def test_an_update_brings_the_bundle_version_along(tmp_path: Path, monkeypatch) 
         info = plistlib.load(stream)
     assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == "9.9.9"
     assert signed == ["ABCDEF"]
-    assert not [p for p in bundle.parent.iterdir() if p.name.startswith(".jarvis-")]
+    assert not [p for p in bundle.parent.iterdir() if p.name.startswith(".nexus-")]
 
 
 def test_an_adhoc_bundle_keeps_its_stale_version(tmp_path: Path, monkeypatch) -> None:
@@ -1179,7 +1179,7 @@ def test_an_adhoc_bundle_keeps_its_stale_version(tmp_path: Path, monkeypatch) ->
 
 
 def test_a_removed_app_is_dropped_from_launch_services(tmp_path: Path, monkeypatch) -> None:
-    import jarvis.setup.macos_app_bundle as mab
+    import nexus.setup.macos_app_bundle as mab
 
     bundle = _build(tmp_path, monkeypatch)
     unregistered: list[Path] = []

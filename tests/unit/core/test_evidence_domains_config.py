@@ -1,5 +1,5 @@
 """[brain.evidence_domains] config model defaults + override (AD-CLI5)."""
-from jarvis.core.config import BrainConfig, EvidenceDomainsConfig
+from nexus.core.config import BrainConfig, EvidenceDomainsConfig
 
 
 def test_defaults_ship_seven_domains_enabled():
@@ -14,7 +14,7 @@ def test_defaults_ship_seven_domains_enabled():
 
 
 def test_defaults_include_activity_window_history_domain():
-    # "Was hatte ich heute offen?" gets an honest refusal (Jarvis keeps no
+    # "Was hatte ich heute offen?" gets an honest refusal (Nexus keeps no
     # activity history) instead of a confabulated timeline.
     # Keywords are phrase-specific to opened windows / on-device activity.
     cfg = EvidenceDomainsConfig()

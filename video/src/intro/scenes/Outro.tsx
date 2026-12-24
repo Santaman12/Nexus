@@ -40,7 +40,7 @@ export const Outro: React.FC = () => {
             opacity: spring({ frame: frame - 56, fps, config: { damping: 200 } }),
           }}
         >
-          Personal Jarvis
+          Personal Nexus
         </div>
       </div>
     </SceneWrap>

@@ -1,14 +1,14 @@
-# Prompt: Fix Jarvis Voice Auto-Submit on Brief Pauses
+# Prompt: Fix Nexus Voice Auto-Submit on Brief Pauses
 
-You are working in the Personal Jarvis repository at:
+You are working in the Personal Nexus repository at:
 
-`<USER_HOME>\Desktop\Personal Jarvis`
+`<USER_HOME>\Desktop\Personal Nexus`
 
-Your task is to fix an intermittent voice bug: while the user is speaking a prompt to Jarvis, a very brief thinking or breathing pause, roughly 0.5 seconds, sometimes causes Jarvis to finalize and submit the prompt even though the user clearly has not finished the sentence. This is annoying because the brain receives a half-prompt and the conversation flow breaks.
+Your task is to fix an intermittent voice bug: while the user is speaking a prompt to Nexus, a very brief thinking or breathing pause, roughly 0.5 seconds, sometimes causes Nexus to finalize and submit the prompt even though the user clearly has not finished the sentence. This is annoying because the brain receives a half-prompt and the conversation flow breaks.
 
 ## Goal
 
-Make the normal Jarvis voice path robust against premature submission during short mid-sentence pauses.
+Make the normal Nexus voice path robust against premature submission during short mid-sentence pauses.
 
 Done means:
 
@@ -38,13 +38,13 @@ Read these files first, in this order:
    - Boundary: semantic incompleteness is a higher layer after acoustic endpointing. Do not confuse this with fixing premature acoustic endpointing.
 
 5. Relevant code:
-   - `jarvis/speech/pipeline.py`
-   - `jarvis/audio/vad.py`
-   - `jarvis/speech/completion.py`
-   - `jarvis/speech/pending_buffer.py`
-   - `jarvis/ui/desktop_app.py`
-   - `jarvis/ui/web/frontend/src/components/ChatInput.tsx`
-   - `jarvis/ui/web/frontend/src/hooks/useWebSocket.ts`
+   - `nexus/speech/pipeline.py`
+   - `nexus/audio/vad.py`
+   - `nexus/speech/completion.py`
+   - `nexus/speech/pending_buffer.py`
+   - `nexus/ui/desktop_app.py`
+   - `nexus/ui/web/frontend/src/components/ChatInput.tsx`
+   - `nexus/ui/web/frontend/src/hooks/useWebSocket.ts`
 
 6. Relevant tests:
    - `tests/unit/audio/test_vad_turn_taking.py`
@@ -61,15 +61,15 @@ The likely surface is the normal voice path, not typed chat.
 Known current behavior:
 
 - `SpeechPipeline.__init__` has `vad_silence_ms: int = 1500`. This is the current "1.5 second pause rule".
-- `jarvis/ui/desktop_app.py` constructs `SpeechPipeline(...)` without overriding `vad_silence_ms`, so the constructor default is the live desktop default unless another caller differs.
-- `SileroEndpointer.utterances()` in `jarvis/audio/vad.py` ends an utterance through three broad mechanisms:
+- `nexus/ui/desktop_app.py` constructs `SpeechPipeline(...)` without overriding `vad_silence_ms`, so the constructor default is the live desktop default unless another caller differs.
+- `SileroEndpointer.utterances()` in `nexus/audio/vad.py` ends an utterance through three broad mechanisms:
   - natural silence: `silent_run >= _silence_frames`
   - forced max length: `reached_max`
   - external endpoint request: `_endpoint_requested`, usually from the STT probe, reported as `stt_stable`
 - The VAD probe callback now passes `tail_loud` based on tail RMS vs the same relative-silence floor used by the VAD state machine.
 - `SpeechPipeline._on_vad_probe()` and `_stt_probe_async()` are supposed to force endpoints only for loud empty/stable tails. Quiet empty/stable tails should defer to natural silence.
 - `_on_vad_probe(..., tail_loud=True)` defaults to `True` for legacy/direct callers. Verify no live path accidentally uses the default for quiet tails.
-- `VoiceConfig.complete_grace_ms = 1500` still exists in config, but current `_complete_or_buffer_context()` returns fresh COMPLETE utterances immediately. This is intentional because the old complete-grace behavior caused a fixed regression where Jarvis kept listening and never answered.
+- `VoiceConfig.complete_grace_ms = 1500` still exists in config, but current `_complete_or_buffer_context()` returns fresh COMPLETE utterances immediately. This is intentional because the old complete-grace behavior caused a fixed regression where Nexus kept listening and never answered.
 - Chat mic dictation is a separate endpoint-free path: `ChatInput.tsx` sends `stt_dictate`; `SpeechPipeline._dictation_session()` captures until explicit stop/max duration and publishes `DictationTranscript`. It should not auto-submit to the brain.
 - Push-to-talk is endpoint-free by design: holding records, releasing submits. Do not turn normal voice mode into PTT unless the user explicitly asks.
 
@@ -91,7 +91,7 @@ Start by finding the exact premature endpoint path.
 
 ```powershell
 pwsh scripts/preflight.ps1
-python -c "import jarvis; print(jarvis.__file__)"
+python -c "import nexus; print(nexus.__file__)"
 ```
 
 2. Inspect recent logs around a reproduction, especially:
@@ -142,17 +142,17 @@ Prefer the smallest fix that matches the observed endpoint reason.
 
 Likely fix areas:
 
-- `jarvis/audio/vad.py`
+- `nexus/audio/vad.py`
   - Verify `tail_loud` is false during quiet breath/thinking pauses.
   - Verify `cancel_hysteresis_ms` and relative-silence logic do not prevent a real resumed phrase from cancelling the silence timer.
   - Preserve the speaker-bleed fix: isolated loud spikes should not reset silence, but sustained user speech should.
 
-- `jarvis/speech/pipeline.py`
+- `nexus/speech/pipeline.py`
   - Verify every live call to `_on_vad_probe()` gets the `tail_loud` computed by VAD.
   - Verify stale cloud STT probes cannot force endpoints on a later turn. The generation guard must remain intact.
   - If the probe default `tail_loud=True` is causing a live bypass, remove that live bypass without breaking tests that intentionally call the method directly.
 
-- `jarvis/core/config.py`
+- `nexus/core/config.py`
   - Only add or move endpoint settings if the fix truly requires a configurable source of truth.
   - If you add config, keep `ConfigDict(extra="allow")` and add tests.
 
@@ -173,14 +173,14 @@ pytest tests/unit/speech/test_turn_taking.py -v
 pytest tests/unit/speech/test_pipeline_completion.py -v
 pytest tests/unit/speech/test_long_dictation_accumulation.py -v
 pytest tests/unit/speech/test_pipeline_push_to_talk.py -v
-python -m py_compile jarvis/speech/pipeline.py jarvis/audio/vad.py
-ruff check jarvis/speech jarvis/audio tests/unit/speech tests/unit/audio
+python -m py_compile nexus/speech/pipeline.py nexus/audio/vad.py
+ruff check nexus/speech nexus/audio tests/unit/speech tests/unit/audio
 ```
 
 If frontend dictation is touched:
 
 ```powershell
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm run test
 npm run build
 ```
@@ -190,7 +190,7 @@ npm run build
 After tests pass, verify manually or with an existing probe script:
 
 - Say a prompt with a short mid-sentence pause, around 0.5 s, then continue. The submitted transcript must contain both sides of the pause.
-- Say a prompt and then stop. Jarvis should still submit after the configured natural endpoint.
+- Say a prompt and then stop. Nexus should still submit after the configured natural endpoint.
 - Play loud background audio or speaker bleed while staying silent after a prompt. The turn should still end promptly; do not regress the speaker-bleed cure.
 
 Useful scripts to inspect:

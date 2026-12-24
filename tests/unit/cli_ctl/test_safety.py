@@ -1,4 +1,4 @@
-"""Unit tests for the mutation safety gate (jarvis.cli_ctl.safety).
+"""Unit tests for the mutation safety gate (nexus.cli_ctl.safety).
 
 Model: reads and reversible mutations proceed without friction; only destructive
 requests (DELETE + denylist, or an explicit dangerous=True) require --yes.
@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 import typer
 
-from jarvis.cli_ctl import safety
+from nexus.cli_ctl import safety
 
 
 def test_is_mutating():
@@ -54,7 +54,7 @@ def test_dangerous_with_yes_proceeds():
 
 
 def test_dangerous_env_yes(monkeypatch):
-    monkeypatch.setenv("JARVIS_CLI_ASSUME_YES", "1")
+    monkeypatch.setenv("NEXUS_CLI_ASSUME_YES", "1")
     assert safety.gate_request("DELETE", "/api/tasks/1") is True
 
 

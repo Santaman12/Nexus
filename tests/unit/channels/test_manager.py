@@ -1,5 +1,5 @@
 # === F-FRIENDS [F0] · feature/friends-section · ruben-2026-04-30 ===
-"""Unit tests for :class:`jarvis.channels.manager.ChannelManager`."""
+"""Unit tests for :class:`nexus.channels.manager.ChannelManager`."""
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -9,14 +9,14 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.channels.base import ChannelMessage, ChannelSession
-from jarvis.channels.manager import (
+from nexus.channels.base import ChannelMessage, ChannelSession
+from nexus.channels.manager import (
     ChannelContext,
     ChannelManager,
     ChannelStartError,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.events import Event
+from nexus.core.bus import EventBus
+from nexus.core.events import Event
 
 
 class _BusOnlyChannel:
@@ -100,11 +100,11 @@ class _FakeEntryPoint:
 
 def _patch_entry_points(monkeypatch: pytest.MonkeyPatch, eps: list[_FakeEntryPoint]) -> None:
     def _fake_entry_points(*, group: str) -> list[_FakeEntryPoint]:
-        if group != "jarvis.channel":
+        if group != "nexus.channel":
             return []
         return eps
 
-    monkeypatch.setattr("jarvis.channels.manager.entry_points", _fake_entry_points)
+    monkeypatch.setattr("nexus.channels.manager.entry_points", _fake_entry_points)
 
 
 def test_discovery_lazy_and_cached(monkeypatch: pytest.MonkeyPatch) -> None:

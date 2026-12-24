@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Self-test for jarvis-config-drift-guard.ps1 scalar handling (Bug H11).
+    Self-test for nexus-config-drift-guard.ps1 scalar handling (Bug H11).
 
 .DESCRIPTION
     Pester-free mini-test that builds a sandbox TOML + desired-state JSON in a
@@ -19,7 +19,7 @@ $ErrorActionPreference = "Stop"
 $failures = @()
 $powerShellExecutable = (Get-Process -Id $PID).Path
 
-$guardScript = Join-Path $PSScriptRoot "jarvis-config-drift-guard.ps1"
+$guardScript = Join-Path $PSScriptRoot "nexus-config-drift-guard.ps1"
 if (-not (Test-Path $guardScript)) {
     Write-Host "FATAL: $guardScript not found" -ForegroundColor Red
     exit 2
@@ -29,7 +29,7 @@ if (-not (Test-Path $guardScript)) {
 function New-Sandbox {
     param([string]$TomlContent, [string]$DesiredJson)
     $sb = New-Item -ItemType Directory -Path (Join-Path $env:TEMP "drift-guard-test-$([guid]::NewGuid().Guid.Substring(0,8))") -Force
-    $tomlPath = Join-Path $sb "jarvis.toml"
+    $tomlPath = Join-Path $sb "nexus.toml"
     $desiredPath = Join-Path $sb "config-soll.json"
     [System.IO.File]::WriteAllText($tomlPath, $TomlContent, (New-Object System.Text.UTF8Encoding($false)))
     [System.IO.File]::WriteAllText($desiredPath, $DesiredJson, (New-Object System.Text.UTF8Encoding($false)))
@@ -48,7 +48,7 @@ function Invoke-Guard {
 
 function Assert-TomlContains {
     param([string]$Sandbox, [string]$Pattern, [string]$Label)
-    $text = Get-Content (Join-Path $Sandbox "jarvis.toml") -Raw -Encoding utf8
+    $text = Get-Content (Join-Path $Sandbox "nexus.toml") -Raw -Encoding utf8
     if ($text -notmatch $Pattern) {
         $script:failures += "$Label -- pattern '$Pattern' NOT found in TOML"
         Write-Host "  FAIL $Label" -ForegroundColor Red
@@ -64,15 +64,15 @@ $sb1 = New-Sandbox `
     -TomlContent "[memory.legacy_curator]`nenabled = true`n" `
     -DesiredJson '{"memory.legacy_curator": {"enabled": false}}'
 # Drift-guard will set the TOML read-only at end -- clear that first.
-$tomlItem = Get-Item (Join-Path $sb1 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb1 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb1 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb1 "nexus.toml") -Name IsReadOnly -Value $false }
 Invoke-Guard -Sandbox $sb1
 # Clear read-only post-run so we can read freely.
-$tomlItem = Get-Item (Join-Path $sb1 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb1 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb1 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb1 "nexus.toml") -Name IsReadOnly -Value $false }
 Assert-TomlContains -Sandbox $sb1 -Pattern '(?m)^enabled\s*=\s*false\s*$' -Label "bool unquoted (false)"
 Assert-TomlContains -Sandbox $sb1 -Pattern '(?m)^\[memory\.legacy_curator\]\s*$' -Label "section preserved"
-if ((Get-Content (Join-Path $sb1 "jarvis.toml") -Raw) -match 'enabled\s*=\s*true') {
+if ((Get-Content (Join-Path $sb1 "nexus.toml") -Raw) -match 'enabled\s*=\s*true') {
     $failures += "TEST 1 -- 'enabled = true' still present"
     Write-Host "  FAIL stale 'enabled = true' still in TOML" -ForegroundColor Red
 }
@@ -84,11 +84,11 @@ Write-Host "TEST 2: int drift (timeout_ms 1000 -> 4000)" -ForegroundColor Cyan
 $sb2 = New-Sandbox `
     -TomlContent "[ack_brain]`ntimeout_ms = 1000`nprovider = `"gemini`"`n" `
     -DesiredJson '{"ack_brain": {"timeout_ms": 4000, "provider": "gemini"}}'
-$tomlItem = Get-Item (Join-Path $sb2 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb2 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb2 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb2 "nexus.toml") -Name IsReadOnly -Value $false }
 Invoke-Guard -Sandbox $sb2
-$tomlItem = Get-Item (Join-Path $sb2 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb2 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb2 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb2 "nexus.toml") -Name IsReadOnly -Value $false }
 Assert-TomlContains -Sandbox $sb2 -Pattern '(?m)^timeout_ms\s*=\s*4000\s*$' -Label "int unquoted (4000)"
 Assert-TomlContains -Sandbox $sb2 -Pattern '(?m)^provider\s*=\s*"gemini"\s*$' -Label "string still quoted"
 Remove-Item -Recurse -Force $sb2
@@ -99,11 +99,11 @@ Write-Host "TEST 3: string drift (provider grok -> gemini)" -ForegroundColor Cya
 $sb3 = New-Sandbox `
     -TomlContent "[tts]`nprovider = `"grok-voice`"`n" `
     -DesiredJson '{"tts": {"provider": "gemini-flash-tts"}}'
-$tomlItem = Get-Item (Join-Path $sb3 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb3 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb3 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb3 "nexus.toml") -Name IsReadOnly -Value $false }
 Invoke-Guard -Sandbox $sb3
-$tomlItem = Get-Item (Join-Path $sb3 "jarvis.toml")
-if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb3 "jarvis.toml") -Name IsReadOnly -Value $false }
+$tomlItem = Get-Item (Join-Path $sb3 "nexus.toml")
+if ($tomlItem.IsReadOnly) { Set-ItemProperty (Join-Path $sb3 "nexus.toml") -Name IsReadOnly -Value $false }
 Assert-TomlContains -Sandbox $sb3 -Pattern '(?m)^provider\s*=\s*"gemini-flash-tts"\s*$' -Label "string still quoted post-fix"
 Remove-Item -Recurse -Force $sb3
 

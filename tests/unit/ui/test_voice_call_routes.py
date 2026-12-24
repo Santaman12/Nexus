@@ -12,8 +12,8 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web import voice_call_routes
-from jarvis.ui.web.voice_call_routes import router
+from nexus.ui.web import voice_call_routes
+from nexus.ui.web.voice_call_routes import router
 
 
 class _Pipeline:

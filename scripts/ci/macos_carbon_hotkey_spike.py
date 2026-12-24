@@ -198,7 +198,7 @@ VK_ANSI_J = 0x26
 VK_OPTION = 0x3A  # kVK_Option (58)
 VK_RIGHT_OPTION = 0x3D  # kVK_RightOption (61)
 
-#: The chord every variant registers: Control+Option+J. Every shipped Jarvis
+#: The chord every variant registers: Control+Option+J. Every shipped Nexus
 #: default carries Ctrl or Cmd, so this is a representative "modifiers + one key".
 TEST_KEY_CODE = VK_ANSI_J
 TEST_MODIFIERS = CONTROL_KEY | OPTION_KEY

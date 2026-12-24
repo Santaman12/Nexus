@@ -11,7 +11,7 @@ owner: maintainers
 last_reviewed: 2026-07-30
 phase: "-"
 audience: end-user
-tags: [sessions, run-inspector, voice, transcripts, diagnostics, tasks, jarvis-agents, outputs]
+tags: [sessions, run-inspector, voice, transcripts, diagnostics, tasks, nexus-agents, outputs]
 related: [chats, voice-conversations, troubleshooting, privacy-and-local-data]
 ---
 

@@ -1,7 +1,7 @@
-"""Jarvis Control API facade (step 6) — end-to-end via FastAPI TestClient.
+"""Nexus Control API facade (step 6) — end-to-end via FastAPI TestClient.
 
 Proves the authenticated /api/control/* surface: the Bearer gate, machine
-discovery, a SAFE config write that actually lands in the (temp) jarvis.toml,
+discovery, a SAFE config write that actually lands in the (temp) nexus.toml,
 forbidden-path refusal, secret management (mocked keyring), and key reveal.
 """
 from __future__ import annotations
@@ -10,11 +10,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import control_key
-from jarvis.core.bus import EventBus
-from jarvis.ui.web.control_routes import ALLOWED_SECRET_KEYS
-from jarvis.ui.web.control_routes import router as control_router
+from nexus.core import config as cfg_mod
+from nexus.core import control_key
+from nexus.core.bus import EventBus
+from nexus.ui.web.control_routes import ALLOWED_SECRET_KEYS
+from nexus.ui.web.control_routes import router as control_router
 
 KEY = "jctl_testkey_abcd"
 AUTH = {"Authorization": f"Bearer {KEY}"}
@@ -22,9 +22,9 @@ AUTH = {"Authorization": f"Bearer {KEY}"}
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text('[brain]\nreply_language = "de"\n', encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(config_file))
+    monkeypatch.setenv("NEXUS_CONFIG", str(config_file))
 
     # Deterministic auth: a fixed stored key, no real keyring access.
     monkeypatch.setattr(control_key, "get_control_key", lambda: KEY)

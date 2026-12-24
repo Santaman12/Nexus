@@ -1,4 +1,4 @@
-# Sigstore keyless signing + SLSA L3 provenance for the Personal Jarvis
+# Sigstore keyless signing + SLSA L3 provenance for the Personal Nexus
 # quick-install one-liner.
 #
 # Trigger: a push of a tag matching v*.*.* (e.g. v0.2.0-supplychain-wave1).
@@ -29,7 +29,7 @@
 #      the base64-subjects produced by `sign`. The generator runs in an
 #      ISOLATED job — its OIDC token is never exposed to user-controlled
 #      steps in the `sign` job — and produces a Sigstore-signed in-toto v1.0
-#      provenance file `personal-jarvis.intoto.jsonl`.
+#      provenance file `personal-nexus.intoto.jsonl`.
 #      With `upload-assets: true` it attaches the provenance file to the
 #      same GitHub Release as the signatures.
 #   3. Job `release`:
@@ -245,7 +245,7 @@ jobs:
           # Emit the exact tag commit SHA into payload-commit.txt as a
           # newline-terminated lowercase hex string. install-verify.sh
           # treats this file as a sixth signed artifact (Wave 1+2+4) and
-          # exports its content as JARVIS_PAYLOAD_COMMIT before exec'ing
+          # exports its content as NEXUS_PAYLOAD_COMMIT before exec'ing
           # install.sh, which then `git checkout`s that SHA so the
           # cloned tree is bound to the exact commit existing at sign
           # time. Closes the "cloned `main` is unsigned" gap.
@@ -793,7 +793,7 @@ jobs:
   #
   # Calls the slsa-framework/slsa-github-generator reusable workflow at a
   # 40-char commit SHA pin. Produces a Sigstore-signed in-toto v1.0
-  # provenance file `personal-jarvis.intoto.jsonl` listing the five
+  # provenance file `personal-nexus.intoto.jsonl` listing the five
   # install/* artifacts and their SHA-256s as subjects, with the builder
   # identity bound to this workflow.
   #
@@ -846,7 +846,7 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
     with:
       base64-subjects: ${{ needs.sign.outputs.hashes }}
-      provenance-name: "personal-jarvis.intoto.jsonl"
+      provenance-name: "personal-nexus.intoto.jsonl"
       # upload-assets: true attaches the provenance file (and its Sigstore
       # signature) to the GitHub Release for the tag. The verifier (SA-3
       # work item — cross-runner-hash + install-verify.sh axis-3) downloads
@@ -872,7 +872,7 @@ jobs:
   # with ZERO downloadable installer files, so the signed install one-liner
   # (`curl …/releases/download/vX.Y.Z/install-verify.sh`) 404'd (v1.0.0 and the
   # first v1.0.1 both landed 0 assets). Provenance still runs (`needs: sign`) and
-  # attaches its own `personal-jarvis.intoto.jsonl` (+ `.sig`) via
+  # attaches its own `personal-nexus.intoto.jsonl` (+ `.sig`) via
   # `upload-assets: true`; a provenance failure no longer blocks installer
   # delivery. Trade-off accepted: a release CAN now carry the signed installers
   # without the SLSA attestation if provenance fails — the Sigstore + Ed25519 +
@@ -974,7 +974,7 @@ jobs:
                `install/keys/offline-ceremony.pub`. Files:
                `<artifact>.cosign.sig`.
             3. **Wave 3 — SLSA L3 provenance:** in-toto v1.0 provenance
-               file `personal-jarvis.intoto.jsonl` produced by the
+               file `personal-nexus.intoto.jsonl` produced by the
                slsa-github-generator reusable workflow (pinned by 40-char
                commit SHA, NOT by tag). Lists the five install/* artifacts
                + their SHA-256s as subjects, signs with a Sigstore Fulcio
@@ -1009,7 +1009,7 @@ jobs:
             - OIDC issuer: `https://token.actions.githubusercontent.com`
             - Verifier wrapper: `install-verify.sh` / `install-verify.ps1`
             - Transparency log: https://search.sigstore.dev/?logIndex (search for `${{ github.repository }}`)
-            - SLSA provenance: `personal-jarvis.intoto.jsonl` (attached separately)
+            - SLSA provenance: `personal-nexus.intoto.jsonl` (attached separately)
 
             **Do not use `install.sh` directly.** Use the verifying wrapper:
 

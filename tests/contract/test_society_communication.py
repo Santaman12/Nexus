@@ -12,16 +12,16 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.plugins.tool.delegate_to_agent import DelegateToAgentTool
-from jarvis.plugins.tool.message_agent import LeadMessageAgentTool
-from jarvis.society.agent_tools import MessageAgentTool
-from jarvis.society.chat_binding import frame_assignment, frame_incoming, make_deliver_hook
-from jarvis.society.communication import reply_policy
-from jarvis.society.delivery import IncomingMessage, incoming_context
-from jarvis.society.events import MsgType, SocietyEnvelope
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.plugins.tool.delegate_to_agent import DelegateToAgentTool
+from nexus.plugins.tool.message_agent import LeadMessageAgentTool
+from nexus.society.agent_tools import MessageAgentTool
+from nexus.society.chat_binding import frame_assignment, frame_incoming, make_deliver_hook
+from nexus.society.communication import reply_policy
+from nexus.society.delivery import IncomingMessage, incoming_context
+from nexus.society.events import MsgType, SocietyEnvelope
+from nexus.society.runtime import SocietyRuntime
 
 
 class Chat:
@@ -79,7 +79,7 @@ async def world(tmp_path):
         model="",
         effort="",
         cwd=str(tmp_path),
-        surface="jarvis",
+        surface="nexus",
     )
     runtime.set_deliver(make_deliver_hook(lambda: chat, lambda: cfg))
     try:
@@ -93,7 +93,7 @@ def ctx():
     return SimpleNamespace(trace_id=uuid4(), config={"output_language": "en"})
 
 
-async def send(rt, sender="jarvis", target="scout", **args):
+async def send(rt, sender="nexus", target="scout", **args):
     tool = MessageAgentTool(rt, sender)
     result = await tool.execute({"target": target, "text": "Known test context.", **args}, ctx())
     assert result.success, result.error
@@ -116,7 +116,7 @@ async def finish_message(rt, chat, request, **kwargs):
         message_id=request.event_id,
         sender_id=request.from_agent,
         sender_name=request.from_agent,
-        sender_kind="jarvis",
+        sender_kind="nexus",
         text=request.text,
         prompt=frame_incoming(request, request.from_agent),
         trace_id=request.trace_id,
@@ -151,7 +151,7 @@ async def test_question_returns_once_and_answer_ends_exchange(world):
     assert "No reply is requested" in frame_incoming(answers[0], "Scout")
     assert len(chat.notices) == 1
     assert len(published) == 1
-    refused = await MessageAgentTool(rt, "jarvis").execute(
+    refused = await MessageAgentTool(rt, "nexus").execute(
         {
             "target": "scout",
             "text": "Thanks.",
@@ -169,7 +169,7 @@ async def test_delayed_reply_uses_durable_parent_and_no_duplicate_fallback(world
     assert incoming_context.get() is None
     result = await MessageAgentTool(rt, "scout").execute(
         {
-            "target": "jarvis",
+            "target": "nexus",
             "text": "Here are the findings.",
             "kind": "answer",
             "in_reply_to": request.event_id,
@@ -185,7 +185,7 @@ async def test_delayed_reply_uses_durable_parent_and_no_duplicate_fallback(world
     assert len(answers) == 1
     wrong = await MessageAgentTool(rt, "archivist").execute(
         {
-            "target": "jarvis",
+            "target": "nexus",
             "text": "Forged reply.",
             "kind": "answer",
             "in_reply_to": request.event_id,
@@ -223,7 +223,7 @@ async def test_direct_user_turn_and_unrelated_parent_never_auto_forward(world):
     await finish_message(rt, chat, request, direct_user=True)
     await rt.say(
         from_agent="scout",
-        to_agent="jarvis",
+        to_agent="nexus",
         text="Unrelated private conversation.",
         msg_type=MsgType.ANSWER,
         trace_id=request.trace_id,
@@ -268,7 +268,7 @@ async def test_assignment_reporting_preserves_result_and_releases_slot(
     if status == "blocked":
         reported = await MessageAgentTool(rt, "scout").execute(
             {
-                "target": "jarvis",
+                "target": "nexus",
                 "text": "Browser access is unavailable.",
                 "kind": "answer",
                 "reply_status": "blocked",
@@ -280,7 +280,7 @@ async def test_assignment_reporting_preserves_result_and_releases_slot(
         assert not published  # Nothing to the lead is spoken.
         assert not any(
             chat.store.incoming_message(session.session_id, reported.output["message_id"])
-            for session in chat.store.list_sessions(surface="jarvis")
+            for session in chat.store.list_sessions(surface="nexus")
         )
     queue = chat.queues["society:scout"]
     await queue.put({"kind": "assistant_text", "payload": {"text": "Recorded outcome."}})
@@ -320,7 +320,7 @@ async def test_invalid_contract_does_not_queue_a_message(world, args):
 def test_legacy_defaults_and_serialization():
     assignment = SocietyEnvelope(
         msg_type=MsgType.ASSIGN,
-        from_agent="jarvis",
+        from_agent="nexus",
         to_agent="scout",
         trace_id="old",
     )
@@ -335,8 +335,8 @@ def test_legacy_defaults_and_serialization():
 
 
 async def test_real_chat_completion_hook_returns_final_answer(tmp_path, monkeypatch):
-    from jarvis.agent_chat import service as service_module
-    from jarvis.agent_chat.events import make_event
+    from nexus.agent_chat import service as service_module
+    from nexus.agent_chat.events import make_event
 
     async def receiver(handle, prompt, **kwargs):
         await handle.emit(
@@ -374,7 +374,7 @@ async def test_real_chat_completion_hook_returns_final_answer(tmp_path, monkeypa
         model="",
         effort="",
         cwd=str(tmp_path),
-        surface="jarvis",
+        surface="nexus",
     )
     rt.set_deliver(make_deliver_hook(lambda: chat, lambda: cfg))
     try:

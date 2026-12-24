@@ -4,7 +4,7 @@
     "version": 1,
     "surface": "report",
     "title": "Realtime Models and the Obsidian Wiki",
-    "description": "A technical deep dive into Personal Jarvis realtime knowledge retrieval, vault integrity, latency, and the recommended production architecture.",
+    "description": "A technical deep dive into Personal Nexus realtime knowledge retrieval, vault integrity, latency, and the recommended production architecture.",
     "generatedAt": "2026-07-12T09:19:44Z",
     "filters": [],
     "cards": [],
@@ -39,11 +39,11 @@
     "sources": [
       {
         "id": "repo_runtime",
-        "label": "Personal Jarvis repository, tests, logs, and read-only live CLI inspection",
-        "path": "jarvis/realtime/session.py",
+        "label": "Personal Nexus repository, tests, logs, and read-only live CLI inspection",
+        "path": "nexus/realtime/session.py",
         "query": {
           "engine": "powershell",
-          "sql": "$tree = py -3.11 -m jarvis --json wiki tree | ConvertFrom-Json\n$slug = $tree.folders.files | Select-Object -First 1 -ExpandProperty slug\npy -3.11 -m jarvis --json wiki page $slug\npy -3.11 -m jarvis --json wiki recall $slug\nrg -n -i 'wiki.*realtime|realtime.*wiki|wiki-recall|WikiContext' tests/unit/realtime tests/integration/realtime tests/unit/memory/wiki/test_voice_bridge_realtime.py\npy -3.11 -m pytest -q -p no:cacheprovider tests/unit/memory/wiki/test_voice_bridge_realtime.py tests/unit/brain/test_wiki_fast_path.py tests/integration/test_wiki_boot_index.py tests/unit/plugins/tool/test_wiki_tools.py tests/unit/realtime/test_openai_realtime.py",
+          "sql": "$tree = py -3.11 -m nexus --json wiki tree | ConvertFrom-Json\n$slug = $tree.folders.files | Select-Object -First 1 -ExpandProperty slug\npy -3.11 -m nexus --json wiki page $slug\npy -3.11 -m nexus --json wiki recall $slug\nrg -n -i 'wiki.*realtime|realtime.*wiki|wiki-recall|WikiContext' tests/unit/realtime tests/integration/realtime tests/unit/memory/wiki/test_voice_bridge_realtime.py\npy -3.11 -m pytest -q -p no:cacheprovider tests/unit/memory/wiki/test_voice_bridge_realtime.py tests/unit/brain/test_wiki_fast_path.py tests/integration/test_wiki_boot_index.py tests/unit/plugins/tool/test_wiki_tools.py tests/unit/realtime/test_openai_realtime.py",
           "description": "Reproduces the reviewed live checks and focused test run.",
           "executed_at": "2026-07-12T09:19:44Z",
           "language": "powershell"
@@ -55,7 +55,7 @@
         "path": "docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md",
         "query": {
           "engine": "powershell",
-          "sql": "Get-Content -Raw docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md\nGet-Content -Raw jarvis/realtime/session.py\nGet-Content -Raw jarvis/brain/wiki_context.py\nGet-Content -Raw jarvis/memory/wiki/watcher.py\nGet-Content -Raw jarvis/memory/wiki/health.py",
+          "sql": "Get-Content -Raw docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md\nGet-Content -Raw nexus/realtime/session.py\nGet-Content -Raw nexus/brain/wiki_context.py\nGet-Content -Raw nexus/memory/wiki/watcher.py\nGet-Content -Raw nexus/memory/wiki/health.py",
           "description": "Loads the design and implementation sources used for the architecture synthesis.",
           "executed_at": "2026-07-12T09:19:44Z",
           "language": "powershell"
@@ -96,7 +96,7 @@
       {
         "id": "technical_summary",
         "type": "markdown",
-        "body": "## Technical summary\n\nPersonal Jarvis has a credible Markdown-first memory foundation, but the active native realtime path is not yet a reliable wiki reader. The classic Brain path performs an 80 ms-bounded FTS lookup and exposes `wiki-recall` plus `wiki-page-read`. The active realtime configuration uses delegate mode, whose prompt tells the native model to answer knowledge questions itself and to call Jarvis only for actions. That bypasses both the pre-turn injector and normal wiki retrieval for the questions where personal memory matters most.\n\nThe write side is further ahead: completed realtime turns feed the background fact journal, and explicit wiki writes can delegate to the router. The read side has no end-to-end regression test. During the live inspection the configured vault was healthy enough to list one Markdown page, while a search for that page's known title returned zero hits. The health endpoint still reported `bootstrap_ok=true`, demonstrating that current health is lifecycle health, not retrieval health.\n\nThe recommended design is a narrow, local `knowledge_lookup` function available beside `jarvis_action` in every realtime session. A deterministic memory-intent gate starts FTS prefetch as soon as the final transcript arrives; if the model requests the lookup, the result is normally already warm. Obsidian Markdown remains canonical, SQLite becomes a self-validating materialized index, semantic retrieval remains an optional deliberate-lookup layer, and no remote MCP server receives the whole vault."
+        "body": "## Technical summary\n\nPersonal Nexus has a credible Markdown-first memory foundation, but the active native realtime path is not yet a reliable wiki reader. The classic Brain path performs an 80 ms-bounded FTS lookup and exposes `wiki-recall` plus `wiki-page-read`. The active realtime configuration uses delegate mode, whose prompt tells the native model to answer knowledge questions itself and to call Nexus only for actions. That bypasses both the pre-turn injector and normal wiki retrieval for the questions where personal memory matters most.\n\nThe write side is further ahead: completed realtime turns feed the background fact journal, and explicit wiki writes can delegate to the router. The read side has no end-to-end regression test. During the live inspection the configured vault was healthy enough to list one Markdown page, while a search for that page's known title returned zero hits. The health endpoint still reported `bootstrap_ok=true`, demonstrating that current health is lifecycle health, not retrieval health.\n\nThe recommended design is a narrow, local `knowledge_lookup` function available beside `nexus_action` in every realtime session. A deterministic memory-intent gate starts FTS prefetch as soon as the final transcript arrives; if the model requests the lookup, the result is normally already warm. Obsidian Markdown remains canonical, SQLite becomes a self-validating materialized index, semantic retrieval remains an optional deliberate-lookup layer, and no remote MCP server receives the whole vault."
       },
       {
         "id": "retrieval_checks_heading",
@@ -122,7 +122,7 @@
       {
         "id": "target_heading",
         "type": "markdown",
-        "body": "## A narrow knowledge bridge preserves realtime latency\n\nThe native model should receive two distinct capabilities in delegate mode: `jarvis_action` for operations and `knowledge_lookup` for private, historical, or project-specific facts. The latter performs local retrieval and returns a compact evidence packet with title, vault-relative path, updated timestamp, and bounded section excerpts. The realtime model synthesizes the spoken answer; it never reads raw Markdown metadata or absolute paths aloud.\n\n1. **Turn knowledge gate:** classify private-history and wiki intent from the final transcript and start speculative lookup without delaying unrelated turns.\n2. **KnowledgeLookupService:** query a pre-opened FTS index, expand relevant sections, enforce size limits, and cache by normalized query plus index generation.\n3. **Realtime knowledge function:** expose one read-only tool across provider families; on failure the model states uncertainty instead of inventing a private fact.\n4. **VaultIndexService:** treat Markdown as canonical and SQLite as a materialized view; reconcile create, modify, delete, move, root switch, and startup generation.\n5. **Optional Premium retrieval:** run cloud query embedding in parallel with FTS for deliberate lookups, fuse ranks with RRF, and fall back visibly to Basic FTS."
+        "body": "## A narrow knowledge bridge preserves realtime latency\n\nThe native model should receive two distinct capabilities in delegate mode: `nexus_action` for operations and `knowledge_lookup` for private, historical, or project-specific facts. The latter performs local retrieval and returns a compact evidence packet with title, vault-relative path, updated timestamp, and bounded section excerpts. The realtime model synthesizes the spoken answer; it never reads raw Markdown metadata or absolute paths aloud.\n\n1. **Turn knowledge gate:** classify private-history and wiki intent from the final transcript and start speculative lookup without delaying unrelated turns.\n2. **KnowledgeLookupService:** query a pre-opened FTS index, expand relevant sections, enforce size limits, and cache by normalized query plus index generation.\n3. **Realtime knowledge function:** expose one read-only tool across provider families; on failure the model states uncertainty instead of inventing a private fact.\n4. **VaultIndexService:** treat Markdown as canonical and SQLite as a materialized view; reconcile create, modify, delete, move, root switch, and startup generation.\n5. **Optional Premium retrieval:** run cloud query embedding in parallel with FTS for deliberate lookups, fuse ranks with RRF, and fall back visibly to Basic FTS."
       },
       {
         "id": "latency_heading",
@@ -223,7 +223,7 @@
         {
           "stage": 3,
           "component": "Realtime knowledge function",
-          "responsibility": "Expose one read-only knowledge_lookup tool beside jarvis_action across provider families and return the prefetched evidence packet.",
+          "responsibility": "Expose one read-only knowledge_lookup tool beside nexus_action across provider families and return the prefetched evidence packet.",
           "failure_behavior": "The model must state uncertainty; it must not answer private facts from model memory."
         },
         {
@@ -310,8 +310,8 @@
       "id": "repo_runtime",
       "query": {
         "engine": "filesystem-and-local-http",
-        "sql": "$tree = py -3.11 -m jarvis --json wiki tree | ConvertFrom-Json\n$slug = $tree.folders.files | Select-Object -First 1 -ExpandProperty slug\npy -3.11 -m jarvis --json wiki page $slug\npy -3.11 -m jarvis --json wiki recall $slug\nrg -n -i 'wiki.*realtime|realtime.*wiki|wiki-recall|WikiContext' tests/unit/realtime tests/integration/realtime tests/unit/memory/wiki/test_voice_bridge_realtime.py\npy -3.11 -m pytest -q -p no:cacheprovider tests/unit/memory/wiki/test_voice_bridge_realtime.py tests/unit/brain/test_wiki_fast_path.py tests/integration/test_wiki_boot_index.py tests/unit/plugins/tool/test_wiki_tools.py tests/unit/realtime/test_openai_realtime.py",
-        "description": "Read-only inspection of repository code, focused pytest results, current SQLite FTS state, application logs, and live Jarvis CLI responses.",
+        "sql": "$tree = py -3.11 -m nexus --json wiki tree | ConvertFrom-Json\n$slug = $tree.folders.files | Select-Object -First 1 -ExpandProperty slug\npy -3.11 -m nexus --json wiki page $slug\npy -3.11 -m nexus --json wiki recall $slug\nrg -n -i 'wiki.*realtime|realtime.*wiki|wiki-recall|WikiContext' tests/unit/realtime tests/integration/realtime tests/unit/memory/wiki/test_voice_bridge_realtime.py\npy -3.11 -m pytest -q -p no:cacheprovider tests/unit/memory/wiki/test_voice_bridge_realtime.py tests/unit/brain/test_wiki_fast_path.py tests/integration/test_wiki_boot_index.py tests/unit/plugins/tool/test_wiki_tools.py tests/unit/realtime/test_openai_realtime.py",
+        "description": "Read-only inspection of repository code, focused pytest results, current SQLite FTS state, application logs, and live Nexus CLI responses.",
         "executed_at": "2026-07-12T09:19:44Z",
         "language": "powershell"
       }
@@ -320,7 +320,7 @@
       "id": "design_synthesis",
       "query": {
         "engine": "document-review",
-        "sql": "Get-Content -Raw docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md\nGet-Content -Raw jarvis/realtime/session.py\nGet-Content -Raw jarvis/brain/wiki_context.py\nGet-Content -Raw jarvis/memory/wiki/watcher.py\nGet-Content -Raw jarvis/memory/wiki/health.py",
+        "sql": "Get-Content -Raw docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md\nGet-Content -Raw nexus/realtime/session.py\nGet-Content -Raw nexus/brain/wiki_context.py\nGet-Content -Raw nexus/memory/wiki/watcher.py\nGet-Content -Raw nexus/memory/wiki/health.py",
         "description": "Technical synthesis of the approved wiki reliability design, current implementation, and official provider documentation.",
         "executed_at": "2026-07-12T09:19:44Z",
         "language": "markdown"

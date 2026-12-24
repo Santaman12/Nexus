@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.platform import PlatformName
-from jarvis.platform.capabilities import Capabilities
+from nexus.platform import PlatformName
+from nexus.platform.capabilities import Capabilities
 
 
 def make_caps(
@@ -31,7 +31,7 @@ def make_caps(
 
 
 def make_cfg(*, enabled: bool = True, start_minimized: bool = True) -> SimpleNamespace:
-    """A minimal stand-in for JarvisConfig with just an ``autostart`` block."""
+    """A minimal stand-in for NexusConfig with just an ``autostart`` block."""
     return SimpleNamespace(
         autostart=SimpleNamespace(enabled=enabled, start_minimized=start_minimized)
     )

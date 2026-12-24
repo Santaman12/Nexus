@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.agent_chat import surface_kits
-from jarvis.agent_chat.permissions import JARVIS_LADDER, ladder_key
-from jarvis.agent_chat.runner_brain import build_override, kit_payload
-from jarvis.agent_chat.service import resolve_runner
-from jarvis.agent_chat.store import SURFACES, AgentChatSession
-from jarvis.agent_chat.surface_kits import SurfaceKit, kit_for
-from jarvis.core.protocols import Tool
+from nexus.agent_chat import surface_kits
+from nexus.agent_chat.permissions import NEXUS_LADDER, ladder_key
+from nexus.agent_chat.runner_brain import build_override, kit_payload
+from nexus.agent_chat.service import resolve_runner
+from nexus.agent_chat.store import SURFACES, AgentChatSession
+from nexus.agent_chat.surface_kits import SurfaceKit, kit_for
+from nexus.core.protocols import Tool
 
 
 def _session(surface: str) -> AgentChatSession:
@@ -51,7 +51,7 @@ def _probe_kit(monkeypatch: pytest.MonkeyPatch) -> SurfaceKit:
     kit = SurfaceKit(
         surface="probe",
         brain_runner=True,
-        ladder=JARVIS_LADDER,
+        ladder=NEXUS_LADDER,
         uses_stance=True,
         tools=_tools,
         system_extra=_extra,
@@ -66,14 +66,14 @@ def _probe_kit(monkeypatch: pytest.MonkeyPatch) -> SurfaceKit:
 def test_every_surface_has_a_kit_and_the_table_matches_the_store() -> None:
     assert set(surface_kits._KITS) == set(SURFACES)
     assert kit_for("nope").surface == "agent"
-    assert kit_for("jarvis").brain_runner
+    assert kit_for("nexus").brain_runner
     assert not kit_for("agent").brain_runner
 
 
 def test_the_four_call_sites_read_the_kit() -> None:
-    assert resolve_runner("openai", surface="jarvis") == "brain"
+    assert resolve_runner("openai", surface="nexus") == "brain"
     assert resolve_runner("openai", surface="agent") == "api"
-    assert ladder_key("jarvis", "brain") == JARVIS_LADDER
+    assert ladder_key("nexus", "brain") == NEXUS_LADDER
     assert ladder_key("agent", "api") == "api"
 
 
@@ -96,7 +96,7 @@ def test_build_override_uses_the_kit_tools_and_briefing(monkeypatch: pytest.Monk
     assert override.tool_context["approval_surface"] == "interactive"
     assert override.max_turns == 7
 
-    plain = build_override(_session("jarvis"), brain=None, stance="ask", cwd=Path("."), ref="r")
+    plain = build_override(_session("nexus"), brain=None, stance="ask", cwd=Path("."), ref="r")
     assert "Read" in plain.tools_extra and plain.system_extra == ""
     assert plain.tool_context["tool_origin"] == "agent-chat"
 
@@ -109,8 +109,8 @@ async def test_kit_payload_builds_the_kit_tools_and_the_briefing(
     assert tools is not None and set(tools) == {"probe_read"}
     assert extra == "BRIEFING"
 
-    jarvis_tools, jarvis_extra = await kit_payload(_session("jarvis"), _Brain())
-    assert jarvis_tools is not None and "Read" in jarvis_tools and jarvis_extra == ""
+    nexus_tools, nexus_extra = await kit_payload(_session("nexus"), _Brain())
+    assert nexus_tools is not None and "Read" in nexus_tools and nexus_extra == ""
     none_tools, none_extra = await kit_payload(_session("agent"), _Brain())
     assert none_tools is None and none_extra == ""
 
@@ -125,4 +125,4 @@ def test_a_kit_filter_keeps_only_its_own_hands(monkeypatch: pytest.MonkeyPatch) 
     tools = {n: _T(n) for n in ("probe_read", "search_web", "patch", "spawn-worker")}
     assert kit.tool_filter is not None
     assert sorted(kit.tool_filter(tools)) == ["probe_read"]  # type: ignore[arg-type]
-    assert kit_for("jarvis").tool_filter is None
+    assert kit_for("nexus").tool_filter is None

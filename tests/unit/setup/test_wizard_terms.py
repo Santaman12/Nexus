@@ -8,16 +8,16 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from jarvis.setup import wizard
+from nexus.setup import wizard
 
 
 def test_finalize_declined_terms_raises_and_skips_completion() -> None:
     """Declining the terms raises _TermsDeclined and never marks setup complete."""
     with (
-        patch("jarvis.setup.wizard._ask_yesno", return_value=False) as ask,
-        patch("jarvis.setup.wizard.cfg.mark_setup_complete") as mark_complete,
-        patch("jarvis.setup.state.accept_terms") as accept,
-        patch("jarvis.setup.state.mark_onboarding_complete") as mark_onb,
+        patch("nexus.setup.wizard._ask_yesno", return_value=False) as ask,
+        patch("nexus.setup.wizard.cfg.mark_setup_complete") as mark_complete,
+        patch("nexus.setup.state.accept_terms") as accept,
+        patch("nexus.setup.state.mark_onboarding_complete") as mark_onb,
     ):
         try:
             wizard.step_finalize()
@@ -35,11 +35,11 @@ def test_finalize_declined_terms_raises_and_skips_completion() -> None:
 def test_finalize_accepted_terms_records_and_completes() -> None:
     """Accepting records terms + onboarding completion + the setup marker."""
     with (
-        patch("jarvis.setup.wizard._ask_yesno", return_value=True),
-        patch("jarvis.setup.wizard._apply_autostart_choice"),
-        patch("jarvis.setup.wizard.cfg.mark_setup_complete") as mark_complete,
-        patch("jarvis.setup.state.accept_terms") as accept,
-        patch("jarvis.setup.state.mark_onboarding_complete") as mark_onb,
+        patch("nexus.setup.wizard._ask_yesno", return_value=True),
+        patch("nexus.setup.wizard._apply_autostart_choice"),
+        patch("nexus.setup.wizard.cfg.mark_setup_complete") as mark_complete,
+        patch("nexus.setup.state.accept_terms") as accept,
+        patch("nexus.setup.state.mark_onboarding_complete") as mark_onb,
     ):
         wizard.step_finalize()
 

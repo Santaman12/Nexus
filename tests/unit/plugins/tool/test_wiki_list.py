@@ -23,8 +23,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.brain.factory import ROUTER_TOOLS
-from jarvis.plugins.tool.wiki_list import WikiListTool
+from nexus.brain.factory import ROUTER_TOOLS
+from nexus.plugins.tool.wiki_list import WikiListTool
 
 
 @pytest.fixture()
@@ -35,8 +35,8 @@ def vault(tmp_path: Path) -> Path:
         "# Ruben\n\nThe maintainer.\n", encoding="utf-8"
     )
     (tmp_path / "projects").mkdir()
-    (tmp_path / "projects" / "personal-jarvis.md").write_text(
-        "# Personal Jarvis\n\nThe project.\n", encoding="utf-8"
+    (tmp_path / "projects" / "personal-nexus.md").write_text(
+        "# Personal Nexus\n\nThe project.\n", encoding="utf-8"
     )
     (tmp_path / "log.md").write_text("# Log\n", encoding="utf-8")
     (tmp_path / "schema.md").write_text(
@@ -68,7 +68,7 @@ async def test_wiki_list_lists_real_files_only(vault: Path) -> None:
     assert result.success is True
     out = result.output
     assert "entities/ruben.md" in out
-    assert "projects/personal-jarvis.md" in out
+    assert "projects/personal-nexus.md" in out
     assert "log.md" in out
     # The hallucinated names from the live incident must NOT appear.
     assert "USER.md" not in out.replace("schema.md", "")
@@ -97,7 +97,7 @@ async def test_wiki_list_shows_page_titles(vault: Path) -> None:
     tool = WikiListTool(vault_root=vault)
     result = await tool.execute({}, ctx=None)
     assert "Ruben" in result.output
-    assert "Personal Jarvis" in result.output
+    assert "Personal Nexus" in result.output
 
 
 @pytest.mark.asyncio

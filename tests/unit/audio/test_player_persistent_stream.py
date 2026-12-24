@@ -27,9 +27,9 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-import jarvis.audio.player as player_module
-from jarvis.audio.player import AudioPlayer
-from jarvis.core.protocols import AudioChunk
+import nexus.audio.player as player_module
+from nexus.audio.player import AudioPlayer
+from nexus.core.protocols import AudioChunk
 
 
 async def _one_chunk(pcm: bytes, sample_rate: int = 24_000) -> AsyncIterator[AudioChunk]:

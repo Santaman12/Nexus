@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.action_honesty import (
+from nexus.brain.action_honesty import (
     action_not_started_phrase,
     has_deferred_action_claim,
     has_false_completion_claim,
     has_unbacked_action_claim,
     replace_unbacked_action_claim,
 )
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
 from tests.fixtures.brain.fake_brain import FakeBrain
 
 
@@ -185,7 +185,7 @@ def test_action_not_started_phrase_supports_every_runtime_language() -> None:
 
 @pytest.mark.asyncio
 async def test_brain_manager_replaces_a_provider_promise_without_tool_evidence() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "openrouter"
     cfg.brain.providers["openrouter"] = BrainProviderConfig(
         model="test-model",
@@ -264,7 +264,7 @@ def test_executed_tool_grounds_a_false_completion() -> None:
 
 
 def test_packaged_persona_forbids_narrating_a_future_action() -> None:
-    from jarvis.brain.persona_loader import default_persona_prompt
+    from nexus.brain.persona_loader import default_persona_prompt
 
     prompt = default_persona_prompt()
 

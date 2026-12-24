@@ -6,11 +6,11 @@
 
 ## Problem
 
-Jarvis plays four short synthesized tones ("earcons"): the wake-word "ding"
+Nexus plays four short synthesized tones ("earcons"): the wake-word "ding"
 (also on push-to-talk), a descending hang-up tone, an ascending boot-ready
 tone, and a "still listening" earcon that reuses the wake ding. A user who has
 already disabled the spoken acknowledgment still hears the wake beep on every
-"Hey Jarvis" and wants a single switch to silence all of these effect tones —
+"Hey Nexus" and wants a single switch to silence all of these effect tones —
 while keeping the spoken TTS voice fully audible.
 
 ## Goal

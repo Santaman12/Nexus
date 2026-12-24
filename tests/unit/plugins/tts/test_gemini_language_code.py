@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.tts.gemini_flash_tts import GeminiFlashTTS
+from nexus.plugins.tts.gemini_flash_tts import GeminiFlashTTS
 
 # --- _build_config carries the per-call language pin ------------------------
 
@@ -117,7 +117,7 @@ async def test_synthesize_without_language_code_stays_unpinned() -> None:
     assert configs[0].speech_config.language_code is None
 
 
-# --- streaming fast-path: the live path (jarvis.toml streaming = true) ------
+# --- streaming fast-path: the live path (nexus.toml streaming = true) ------
 
 
 class _FakeStreamChunk:

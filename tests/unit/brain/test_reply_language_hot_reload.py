@@ -1,11 +1,11 @@
 """Hot-reload: a ``brain.reply_language`` config change applies to the live
 BrainManager on the next turn — no restart.
 
-This is the missing subscriber the codebase lacked. Step 3 of the Jarvis
+This is the missing subscriber the codebase lacked. Step 3 of the Nexus
 Control API build: the allowlist promises ``brain.reply_language`` is SAFE and
 ``needs_restart=False``, so a mutation through ``AtomicConfigWriter`` (which
 dispatches ``ConfigReloaded``) must reach ``BrainManager.set_reply_language``
-without the user restarting Jarvis. Without this, "switch your language to
+without the user restarting Nexus. Without this, "switch your language to
 English" would silently take effect only after a restart.
 """
 from __future__ import annotations
@@ -13,10 +13,10 @@ from __future__ import annotations
 import time
 from uuid import uuid4
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import load_config
-from jarvis.core.events import ConfigReloaded
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import load_config
+from nexus.core.events import ConfigReloaded
 
 
 def _manager_with_bus(bus: EventBus, reply_language: str) -> BrainManager:
@@ -47,9 +47,9 @@ def _config_reloaded(*keys: str) -> ConfigReloaded:
 
 
 async def test_reply_language_change_applies_live(monkeypatch, tmp_path) -> None:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text('[brain]\nreply_language = "en"\n', encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(target))
+    monkeypatch.setenv("NEXUS_CONFIG", str(target))
 
     bus = EventBus()
     manager = _manager_with_bus(bus, "de")
@@ -63,9 +63,9 @@ async def test_reply_language_change_applies_live(monkeypatch, tmp_path) -> None
 
 
 async def test_unrelated_reload_leaves_language_untouched(monkeypatch, tmp_path) -> None:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text('[brain]\nreply_language = "en"\n', encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(target))
+    monkeypatch.setenv("NEXUS_CONFIG", str(target))
 
     bus = EventBus()
     manager = _manager_with_bus(bus, "de")
@@ -78,9 +78,9 @@ async def test_unrelated_reload_leaves_language_untouched(monkeypatch, tmp_path)
 
 
 async def test_garbage_config_value_falls_back_to_auto(monkeypatch, tmp_path) -> None:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text('[brain]\nreply_language = "klingon"\n', encoding="utf-8")
-    monkeypatch.setenv("JARVIS_CONFIG", str(target))
+    monkeypatch.setenv("NEXUS_CONFIG", str(target))
 
     bus = EventBus()
     manager = _manager_with_bus(bus, "de")

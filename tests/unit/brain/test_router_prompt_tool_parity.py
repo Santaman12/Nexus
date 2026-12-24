@@ -24,8 +24,8 @@ from __future__ import annotations
 
 import re
 
-from jarvis.brain.factory import ROUTER_TOOLS
-from jarvis.brain.router import SYSTEM_PROMPT
+from nexus.brain.factory import ROUTER_TOOLS
+from nexus.brain.router import SYSTEM_PROMPT
 
 # Direct-action tools that must stay OUT of the router (delegated, not dispatched).
 _PHANTOM_DIRECT_TOOLS = ("open_app", "remember")
@@ -38,7 +38,7 @@ def test_phantom_direct_tools_stay_out_of_router_tools() -> None:
     present = [ep for ep in _PHANTOM_EP_NAMES if ep in ROUTER_TOOLS]
     assert not present, (
         f"{present} are in ROUTER_TOOLS — the router is a pure dispatcher; "
-        f"direct-action tools belong behind the Jarvis-Agents bridge (ADR-0011)."
+        f"direct-action tools belong behind the Nexus-Agents bridge (ADR-0011)."
     )
 
 

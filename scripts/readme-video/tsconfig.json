@@ -14,8 +14,8 @@
     "paths": {
       "react": ["node_modules/@types/react"],
       "react/*": ["node_modules/@types/react/*"],
-      "@app/*": ["../../jarvis/ui/web/frontend/src/*"],
-      "@/*": ["../../jarvis/ui/web/frontend/src/*"],
+      "@app/*": ["../../nexus/ui/web/frontend/src/*"],
+      "@/*": ["../../nexus/ui/web/frontend/src/*"],
       "*": ["node_modules/*"]
     }
   },

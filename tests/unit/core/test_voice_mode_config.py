@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import config_writer
+from nexus.core import config as cfg_mod
+from nexus.core import config_writer
 
 
 def test_voice_mode_defaults_to_realtime():
     """Realtime is the recommended product default (2026-07-11); a keyless
     install degrades silently to the pipeline at session time."""
-    cfg = cfg_mod.JarvisConfig()
+    cfg = cfg_mod.NexusConfig()
     assert cfg.voice.mode == "realtime"
     assert cfg.brain.realtime is None
 
@@ -15,8 +15,8 @@ def test_voice_mode_defaults_to_realtime():
 def test_default_voice_mode_is_not_marked_explicit():
     """The silent keyless fallback keys off model_fields_set: the default must
     NOT count as an explicit user pick, while a TOML-provided mode must."""
-    assert "mode" not in cfg_mod.JarvisConfig().voice.model_fields_set
-    explicit = cfg_mod.JarvisConfig.model_validate({"voice": {"mode": "realtime"}})
+    assert "mode" not in cfg_mod.NexusConfig().voice.model_fields_set
+    explicit = cfg_mod.NexusConfig.model_validate({"voice": {"mode": "realtime"}})
     assert "mode" in explicit.voice.model_fields_set
 
 
@@ -26,7 +26,7 @@ def test_dead_realtime_smalltalk_flag_is_removed():
 
 
 def test_set_voice_mode_persists_toml_only(tmp_path: Path):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("", encoding="utf-8")
     config_writer.set_voice_mode("realtime", path=toml)
     assert '[voice]' in toml.read_text(encoding="utf-8")
@@ -36,14 +36,14 @@ def test_set_voice_mode_persists_toml_only(tmp_path: Path):
 def test_set_subscription_voice_profile_persists_compatible_mode_atomically(
     tmp_path: Path,
 ):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text('[voice]\nmode = "realtime"\n', encoding="utf-8")
 
     config_writer.set_voice_profile(
         "codex-subscription-voice", mode="pipeline", path=toml
     )
 
-    loaded = cfg_mod.JarvisConfig.model_validate(
+    loaded = cfg_mod.NexusConfig.model_validate(
         {"voice": {"mode": "pipeline", "profile": "codex-subscription-voice"}}
     )
     content = toml.read_text(encoding="utf-8")
@@ -56,7 +56,7 @@ def test_realtime_voice_selection_persists_all_three_values_once(
     tmp_path: Path,
     monkeypatch,
 ):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[brain.realtime]\nprovider = "codex-subscription-realtime"\n\n'
         '[voice]\nmode = "pipeline"\nprofile = "codex-subscription-voice"\n',
@@ -92,7 +92,7 @@ def test_load_config_migrates_removed_codex_realtime_primary(
     """A config still pinning the removed codex-subscription-realtime adapter
     boots onto the stable subscription composition instead of a dead
     Realtime mode (adapter removed 2026-08-10)."""
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[brain.realtime]\nprovider = "codex-subscription-realtime"\n\n'
         '[voice]\nmode = "realtime"\nprofile = ""\n',
@@ -117,7 +117,7 @@ def test_load_config_leaves_other_realtime_selections_untouched(
     tmp_path: Path,
     monkeypatch,
 ):
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[brain.realtime]\nprovider = "openai-realtime"\n\n'
         '[voice]\nmode = "realtime"\nprofile = ""\n',
@@ -134,7 +134,7 @@ def test_load_config_leaves_other_realtime_selections_untouched(
 
 
 def test_realtime_tier_field_accepts_brain_tier_config():
-    cfg = cfg_mod.JarvisConfig.model_validate(
+    cfg = cfg_mod.NexusConfig.model_validate(
         {"brain": {"realtime": {"provider": "openai"}}}
     )
     assert cfg.brain.realtime is not None

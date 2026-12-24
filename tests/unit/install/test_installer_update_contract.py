@@ -34,7 +34,7 @@ def test_managed_marker_persists_install_profile(
     installer.write_managed_marker(with_desktop=with_desktop)
 
     payload = json.loads(
-        (tmp_path / ".jarvis-managed-install").read_text(encoding="utf-8")
+        (tmp_path / ".nexus-managed-install").read_text(encoding="utf-8")
     )
     assert payload["profile"] == profile
     assert payload["desktop"] is with_desktop
@@ -88,7 +88,7 @@ def test_metadata_repair_dry_run_does_not_remove_records(tmp_path: Path) -> None
 def test_ui_bundle_check_rejects_missing_javascript(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    dist = tmp_path / "jarvis" / "ui" / "web" / "dist"
+    dist = tmp_path / "nexus" / "ui" / "web" / "dist"
     dist.mkdir(parents=True)
     (dist / "index.html").write_text("<html></html>\n", encoding="utf-8")
     monkeypatch.setattr(installer, "repo_root", lambda: tmp_path)
@@ -99,7 +99,7 @@ def test_ui_bundle_check_rejects_missing_javascript(
 def test_ui_bundle_check_accepts_complete_entry_set(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    dist = tmp_path / "jarvis" / "ui" / "web" / "dist"
+    dist = tmp_path / "nexus" / "ui" / "web" / "dist"
     assets = dist / "assets"
     assets.mkdir(parents=True)
     (dist / "index.html").write_text(
@@ -200,24 +200,24 @@ def test_macos_launch_survives_missing_editable_import(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """BUG-078: on a FRESH install the installer process predates the editable
-    install, so ``import jarvis`` fails in-process (.pth hooks only load at
+    install, so ``import nexus`` fails in-process (.pth hooks only load at
     interpreter startup). step_launch must fall back to launching by app name
     instead of crashing after a fully successful install."""
     monkeypatch.setattr(installer.sys, "platform", "darwin")
     monkeypatch.setattr(installer, "is_headless_linux", lambda: False)
-    # Force the in-process import to fail even though the dev venv has jarvis.
+    # Force the in-process import to fail even though the dev venv has nexus.
     import builtins
 
     real_import = builtins.__import__
 
-    def _no_jarvis(name, *args, **kwargs):
-        if name.startswith("jarvis"):
-            raise ModuleNotFoundError("No module named 'jarvis'")
+    def _no_nexus(name, *args, **kwargs):
+        if name.startswith("nexus"):
+            raise ModuleNotFoundError("No module named 'nexus'")
         return real_import(name, *args, **kwargs)
 
-    monkeypatch.setattr(builtins, "__import__", _no_jarvis)
+    monkeypatch.setattr(builtins, "__import__", _no_nexus)
 
     installer.step_launch(headless=False, dry_run=True)
 
     out = capsys.readouterr().out
-    assert "/usr/bin/open -a Personal Jarvis" in out
+    assert "/usr/bin/open -a Personal Nexus" in out

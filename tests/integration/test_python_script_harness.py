@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.protocols import HarnessTask
-from jarvis.plugins.harness.python_script import PythonScriptHarness
+from nexus.core.protocols import HarnessTask
+from nexus.plugins.harness.python_script import PythonScriptHarness
 
 
 @pytest.mark.asyncio

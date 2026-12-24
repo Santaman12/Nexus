@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.clis.catalog import CliCatalog
-from jarvis.clis.prober import CliStatusProber
+from nexus.clis.catalog import CliCatalog
+from nexus.clis.prober import CliStatusProber
 
 
 @pytest.mark.asyncio

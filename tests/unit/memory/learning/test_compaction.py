@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.memory.learning import compact
-from jarvis.memory.learning import notebook as notebook_module
-from jarvis.memory.learning.loop import JarvisLearningLoop
-from jarvis.memory.learning.notebook import JarvisNotebook
-from jarvis.memory.learning.review import Turn
+from nexus.memory.learning import compact
+from nexus.memory.learning import notebook as notebook_module
+from nexus.memory.learning.loop import NexusLearningLoop
+from nexus.memory.learning.notebook import NexusNotebook
+from nexus.memory.learning.review import Turn
 
 
 class Scripted:
@@ -30,19 +30,19 @@ class Scripted:
 
 
 @pytest.fixture
-def book(tmp_path: Path) -> JarvisNotebook:
-    return JarvisNotebook(tmp_path / "vault", budgets={"user": 600, "memory": 600})
+def book(tmp_path: Path) -> NexusNotebook:
+    return NexusNotebook(tmp_path / "vault", budgets={"user": 600, "memory": 600})
 
 
-def _texts(book: JarvisNotebook, target: str = "user") -> list[str]:
+def _texts(book: NexusNotebook, target: str = "user") -> list[str]:
     return [e.text for e in book.entries()[target]]
 
 
-def _ids(book: JarvisNotebook, target: str = "user") -> dict[str, str]:
+def _ids(book: NexusNotebook, target: str = "user") -> dict[str, str]:
     return {e.text: e.id for e in book.entries()[target]}
 
 
-def _fill(book: JarvisNotebook) -> None:
+def _fill(book: NexusNotebook) -> None:
     """About 440 characters: past the 80 % trigger of a 500-character budget."""
     book.budgets["user"] = 500
     for text in (
@@ -59,17 +59,17 @@ def _fill(book: JarvisNotebook) -> None:
         book.apply(target="user", operation="add", text=text, importance=7)
 
 
-async def test_duplicates_are_dropped_for_free(book: JarvisNotebook) -> None:
+async def test_duplicates_are_dropped_for_free(book: NexusNotebook) -> None:
     book.apply(target="user", operation="add", text="The user lives in Berlin.")
     book.apply(target="user", operation="add", text="The user lives in Berlin, Kreuzberg.")
     book.apply(target="user", operation="add", text="the user lives in berlin")
-    loop = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0)
+    loop = NexusLearningLoop(book, Scripted(), idle_review_seconds=0)
     assert await loop.compact() == 2
     assert _texts(book) == ["The user lives in Berlin, Kreuzberg."]
     assert loop.compact_calls == 0
 
 
-async def test_a_full_notebook_is_merged_safely(book: JarvisNotebook) -> None:
+async def test_a_full_notebook_is_merged_safely(book: NexusNotebook) -> None:
     _fill(book)
     ids = _ids(book)
     compactor = Scripted(
@@ -97,7 +97,7 @@ async def test_a_full_notebook_is_merged_safely(book: JarvisNotebook) -> None:
             ],
         }
     )
-    loop = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
+    loop = NexusLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
     before = book.usage()["user"][0]
     await loop.compact()
 
@@ -146,29 +146,29 @@ def test_unsafe_merges_are_refused(merge: dict[str, Any]) -> None:
     assert merges == [] and len(rejected) == 1
 
 
-async def test_merging_waits_between_passes(book: JarvisNotebook) -> None:
+async def test_merging_waits_between_passes(book: NexusNotebook) -> None:
     _fill(book)
     compactor = Scripted({"merged": [], "outdated": []}, {"merged": [], "outdated": []})
-    loop = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
+    loop = NexusLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
     await loop.compact()
     await loop.compact()
     assert loop.compact_calls == 1  # the second pass is inside the cooldown
-    fresh = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
+    fresh = NexusLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
     await fresh.compact()
     assert fresh.compact_calls == 0  # the cooldown survives a restart
     await fresh.compact(force=True)
     assert fresh.compact_calls == 1
 
 
-async def test_a_below_threshold_notebook_costs_nothing(book: JarvisNotebook) -> None:
+async def test_a_below_threshold_notebook_costs_nothing(book: NexusNotebook) -> None:
     book.apply(target="user", operation="add", text="The user lives in Berlin.")
     compactor = Scripted()
-    loop = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
+    loop = NexusLearningLoop(book, Scripted(), idle_review_seconds=0, compactor=compactor)
     await loop.compact()
     assert compactor.prompts == []
 
 
-def test_a_replace_may_not_grow_a_full_notebook(book: JarvisNotebook) -> None:
+def test_a_replace_may_not_grow_a_full_notebook(book: NexusNotebook) -> None:
     for index in range(14):
         book.apply(target="user", operation="add", text=f"Fact {index:02}: " + "x" * 40)
     first = book.entries()["user"][0]
@@ -177,10 +177,10 @@ def test_a_replace_may_not_grow_a_full_notebook(book: JarvisNotebook) -> None:
     book.apply(target="user", operation="replace", entry_id=first.id, text="Fact 00: short")
 
 
-async def test_an_explicit_request_is_kept_even_when_full(book: JarvisNotebook) -> None:
+async def test_an_explicit_request_is_kept_even_when_full(book: NexusNotebook) -> None:
     for index in range(14):
         book.apply(target="user", operation="add", text=f"Fact {index:02}: " + "x" * 40)
-    loop = JarvisLearningLoop(book, Scripted(), idle_review_seconds=0)
+    loop = NexusLearningLoop(book, Scripted(), idle_review_seconds=0)
     loop.record("voice:a", Turn(user="Merk dir, dass mein Chef Herr Adler heißt"))  # i18n-allow
     for _ in range(100):
         if not loop._tasks:
@@ -193,7 +193,7 @@ async def test_an_explicit_request_is_kept_even_when_full(book: JarvisNotebook) 
     assert any(t.startswith(date.today().isoformat() + " (the user's words): ") for t in texts)
 
 
-def test_the_ledger_stays_bounded(book: JarvisNotebook, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_ledger_stays_bounded(book: NexusNotebook, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(notebook_module, "_LEDGER_MAX_BYTES", 400)
     for index in range(12):
         book.apply(target="memory", operation="add", text=f"The user's device number {index}.")

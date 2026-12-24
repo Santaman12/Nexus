@@ -11,7 +11,7 @@
 ## 1. Symptom
 
 Two TTS audio streams overlap on the speakers within roughly the same voice
-turn. The user hears two Jarvis voices simultaneously — typically a short
+turn. The user hears two Nexus voices simultaneously — typically a short
 pre-acknowledgment ("I'm checking the status of the Spotify app on your system.")
 overlapping with the first sentence of the main answer. Both overlapping
 phrases are LLM-generated text (not pre-rendered fillers), so the bug can
@@ -29,7 +29,7 @@ mixes both signals on the same output device.
 
 ## 3. Evidence — log replay of one offending turn
 
-File: `data/jarvis_desktop.log`, lines 19990–20069 (turn at 19:36:43 .. 19:37:01)
+File: `data/nexus_desktop.log`, lines 19990–20069 (turn at 19:36:43 .. 19:37:01)
 
 | Timestamp | Event | Path |
 |---|---|---|
@@ -38,7 +38,7 @@ File: `data/jarvis_desktop.log`, lines 19990–20069 (turn at 19:36:43 .. 19:37:
 | 19:36:45.036 | `ack_latency_ms_histogram value=681.937` | Flash-Brain returned (~682 ms) |
 | 19:36:45.058 | `ack_emitted_total provider=gemini` | scrub passed, ack text ready, **suppress-gate begins polling** |
 | 19:36:47.162 | `📢 Announcement: 'Ich analysiere das Protokoll …' (prio=normal lang=de)` | **suppress-gate window elapsed (2 100 ms)** → `AnnouncementRequested` published → `_on_announcement` → `tts.synthesize` → `play_chunks` (path A) |
-| 19:36:49.507 | `turn-state: PROCESSING -> JARVIS_SPEAKING` | streaming-brain emitted its first sentence → `_speak` → `tts.synthesize` → `play_chunks` (path B) |
+| 19:36:49.507 | `turn-state: PROCESSING -> NEXUS_SPEAKING` | streaming-brain emitted its first sentence → `_speak` → `tts.synthesize` → `play_chunks` (path B) |
 | 19:36:54.559 | HTTP `gemini-3.1-flash-tts-preview:generateContent 200` | path A TTS bytes back |
 | 19:36:55.355 | HTTP `gemini-3.1-flash-tts-preview:generateContent 200` | path B TTS bytes back (≈ 800 ms later) |
 | 19:36:59.722 | `AudioOutFirst published` | **first** `play_chunks` flushed its first chunk |
@@ -47,12 +47,12 @@ File: `data/jarvis_desktop.log`, lines 19990–20069 (turn at 19:36:43 .. 19:37:
 Two `AudioOutFirst` events from the *same turn* prove two distinct
 `play_chunks()` calls were alive at the same time, because
 `first_audio_published` is a closure-local variable scoped to one
-`play_chunks` invocation (`jarvis/audio/player.py:433, 453-459`).
+`play_chunks` invocation (`nexus/audio/player.py:433, 453-459`).
 
 Same pattern repeats throughout the log:
 
 ```
-data/jarvis_desktop.log:
+data/nexus_desktop.log:
   8975 / 8988   (16:49:13.341 / 16:49:15.674 — Δ 2.3 s)
  11854 / 12018 / 12020   (17:08:12 / 17:08:40 / 17:08:46)
  13738 / 13742   (17:26:50.339 / 17:27:07.556)
@@ -72,18 +72,18 @@ on turns where `ack_emitted_total` had been logged earlier.
 ```
 User speech
   └─ VAD endpoint (audio.capture → speech.pipeline)
-       └─ _handle_utterance (jarvis/speech/pipeline.py:1696)
+       └─ _handle_utterance (nexus/speech/pipeline.py:1696)
             ├─ STT (final transcript)
             ├─ Skills direct trigger? (line 1810) ──► run skill (may TTS) ┐
             ├─ turn-state -> PROCESSING (line 1814)                       │
             ├─ FORK A: asyncio.create_task(_spawn_flash_brain_ack(...))   │
             │           (line 1830, "flash-brain-ack")                    │
-            │     └─ jarvis/speech/pipeline.py:1045-1116                  │
+            │     └─ nexus/speech/pipeline.py:1045-1116                  │
             │          ├─ ack = await ack_brain.run(...)                  │
             │          ├─ suppress-gate poll (lines 1085-1103)            │
             │          │     ◆ 100-ms steps, max 2000 ms,                 │
             │          │       drops ack only if state ∈                  │
-            │          │       {JARVIS_SPEAKING, LISTENING, IDLE}         │
+            │          │       {NEXUS_SPEAKING, LISTENING, IDLE}         │
             │          └─ publish AnnouncementRequested(                  │
             │               source_layer="brain.ack_brain",               │
             │               priority="normal", kind="preamble")           │
@@ -102,9 +102,9 @@ User speech
                             └─ on sentence boundary:                       │
                                  ├─ scrub_for_voice                        │
                                  ├─ if not spoken_anything:                │
-                                 │     turn-state -> JARVIS_SPEAKING       │
+                                 │     turn-state -> NEXUS_SPEAKING       │
                                  └─ await self._speak(sentence)            │
-                                       │  jarvis/speech/pipeline.py:2236   │
+                                       │  nexus/speech/pipeline.py:2236   │
                                        ├─ tts.synthesize(...)              │
                                        ├─ asyncio.create_task(             │
                                        │   self._player.play_chunks(...))  │
@@ -122,7 +122,7 @@ User speech
 
 ### The unsynchronised resource
 
-`jarvis/audio/player.py` defines `class AudioPlayer` (line 231).
+`nexus/audio/player.py` defines `class AudioPlayer` (line 231).
 `play_chunks` (line 391) and `play_pcm` (line 280) are plain `async def`
 methods that wrap `asyncio.to_thread(...)`. There is:
 
@@ -139,12 +139,12 @@ hears both phrases at once.
 
 `_spawn_flash_brain_ack` polls `self._turn_state` every 100 ms for
 `suppress_if_brain_faster_than_ms` (default 2000 ms,
-`jarvis/speech/pipeline.py:1085-1103`). It drops the ack only if the
+`nexus/speech/pipeline.py:1085-1103`). It drops the ack only if the
 state has *already* moved out of `PROCESSING`. Two distinct races defeat
 it:
 
 1. **Inter-poll race.** The 100-ms granularity leaves a window in which
-   the brain can flip `PROCESSING → JARVIS_SPEAKING` *and start TTS*
+   the brain can flip `PROCESSING → NEXUS_SPEAKING` *and start TTS*
    between two polls. The next poll catches it, but the gate doesn't
    re-check *after* the loop exits — once the loop ends "naturally"
    after `suppress_ms`, the ack is published unconditionally
@@ -168,7 +168,7 @@ interrupt the ack, not the other way round.
 
 | Hypothesis | Status | Why ruled out |
 |---|---|---|
-| Two LLM calls generate one combined text containing both phrases | **Ruled out** | Distinct `📢 Announcement: ...` log line and `JARVIS_SPEAKING` transition prove two *separate* text sources. Two distinct HTTP TTS calls are visible in §3. |
+| Two LLM calls generate one combined text containing both phrases | **Ruled out** | Distinct `📢 Announcement: ...` log line and `NEXUS_SPEAKING` transition prove two *separate* text sources. Two distinct HTTP TTS calls are visible in §3. |
 | Same TTS provider is called twice for the same text | **Ruled out** | The Announcement text ("Ich prüfe den Status der Spotify-App …") and the brain answer come from different LLM endpoints (Gemini Flash Lite for ack, Grok/Gemini for main brain).  <!-- i18n-allow --> |
 | `play_chunks` re-enters because of a barge-in restart | **Ruled out** | Barge-in calls `self._player.stop()` (line 2267) and sets `barged=True`; the calling `_speak` returns instead of issuing a second `play_chunks`. No `🛑 Barge-in` log in the offending turns. |
 | Skill-direct-trigger emits its own ack while main brain also speaks | **Possible but secondary** | `_try_skill_direct_trigger` returns early on a hit and *replaces* the brain call — no race in that branch. But if a skill were to publish an Announcement without returning early, the same overlap mechanism would apply. Not the cause of the 19:36 turn since no skill log entry is present. |
@@ -185,7 +185,7 @@ and `play_pcm`. Callers behave the same; the lock guarantees only one
 audio stream is ever open at a time.
 
 ```python
-# jarvis/audio/player.py
+# nexus/audio/player.py
 class AudioPlayer:
     def __init__(self, ...):
         ...
@@ -287,6 +287,6 @@ of:
    2000 ms) to emit its first sentence. With Vision-Inject + Wiki
    context this is the *common* path, not the corner case.
 
-Grepping `data/jarvis_desktop.log` for pairs of `AudioOutFirst published`
+Grepping `data/nexus_desktop.log` for pairs of `AudioOutFirst published`
 within a 10-second window inside one turn yields dozens of hits, all
 matching the pattern in §3.

@@ -4,11 +4,11 @@ New STT providers MUST pass ``tests/contract/``. These assert the two plugins
 added to close the single-key STT gap (an OpenAI-only or Gemini-only downloader
 had no cloud speech-to-text) satisfy the ``STTProvider`` structural contract:
 
-  * ``name`` matches the ``jarvis.stt`` entry-point id,
+  * ``name`` matches the ``nexus.stt`` entry-point id,
   * ``supports_streaming`` exists and ``transcribe`` / ``stream_transcribe`` /
     ``transcribe_pcm`` have the right async shapes,
   * a constructed instance is a runtime ``STTProvider``,
-  * the plugin module imports NO ``jarvis.*`` at module load time (entry-point
+  * the plugin module imports NO ``nexus.*`` at module load time (entry-point
     plugins stay import-clean; the credential lookup may import lazily inside a
     method, mirroring the OpenRouter STT plugin).
 
@@ -24,15 +24,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.protocols import STTProvider
-from jarvis.plugins.stt.deepgram_api import DeepgramSTT
-from jarvis.plugins.stt.gemini_api import GeminiSTT
-from jarvis.plugins.stt.openai_api import OpenAIWhisperAPI
+from nexus.core.protocols import STTProvider
+from nexus.plugins.stt.deepgram_api import DeepgramSTT
+from nexus.plugins.stt.gemini_api import GeminiSTT
+from nexus.plugins.stt.openai_api import OpenAIWhisperAPI
 
 _CASES = [
-    ("openai-api", OpenAIWhisperAPI, "jarvis.plugins.stt.openai_api"),
-    ("gemini-api", GeminiSTT, "jarvis.plugins.stt.gemini_api"),
-    ("deepgram-api", DeepgramSTT, "jarvis.plugins.stt.deepgram_api"),
+    ("openai-api", OpenAIWhisperAPI, "nexus.plugins.stt.openai_api"),
+    ("gemini-api", GeminiSTT, "nexus.plugins.stt.gemini_api"),
+    ("deepgram-api", DeepgramSTT, "nexus.plugins.stt.deepgram_api"),
 ]
 
 
@@ -62,8 +62,8 @@ def test_deepgram_instance_is_stt_provider() -> None:
 
 
 @pytest.mark.parametrize("name,_cls,mod_name", _CASES)
-def test_plugin_module_has_no_top_level_jarvis_import(name, _cls, mod_name) -> None:
-    """No ``jarvis.*`` import at MODULE level (column 0). A lazy import inside a
+def test_plugin_module_has_no_top_level_nexus_import(name, _cls, mod_name) -> None:
+    """No ``nexus.*`` import at MODULE level (column 0). A lazy import inside a
     method is allowed — the OpenRouter STT plugin does the same for its
     credential lookup."""
     mod = importlib.import_module(mod_name)
@@ -73,8 +73,8 @@ def test_plugin_module_has_no_top_level_jarvis_import(name, _cls, mod_name) -> N
         for ln in source.splitlines()
         # Only flag top-level (unindented) import statements.
         if ln[:1] not in (" ", "\t")
-        and ln.startswith(("from jarvis", "import jarvis"))
+        and ln.startswith(("from nexus", "import nexus"))
     ]
     assert not offending, (
-        f"top-level jarvis.* imports leaked into {mod_name}: " + "; ".join(offending)
+        f"top-level nexus.* imports leaked into {mod_name}: " + "; ".join(offending)
     )

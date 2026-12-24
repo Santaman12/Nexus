@@ -10,14 +10,14 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from jarvis.agent_chat import folder_tools as ft
-from jarvis.agent_chat.approval_bridge import ChatApprovalBridge, ChatGrant, approval_ref
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig
-from jarvis.core.events import ActionApprovalRequired, ActionDenied
-from jarvis.safety.approval import ApprovalWorkflow
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.safety.tool_executor import APPROVAL_DENIED_PREFIX, ToolExecutor
+from nexus.agent_chat import folder_tools as ft
+from nexus.agent_chat.approval_bridge import ChatApprovalBridge, ChatGrant, approval_ref
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig
+from nexus.core.events import ActionApprovalRequired, ActionDenied
+from nexus.safety.approval import ApprovalWorkflow
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.safety.tool_executor import APPROVAL_DENIED_PREFIX, ToolExecutor
 
 SESSION = "sess-1"
 REF = approval_ref(SESSION)
@@ -237,7 +237,7 @@ async def test_always_ask_cards_even_a_remembered_tool(tmp_path: Path):
 
 async def test_blacklist_wins_in_every_stance(tmp_path: Path):
     safety = SafetyConfig()
-    safety.blacklist.commands = ["*forbidden-thing*"]  # fnmatch, as in jarvis.toml
+    safety.blacklist.commands = ["*forbidden-thing*"]  # fnmatch, as in nexus.toml
     for stance in ("ask", "accept-edits", "bypass", "always_ask"):
         executor, bridge, _ = _stack(safety=safety)
         card = _Card("allow")
@@ -272,7 +272,7 @@ async def test_a_cli_approval_pre_answers_the_executor_gate(tmp_path: Path):
     executor, bridge, _ = _stack()
     card = _Card("deny")
     bridge.arm(REF, _grant(card, "ask"))
-    bridge.note_cli_approval(REF, "mcp__jarvis__Write")
+    bridge.note_cli_approval(REF, "mcp__nexus__Write")
     write = ft.folder_tools(tmp_path)["Write"]
     result = await executor.execute(
         write, {"file_path": "f.txt", "content": "x"}, config_snapshot=_snapshot()

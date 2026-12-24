@@ -19,10 +19,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.branding import MACOS_DMG_BUNDLE_ID
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
-from jarvis.platform import permissions as permissions_module
-from jarvis.platform.permissions import (
+from nexus.core.branding import MACOS_DMG_BUNDLE_ID
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.platform import permissions as permissions_module
+from nexus.platform.permissions import (
     ACCEPTED_BUNDLE_IDS,
     AUTOMATION_TARGETS,
     EXPECTED_BUNDLE_ID,
@@ -38,7 +38,7 @@ from jarvis.platform.permissions import (
 
 _MUSIC = "com.apple.Music"
 _SPOTIFY = "com.spotify.client"
-_INSTALLED_PATH = str(Path.home() / "Applications" / "Personal Jarvis.app")
+_INSTALLED_PATH = str(Path.home() / "Applications" / "Personal Nexus.app")
 
 # kIOHIDRequestTypeListenEvent / kIOHIDAccessType* raw values (stable ABI).
 _IOHID_LISTEN = 1
@@ -46,8 +46,8 @@ _IOHID_DENIED = 1
 _IOHID_UNKNOWN = 2
 
 _ALL_INFO = {
-    "NSMicrophoneUsageDescription": "Personal Jarvis uses the microphone.",
-    "NSAppleEventsUsageDescription": "Personal Jarvis sends commands to other apps.",
+    "NSMicrophoneUsageDescription": "Personal Nexus uses the microphone.",
+    "NSAppleEventsUsageDescription": "Personal Nexus sends commands to other apps.",
 }
 
 
@@ -569,7 +569,7 @@ def test_an_unknown_target_is_unavailable_and_logged_not_raised(
     world = _World()
     world.installed = {_MUSIC}
     world.running = {_MUSIC}
-    caplog.set_level(logging.DEBUG, logger="jarvis.platform.permissions")
+    caplog.set_level(logging.DEBUG, logger="nexus.platform.permissions")
 
     for target in ("com.example.NotAPlayer", "", "Music"):
         assert world.port().state(PermissionId.AUTOMATION, target=target) is (
@@ -745,7 +745,7 @@ def test_request_native_never_raises_when_the_native_call_does(
 ) -> None:
     world = _World()
     world.explode = True
-    caplog.set_level(logging.DEBUG, logger="jarvis.platform.permissions")
+    caplog.set_level(logging.DEBUG, logger="nexus.platform.permissions")
 
     outcome = world.port().request_native(permission, target=_MUSIC)
 
@@ -775,7 +775,7 @@ def test_request_native_off_macos_loads_nothing_and_asks_nothing() -> None:
     [
         (None, "/usr/local/bin"),
         ("org.python.python", "/Library/Frameworks/Python.framework/Python.app"),
-        (EXPECTED_BUNDLE_ID, "/Users/someone/Downloads/Personal Jarvis.app"),
+        (EXPECTED_BUNDLE_ID, "/Users/someone/Downloads/Personal Nexus.app"),
     ],
 )
 def test_request_native_makes_no_identity_check_of_its_own(
@@ -1002,7 +1002,7 @@ def test_an_unreadable_info_dictionary_fails_closed_without_raising(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     world = _World(info_error=RuntimeError("bundle vanished"))
-    caplog.set_level(logging.DEBUG, logger="jarvis.platform.permissions")
+    caplog.set_level(logging.DEBUG, logger="nexus.platform.permissions")
 
     assert world.port().usage_string_present(PermissionId.MICROPHONE) is False
     assert any(record.exc_info for record in caplog.records)
@@ -1022,7 +1022,7 @@ def test_the_usage_string_check_off_macos_loads_nothing() -> None:
 
 
 def test_the_usage_keys_are_keys_the_bundles_really_carry() -> None:
-    strings = pytest.importorskip("jarvis.core.macos_privacy_strings")
+    strings = pytest.importorskip("nexus.core.macos_privacy_strings")
 
     for key in permissions_module._USAGE_DESCRIPTION_KEYS.values():
         assert key in strings.REQUIRED_USAGE_KEYS
@@ -1037,7 +1037,7 @@ def test_the_usage_keys_are_keys_the_bundles_really_carry() -> None:
         (None, "/usr/local/bin"),
         ("org.python.python", "/Library/Frameworks/Python.framework/Versions/3.11/Python.app"),
         ("com.apple.Terminal", "/System/Applications/Utilities/Terminal.app"),
-        ("ai.personaljarvis.desktop.evil", "/Applications/Personal Jarvis.app"),
+        ("ai.personaljarvis.desktop.evil", "/Applications/Personal Nexus.app"),
     ],
     ids=["no_bundle", "python_framework", "terminal", "lookalike_id"],
 )
@@ -1046,7 +1046,7 @@ def test_a_development_run_is_outside_the_installed_app(bundle_id: str | None, p
 
 
 @pytest.mark.parametrize("bundle_id", ACCEPTED_BUNDLE_IDS)
-@pytest.mark.parametrize("path", [_INSTALLED_PATH, "/Applications/Personal Jarvis.app"])
+@pytest.mark.parametrize("path", [_INSTALLED_PATH, "/Applications/Personal Nexus.app"])
 def test_an_installed_bundle_is_inside_whichever_accepted_id_it_carries(
     bundle_id: str, path: str
 ) -> None:
@@ -1054,7 +1054,7 @@ def test_an_installed_bundle_is_inside_whichever_accepted_id_it_carries(
 
 
 def test_the_downloaded_dmg_app_is_inside_once_it_is_installed() -> None:
-    world = _World(bundle_id=MACOS_DMG_BUNDLE_ID, bundle_path="/Applications/Personal Jarvis.app")
+    world = _World(bundle_id=MACOS_DMG_BUNDLE_ID, bundle_path="/Applications/Personal Nexus.app")
 
     assert world.port().outside_installed_app is False
 
@@ -1062,14 +1062,14 @@ def test_the_downloaded_dmg_app_is_inside_once_it_is_installed() -> None:
 def test_the_dmg_app_running_from_the_mounted_image_is_still_outside() -> None:
     world = _World(
         bundle_id=MACOS_DMG_BUNDLE_ID,
-        bundle_path="/Volumes/Personal Jarvis/Personal Jarvis.app",
+        bundle_path="/Volumes/Personal Nexus/Personal Nexus.app",
     )
 
     assert world.port().outside_installed_app is True
 
 
 def test_a_bundle_not_in_an_application_folder_is_outside_even_with_our_id() -> None:
-    world = _World(bundle_path="/Users/someone/Downloads/Personal Jarvis.app")
+    world = _World(bundle_path="/Users/someone/Downloads/Personal Nexus.app")
 
     assert world.port().outside_installed_app is True
 
@@ -1077,7 +1077,7 @@ def test_a_bundle_not_in_an_application_folder_is_outside_even_with_our_id() -> 
 def test_outside_installed_app_is_the_inverse_of_the_reported_stable_identity() -> None:
     for bundle_id, path in [
         (EXPECTED_BUNDLE_ID, _INSTALLED_PATH),
-        (MACOS_DMG_BUNDLE_ID, "/Volumes/Personal Jarvis/Personal Jarvis.app"),
+        (MACOS_DMG_BUNDLE_ID, "/Volumes/Personal Nexus/Personal Nexus.app"),
         (None, "/usr/local/bin"),
     ]:
         port = _World(bundle_id=bundle_id, bundle_path=path).port()

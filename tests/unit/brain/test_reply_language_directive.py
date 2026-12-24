@@ -11,14 +11,14 @@ when detection is ambiguous.
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 def _bm() -> BrainManager:
     return BrainManager(
-        config=JarvisConfig(), bus=EventBus(), tools={}, tool_executor=None
+        config=NexusConfig(), bus=EventBus(), tools={}, tool_executor=None
     )
 
 

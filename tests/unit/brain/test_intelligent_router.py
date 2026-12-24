@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
 from tests.fixtures.brain.fake_brain import FakeBrain
 
 TALKER_PROVIDER = "openrouter"
@@ -39,7 +39,7 @@ class _Inert:
 
 
 def _manager(*, intelligent: bool = True) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.routing.intelligent_router = intelligent
     mgr = BrainManager(
         config=cfg, bus=EventBus(),
@@ -108,7 +108,7 @@ async def test_router_with_no_tool_falls_through_to_chosen_talker() -> None:
     """End-to-end: the router lead gets first crack; on a pure-conversation turn
     it picks no tool, so the chosen (tool-incapable) talker produces the answer —
     the user keeps their selected brain's voice."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.routing.intelligent_router = True
     cfg.brain.primary = TALKER_PROVIDER
     cfg.brain.providers[TALKER_PROVIDER] = BrainProviderConfig(
@@ -143,7 +143,7 @@ async def test_streaming_path_does_not_double_speak_the_router_lead() -> None:
     router answer would be spoken, THEN the fall-through talker would speak again
     (double answer). The router lead must NOT stream its conversational text; only
     the chosen talker's answer reaches TTS."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.routing.intelligent_router = True
     cfg.brain.primary = TALKER_PROVIDER
     cfg.brain.providers[TALKER_PROVIDER] = BrainProviderConfig(

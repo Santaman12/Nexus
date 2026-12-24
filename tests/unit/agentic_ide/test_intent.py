@@ -2,7 +2,7 @@
 
 The regression this file exists for (voice session 2026-07-25 15:47): the user
 said "Kannst du mal bitte schnell ein zu Dana ein Review schicken und zwar dass  # i18n-allow: German speech input under test
-er ein Deep Dive machen soll ..." and Jarvis dispatched a background Codex
+er ein Deep Dive machen soll ..." and Nexus dispatched a background Codex
 worker into a fresh git worktree while the terminal called Dana sat idle. The
 utterance carried the depth marker "Deep Dive", the router's force-spawn hoist
 matched it, and the workspace never got a look in.
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import intent
+from nexus.agentic_ide import intent
 
 NAMES = ["Alex", "Blake", "Casey", "Dana"]
 
@@ -381,7 +381,7 @@ def test_ordinary_orders_are_not_split_requests(utterance: str) -> None:
 # A name that belongs to a running pane IS that pane                           #
 # --------------------------------------------------------------------------- #
 # Live failure 2026-07-27 (voice session 16:53): asked "Was hat Dana gemacht?"
-# with a terminal called Dana running, Jarvis answered that it did not know
+# with a terminal called Dana running, Nexus answered that it did not know
 # which person Dana was. The utterance is ordinary spoken German in the perfect
 # tense, and every report template was written in the present — `\bmacht` finds
 # nothing inside "gemacht", because there is no word boundary after "ge".
@@ -458,7 +458,7 @@ def test_addressing_still_outranks_the_question_reading() -> None:
 LIVE_FAILURE_POLITE_PROMPT = (
     "Could you please prompt this terminal Alex, do a deep dive and analyze "
     "all our whole code base and look for security vulnerabilities which can "
-    "come up when using personal Jarvis?"
+    "come up when using personal Nexus?"
 )
 
 

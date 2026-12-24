@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.realtime.local_server import brain_link, install, preflight, tiers
+from nexus.realtime.local_server import brain_link, install, preflight, tiers
 
 
 class TestTierLadder:
@@ -114,7 +114,7 @@ class TestBrainResolution:
                 ("qwen3.5:4b", 3.4),
                 ("qwen3.5:4b-voice-32k", 3.4),
                 ("qwen3.5:4b-voice-64k", 3.4),
-                ("qwen3.5-4b-jarvis-ab12cd34:latest", 3.4),
+                ("qwen3.5-4b-nexus-ab12cd34:latest", 3.4),
                 ("nemotron-cascade-2:latest", 24.0),
                 ("nomic-embed-text:latest", 0.3),  # never a voice brain
             ],
@@ -125,7 +125,7 @@ class TestBrainResolution:
         assert payload["reachable"] is True
         by_id = {entry["id"]: entry for entry in payload["models"]}
         assert "nomic-embed-text:latest" not in by_id
-        assert not any("-voice-" in name or "-jarvis-" in name for name in by_id)
+        assert not any("-voice-" in name or "-nexus-" in name for name in by_id)
         assert by_id["qwen3.5:4b"]["installed"] is True
         assert by_id["qwen3.5:4b"]["fits"] is True
         assert by_id["qwen3.5:4b"]["current"] is True
@@ -266,13 +266,13 @@ class TestDeriveLaunchCommand:
 
 class TestServerStatusFailClosed:
     def test_nothing_installed_reports_not_ready(self, monkeypatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         status = install.server_status()
         assert status["ready"] is False
         assert status["sentence"] == "Managed server not installed."
 
     def test_partial_install_names_whats_missing(self, monkeypatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         python = install._venv_python()
         python.parent.mkdir(parents=True)
         python.write_bytes(b"")
@@ -284,7 +284,7 @@ class TestServerStatusFailClosed:
         assert components["patch"] is False  # type: ignore[index]
 
     def test_corrupt_smoke_marker_is_not_readiness(self, monkeypatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         python = install._venv_python()
         entrypoint = install._server_entrypoint()
         python.parent.mkdir(parents=True)
@@ -301,7 +301,7 @@ class TestServerStatusFailClosed:
     def test_smoke_marker_must_match_the_current_patch_version(
         self, monkeypatch, tmp_path: Path
     ) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install.install_root().mkdir(parents=True)
         install._smoke_marker().write_text(
             '{"schema": 1, "patch_version": "old", "at": 1, '
@@ -316,11 +316,11 @@ class TestServerStatusFailClosed:
         """A schema upgrade must not demand a destructive multi-GB reinstall.
 
         A ready server owned by this exact patched install is stronger smoke
-        evidence than the marker that an older Jarvis version wrote.
+        evidence than the marker that an older Nexus version wrote.
         """
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install._venv_python().parent.mkdir(parents=True)
         install._venv_python().write_bytes(b"")
         install._server_entrypoint().write_bytes(b"")
@@ -354,9 +354,9 @@ class TestServerStatusFailClosed:
     def test_foreign_runtime_cannot_repair_the_smoke_marker(
         self, monkeypatch, tmp_path: Path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install._venv_python().parent.mkdir(parents=True)
         install._venv_python().write_bytes(b"")
         install._server_entrypoint().write_bytes(b"")
@@ -375,9 +375,9 @@ class TestServerStatusFailClosed:
     def test_smoke_marker_repair_refuses_during_another_lifecycle_operation(
         self, monkeypatch, tmp_path: Path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
 
         class _BusyLifecycle:
             def __enter__(self) -> bool:
@@ -406,23 +406,23 @@ class TestServerStatusFailClosed:
     def test_stale_config_earns_the_repair_sentence(
         self, monkeypatch, tmp_path: Path
     ) -> None:
-        """Install files gone while jarvis.toml still points a launch command
+        """Install files gone while nexus.toml still points a launch command
         at them (live 2026-08-08): the card must say "repair", not the
         misleading "not installed"."""
         import json
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         command = str(
             install.install_root() / "venv" / "Scripts" / "speech-to-speech.exe"
         )
         quoted = f'"{command}" --mode realtime'
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         cfg.write_text(
             "[brain.providers.local-realtime]\n"
             f"launch_command = {json.dumps(quoted)}\n",
             encoding="utf-8",
         )
-        import jarvis.core.config as config_module
+        import nexus.core.config as config_module
 
         monkeypatch.setattr(config_module, "resolve_config_path", lambda: cfg)
         status = install.server_status()
@@ -435,13 +435,13 @@ class TestServerStatusFailClosed:
     ) -> None:
         """A bring-your-own command (docker, another tree) must keep the
         plain "not installed" sentence — staleness is a MANAGED concept."""
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-        cfg = tmp_path / "jarvis.toml"
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+        cfg = tmp_path / "nexus.toml"
         cfg.write_text(
             '[brain.providers.local-realtime]\nlaunch_command = "docker run my-server"\n',
             encoding="utf-8",
         )
-        import jarvis.core.config as config_module
+        import nexus.core.config as config_module
 
         monkeypatch.setattr(config_module, "resolve_config_path", lambda: cfg)
         status = install.server_status()
@@ -490,9 +490,9 @@ class TestReviewFixes:
     def test_failed_reinstall_invalidates_the_previous_smoke_marker(
         self, monkeypatch, tmp_path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install.install_root().mkdir(parents=True)
         install._venv_python().parent.mkdir(parents=True)
         install._venv_python().write_bytes(b"")
@@ -534,9 +534,9 @@ class TestReviewFixes:
     def test_install_repairs_live_proof_without_stopping_the_server(
         self, monkeypatch, tmp_path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         monkeypatch.setattr(install, "_smoke_marker_valid", lambda: False)
         monkeypatch.setattr(
             install,
@@ -563,7 +563,7 @@ class TestReviewFixes:
         assert "proof repaired" in str(state["detail"])
 
     def test_smoke_boot_always_tears_down_its_child(self, monkeypatch, tmp_path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install.install_root().mkdir(parents=True)
 
         class _Process:
@@ -576,7 +576,7 @@ class TestReviewFixes:
         process = _Process()
         monkeypatch.setattr(install.subprocess, "Popen", lambda *args, **kwargs: process)
         monkeypatch.setattr(
-            "jarvis.realtime.local_server.supervisor.probe_runtime",
+            "nexus.realtime.local_server.supervisor.probe_runtime",
             lambda *args, **kwargs: {
                 "size": 1,
                 "in_use": 0,
@@ -589,7 +589,7 @@ class TestReviewFixes:
             install, "_kill_tree", lambda proc: killed.append(proc) or True
         )
         monkeypatch.setattr(
-            "jarvis.realtime.local_server.smoke.probe_voice_roundtrip_sync",
+            "nexus.realtime.local_server.smoke.probe_voice_roundtrip_sync",
             lambda *args, **kwargs: {"ok": True},
         )
 
@@ -603,7 +603,7 @@ class TestReviewFixes:
     def test_smoke_boot_fails_if_its_child_survives_teardown(
         self, monkeypatch, tmp_path
     ) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         install.install_root().mkdir(parents=True)
 
         class _Process:
@@ -619,7 +619,7 @@ class TestReviewFixes:
             lambda *args, **kwargs: _Process(),
         )
         monkeypatch.setattr(
-            "jarvis.realtime.local_server.supervisor.probe_runtime",
+            "nexus.realtime.local_server.supervisor.probe_runtime",
             lambda *args, **kwargs: {
                 "size": 1,
                 "in_use": 0,
@@ -629,7 +629,7 @@ class TestReviewFixes:
         )
         monkeypatch.setattr(install, "_kill_tree", lambda proc: False)
         monkeypatch.setattr(
-            "jarvis.realtime.local_server.smoke.probe_voice_roundtrip_sync",
+            "nexus.realtime.local_server.smoke.probe_voice_roundtrip_sync",
             lambda *args, **kwargs: {"ok": True},
         )
 
@@ -642,9 +642,9 @@ class TestReviewFixes:
     def test_install_holds_the_server_lifecycle_lease_for_its_body(
         self, monkeypatch, tmp_path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         outcomes: list[str] = []
 
         def guarded_body(confirmed_brain: str = "") -> None:
@@ -663,9 +663,9 @@ class TestReviewFixes:
     def test_uninstall_holds_the_server_lifecycle_lease_for_its_body(
         self, monkeypatch, tmp_path
     ) -> None:
-        from jarvis.realtime.local_server import supervisor
+        from nexus.realtime.local_server import supervisor
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         outcomes: list[str] = []
 
         def guarded_body() -> tuple[bool, str]:
@@ -683,11 +683,11 @@ class TestReviewFixes:
         assert outcomes == ["refused:spawn-in-progress"]
 
     def test_install_root_is_absolute_without_env(self, monkeypatch) -> None:
-        monkeypatch.delenv("JARVIS_DATA_DIR", raising=False)
+        monkeypatch.delenv("NEXUS_DATA_DIR", raising=False)
         assert install.install_root().is_absolute()
 
     def test_multi_gpu_uses_largest_device_not_the_sum(self, monkeypatch) -> None:
-        from jarvis.hardware import detection
+        from nexus.hardware import detection
 
         monkeypatch.setattr(
             detection,
@@ -699,7 +699,7 @@ class TestReviewFixes:
         assert usable == pytest.approx(8.0)  # two 8 GB cards are an 8 GB machine
 
     def test_brain_kind_change_fails_the_install(self, monkeypatch, tmp_path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         report = preflight.PreflightReport(
             ok=True,
             usable_gb=16.0,
@@ -716,9 +716,9 @@ class TestReviewFixes:
         assert "changed since your confirmation" in str(snap["error"])
 
     def test_uninstall_clears_only_the_managed_launch_command(self, tmp_path) -> None:
-        from jarvis.core.config_writer import clear_local_realtime_launch_command
+        from nexus.core.config_writer import clear_local_realtime_launch_command
 
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         managed = tmp_path / "data" / "local_realtime"
         entrypoint = (managed / "venv" / "s.exe").as_posix()
         cfg.write_text(
@@ -733,9 +733,9 @@ class TestReviewFixes:
         assert 'base_url = ""' in text
 
     def test_clear_spares_a_bring_your_own_command(self, tmp_path) -> None:
-        from jarvis.core.config_writer import clear_local_realtime_launch_command
+        from nexus.core.config_writer import clear_local_realtime_launch_command
 
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         cfg.write_text(
             "[brain.providers.local-realtime]\n"
             'launch_command = "/opt/myserver/run --mode realtime"\n'
@@ -775,7 +775,7 @@ class TestBrainSetupChain:
         )
 
     def test_confirmed_ollama_runs_the_brain_setup(self, monkeypatch, tmp_path) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         reports = [self._blocked_report(), self._blocked_report()]
         monkeypatch.setattr(install, "run_preflight", lambda root: reports.pop(0))
         calls: list[str] = []
@@ -792,7 +792,7 @@ class TestBrainSetupChain:
         self, monkeypatch, tmp_path
     ) -> None:
         """Nothing installs without the user's explicit confirmation."""
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         monkeypatch.setattr(
             install, "run_preflight", lambda root: self._blocked_report()
         )
@@ -807,7 +807,7 @@ class TestBrainSetupChain:
     def test_floor_blocked_never_runs_brain_setup(self, monkeypatch, tmp_path) -> None:
         """A machine under the VRAM floor cannot be fixed by installing
         Ollama — the honest hardware blocker must win."""
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         floor_blocked = preflight.PreflightReport(
             ok=False,
             blocker="under the minimum",
@@ -827,7 +827,7 @@ class TestBrainSetupChain:
     def test_disk_blocker_never_downloads_a_brain_model(
         self, monkeypatch, tmp_path
     ) -> None:
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         disk_blocked = preflight.PreflightReport(
             ok=False,
             blocker="not enough free disk",
@@ -848,7 +848,7 @@ class TestBrainSetupChain:
         assert "disk" in str(install.snapshot()["error"])
 
     def test_setup_pulls_the_preferred_model_when_missing(self, monkeypatch) -> None:
-        from jarvis.brain import ollama_runtime
+        from nexus.brain import ollama_runtime
 
         monkeypatch.setattr(
             ollama_runtime, "ensure_runtime_blocking", lambda: (True, "running")
@@ -868,7 +868,7 @@ class TestBrainSetupChain:
     def test_setup_skips_the_pull_when_a_brain_already_resolves(
         self, monkeypatch
     ) -> None:
-        from jarvis.brain import ollama_runtime
+        from nexus.brain import ollama_runtime
 
         monkeypatch.setattr(
             ollama_runtime, "ensure_runtime_blocking", lambda: (True, "running")
@@ -886,7 +886,7 @@ class TestBrainSetupChain:
         assert pulled == []
 
     def test_setup_raises_the_honest_platform_reason(self, monkeypatch) -> None:
-        from jarvis.brain import ollama_runtime
+        from nexus.brain import ollama_runtime
 
         monkeypatch.setattr(
             ollama_runtime,
@@ -907,7 +907,7 @@ class TestBrainSetupChain:
     def test_the_preferred_model_is_in_the_curated_pull_list(self) -> None:
         """The auto-pull target and the download panel must agree — two
         curated lists drifting apart ships a model the panel disowns."""
-        from jarvis.brain.ollama_pull import RECOMMENDED_MODELS
+        from nexus.brain.ollama_pull import RECOMMENDED_MODELS
 
         curated = {entry.id for entry in RECOMMENDED_MODELS}
         assert brain_link._PREFERRED_MODELS[0] in curated
@@ -935,9 +935,9 @@ class TestCrossPlatformHonesty:
         self, monkeypatch, tmp_path: Path
     ) -> None:
         """POSIX: the venv may have been created by a different Python than
-        the one running Jarvis; the real directory wins over the host's
+        the one running Nexus; the real directory wins over the host's
         sys.version_info guess."""
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
         site = install.install_root() / "venv" / "lib" / "python3.9" / "site-packages"
         site.mkdir(parents=True)
         assert install._site_packages() == site
@@ -945,11 +945,11 @@ class TestCrossPlatformHonesty:
     def test_launch_model_rewrite_changes_only_the_model_token(
         self, tmp_path: Path
     ) -> None:
-        from jarvis.core.config_writer import update_local_realtime_launch_model
+        from nexus.core.config_writer import update_local_realtime_launch_model
 
         managed = tmp_path / "data" / "local_realtime"
         entrypoint = (managed / "venv" / "s.exe").as_posix()
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         cfg.write_text(
             "[brain.providers.local-realtime]\n"
             f"launch_command = \"'{entrypoint}' --mode realtime "
@@ -970,9 +970,9 @@ class TestCrossPlatformHonesty:
     def test_launch_model_rewrite_spares_a_bring_your_own_command(
         self, tmp_path: Path
     ) -> None:
-        from jarvis.core.config_writer import update_local_realtime_launch_model
+        from nexus.core.config_writer import update_local_realtime_launch_model
 
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         original = '[brain.providers.local-realtime]\nlaunch_command = "/opt/run --model_name x"\n'
         cfg.write_text(original, encoding="utf-8")
         changed = update_local_realtime_launch_model(
@@ -984,9 +984,9 @@ class TestCrossPlatformHonesty:
     def test_launch_model_rewrite_is_a_noop_without_the_flag(
         self, tmp_path: Path
     ) -> None:
-        from jarvis.core.config_writer import update_local_realtime_launch_model
+        from nexus.core.config_writer import update_local_realtime_launch_model
 
-        cfg = tmp_path / "jarvis.toml"
+        cfg = tmp_path / "nexus.toml"
         cfg.write_text(
             '[brain.providers.local-realtime]\nlaunch_command = "serve --mode realtime"\n',
             encoding="utf-8",
@@ -996,7 +996,7 @@ class TestCrossPlatformHonesty:
     def test_command_root_match_is_case_sensitive_on_posix(self) -> None:
         """Lowercasing both sides everywhere made two DISTINCT case-sensitive
         POSIX paths compare equal; only Windows folds case."""
-        from jarvis.core import config_writer
+        from nexus.core import config_writer
 
         assert not config_writer._command_references_root(
             '"/home/User/Data/tree/run" --x', "/home/user/data/tree", windows=False

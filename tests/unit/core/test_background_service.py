@@ -15,14 +15,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import background_service as bg
+from nexus.core import background_service as bg
 
 
 @pytest.fixture(autouse=True)
 def _isolated_state(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("JARVIS_INSTANCE", raising=False)
+    monkeypatch.delenv("NEXUS_INSTANCE", raising=False)
 
 
 class _Scheduler:
@@ -84,9 +84,9 @@ def test_keep_running_defaults_on() -> None:
 
 
 def test_config_defaults() -> None:
-    from jarvis.core.config import JarvisConfig
+    from nexus.core.config import NexusConfig
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     assert cfg.background.keep_agents_running is True
     assert cfg.autostart.background_only is False
 
@@ -117,7 +117,7 @@ def test_service_pid_requires_a_live_service_process() -> None:
 
 def test_marker_paths_are_per_instance(monkeypatch) -> None:
     default = bg.marker_path()
-    monkeypatch.setenv("JARVIS_INSTANCE", "dev")
+    monkeypatch.setenv("NEXUS_INSTANCE", "dev")
     assert bg.marker_path() != default
     assert bg.handover_path().name.startswith("handover")
 
@@ -141,7 +141,7 @@ def test_source_command_runs_the_headless_launcher_as_service() -> None:
     argv = bg.service_command(after_pid=42, executable="/usr/bin/python3", frozen=False)
     assert argv[1:] == [
         "-m",
-        "jarvis.ui.web.launcher",
+        "nexus.ui.web.launcher",
         "--headless",
         bg.SERVICE_FLAG,
         bg.AFTER_PID_FLAG,
@@ -150,18 +150,18 @@ def test_source_command_runs_the_headless_launcher_as_service() -> None:
 
 
 def test_command_carries_the_instance(monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_INSTANCE", "dev")
+    monkeypatch.setenv("NEXUS_INSTANCE", "dev")
     argv = bg.service_command(after_pid=None, executable="/usr/bin/python3", frozen=False)
     assert argv[-2:] == ["--instance", "dev"]
 
 
 def test_frozen_command_reenters_the_executable() -> None:
-    argv = bg.service_command(after_pid=7, executable="/opt/jarvis/Jarvis", frozen=True)
-    assert argv == ["/opt/jarvis/Jarvis", bg.SERVICE_FLAG, bg.AFTER_PID_FLAG, "7"]
+    argv = bg.service_command(after_pid=7, executable="/opt/nexus/Nexus", frozen=True)
+    assert argv == ["/opt/nexus/Nexus", bg.SERVICE_FLAG, bg.AFTER_PID_FLAG, "7"]
 
 
 def test_after_pid_is_parsed() -> None:
-    from jarvis.ui.web import launcher
+    from nexus.ui.web import launcher
 
     assert launcher._parse_args([bg.SERVICE_FLAG, bg.AFTER_PID_FLAG, "9"]).after_pid == 9
 
@@ -201,13 +201,13 @@ def test_quit_with_setting_off_starts_nothing(spawned) -> None:
 
 
 def test_dev_instance_never_hands_off(monkeypatch, spawned) -> None:
-    monkeypatch.setenv("JARVIS_INSTANCE", "dev")
+    monkeypatch.setenv("NEXUS_INSTANCE", "dev")
     assert bg.hand_off_on_quit(_state(armed=3), _cfg()) is False
     assert spawned == []
 
 
 def test_desktop_skips_the_hand_off_on_restart(monkeypatch) -> None:
-    from jarvis.ui.desktop_app import DesktopApp
+    from nexus.ui.desktop_app import DesktopApp
 
     seen: list[object] = []
     monkeypatch.setattr(bg, "hand_off_on_quit", lambda state, cfg: seen.append(state))
@@ -299,28 +299,28 @@ def test_service_that_never_lets_go_is_stopped() -> None:
 
 
 def test_service_steps_aside_for_an_opening_desktop(monkeypatch) -> None:
-    from jarvis.ui import desktop_log
-    from jarvis.ui.web import launcher
+    from nexus.ui import desktop_log
+    from nexus.ui.web import launcher
 
     monkeypatch.setattr(desktop_log, "_install_desktop_log_sink", lambda _path: None)
-    monkeypatch.setenv("JARVIS_VOICE", "1")
+    monkeypatch.setenv("NEXUS_VOICE", "1")
     bg.request_handover()
     args = launcher._parse_args([bg.SERVICE_FLAG])
     assert launcher._prepare_background_service(args) is None
-    assert os.environ["JARVIS_VOICE"] == "0"
+    assert os.environ["NEXUS_VOICE"] == "0"
 
 
 def test_service_never_evicts_a_running_app(monkeypatch) -> None:
-    from jarvis.ui import desktop_app, desktop_log
-    from jarvis.ui.web import launcher
+    from nexus.ui import desktop_app, desktop_log
+    from nexus.ui.web import launcher
 
     monkeypatch.setattr(desktop_log, "_install_desktop_log_sink", lambda _path: None)
-    monkeypatch.setenv("JARVIS_VOICE", "1")
+    monkeypatch.setenv("NEXUS_VOICE", "1")
     calls: list[object] = []
 
     def busy(**kwargs):
         calls.append(kwargs["terminate"](1))
-        raise desktop_app.SingleInstanceError("Jarvis is already running (pid=1).")
+        raise desktop_app.SingleInstanceError("Nexus is already running (pid=1).")
 
     monkeypatch.setattr(desktop_app, "acquire_single_instance_lock", busy)
     assert launcher._prepare_background_service(launcher._parse_args([bg.SERVICE_FLAG])) is None
@@ -328,14 +328,14 @@ def test_service_never_evicts_a_running_app(monkeypatch) -> None:
 
 
 def test_background_service_flag_implies_headless() -> None:
-    from jarvis.ui.web import launcher
+    from nexus.ui.web import launcher
 
     args = launcher._parse_args([bg.SERVICE_FLAG])
     assert args.background_service is True
 
 
 def _run_watch(state, **kwargs) -> bool:
-    from jarvis.ui.web import launcher
+    from nexus.ui.web import launcher
 
     async def scenario() -> bool:
         stop = asyncio.Event()
@@ -364,7 +364,7 @@ def test_watch_keeps_running_while_there_is_work() -> None:
 
 
 def test_scheduler_reports_pending_work() -> None:
-    from jarvis.tasks.scheduler import TaskScheduler
+    from nexus.tasks.scheduler import TaskScheduler
 
     scheduler = TaskScheduler.__new__(TaskScheduler)
     scheduler._known = {"a", "b"}
@@ -395,7 +395,7 @@ def _autostart_cfg(*, background_only: bool) -> SimpleNamespace:
 
 
 def test_login_entry_starts_only_the_service_when_asked(monkeypatch) -> None:
-    from jarvis.autostart.command import LAUNCHER_MODULE, resolve_launch_spec
+    from nexus.autostart.command import LAUNCHER_MODULE, resolve_launch_spec
 
     monkeypatch.setattr(sys, "platform", "linux")
     assert resolve_launch_spec(_autostart_cfg(background_only=False)).args == (
@@ -410,10 +410,10 @@ def test_login_entry_starts_only_the_service_when_asked(monkeypatch) -> None:
 
 
 def test_macos_login_entry_passes_the_flag_through_launchservices(monkeypatch, tmp_path) -> None:
-    import jarvis.setup.macos_app_bundle as bundle_module
-    from jarvis.autostart.command import resolve_launch_spec
+    import nexus.setup.macos_app_bundle as bundle_module
+    from nexus.autostart.command import resolve_launch_spec
 
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(bundle_module, "macos_app_bundle_path", lambda: bundle)
     monkeypatch.setattr(bundle_module, "macos_app_bundle_is_launchable", lambda _b: True)
@@ -430,8 +430,8 @@ def test_settings_route_reports_and_persists(monkeypatch) -> None:
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from jarvis.core import config_writer
-    from jarvis.ui.web import settings_routes
+    from nexus.core import config_writer
+    from nexus.ui.web import settings_routes
 
     writes: list[tuple[str, bool]] = []
     monkeypatch.setattr(
@@ -464,12 +464,12 @@ def test_service_age_constants_are_sane() -> None:
 
 
 def test_service_is_findable_the_moment_it_holds_the_lock(monkeypatch) -> None:
-    from jarvis.ui import desktop_app, desktop_log
-    from jarvis.ui.web import launcher
+    from nexus.ui import desktop_app, desktop_log
+    from nexus.ui.web import launcher
 
     monkeypatch.setattr(desktop_log, "_install_desktop_log_sink", lambda _path: None)
-    monkeypatch.setenv("JARVIS_VOICE", "1")
-    monkeypatch.setenv("JARVIS_PRIMARY_INSTANCE", "0")
+    monkeypatch.setenv("NEXUS_VOICE", "1")
+    monkeypatch.setenv("NEXUS_PRIMARY_INSTANCE", "0")
     monkeypatch.setattr(desktop_app, "acquire_single_instance_lock", lambda **_kw: "lock")
     assert launcher._prepare_background_service(launcher._parse_args([bg.SERVICE_FLAG])) == "lock"
     marker = bg.read_marker()
@@ -477,7 +477,7 @@ def test_service_is_findable_the_moment_it_holds_the_lock(monkeypatch) -> None:
 
 
 def test_hand_back_lets_running_routines_finish_first() -> None:
-    from jarvis.ui.web import launcher
+    from nexus.ui.web import launcher
 
     class _Draining:
         def __init__(self) -> None:
@@ -494,7 +494,7 @@ def test_hand_back_lets_running_routines_finish_first() -> None:
 
 
 def test_drain_is_bounded() -> None:
-    from jarvis.ui.web import launcher
+    from nexus.ui.web import launcher
 
     state = _state(running=1)
 
@@ -525,10 +525,10 @@ def test_tray_quit_all_skips_the_hand_off(monkeypatch) -> None:
     monkeypatch.setitem(
         sys.modules, "pystray", SimpleNamespace(Menu=_FakeMenu, MenuItem=_FakeMenuItem)
     )
-    from jarvis.ui.tray import JarvisTray, TrayCommand
+    from nexus.ui.tray import NexusTray, TrayCommand
 
     seen: list[str] = []
-    tray = JarvisTray(on_command=lambda cmd: seen.append(cmd.action))
+    tray = NexusTray(on_command=lambda cmd: seen.append(cmd.action))
     monkeypatch.setattr(tray, "stop", lambda: seen.append("stopped"))
     menu = tray._build_menu()
     item = next(i for i in menu.items if str(i.text) == "Quit and stop background agents")

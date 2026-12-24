@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat import permissions, runner_cli
-from jarvis.agent_chat.catalog import provider_row
-from jarvis.agent_chat.runner_cli import (
+from nexus.agent_chat import permissions, runner_cli
+from nexus.agent_chat.catalog import provider_row
+from nexus.agent_chat.runner_cli import (
     _AgyState,
     agy_model_args,
     agy_model_catalog,
@@ -19,7 +19,7 @@ from jarvis.agent_chat.runner_cli import (
     plan_codex,
     translate_agy_line,
 )
-from jarvis.plugins.brain._anthropic_base import _is_reasoning_model, reasoning_kwargs
+from nexus.plugins.brain._anthropic_base import _is_reasoning_model, reasoning_kwargs
 
 # ------------------------------------------------------------ permissions
 
@@ -98,7 +98,7 @@ def test_agy_refreshes_a_cached_fallback_missing_the_scheduled_model(monkeypatch
 
 
 def test_every_runner_has_a_ladder_with_its_default_on_it():
-    for runner in ("claude-cli", "codex-cli", "agy-cli", "grok-cli", "api", "jarvis"):
+    for runner in ("claude-cli", "codex-cli", "agy-cli", "grok-cli", "api", "nexus"):
         ids = permissions.permission_ids(runner)
         assert ids, runner
         assert permissions.default_permission(runner) in ids, runner
@@ -121,7 +121,7 @@ def test_every_runner_has_a_ladder_with_its_default_on_it():
         ("api", "acceptEdits", "accept-edits"),
         ("api", "", "ask"),
         ("api", "read-only", "plan"),
-        # The Jarvis ladder's words, folded onto every seat's own spelling.
+        # The Nexus ladder's words, folded onto every seat's own spelling.
         ("claude-cli", "bypass", "bypassPermissions"),
         ("claude-cli", "accept-edits", "acceptEdits"),
         ("claude-cli", "ask", "default"),
@@ -132,20 +132,20 @@ def test_every_runner_has_a_ladder_with_its_default_on_it():
         ("agy-cli", "ask", "accept-edits"),
         ("grok-cli", "accept-edits", "acceptEdits"),
         ("grok-cli", "bypass", "bypassPermissions"),
-        ("jarvis", "", "ask"),
-        ("jarvis", "acceptEdits", "accept-edits"),
-        ("jarvis", "bypassPermissions", "bypass"),
-        ("jarvis", "plan", "plan"),
+        ("nexus", "", "ask"),
+        ("nexus", "acceptEdits", "accept-edits"),
+        ("nexus", "bypassPermissions", "bypass"),
+        ("nexus", "plan", "plan"),
     ],
 )
 def test_normalize_permission_folds_across_runners(runner, picked, expected):
     assert permissions.normalize_permission(runner, picked) == expected
 
 
-def test_the_jarvis_ladder_is_the_three_stances_and_plan():
-    assert permissions.permission_ids("jarvis") == ("ask", "accept-edits", "plan", "bypass")
-    assert permissions.ladder_key("jarvis", "claude-cli") == "jarvis"
-    assert permissions.ladder_key("jarvis", "brain") == "jarvis"
+def test_the_nexus_ladder_is_the_three_stances_and_plan():
+    assert permissions.permission_ids("nexus") == ("ask", "accept-edits", "plan", "bypass")
+    assert permissions.ladder_key("nexus", "claude-cli") == "nexus"
+    assert permissions.ladder_key("nexus", "brain") == "nexus"
     assert permissions.ladder_key("agent", "claude-cli") == "claude-cli"
     stances = [permissions.stance_of(m) for m in ("plan", "ask", "accept-edits", "bypass")]
     assert stances == [0, 1, 2, 3]

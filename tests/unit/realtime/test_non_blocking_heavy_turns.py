@@ -20,15 +20,15 @@ import time
 
 import pytest
 
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import (
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import (
     _DELEGATE_BRIDGE_TEXTS,
     _PENDING_TOOL_CALL_INTERIM_RESULT,
     _delegate_result_prompt,
     _DelegateTurnState,
 )
-from jarvis.voice.instant_ack import ToolActivity, progress_pool
-from jarvis.voice.parked_results import ParkedResult
+from nexus.voice.instant_ack import ToolActivity, progress_pool
+from nexus.voice.parked_results import ParkedResult
 from tests.unit.realtime.test_session import (
     FakeBrain,
     FakeProvider,
@@ -153,7 +153,7 @@ async def test_new_turn_answers_the_pending_provider_call_with_the_interim_paylo
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write the travel plan to my wiki."},
             ),
             RealtimeEvent(type="interrupted"),
@@ -207,7 +207,7 @@ async def test_new_turn_leaves_the_call_open_when_the_switch_is_off():
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write the travel plan to my wiki."},
             ),
             RealtimeEvent(type="interrupted"),
@@ -243,7 +243,7 @@ async def test_stop_word_closes_the_pending_provider_call_on_the_wire():
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write the travel plan to my wiki."},
             ),
             RealtimeEvent(type="interrupted"),
@@ -280,7 +280,7 @@ async def test_progress_question_gets_one_grounded_line_from_the_running_tool():
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write the travel plan to my wiki."},
             ),
             RealtimeEvent(type="interrupted"),
@@ -316,7 +316,7 @@ async def test_progress_question_falls_back_to_the_status_pool_without_a_known_t
             RealtimeEvent(
                 type="tool_call",
                 call_id="call-1",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={"request": "Write the travel plan to my wiki."},
             ),
             RealtimeEvent(type="interrupted"),

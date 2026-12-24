@@ -26,10 +26,10 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 @dataclass
@@ -162,10 +162,10 @@ async def test_interrupt_priority_punches_through_user_speaking() -> None:
 
 @pytest.mark.asyncio
 async def test_background_completion_while_user_speaking_is_deferred() -> None:
-    """The direct Jarvis-Agent-background readback path (which bypasses
+    """The direct Nexus-Agent-background readback path (which bypasses
     ``_on_announcement`` and plays straight to the player) must also respect the
     floor: defer while the user speaks, flush at the boundary."""
-    from jarvis.core.events import JarvisAgentBackgroundCompleted
+    from nexus.core.events import NexusAgentBackgroundCompleted
 
     bus = EventBus()
     tts = FakeTTS()
@@ -174,7 +174,7 @@ async def test_background_completion_while_user_speaking_is_deferred() -> None:
     pipeline._turn_state = TurnTakingState.USER_SPEAKING  # type: ignore[attr-defined]
 
     await bus.publish(
-        JarvisAgentBackgroundCompleted(
+        NexusAgentBackgroundCompleted(
             success=True, summary="Der Bericht liegt bereit.", duration_s=42.0
         )
     )
@@ -189,17 +189,17 @@ async def test_background_completion_while_user_speaking_is_deferred() -> None:
 
 
 @pytest.mark.asyncio
-async def test_preamble_while_jarvis_speaking_is_dropped() -> None:
+async def test_preamble_while_nexus_speaking_is_dropped() -> None:
     """Regression (2026-06-20 'Ich schaue mir jetzt …' spoken AFTER the answer):
     a preamble that reaches the handler once the answer is already being voiced
-    (``JARVIS_SPEAKING``) is stale and must be dropped — never queued behind the
+    (``NEXUS_SPEAKING``) is stale and must be dropped — never queued behind the
     answer. The pre-existing floor guard only covered USER_SPEAKING/LISTENING;
-    JARVIS_SPEAKING (the answer's own playback) was the missing case."""
+    NEXUS_SPEAKING (the answer's own playback) was the missing case."""
     bus = EventBus()
     tts = FakeTTS()
     player = FakePlayer()
     pipeline = _make_pipeline(tts, bus, player)
-    pipeline._turn_state = TurnTakingState.JARVIS_SPEAKING  # type: ignore[attr-defined]
+    pipeline._turn_state = TurnTakingState.NEXUS_SPEAKING  # type: ignore[attr-defined]
 
     await bus.publish(
         AnnouncementRequested(
@@ -242,7 +242,7 @@ async def test_preamble_during_processing_carries_staleness_gate() -> None:
     assert pred() is True
     # The answer starts voicing mid-flight → the predicate now reports stale,
     # so the player would drop the still-unplayed preamble.
-    pipeline._turn_state = TurnTakingState.JARVIS_SPEAKING  # type: ignore[attr-defined]
+    pipeline._turn_state = TurnTakingState.NEXUS_SPEAKING  # type: ignore[attr-defined]
     assert pred() is False
 
 
@@ -295,12 +295,12 @@ async def test_false_start_release_never_regresses_a_newer_state() -> None:
     started voicing), a late false-start endpoint must not yank it back."""
     bus = EventBus()
     pipeline = _make_pipeline(FakeTTS(), bus, FakePlayer())
-    pipeline._turn_state = TurnTakingState.JARVIS_SPEAKING  # type: ignore[attr-defined]
+    pipeline._turn_state = TurnTakingState.NEXUS_SPEAKING  # type: ignore[attr-defined]
 
     pipeline._on_vad_endpoint("false_start")
     await _await_turn_state_tasks()
 
-    assert pipeline._turn_state == TurnTakingState.JARVIS_SPEAKING
+    assert pipeline._turn_state == TurnTakingState.NEXUS_SPEAKING
 
 
 @pytest.mark.asyncio

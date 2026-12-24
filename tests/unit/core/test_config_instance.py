@@ -6,13 +6,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jarvis.core import config as cfg
-from jarvis.core.instance import DEV_PORT_OFFSET, INSTANCE_ENV_VAR
-from jarvis.state.chat_store import default_chats_db_path
+from nexus.core import config as cfg
+from nexus.core.instance import DEV_PORT_OFFSET, INSTANCE_ENV_VAR
+from nexus.state.chat_store import default_chats_db_path
 
 
 def _toml(tmp_path: Path, body: str) -> Path:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text(body, encoding="utf-8")
     return path
 
@@ -50,7 +50,7 @@ def test_dev_instance_pins_memory_data_dir_to_its_own_directory(monkeypatch, tmp
 
 def test_env_override_is_the_base_the_dev_port_offsets_from(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv(INSTANCE_ENV_VAR, "dev")
-    monkeypatch.setenv("JARVIS__UI__ADMIN_API_PORT", "51000")
+    monkeypatch.setenv("NEXUS__UI__ADMIN_API_PORT", "51000")
     loaded = cfg.load_config(_toml(tmp_path, "[ui]\nadmin_api_port = 50000\n"))
     assert loaded.ui.admin_api_port == 51000 + DEV_PORT_OFFSET
 

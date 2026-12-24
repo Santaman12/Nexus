@@ -4,12 +4,12 @@ _Generated from the Command Registry by `scripts/ci/gen_commands_reference.py` �
 
 Every command below is available on four surfaces backed by the SAME endpoint and validation chain:
 
-- **Voice/chat** — Jarvis's `app-command` tool (say it naturally).
+- **Voice/chat** — Nexus's `app-command` tool (say it naturally).
 - **Desktop UI** — the sidebar section named per command.
-- **CLI** — `jarvis commands list` / `jarvis commands show <id>` to browse; execute via the curated command or `jarvis api <tag> <op>`.
+- **CLI** — `nexus commands list` / `nexus commands show <id>` to browse; execute via the curated command or `nexus api <tag> <op>`.
 - **REST** — the endpoint listed per command (machine-readable catalog: `GET /api/commands`).
 
-Commands marked **requires confirmation** never run on a bare voice request — Jarvis asks first (two-turn confirm); the CLI needs `--yes`.
+Commands marked **requires confirmation** never run on a bare voice request — Nexus asks first (two-turn confirm); the CLI needs `--yes`.
 
 ## `society-create-agent` — Create a persistent team agent
 
@@ -171,11 +171,11 @@ Switch the dedicated Computer-Use planner provider (screen control), decoupled f
 - **Desktop UI section:** `apikeys`
 - **Voice example (EN):** "switch the computer use provider to gemini"
 
-## `jarvis-agent-switch` — Switch mission-worker provider
+## `nexus-agent-switch` — Switch mission-worker provider
 
 Switch the provider used for new missions (e.g. codex to openai). The next mission uses the new provider.
 
-- **Endpoint:** `POST /api/jarvis-agent/switch`
+- **Endpoint:** `POST /api/nexus-agent/switch`
 - **Arguments:** `provider` (one of: antigravity, claude-api, claude-cli, codex, gemini, grok, grok-build, local-openai, nvidia, ollama, openai, openrouter, vertex; required); `persist` (boolean; optional)
 - **Requires confirmation:** no
 - **Desktop UI section:** `agents`
@@ -203,7 +203,7 @@ Test connectivity and authentication for one provider.
 
 ## `reply-language-set` — Set reply language
 
-Pin the language Jarvis answers in (auto follows the spoken language).
+Pin the language Nexus answers in (auto follows the spoken language).
 
 - **Endpoint:** `PUT /api/settings/reply-language`
 - **Arguments:** `language` (one of: auto, de, en, es; required); `persist` (boolean; optional)
@@ -233,7 +233,7 @@ Show the current wake word and wake-engine settings.
 
 ## `wake-word-set` — Change wake word
 
-Set the phrase that wakes Jarvis up.
+Set the phrase that wakes Nexus up.
 
 - **Endpoint:** `PUT /api/settings/wake-word`
 - **Arguments:** `phrase` (string; required)
@@ -331,19 +331,19 @@ Finish the running dictation and deliver the text.
 - **Desktop UI section:** `dictation`
 - **Voice example (EN):** "stop dictation"
 
-## `app-restart` — Restart Jarvis
+## `app-restart` — Restart Nexus
 
-Restart the Jarvis desktop app (voice + UI restart too).
+Restart the Nexus desktop app (voice + UI restart too).
 
 - **Endpoint:** `POST /api/settings/restart-app`
 - **Arguments:** none
 - **Requires confirmation:** yes
 - **Desktop UI section:** `settings`
-- **Voice example (EN):** "restart jarvis"
+- **Voice example (EN):** "restart nexus"
 
 ## `missions-list` — List missions
 
-List Jarvis-Agent missions and their status.
+List Nexus-Agent missions and their status.
 
 - **Endpoint:** `GET /api/missions`
 - **Arguments:** none
@@ -353,7 +353,7 @@ List Jarvis-Agent missions and their status.
 
 ## `mission-result` — Read a mission result
 
-Read the signed summary and actual deliverable contents of one completed Jarvis-Agent mission. Use this after listing missions when the user asks what a mission found or produced.
+Read the signed summary and actual deliverable contents of one completed Nexus-Agent mission. Use this after listing missions when the user asks what a mission found or produced.
 
 - **Endpoint:** `GET /api/missions/{mission_id}/result`
 - **Arguments:** `mission_id` (string; required)
@@ -363,7 +363,7 @@ Read the signed summary and actual deliverable contents of one completed Jarvis-
 
 ## `mission-cancel` — Cancel a mission
 
-Cancel a running Jarvis-Agent mission by id.
+Cancel a running Nexus-Agent mission by id.
 
 - **Endpoint:** `POST /api/missions/{mission_id}/cancel`
 - **Arguments:** `mission_id` (string; required)

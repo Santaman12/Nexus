@@ -20,11 +20,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.ui.web.update_routes as u
-from jarvis.core.installer_update import CHECKSUMS_ASSET_NAME, InstallerUpdateError
-from jarvis.ui.web.update_routes import router as update_router
+import nexus.ui.web.update_routes as u
+from nexus.core.installer_update import CHECKSUMS_ASSET_NAME, InstallerUpdateError
+from nexus.ui.web.update_routes import router as update_router
 
-SETUP_NAME = "PersonalJarvis-Setup-x64.exe"
+SETUP_NAME = "PersonalNexus-Setup-x64.exe"
 
 
 @pytest.fixture(autouse=True)
@@ -316,7 +316,7 @@ def test_apply_surfaces_a_verification_failure(
     async def _download(
         asset: Any, checksums: Any, *, dest_dir: Path, on_progress: Any = None
     ) -> Path:
-        raise InstallerUpdateError("PersonalJarvis-Setup-x64.exe failed its SHA-256 check")
+        raise InstallerUpdateError("PersonalNexus-Setup-x64.exe failed its SHA-256 check")
 
     def _never(installer: Path, **_kwargs: Any) -> str:
         raise AssertionError("a failed verification must never reach the handover")
@@ -454,7 +454,7 @@ def test_apply_without_a_desktop_window_says_to_restart_by_hand(
 
     assert body["ok"] is True
     assert body["quitting"] is False
-    assert "restart Personal Jarvis" in body["handover"]
+    assert "restart Personal Nexus" in body["handover"]
 
 
 def test_apply_never_quits_when_the_handover_fails(
@@ -533,7 +533,7 @@ def test_a_mission_started_during_the_download_still_stops_the_handover(
 # --------------------------------------------------------------------------- #
 # Preflight: an install that cannot replace itself is told so BEFORE download
 # --------------------------------------------------------------------------- #
-BLOCKED = "macOS is running Personal Jarvis from a temporary copy. Move it first."
+BLOCKED = "macOS is running Personal Nexus from a temporary copy. Move it first."
 
 
 def test_status_announces_the_update_and_says_why_it_cannot_install(
@@ -634,7 +634,7 @@ def test_apply_downloads_into_a_fresh_private_folder(
     _patch_frozen(monkeypatch)
     _patch_latest(monkeypatch, _release("1.6.0"))
     seen = _capture_install(monkeypatch)
-    workdir = tmp_path / "jarvis-update-test"
+    workdir = tmp_path / "nexus-update-test"
     workdir.mkdir()
     monkeypatch.setattr(u, "download_workdir", lambda: workdir)
 

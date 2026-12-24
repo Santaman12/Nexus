@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.events import BrainTurnCompleted
-from jarvis.live.config import LiveConfig
-from jarvis.live.state import LiveLedger
-from jarvis.live.tools import LiveTools
+from nexus.core.events import BrainTurnCompleted
+from nexus.live.config import LiveConfig
+from nexus.live.state import LiveLedger
+from nexus.live.tools import LiveTools
 from tests.fakes.fake_subscription_session import (
     ScriptedSubscriptionReasoning,
     SubscriptionConnection,
@@ -23,7 +23,7 @@ from tests.fakes.fake_subscription_session import (
 
 @pytest.fixture
 def make_session(monkeypatch, tmp_path):
-    import jarvis.live.subscription as module
+    import nexus.live.subscription as module
 
     sessions = []
 
@@ -85,7 +85,7 @@ async def wait_for_jobs(session):
 
 
 @pytest.mark.asyncio
-async def test_same_delegation_runs_one_jarvis_action_and_keeps_subscription(make_session):
+async def test_same_delegation_runs_one_nexus_action_and_keeps_subscription(make_session):
     tool = {
         "id": "item-1",
         "type": "function_call",
@@ -218,8 +218,8 @@ async def test_close_does_not_wait_for_unavailable_public_ack(make_session, monk
 
 
 def test_operation_brain_override_cannot_fall_back_to_an_api_key():
-    from jarvis.brain.manager import BrainManager
-    from jarvis.core.model_selection import ModelSelection, use_operation_model
+    from nexus.brain.manager import BrainManager
+    from nexus.core.model_selection import ModelSelection, use_operation_model
 
     manager = BrainManager.__new__(BrainManager)
     subscription_brain = object()
@@ -359,9 +359,9 @@ async def test_completion_report_uses_subscription_reasoning_without_new_tool_au
 
 
 def test_cached_paid_brain_cannot_escape_operation_billing_pin():
-    from jarvis.brain.usage_meter import MeteredBrain
-    from jarvis.core.model_selection import ModelSelection, use_operation_model
-    from jarvis.core.protocols import BrainRequest
+    from nexus.brain.usage_meter import MeteredBrain
+    from nexus.core.model_selection import ModelSelection, use_operation_model
+    from nexus.core.protocols import BrainRequest
 
     class PaidTrap:
         def complete(self, request):
@@ -374,8 +374,8 @@ def test_cached_paid_brain_cannot_escape_operation_billing_pin():
 
 
 def test_skill_author_cannot_continue_into_paid_fallbacks():
-    from jarvis.core.model_selection import ModelSelection, use_operation_model
-    from jarvis.skills.creator_service import SkillCreatorService
+    from nexus.core.model_selection import ModelSelection, use_operation_model
+    from nexus.skills.creator_service import SkillCreatorService
 
     class SubscriptionFailure:
         def complete(self, request):
@@ -529,7 +529,7 @@ async def test_late_caption_cannot_reenable_cancelled_work(make_session):
 
 
 def test_explicit_api_provider_uses_retained_api_settings_after_subscription(monkeypatch):
-    from jarvis.realtime import factory
+    from nexus.realtime import factory
 
     provider = SimpleNamespace(name="openai-live", continuous_conversation=True)
     monkeypatch.setattr(factory, "_provider_candidates", lambda *_args, **_kwargs: [provider])
@@ -566,7 +566,7 @@ def test_explicit_api_provider_uses_retained_api_settings_after_subscription(mon
     ],
 )
 def test_live_setup_reports_the_explicit_runtime_billing_path(provider, mode):
-    from jarvis.ui.web.live_routes import _profile_for_runtime
+    from nexus.ui.web.live_routes import _profile_for_runtime
 
     saved_mode = "chatgpt_subscription" if mode == "api_key" else "api_key"
     cfg = SimpleNamespace(
@@ -637,7 +637,7 @@ async def test_filler_before_report_submission_cannot_confirm_delivery(make_sess
 
 
 async def test_failed_subscription_report_remains_owed_and_signals_pause(make_session, monkeypatch):
-    import jarvis.core.runtime_refs as base
+    import nexus.core.runtime_refs as base
 
     paused = []
     monkeypatch.setattr(
@@ -670,7 +670,7 @@ async def test_report_summary_outlasts_speech_budget_and_still_gets_voiced(
     make_session,
     monkeypatch,
 ):
-    import jarvis.live.subscription as base
+    import nexus.live.subscription as base
 
     monkeypatch.setattr(base, "REPORT_START_TIMEOUT_S", 0.01)
     session, reasoning, _, _, _, _ = make_session(
@@ -805,9 +805,9 @@ async def test_terminal_subscription_reconnect_error_stops_shared_retry_loop(
     monkeypatch,
     code,
 ):
-    import jarvis.live.recovery as recovery
-    import jarvis.live.subscription as base
-    from jarvis.plugins.realtime.openai_subscription_live import SubscriptionLiveError
+    import nexus.live.recovery as recovery
+    import nexus.live.subscription as base
+    from nexus.plugins.realtime.openai_subscription_live import SubscriptionLiveError
 
     attempts, permits = [], []
 
@@ -832,8 +832,8 @@ async def test_subscription_transient_control_outage_reuses_call_and_shared_budg
     make_session,
     monkeypatch,
 ):
-    import jarvis.live.recovery as recovery
-    import jarvis.live.subscription as base
+    import nexus.live.recovery as recovery
+    import nexus.live.subscription as base
 
     attempts, permits = [], []
     restored = SubscriptionConnection()
@@ -864,9 +864,9 @@ async def test_terminal_subscription_recovery_on_pump_task_still_closes_resource
     make_session,
     monkeypatch,
 ):
-    import jarvis.live.recovery as recovery
-    import jarvis.live.subscription as base
-    from jarvis.plugins.realtime.openai_subscription_live import SubscriptionLiveError
+    import nexus.live.recovery as recovery
+    import nexus.live.subscription as base
+    from nexus.plugins.realtime.openai_subscription_live import SubscriptionLiveError
 
     async def permit():
         return None
@@ -977,7 +977,7 @@ async def test_subscription_failure_uses_browser_status_contract(make_session, t
 
 
 async def test_report_reasoning_deadline_returns_failed_receipt(make_session, monkeypatch):
-    import jarvis.live.subscription as module
+    import nexus.live.subscription as module
 
     monkeypatch.setattr(module, "REPORT_REASONING_TIMEOUT_S", 0.01)
     session, reasoning, _, messages, _, _ = make_session([])

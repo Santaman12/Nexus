@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.cu.geometry import (
+from nexus.cu.geometry import (
     CoordinateMapper,
     MonitorInfo,
     input_space,
@@ -64,7 +64,7 @@ def test_out_of_range_model_coords_are_clamped():
 # ---------------------------------------------------------------------------
 
 def test_left_monitor_negative_origin_matches_live_log():
-    # data/jarvis_desktop.log 2026-06-27 12:31: norm=(636,531) on the
+    # data/nexus_desktop.log 2026-06-27 12:31: norm=(636,531) on the
     # 3840x2160 monitor at left=-3840 resolved to abs=(-1398,1147).
     m = _mapper(
         capture_left=-3840, capture_top=0,

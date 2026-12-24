@@ -6,11 +6,11 @@ import tomllib
 
 import pytest
 
-from jarvis.core.config_writer import set_screen_context_settings
+from nexus.core.config_writer import set_screen_context_settings
 
 
 def test_screen_context_patch_is_written_as_one_table_update(tmp_path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text("[screen_context]\nenabled = false\n", encoding="utf-8")
 
     set_screen_context_settings(
@@ -31,7 +31,7 @@ def test_screen_context_patch_is_written_as_one_table_update(tmp_path) -> None:
 
 
 def test_screen_context_patch_rejects_unknown_keys_before_writing(tmp_path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     original = "[screen_context]\nenabled = true\n"
     path.write_text(original, encoding="utf-8")
 

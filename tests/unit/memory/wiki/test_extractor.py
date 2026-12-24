@@ -1,4 +1,4 @@
-"""Unit tests for ``jarvis.memory.wiki.extractor`` — Stage-1 fact extraction.
+"""Unit tests for ``nexus.memory.wiki.extractor`` — Stage-1 fact extraction.
 
 The extractor is ADD-only: one cheap LLM call per eligible conversation turn,
 0..N atomic candidate facts appended to the journal, never a vault write.
@@ -16,19 +16,19 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.extractor import (
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.extractor import (
     ConversationContextTurn,
     ConversationFactExtractor,
 )
-from jarvis.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.journal import CandidateJournal
 
 
 class FakeBrain:
@@ -91,8 +91,8 @@ class ScriptedRegistry:
         return FakeBrain(self._responses[name])
 
 
-def _config() -> JarvisConfig:
-    return JarvisConfig(
+def _config() -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -122,7 +122,7 @@ def _ok_facts_json(evidence_turn_id: str = "h1") -> str:
 
 @pytest.fixture
 def journal(tmp_path: Path) -> CandidateJournal:
-    j = CandidateJournal(tmp_path / "jarvis.db")
+    j = CandidateJournal(tmp_path / "nexus.db")
     yield j
     j.close()
 
@@ -308,8 +308,8 @@ async def test_ungrounded_consensus_ends_the_chain_without_a_chain_failure(
     no-op, never a chain failure. Live 2026-07-18: an ordinary no-fact turn
     burned all 8 providers (incl. dead rungs and a 30s timeout) and left a
     sticky red 'Chain failure' banner users read as 'Obsidian not connected'."""
-    from jarvis.memory.wiki import health as health_module
-    from jarvis.memory.wiki.health import WikiHealth
+    from nexus.memory.wiki import health as health_module
+    from nexus.memory.wiki.health import WikiHealth
 
     isolated_health = WikiHealth()
     monkeypatch.setattr(health_module, "health", isolated_health)
@@ -899,10 +899,10 @@ _GOLF_TURN = (
 )
 
 
-def _config_with_extractor(**overrides: Any) -> JarvisConfig:
-    from jarvis.core.config import ExtractorConfig
+def _config_with_extractor(**overrides: Any) -> NexusConfig:
+    from nexus.core.config import ExtractorConfig
 
-    return JarvisConfig(
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -991,7 +991,7 @@ async def test_model_claimed_explicit_basis_is_downgraded_to_behavioral(
 async def test_low_salience_world_trivia_is_dropped(
     journal: CandidateJournal,
 ) -> None:
-    from jarvis.memory.wiki.telemetry import telemetry
+    from nexus.memory.wiki.telemetry import telemetry
 
     turn_id = "trivia"
     blocked_before = telemetry.get("wiki_candidates_blocked_low_salience")

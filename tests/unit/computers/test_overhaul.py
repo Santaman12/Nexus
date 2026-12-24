@@ -8,9 +8,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.computers import cloud, identity, providers
-from jarvis.computers.service import ComputerError, ComputerService
-from jarvis.ui.web import computers_routes
+from nexus.computers import cloud, identity, providers
+from nexus.computers.service import ComputerError, ComputerService
+from nexus.ui.web import computers_routes
 from tests.fakes.fake_ssh_server import TEST_PASSWORD, FakeSshServer
 
 
@@ -139,7 +139,7 @@ async def test_bad_key_and_wrong_passphrase_are_sentences(
 def test_protected_keys_can_be_unlocked_on_this_install() -> None:
     """``asyncssh[bcrypt]`` is a declared dependency: ssh-keygen's default
     format needs bcrypt's KDF, and without it no protected key can be added."""
-    from jarvis.computers import service
+    from nexus.computers import service
 
     assert service._bcrypt_kdf_available()  # noqa: SLF001
 
@@ -147,7 +147,7 @@ def test_protected_keys_can_be_unlocked_on_this_install() -> None:
 def test_a_missing_bcrypt_is_named_instead_of_blaming_the_passphrase(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.computers import service
+    from nexus.computers import service
 
     def _locked(*_args: object, **_kwargs: object) -> object:
         raise asyncssh.KeyEncryptionError(
@@ -186,8 +186,8 @@ async def test_test_connection_for_all_three_logins(
     assert by_password["host_fingerprint"].startswith("SHA256:")
     assert not ssh_server.state.authorized, "a test plants nothing"
 
-    jarvis_key = await computer_service.test_connection(**common, auth="key")
-    assert jarvis_key["ok"] is False and jarvis_key["kind"] == "auth"
+    nexus_key = await computer_service.test_connection(**common, auth="key")
+    assert nexus_key["ok"] is False and nexus_key["kind"] == "auth"
     ssh_server.state.authorized.add(identity.public_key_line())
     assert (await computer_service.test_connection(**common, auth="key"))["ok"]
 
@@ -207,7 +207,7 @@ async def test_test_connection_for_all_three_logins(
 # -- switching logins -------------------------------------------------------------------
 
 
-async def test_switch_from_jarvis_key_to_own_key_and_to_kept_password(
+async def test_switch_from_nexus_key_to_own_key_and_to_kept_password(
     computer_service: ComputerService,
     ssh_server: FakeSshServer,
     own_key,

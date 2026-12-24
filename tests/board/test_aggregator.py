@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.board.aggregator import BoardAggregator
+from nexus.board.aggregator import BoardAggregator
 
 
 # ----------------------------------------------------------------------
@@ -78,7 +78,7 @@ def synthetic_jsonl(tmp_path: Path) -> Path:
             "layer": "tasks",
             "payload": {"task_id": "t1", "error": "timeout"},
         },
-        # Tag 1 — 1 successful sub-jarvis, 1 erfolgreiche Task
+        # Tag 1 — 1 successful sub-nexus, 1 erfolgreiche Task
         {
             "ts_ns": _ns(day1),
             "trace_id": "d" * 32,
@@ -89,7 +89,7 @@ def synthetic_jsonl(tmp_path: Path) -> Path:
         {
             "ts_ns": _ns(day1 + timedelta(minutes=5)),
             "trace_id": "e" * 32,
-            "event": "JarvisAgentTaskCompleted",
+            "event": "NexusAgentTaskCompleted",
             "layer": "agents",
             "payload": {"success": True, "duration_s": 1800.0, "summary": "<redacted>"},
         },
@@ -149,7 +149,7 @@ def real_jsonl_with_voice_text(tmp_path: Path) -> Path:
         {
             "ts_ns": _ns(base + timedelta(seconds=10)),
             "trace_id": "a" * 32,
-            "event": "JarvisAgentTaskCompleted",
+            "event": "NexusAgentTaskCompleted",
             "layer": "agents",
             "payload": {
                 "success": True,

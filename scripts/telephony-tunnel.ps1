@@ -1,13 +1,13 @@
 # telephony-tunnel.ps1 — start a public HTTPS tunnel to the local FastAPI port.
 #
-# Twilio must reach Jarvis over a public HTTPS URL. On a VPS you use a real
+# Twilio must reach Nexus over a public HTTPS URL. On a VPS you use a real
 # domain + Caddy/Let's Encrypt (see docs/telephony.md — the cloud-first default).
 # On a home PC for development, this script opens a cloudflared (or ngrok)
 # tunnel and prints the public URL to paste into [integrations.twilio]
 # public_base_url.
 #
 # This is a maintainer DEV tool (PowerShell-only is fine per the doctrine line
-# at scripts/ vs jarvis/). It does not run on the consumer's VPS runtime.
+# at scripts/ vs nexus/). It does not run on the consumer's VPS runtime.
 #
 # Usage:
 #   pwsh scripts/telephony-tunnel.ps1 -Port 8765

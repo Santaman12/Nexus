@@ -1,6 +1,6 @@
 """The desktop pet's thought bubble, done cards and bell (docs/pets.md).
 
-Pins, without a real window: which events become done cards (Jarvis only) and
+Pins, without a real window: which events become done cards (Nexus only) and
 how they read, the column's model and geometry (newest card in front, two
 peeking, fanned out on hover), the springs, the card renderer (see-through
 surface, soft shadow, hard edges on a colour key), the pixel-art thought
@@ -16,17 +16,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.core import runtime_refs
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.agent_chat.service import AgentChatService
+from nexus.core import runtime_refs
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     DelegationResultReady,
-    JarvisAgentBackgroundCompleted,
-    JarvisChatTurnFinished,
+    NexusAgentBackgroundCompleted,
+    NexusChatTurnFinished,
     MissionCompleted,
 )
-from jarvis.ui.jarvisbar.subprocess_overlay import SubprocessMascotOverlay
-from jarvis.ui.pets import notices
+from nexus.ui.nexusbar.subprocess_overlay import SubprocessMascotOverlay
+from nexus.ui.pets import notices
 from ui.orb import controls, pet_cards, thought_bubble
 from ui.orb import notice_stack as ns
 from ui.orb.bus_bridge import OrbBusBridge
@@ -39,23 +39,23 @@ KEY = (255, 0, 255)
 # --- which events become cards ------------------------------------------------------
 
 
-def test_a_jarvis_chat_turn_is_the_question_over_the_answer() -> None:
-    event = JarvisChatTurnFinished(user_text="Hi", reply_text="Hi! How can I help?")
+def test_a_nexus_chat_turn_is_the_question_over_the_answer() -> None:
+    event = NexusChatTurnFinished(user_text="Hi", reply_text="Hi! How can I help?")
     assert notices.for_chat_turn(event, "en") == ("done", "Hi", "Hi! How can I help?")
 
 
 def test_a_failed_chat_turn_is_a_cross_and_an_empty_one_is_nothing() -> None:
-    failed = JarvisChatTurnFinished(status="error", user_text="Book a table")
+    failed = NexusChatTurnFinished(status="error", user_text="Book a table")
     assert notices.for_chat_turn(failed, "en") == ("error", "Book a table", "")
-    no_text = JarvisChatTurnFinished(status="error")
-    german = "Jarvis konnte nicht antworten"  # i18n-allow: quotes the de locale
+    no_text = NexusChatTurnFinished(status="error")
+    german = "Nexus konnte nicht antworten"  # i18n-allow: quotes the de locale
     assert notices.for_chat_turn(no_text, "de") == ("error", german, "")
-    assert notices.for_chat_turn(JarvisChatTurnFinished(), "en") is None
+    assert notices.for_chat_turn(NexusChatTurnFinished(), "en") is None
 
 
-def test_jarvis_started_tasks_report_back() -> None:
-    ok = JarvisAgentBackgroundCompleted(success=True, utterance="Write the report", summary="Done")
-    bad = JarvisAgentBackgroundCompleted(success=False, error="Timed out")
+def test_nexus_started_tasks_report_back() -> None:
+    ok = NexusAgentBackgroundCompleted(success=True, utterance="Write the report", summary="Done")
+    bad = NexusAgentBackgroundCompleted(success=False, error="Timed out")
     assert notices.for_background_task(ok, "en") == ("done", "Write the report", "Done")
     assert notices.for_background_task(bad, "en") == ("error", "Task failed", "Timed out")
     result = DelegationResultReady(agent_name="Codex", status="done", text="Fixed the test")
@@ -342,12 +342,12 @@ def _no_live_pipeline(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runtime_refs, "_SPEECH_PIPELINE", [])
 
 
-async def test_the_bridge_confirms_jarvis_turns_only() -> None:
+async def test_the_bridge_confirms_nexus_turns_only() -> None:
     bus = EventBus()
     pet = _PetSurface()
     OrbBusBridge(bus=bus, orb=pet, language="en").attach()  # type: ignore[arg-type]
-    await bus.publish(JarvisChatTurnFinished(user_text="Hi", reply_text="Hello!"))
-    await bus.publish(MissionCompleted(mission_id="m", status="approved"))  # not Jarvis
+    await bus.publish(NexusChatTurnFinished(user_text="Hi", reply_text="Hello!"))
+    await bus.publish(MissionCompleted(mission_id="m", status="approved"))  # not Nexus
     await bus.publish(DelegationResultReady(agent_name="Codex", text="Done"))
     assert pet.cards == [("done", "Hi", "Hello!"), ("done", "Codex is done", "Done")]
 
@@ -359,7 +359,7 @@ async def test_a_bar_gets_no_cards() -> None:
     bus = EventBus()
     bar = _Bar()
     OrbBusBridge(bus=bus, orb=bar).attach()  # type: ignore[arg-type]
-    await bus.publish(JarvisChatTurnFinished(user_text="Hi", reply_text="Hello!"))
+    await bus.publish(NexusChatTurnFinished(user_text="Hi", reply_text="Hello!"))
     assert bar.cards == []
 
 
@@ -378,21 +378,21 @@ class _Store:
         ]
 
 
-async def test_the_chat_service_announces_finished_jarvis_turns() -> None:
+async def test_the_chat_service_announces_finished_nexus_turns() -> None:
     bus = EventBus()
-    seen: list[JarvisChatTurnFinished] = []
+    seen: list[NexusChatTurnFinished] = []
 
-    async def _record(event: JarvisChatTurnFinished) -> None:
+    async def _record(event: NexusChatTurnFinished) -> None:
         seen.append(event)
 
-    bus.subscribe(JarvisChatTurnFinished, _record)
+    bus.subscribe(NexusChatTurnFinished, _record)
     finished = {"kind": "turn_finished", "payload": {"turn_id": "t1", "status": "done"}}
-    for surface in ("jarvis", "agents"):
+    for surface in ("nexus", "agents"):
         stub = SimpleNamespace(_bus=lambda: bus, store=_Store(surface))
-        AgentChatService._announce_jarvis_turn(stub, "s1", finished)  # type: ignore[arg-type]
+        AgentChatService._announce_nexus_turn(stub, "s1", finished)  # type: ignore[arg-type]
     cancelled = {"kind": "turn_finished", "payload": {"turn_id": "t1", "status": "cancelled"}}
-    stub = SimpleNamespace(_bus=lambda: bus, store=_Store("jarvis"))
-    AgentChatService._announce_jarvis_turn(stub, "s1", cancelled)  # type: ignore[arg-type]
+    stub = SimpleNamespace(_bus=lambda: bus, store=_Store("nexus"))
+    AgentChatService._announce_nexus_turn(stub, "s1", cancelled)  # type: ignore[arg-type]
     await asyncio.sleep(0.05)
     assert [(e.user_text, e.reply_text, e.status) for e in seen] == [
         ("Hi", "Hi! How can I help?", "done")
@@ -400,7 +400,7 @@ async def test_the_chat_service_announces_finished_jarvis_turns() -> None:
 
 
 def test_the_proxy_and_host_carry_cards_and_keep_the_bell_across_a_respawn() -> None:
-    from jarvis.ui.jarvisbar import host
+    from nexus.ui.nexusbar import host
 
     proxy = SubprocessMascotOverlay(style="pet")
     sent: list[dict] = []

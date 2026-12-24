@@ -1,8 +1,8 @@
 # The Agent MCP surface
 
-Jarvis' agent ecosystem, offered outwards over the Model Context Protocol. Any
+Nexus' agent ecosystem, offered outwards over the Model Context Protocol. Any
 MCP client that holds the control key — Claude Desktop, Cursor, VS Code, Codex,
-another Jarvis — can find the team, talk to it, give it work, watch the board
+another Nexus — can find the team, talk to it, give it work, watch the board
 and answer its approval requests.
 
 This document is the contract. It is pinned by
@@ -15,7 +15,7 @@ there is a client somewhere breaking silently.
 
 | URL | What it offers | For whom |
 |---|---|---|
-| `/api/control/mcp` | Jarvis' **tools** — `open-app`, `google-calendar`, `wiki-recall`, every registered tool plugin | a session Jarvis itself spawned, reaching back in |
+| `/api/control/mcp` | Nexus' **tools** — `open-app`, `google-calendar`, `wiki-recall`, every registered tool plugin | a session Nexus itself spawned, reaching back in |
 | `/api/control/mcp/agents` | the **ecosystem** — roster, board, rooms, assignments, approvals | any client holding the control key |
 
 Both are Streamable HTTP, both authenticate with the Control API's bearer key,
@@ -23,7 +23,7 @@ and **loopback does not bypass it**: anything on the machine could otherwise
 open a socket and start driving somebody's team.
 
 Note the trailing slash: the tools surface is addressed as
-`/api/control/mcp/` (what `jarvis_harness` has always sent). Without it
+`/api/control/mcp/` (what `nexus_harness` has always sent). Without it
 Starlette answers a redirect that MCP clients do not follow. The agents URL
 needs no slash — `/api/control/mcp/agents` is a path *inside* the mount.
 
@@ -40,17 +40,17 @@ the agents URL: same transport, same auth, wrong tools, no error anywhere.
 forwards to the HTTP surface:
 
 ```
-python -m jarvis.mcp.agents.bridge
+python -m nexus.mcp.agents.bridge
 ```
 
-It needs no URL in the config, survives Jarvis changing port, works from
+It needs no URL in the config, survives Nexus changing port, works from
 clients that cannot send an `Authorization` header, and finds the control key
-the way the app does (keyring → env → file). When Jarvis is not running the
+the way the app does (keyring → env → file). When Nexus is not running the
 client still connects and is told what to start, rather than showing a red
 "server failed" — which matters, because a desktop client launches the bridge
-at *its* startup, long before anyone opens Jarvis.
+at *its* startup, long before anyone opens Nexus.
 
-**Direct — Streamable HTTP.** For a remote Jarvis or a client that cannot
+**Direct — Streamable HTTP.** For a remote Nexus or a client that cannot
 launch a process:
 
 ```json
@@ -84,10 +84,10 @@ temp file, because a client reading a half-written config loses *all* its
 servers, not just ours. Codex is never written to: a hand-formatted
 `config.toml` is easy to corrupt and hard to restore, so it gets a snippet.
 
-Environment overrides, for a Jarvis that is not on this box:
+Environment overrides, for a Nexus that is not on this box:
 
-* `JARVIS_API_URL` — base URL of the Jarvis to drive
-* `JARVIS_CONTROL_KEY` — the control key
+* `NEXUS_API_URL` — base URL of the Nexus to drive
+* `NEXUS_CONTROL_KEY` — the control key
 
 ## 3. Credentials: one per client
 
@@ -206,10 +206,10 @@ by hand, so the surface also serves:
 
 **Resources** (read-only, attachable as context without spending a tool call):
 
-* `jarvis://ecosystem` — the house at a glance
-* `jarvis://agents` — the roster
-* `jarvis://capabilities` — plugins, CLIs, MCP servers and skills the agents can use
-* `jarvis://agent/<id>` — one teammate, listed per agent
+* `nexus://ecosystem` — the house at a glance
+* `nexus://agents` — the roster
+* `nexus://capabilities` — plugins, CLIs, MCP servers and skills the agents can use
+* `nexus://agent/<id>` — one teammate, listed per agent
 
 **Prompts** (openings worth having ready):
 
@@ -245,7 +245,7 @@ The safety seam is the house's, not a new one:
   as a typed `VETO` with a reason. Trusted Python decides, never a model.
 * **The kill switch is real.** Engaged, `agent_chat` refuses; nothing runs
   until it is released.
-* **Approvals are not bypassed.** A remote client is not one of Jarvis' own
+* **Approvals are not bypassed.** A remote client is not one of Nexus' own
   spawned sessions, so there is no chat card to route an ask to; parked actions
   surface through `approvals_list` and are answered with `approval_resolve` —
   the same path a person at the keyboard uses.
@@ -279,11 +279,11 @@ Two more floors hold the surface up:
 
 Against a running instance (headless), a real MCP client saw:
 
-* `/api/control/mcp/agents` → server `jarvis-agents`, the full tool set, the
+* `/api/control/mcp/agents` → server `nexus-agents`, the full tool set, the
   three fixed resources plus one per agent, 3 prompts, live `ecosystem_status`;
-* `/api/control/mcp/` → server `jarvis`, its own 89 tools, **no** `agent_chat` —
+* `/api/control/mcp/` → server `nexus`, its own 89 tools, **no** `agent_chat` —
   the surfaces do not leak into each other;
-* the stdio bridge (`python -m jarvis.mcp.agents.bridge`) → the same catalog and
+* the stdio bridge (`python -m nexus.mcp.agents.bridge`) → the same catalog and
   the same live answers, which is the path a desktop client takes;
 * an unauthenticated POST → rejected before it reaches either surface.
 
@@ -306,15 +306,15 @@ mount the ASGI app directly and never meet the guard.
 
 | File | Role |
 |---|---|
-| `jarvis/mcp/agents/tools.py` | the tool set: schemas, handlers, the refusal vocabulary |
-| `jarvis/mcp/agents/server.py` | the MCP server: tools, resources, prompts |
-| `jarvis/mcp/agents/context.py` | lazy access to the live runtime (AP-26: nothing on the boot path) |
-| `jarvis/mcp/agents/bridge.py` | the stdio ↔ HTTP bridge for outside clients |
-| `jarvis/mcp/agents/export.py` | per-client config paths, snippets, and the merge-safe write |
-| `jarvis/mcp/agents/tokens.py` | per-client credentials: issue, scope, verify, revoke |
-| `jarvis/mcp/agents/portable.py` | the export/import bundle and its allowlist |
-| `jarvis/ui/web/mcp_server_routes.py` | the mount and the surface dispatch |
-| `jarvis/ui/web/agent_mcp_routes.py` | `/api/agent-mcp` — status, clients, snippet, connect |
+| `nexus/mcp/agents/tools.py` | the tool set: schemas, handlers, the refusal vocabulary |
+| `nexus/mcp/agents/server.py` | the MCP server: tools, resources, prompts |
+| `nexus/mcp/agents/context.py` | lazy access to the live runtime (AP-26: nothing on the boot path) |
+| `nexus/mcp/agents/bridge.py` | the stdio ↔ HTTP bridge for outside clients |
+| `nexus/mcp/agents/export.py` | per-client config paths, snippets, and the merge-safe write |
+| `nexus/mcp/agents/tokens.py` | per-client credentials: issue, scope, verify, revoke |
+| `nexus/mcp/agents/portable.py` | the export/import bundle and its allowlist |
+| `nexus/ui/web/mcp_server_routes.py` | the mount and the surface dispatch |
+| `nexus/ui/web/agent_mcp_routes.py` | `/api/agent-mcp` — status, clients, snippet, connect |
 
 Tests: `tests/contract/` holds the contract (`_surface`), the coverage floor
 (`_every_tool`), the drift gate (`_harmony`) and portability (`_portable`);

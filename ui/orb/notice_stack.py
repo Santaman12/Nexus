@@ -1,9 +1,9 @@
-"""The desktop pet's card column: what Jarvis finished.
+"""The desktop pet's card column: what Nexus finished.
 
 Under the control strip hangs one quiet column of done cards (the look is
-:mod:`ui.orb.pet_cards`; what Jarvis is thinking shows in the thought bubble
-above the pet, :mod:`ui.orb.thought_bubble`). A card appears when a Jarvis
-turn, or a task Jarvis started, finished: a check, what was asked, the start
+:mod:`ui.orb.pet_cards`; what Nexus is thinking shows in the thought bubble
+above the pet, :mod:`ui.orb.thought_bubble`). A card appears when a Nexus
+turn, or a task Nexus started, finished: a check, what was asked, the start
 of the answer. Several stack: the newest in front, up to two older ones
 peeking out behind it, smaller and fainter. Hovering fans them into a column;
 a click sends one away; each leaves on its own after a while, never while the
@@ -31,7 +31,7 @@ from PIL import Image
 from ui.orb import pet_cards
 from ui.orb.layered_surface import AlphaWindow
 
-log = logging.getLogger("jarvis.orb")
+log = logging.getLogger("nexus.orb")
 
 #: Card kinds the stack keeps.
 NOTICE_KINDS: tuple[str, ...] = ("done", "error")

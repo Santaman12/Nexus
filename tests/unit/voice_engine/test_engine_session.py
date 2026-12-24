@@ -12,9 +12,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from jarvis.voice_engine import protocol as p
-from jarvis.voice_engine.audio import to_pcm16
-from jarvis.voice_engine.engine import ConversationSession, EngineConfig, EngineModels
+from nexus.voice_engine import protocol as p
+from nexus.voice_engine.audio import to_pcm16
+from nexus.voice_engine.engine import ConversationSession, EngineConfig, EngineModels
 
 RATE = 16_000
 
@@ -132,7 +132,7 @@ def _session(llm: FakeLlm, *, stt: FakeStt | None = None, tts: FakeTts | None = 
     collector = Collector()
     session = ConversationSession(
         slot=1, session_id="s1", models=models, emit=collector, loop=asyncio.get_running_loop(),
-        config=EngineConfig(incomplete_wait_ms=200), instructions="You are Jarvis.",
+        config=EngineConfig(incomplete_wait_ms=200), instructions="You are Nexus.",
         language="en", tools=[{"name": "set_timer", "description": "Start a timer.",
                                "parameters": {"type": "object", "properties": {}}}],
     )

@@ -22,28 +22,28 @@ consumes the honest signals this plan creates.
 - AP-21: gate on capability, never provider/model NAME; an UNKNOWN capability must proceed (fail open), only an explicit "cannot" gates.
 - ADR-0011: `ROUTER_TOOLS` stays untouched — the computer-use fix must NOT remove the tool from the router set; it makes the tool itself honest.
 - Tool-result/HTTP error strings are English; the brain rephrases them into the turn language (never bake German into ToolResults).
-- Run tests via `pytest <path> -v` from the repo root (`<USER_HOME>\Desktop\Personal Jarvis`).
+- Run tests via `pytest <path> -v` from the repo root (`<USER_HOME>\Desktop\Personal Nexus`).
 - Conventional commits, each ending with `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`.
 
 ---
 
 ### Task 1: OAuth placeholder guard in connect_start
 
-Fresh installs ship literal `REPLACE_WITH_JARVIS_*` client ids
-(`jarvis/marketplace/seed_catalog.json:116,253,278`). `connect_start` currently
+Fresh installs ship literal `REPLACE_WITH_NEXUS_*` client ids
+(`nexus/marketplace/seed_catalog.json:116,253,278`). `connect_start` currently
 fires them at Google/Slack → browser error page + 300 s pending spinner. The
 predicate `is_placeholder_client_id` already exists
-(`jarvis/marketplace/connect_helpers.py:53-61`) but is never called on this path.
+(`nexus/marketplace/connect_helpers.py:53-61`) but is never called on this path.
 
 **Files:**
-- Modify: `jarvis/ui/web/marketplace_routes.py` (connect_start, ~line 342-391)
+- Modify: `nexus/ui/web/marketplace_routes.py` (connect_start, ~line 342-391)
 - Test: `tests/unit/marketplace/test_connect_placeholder_guard.py` (create)
 
 **Interfaces:**
-- Consumes: `is_placeholder_client_id(value) -> bool`, `resolve_pkce_client(plugin_id, cid, csec) -> (cid, csec)` from `jarvis.marketplace.connect_helpers`.
+- Consumes: `is_placeholder_client_id(value) -> bool`, `resolve_pkce_client(plugin_id, cid, csec) -> (cid, csec)` from `nexus.marketplace.connect_helpers`.
 - Produces: `POST /api/marketplace/plugins/{id}/connect/start` returns HTTP 409 with a `detail` beginning `"oauth client not configured"` for placeholder PKCE/device-flow clients. Frontend already renders `detail` on non-2xx (no frontend change).
 
-- [ ] **Step 1: Read the route file section** `jarvis/ui/web/marketplace_routes.py:320-440` to confirm local names (`spec`, `plugin_id`, `_pkce_client_id`) and the existing import of `resolve_pkce_client` (~line 359).
+- [ ] **Step 1: Read the route file section** `nexus/ui/web/marketplace_routes.py:320-440` to confirm local names (`spec`, `plugin_id`, `_pkce_client_id`) and the existing import of `resolve_pkce_client` (~line 359).
 
 - [ ] **Step 2: Write the failing test**
 
@@ -59,7 +59,7 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-from jarvis.ui.web import marketplace_routes as mr
+from nexus.ui.web import marketplace_routes as mr
 
 
 def _pkce_spec(client_id: str):
@@ -72,7 +72,7 @@ def _pkce_spec(client_id: str):
 
 
 async def test_connect_start_rejects_placeholder_client(monkeypatch):
-    spec = _pkce_spec("REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID")
+    spec = _pkce_spec("REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID")
     monkeypatch.setattr(mr, "_catalog_spec", lambda pid: spec, raising=False)
     with pytest.raises(HTTPException) as exc_info:
         await mr.connect_start(spec.id)
@@ -82,10 +82,10 @@ async def test_connect_start_rejects_placeholder_client(monkeypatch):
 
 async def test_connect_start_secret_override_beats_placeholder(monkeypatch):
     """A downloader-supplied <family>_oauth_client_id must pass the guard."""
-    spec = _pkce_spec("REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID")
+    spec = _pkce_spec("REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID")
     monkeypatch.setattr(mr, "_catalog_spec", lambda pid: spec, raising=False)
     monkeypatch.setattr(
-        "jarvis.marketplace.connect_helpers.resolve_pkce_client",
+        "nexus.marketplace.connect_helpers.resolve_pkce_client",
         lambda pid, cid, csec: ("real-client-id.apps.example", None),
     )
     # The flow proceeds past the guard; it may fail LATER for unrelated
@@ -105,7 +105,7 @@ symbol after Step 1 (if the route inlines the catalog lookup, patch
 - [ ] **Step 4: Implement the guard.** In `connect_start`, inside the `OAuthPkceLoopbackAuth` branch directly AFTER `resolve_pkce_client(...)` (~line 363), and in the `OAuthDeviceFlowAuth` branch BEFORE building the handler (~line 345):
 
 ```python
-from jarvis.marketplace.connect_helpers import is_placeholder_client_id
+from nexus.marketplace.connect_helpers import is_placeholder_client_id
 
 # PKCE branch — after resolve_pkce_client:
 if is_placeholder_client_id(_pkce_client_id):
@@ -133,7 +133,7 @@ if is_placeholder_client_id(spec.auth.client_id):
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_connect_placeholder_guard.py
+git add nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_connect_placeholder_guard.py
 git commit -m "fix(marketplace): reject placeholder OAuth client ids at connect/start with an actionable 409"
 ```
 
@@ -141,18 +141,18 @@ git commit -m "fix(marketplace): reject placeholder OAuth client ids at connect/
 
 ### Task 2: Computer-Use tool answers honestly when the context is unset
 
-`computer-use` is always in `ROUTER_TOOLS` (`jarvis/brain/factory.py:158`) but the
+`computer-use` is always in `ROUTER_TOOLS` (`nexus/brain/factory.py:158`) but the
 context is wired only when `[computer_use].enabled` AND a vision engine exist
 (`factory.py:1008-1092`). Fresh install ⇒ every call raises
-`RuntimeError: ComputerUseHarness context not set` (`jarvis/harness/computer_use_context.py:303-311`).
+`RuntimeError: ComputerUseHarness context not set` (`nexus/harness/computer_use_context.py:303-311`).
 
 **Files:**
-- Modify: `jarvis/harness/computer_use_context.py` (add peek helper, after line 311)
-- Modify: `jarvis/plugins/tool/computer_use_tool.py` (gate in `execute`, line 159)
+- Modify: `nexus/harness/computer_use_context.py` (add peek helper, after line 311)
+- Modify: `nexus/plugins/tool/computer_use_tool.py` (gate in `execute`, line 159)
 - Test: `tests/unit/plugins/tool/test_computer_use_tool.py` (extend)
 
 **Interfaces:**
-- Produces: `peek_computer_use_context() -> ComputerUseContext | None` (non-raising) in `jarvis.harness.computer_use_context`; `ComputerUseTool.execute` returns `ToolResult(success=False, error="computer-use is not active …")` instead of raising when the context is unset.
+- Produces: `peek_computer_use_context() -> ComputerUseContext | None` (non-raising) in `nexus.harness.computer_use_context`; `ComputerUseTool.execute` returns `ToolResult(success=False, error="computer-use is not active …")` instead of raising when the context is unset.
 
 - [ ] **Step 1: Write the failing test** (append to `tests/unit/plugins/tool/test_computer_use_tool.py`; reuse that file's existing `ExecutionContext` fixture/construction style):
 
@@ -160,8 +160,8 @@ context is wired only when `[computer_use].enabled` AND a vision engine exist
 async def test_execute_without_context_returns_honest_failure(ctx):
     """Fresh machine: [computer_use].enabled=false -> context never wired.
     The tool must degrade to an actionable ToolResult, never raise."""
-    from jarvis.harness.computer_use_context import set_computer_use_context
-    from jarvis.plugins.tool.computer_use_tool import ComputerUseTool
+    from nexus.harness.computer_use_context import set_computer_use_context
+    from nexus.plugins.tool.computer_use_tool import ComputerUseTool
 
     set_computer_use_context(None)
     tool = ComputerUseTool(bus=None)
@@ -173,7 +173,7 @@ async def test_execute_without_context_returns_honest_failure(ctx):
 
 - [ ] **Step 2: Run — expect FAIL** (currently raises RuntimeError from the dispatch path, or dispatch errors differently): `pytest tests/unit/plugins/tool/test_computer_use_tool.py -v -k without_context`.
 
-- [ ] **Step 3: Add the peek helper** at the end of `jarvis/harness/computer_use_context.py`:
+- [ ] **Step 3: Add the peek helper** at the end of `nexus/harness/computer_use_context.py`:
 
 ```python
 def peek_computer_use_context() -> "ComputerUseContext | None":
@@ -186,10 +186,10 @@ def peek_computer_use_context() -> "ComputerUseContext | None":
     return _CONTEXT
 ```
 
-- [ ] **Step 4: Gate `ComputerUseTool.execute`** — in `jarvis/plugins/tool/computer_use_tool.py`, right after the empty-goal check (line ~162), BEFORE both the no-bus dispatch and the background-task path:
+- [ ] **Step 4: Gate `ComputerUseTool.execute`** — in `nexus/plugins/tool/computer_use_tool.py`, right after the empty-goal check (line ~162), BEFORE both the no-bus dispatch and the background-task path:
 
 ```python
-from jarvis.harness.computer_use_context import peek_computer_use_context  # top of file
+from nexus.harness.computer_use_context import peek_computer_use_context  # top of file
 
 if peek_computer_use_context() is None:
     return ToolResult(
@@ -209,7 +209,7 @@ if peek_computer_use_context() is None:
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/harness/computer_use_context.py jarvis/plugins/tool/computer_use_tool.py tests/unit/plugins/tool/test_computer_use_tool.py
+git add nexus/harness/computer_use_context.py nexus/plugins/tool/computer_use_tool.py tests/unit/plugins/tool/test_computer_use_tool.py
 git commit -m "fix(computer-use): honest ToolResult instead of RuntimeError when the CU context is not wired"
 ```
 
@@ -217,12 +217,12 @@ git commit -m "fix(computer-use): honest ToolResult instead of RuntimeError when
 
 ### Task 3: wiki-ingest reports a no-op as failure, not success
 
-`jarvis/plugins/tool/wiki_ingest.py:175-185` returns `success=True` with "No
+`nexus/plugins/tool/wiki_ingest.py:175-185` returns `success=True` with "No
 pages were modified." — the model paraphrases that as "I stored it" (forensics
 Bug 12/18).
 
 **Files:**
-- Modify: `jarvis/plugins/tool/wiki_ingest.py:175-185`
+- Modify: `nexus/plugins/tool/wiki_ingest.py:175-185`
 - Test: `tests/unit/plugins/tool/test_wiki_ingest_honesty.py` (create; if a wiki-ingest test file already exists under `tests/unit/`, extend it instead — check with `Glob tests/unit/**/test_*wiki*.py` first)
 
 **Interfaces:**
@@ -236,7 +236,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.plugins.tool.wiki_ingest import WikiIngestTool
+from nexus.plugins.tool.wiki_ingest import WikiIngestTool
 
 
 class _NoopCurator:
@@ -253,7 +253,7 @@ async def test_noop_ingest_is_reported_as_failure(ctx):
 ```
 
 Adapt the class/ctor/args to the tool's real signature after reading
-`jarvis/plugins/tool/wiki_ingest.py:1-140` (tool class name, execute args
+`nexus/plugins/tool/wiki_ingest.py:1-140` (tool class name, execute args
 schema, curator resolution hook). Keep the two asserts unchanged.
 
 - [ ] **Step 2: Run — expect FAIL**: `pytest tests/unit/plugins/tool/test_wiki_ingest_honesty.py -v`.
@@ -278,12 +278,12 @@ if not applied and not skipped and not failed:
     )
 ```
 
-- [ ] **Step 4: Run + sweep for old expectations — expect PASS**: `pytest tests/unit/plugins/tool/test_wiki_ingest_honesty.py -v`, then `rg -l "No pages were modified" tests/ jarvis/` and update any test asserting the old success contract.
+- [ ] **Step 4: Run + sweep for old expectations — expect PASS**: `pytest tests/unit/plugins/tool/test_wiki_ingest_honesty.py -v`, then `rg -l "No pages were modified" tests/ nexus/` and update any test asserting the old success contract.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/wiki_ingest.py tests/unit/plugins/tool/test_wiki_ingest_honesty.py
+git add nexus/plugins/tool/wiki_ingest.py tests/unit/plugins/tool/test_wiki_ingest_honesty.py
 git commit -m "fix(wiki): report a curator no-op as tool failure so the brain cannot claim a phantom write"
 ```
 
@@ -292,17 +292,17 @@ git commit -m "fix(wiki): report a curator no-op as tool failure so the brain ca
 ### Task 4: Mission worker gates on tool-calling capability
 
 `ApiAgentWorker` sends `tools=WORKER_TOOL_SPECS` unconditionally
-(`jarvis/missions/workers/api_agent_worker.py:229-235`). A tool-less model ⇒
+(`nexus/missions/workers/api_agent_worker.py:229-235`). A tool-less model ⇒
 text-only reply ⇒ empty diff ⇒ 3 critic loops ⇒ every mission "fails
 mysteriously" (forensics Bug 10).
 
 **Files:**
-- Modify: `jarvis/missions/workers/api_agent_worker.py` (spawn path, where the brain instance is built, ~line 130-215)
+- Modify: `nexus/missions/workers/api_agent_worker.py` (spawn path, where the brain instance is built, ~line 130-215)
 - Test: `tests/missions/test_api_agent_worker_capability_gate.py` (create; mirror the fixture style of the existing api-agent worker tests — find them with `rg -l "ApiAgentWorker" tests/`)
 
 **Interfaces:**
 - Consumes: the brain protocol's capability probe `can_call_tools()` (may be absent on a fake — treat absent/raising as "unknown → proceed", AP-21).
-- Produces: a mission against an explicitly tool-incapable model yields ONE `ClaudeResult(is_error=True)` whose `result` text contains `"cannot call tools"` and `"Jarvis-Agents"` — emitted BEFORE any brain.complete round-trip.
+- Produces: a mission against an explicitly tool-incapable model yields ONE `ClaudeResult(is_error=True)` whose `result` text contains `"cannot call tools"` and `"Nexus-Agents"` — emitted BEFORE any brain.complete round-trip.
 
 - [ ] **Step 1: Read `api_agent_worker.py:130-215`** to confirm the local names in `spawn` (brain construction, `model`, `session_id`, `_emit_line`, first yield).
 
@@ -324,7 +324,7 @@ class _NoToolsBrain:
 
 
 async def test_tool_incapable_model_fails_early(monkeypatch, tmp_path):
-    from jarvis.missions.workers import api_agent_worker as mod
+    from nexus.missions.workers import api_agent_worker as mod
 
     monkeypatch.setattr(mod, "_build_brain", lambda *a, **k: _NoToolsBrain(), raising=False)
     worker = mod.ApiAgentWorker("openrouter")
@@ -333,7 +333,7 @@ async def test_tool_incapable_model_fails_early(monkeypatch, tmp_path):
     assert errors, "expected an early error result"
     msg = (errors[-1].result or "").lower()
     assert "cannot call tools" in msg
-    assert "jarvis-agents" in msg
+    assert "nexus-agents" in msg
 ```
 
 Adapt the brain-construction monkeypatch target and `spawn(...)` signature to
@@ -359,7 +359,7 @@ if not _can_tools:
         result=(
             f"worker model {model!r} (provider {self._provider!r}) cannot call "
             "tools, and missions deliver work exclusively through tool calls. "
-            "Pick a tool-capable model under Settings -> Jarvis-Agents "
+            "Pick a tool-capable model under Settings -> Nexus-Agents "
             "(brain.worker), then retry the mission."
         ),
     )
@@ -379,7 +379,7 @@ raw error propagate.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/missions/workers/api_agent_worker.py tests/missions/test_api_agent_worker_capability_gate.py
+git add nexus/missions/workers/api_agent_worker.py tests/missions/test_api_agent_worker_capability_gate.py
 git commit -m "fix(missions): fail fast with an actionable message when the worker model cannot call tools"
 ```
 
@@ -388,13 +388,13 @@ git commit -m "fix(missions): fail fast with an actionable message when the work
 ### Task 5: Honest MCP live badge — probe the live registry instead of hardcoding http=live
 
 `_mcp_live` returns `(True, None)` for every http transport
-(`jarvis/ui/web/marketplace_routes.py:161-180`); a connect-time `list_tools()`
-401 is swallowed (`jarvis/marketplace/plugin_registry.py:147-153`) ⇒ "CONNECTED ·
+(`nexus/ui/web/marketplace_routes.py:161-180`); a connect-time `list_tools()`
+401 is swallowed (`nexus/marketplace/plugin_registry.py:147-153`) ⇒ "CONNECTED ·
 LIVE" with ZERO tools (forensics Bug 14).
 
 **Files:**
-- Modify: `jarvis/marketplace/plugin_registry.py` (`__init__`, `_connect_plugin`; add two read accessors)
-- Modify: `jarvis/ui/web/marketplace_routes.py` (`_mcp_live` + its call site in `list_plugins`, lines 161-216)
+- Modify: `nexus/marketplace/plugin_registry.py` (`__init__`, `_connect_plugin`; add two read accessors)
+- Modify: `nexus/ui/web/marketplace_routes.py` (`_mcp_live` + its call site in `list_plugins`, lines 161-216)
 - Test: `tests/unit/marketplace/test_mcp_liveness_runtime_gate.py` (extend), `tests/unit/marketplace/test_plugin_registry.py` (extend)
 
 **Interfaces:**
@@ -468,7 +468,7 @@ returning None on any failure.
 
 ```python
 def test_http_connected_with_zero_live_tools_is_not_live(monkeypatch):
-    from jarvis.ui.web import marketplace_routes as mr
+    from nexus.ui.web import marketplace_routes as mr
 
     class _Reg:
         def live_tool_count(self, pid): return 0
@@ -481,7 +481,7 @@ def test_http_connected_with_zero_live_tools_is_not_live(monkeypatch):
 
 
 def test_http_without_registry_stays_live(monkeypatch):
-    from jarvis.ui.web import marketplace_routes as mr
+    from nexus.ui.web import marketplace_routes as mr
 
     monkeypatch.setattr(mr, "_live_plugin_registry", lambda: None)
     live, hint = mr._mcp_live({"transport": "http"}, plugin_id="notion", status="connected")
@@ -493,7 +493,7 @@ def test_http_without_registry_stays_live(monkeypatch):
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_registry.py jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_plugin_registry.py tests/unit/marketplace/test_mcp_liveness_runtime_gate.py
+git add nexus/marketplace/plugin_registry.py nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_plugin_registry.py tests/unit/marketplace/test_mcp_liveness_runtime_gate.py
 git commit -m "fix(marketplace): live badge probes the live registry — connected-with-zero-tools is no longer shown as live"
 ```
 
@@ -502,20 +502,20 @@ git commit -m "fix(marketplace): live badge probes the live registry — connect
 ### Task 6: Token refresh reaches the live MCP session
 
 The refresh scheduler writes the fresh token to the keyring but never refreshes
-the live `MCPClient` session (`jarvis/ui/web/launcher.py:698-703`); after the
+the live `MCPClient` session (`nexus/ui/web/launcher.py:698-703`); after the
 first expiry (Notion TTL 3600 s) every call 401s while the badge stays green.
 The connect path already has the right primitive:
 `_refresh_plugin_in_live_registry(plugin_id)` (`marketplace_routes.py:420`).
 
 **Files:**
-- Modify: the refresh scheduler class (locate with `rg -n "class .*RefreshScheduler" jarvis/`) — add an optional `on_refreshed: Callable[[str], None] | None = None` ctor param, called with the plugin id after a successful token save.
-- Modify: `jarvis/ui/web/launcher.py:694-705` — pass `on_refreshed` wired to the same live-registry refresh the connect path uses (import lazily inside the lambda/closure to avoid boot-path imports, AP-26).
+- Modify: the refresh scheduler class (locate with `rg -n "class .*RefreshScheduler" nexus/`) — add an optional `on_refreshed: Callable[[str], None] | None = None` ctor param, called with the plugin id after a successful token save.
+- Modify: `nexus/ui/web/launcher.py:694-705` — pass `on_refreshed` wired to the same live-registry refresh the connect path uses (import lazily inside the lambda/closure to avoid boot-path imports, AP-26).
 - Test: `tests/unit/marketplace/test_refresh_scheduler.py` (extend)
 
 **Interfaces:**
 - Produces: `RefreshScheduler(..., on_refreshed=callable)` — fired once per successfully refreshed plugin, exceptions swallowed and logged (a UI refresh hiccup must never kill the scheduler loop).
 
-- [ ] **Step 1: Read the scheduler** (`rg -n "class .*RefreshScheduler" jarvis/` then read the refresh-success path where tokens are saved).
+- [ ] **Step 1: Read the scheduler** (`rg -n "class .*RefreshScheduler" nexus/` then read the refresh-success path where tokens are saved).
 
 - [ ] **Step 2: Write the failing test** (extend `tests/unit/marketplace/test_refresh_scheduler.py`, reusing its fixtures for a successful refresh):
 
@@ -554,7 +554,7 @@ In `launcher.py`, wire it:
 
 ```python
 def _refresh_live_session(plugin_id: str) -> None:
-    from jarvis.ui.web.marketplace_routes import _refresh_plugin_in_live_registry
+    from nexus.ui.web.marketplace_routes import _refresh_plugin_in_live_registry
 
     _refresh_plugin_in_live_registry(plugin_id)
 
@@ -568,7 +568,7 @@ scheduler = RefreshScheduler(..., on_refreshed=_refresh_live_session)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/marketplace/<scheduler-file>.py jarvis/ui/web/launcher.py tests/unit/marketplace/test_refresh_scheduler.py
+git add nexus/marketplace/<scheduler-file>.py nexus/ui/web/launcher.py tests/unit/marketplace/test_refresh_scheduler.py
 git commit -m "fix(marketplace): propagate refreshed tokens into the live MCP session so plugins survive token expiry"
 ```
 
@@ -578,7 +578,7 @@ git commit -m "fix(marketplace): propagate refreshed tokens into the live MCP se
 
 - [ ] **Step 1: Run the fast suite**: `pytest tests/unit/ tests/missions/ -m "not slow" -q`. Expected: green (pre-existing unrelated failures: note them, do not fix in this plan).
 - [ ] **Step 2: Run the targeted guards**: `pytest tests/unit/brain/test_routing.py tests/unit/marketplace/ tests/unit/plugins/tool/ -q`. Expected: green.
-- [ ] **Step 3: Lint**: `ruff check jarvis/plugins/tool/ jarvis/marketplace/ jarvis/ui/web/marketplace_routes.py jarvis/missions/workers/api_agent_worker.py jarvis/harness/computer_use_context.py`. Expected: clean.
+- [ ] **Step 3: Lint**: `ruff check nexus/plugins/tool/ nexus/marketplace/ nexus/ui/web/marketplace_routes.py nexus/missions/workers/api_agent_worker.py nexus/harness/computer_use_context.py`. Expected: clean.
 - [ ] **Step 4: Update the forensics doc** — append one line per fix under "Fix priorities" marking item 1 sub-items as done with commit hashes, and commit:
 
 ```bash

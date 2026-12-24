@@ -1,7 +1,7 @@
-"""CLI over jarvis.telephony.provisioning — list/buy numbers, set the webhook.
+"""CLI over nexus.telephony.provisioning — list/buy numbers, set the webhook.
 
 Reads Twilio credentials from the standard places: account SID from
-``[integrations.twilio]`` in jarvis.toml (or ``--sid``), auth token from the
+``[integrations.twilio]`` in nexus.toml (or ``--sid``), auth token from the
 Credential Manager (``twilio_auth_token`` / ENV ``TWILIO_AUTH_TOKEN``).
 
 Examples
@@ -9,9 +9,9 @@ Examples
     python scripts/telephony_provision.py verify
     python scripts/telephony_provision.py list --country DE --area-code 30
     python scripts/telephony_provision.py buy --number +49301234567 \
-        --url https://jarvis.example.com/api/telephony/voice
+        --url https://nexus.example.com/api/telephony/voice
     python scripts/telephony_provision.py set-webhook --number +49301234567 \
-        --url https://jarvis.example.com/api/telephony/voice
+        --url https://nexus.example.com/api/telephony/voice
     python scripts/telephony_provision.py inspect --number +49301234567
 """
 
@@ -26,8 +26,8 @@ try:
 except Exception:  # noqa: BLE001, S110 - console encoding is best-effort
     pass
 
-from jarvis.core.config import get_secret, load_config
-from jarvis.telephony import provisioning
+from nexus.core.config import get_secret, load_config
+from nexus.telephony import provisioning
 
 
 def _resolve_credentials(args: argparse.Namespace) -> tuple[str, str]:
@@ -40,7 +40,7 @@ def _resolve_credentials(args: argparse.Namespace) -> tuple[str, str]:
     token = args.token or get_secret("twilio_auth_token", "TWILIO_AUTH_TOKEN") or ""
     if not sid or not token:
         print(
-            "ERROR: missing account SID or auth token. Set them in jarvis.toml / "
+            "ERROR: missing account SID or auth token. Set them in nexus.toml / "
             "the credential manager, or pass --sid / --token.",
             file=sys.stderr,
         )
@@ -97,8 +97,8 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Twilio number provisioning for Jarvis telephony")
-    parser.add_argument("--sid", default="", help="Account SID (defaults to jarvis.toml)")
+    parser = argparse.ArgumentParser(description="Twilio number provisioning for Nexus telephony")
+    parser.add_argument("--sid", default="", help="Account SID (defaults to nexus.toml)")
     parser.add_argument("--token", default="", help="Auth token (defaults to credential manager)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p_buy.add_argument("--number", required=True)
     p_buy.add_argument("--url", required=True)
 
-    p_set = sub.add_parser("set-webhook", help="Point an owned number at Jarvis")
+    p_set = sub.add_parser("set-webhook", help="Point an owned number at Nexus")
     p_set.add_argument("--number", required=True)
     p_set.add_argument("--url", required=True)
 

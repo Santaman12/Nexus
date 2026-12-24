@@ -9,12 +9,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.board.evaluator import AchievementEvaluator
-from jarvis.board.profile import BioGenerator, BioStore, make_resolver_from_brain
-from jarvis.board.store import BoardStore
-from jarvis.core.events import ActionExecuted
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.ui.web.board_routes import board_router
+from nexus.board.evaluator import AchievementEvaluator
+from nexus.board.profile import BioGenerator, BioStore, make_resolver_from_brain
+from nexus.board.store import BoardStore
+from nexus.core.events import ActionExecuted
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.ui.web.board_routes import board_router
 
 
 class _FakeBrain:

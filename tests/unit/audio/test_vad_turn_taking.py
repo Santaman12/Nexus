@@ -5,8 +5,8 @@ from collections.abc import AsyncIterator
 import numpy as np
 import pytest
 
-from jarvis.audio.vad import VAD_FRAME_SAMPLES, SileroEndpointer
-from jarvis.core.protocols import AudioChunk
+from nexus.audio.vad import VAD_FRAME_SAMPLES, SileroEndpointer
+from nexus.core.protocols import AudioChunk
 
 
 def _pcm_frame(amplitude: float) -> bytes:
@@ -218,7 +218,7 @@ async def test_probe_callback_fires_only_after_min_active_duration() -> None:
 
 @pytest.mark.asyncio
 async def test_brief_speaker_bleed_spikes_do_not_reset_silence_timer() -> None:
-    """Regression for the 2026-05-25 "Jarvis denkt, ich rede noch" bug.
+    """Regression for the 2026-05-25 "Nexus denkt, ich rede noch" bug.
 
     In a noisy room (the user listens to music while working) Silero holds
     prob~=1.0 even on near-silence, and short ambient/bleed spikes (a drum
@@ -227,11 +227,11 @@ async def test_brief_speaker_bleed_spikes_do_not_reset_silence_timer() -> None:
     ``silent_run`` to 0 on *every* such single speech frame, so the silence
     endpoint never accumulated to its threshold and the turn only ended at
     the ``max_utterance`` hard cap (8 s in production). The user had long
-    finished talking, but Jarvis kept "listening" for several more seconds
+    finished talking, but Nexus kept "listening" for several more seconds
     and the captured buffer was mostly noise -> often an unusable final
     transcript ("he thinks I'm still talking and never answers").
 
-    Empirical evidence (data/jarvis_desktop.log, 14:46:37-45)::
+    Empirical evidence (data/nexus_desktop.log, 14:46:37-45)::
 
         silence timer start  rms=0.0053 prob=1.000   <- user stopped
         silence timer cancel rms=0.0225 prob=0.999   <- single spike resets
@@ -349,7 +349,7 @@ async def test_probe_reports_tail_loud_for_bleed_and_quiet_for_pause() -> None:
 
 @pytest.mark.asyncio
 async def test_forced_cut_then_pure_silence_flushes_tail_endpoint() -> None:
-    """Regression for the 2026-06-09 "Jarvis listens forever" hang.
+    """Regression for the 2026-06-09 "Nexus listens forever" hang.
 
     When the max-utterance cap force-cuts an utterance, the pipeline buffers
     the fragment (``_carry_pcm``) and relies on the VAD to deliver ANOTHER
@@ -463,7 +463,7 @@ async def test_quiet_pause_reports_not_loud_with_production_tail_geometry() -> N
     1800 ms tail, which stays speech-dominated throughout any pause shorter than
     the whole window — so ``tail_loud`` never went False before the silence
     endpoint fired, and the probe kept forcing ``stt_stable`` endpoints at
-    32-864 ms of silence (live log evidence ``data/jarvis_desktop.log``,
+    32-864 ms of silence (live log evidence ``data/nexus_desktop.log``,
     e.g. ``empty tail (text='and') ... silence_ms=32``).
 
     Contract: once the user has gone quiet, ``tail_loud`` must turn False well

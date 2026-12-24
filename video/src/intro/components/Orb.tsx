@@ -2,7 +2,7 @@ import { Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { COLORS } from "../theme";
 
 /**
- * The Jarvis presence — the REAL brand mark (public/jarvis-mark.png, the
+ * The Nexus presence — the REAL brand mark (public/nexus-mark.png, the
  * four-point star in a ring) with a soft glow and, when `active`, gentle
  * listening rings. Not an invented orb; this is the official symbol.
  */
@@ -60,7 +60,7 @@ export const Orb: React.FC<{ size?: number; active?: boolean }> = ({
       />
       {/* the real brand mark */}
       <Img
-        src={staticFile("jarvis-mark.png")}
+        src={staticFile("nexus-mark.png")}
         style={{
           width: size,
           height: size,

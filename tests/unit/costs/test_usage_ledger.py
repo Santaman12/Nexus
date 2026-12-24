@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.brain.usage_meter import MeteredBrain, meter_brain
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.costs import CostSources, collect_entries, ledger
-from jarvis.costs.aggregate import filter_entries
-from jarvis.costs.model import CostEntry
+from nexus.brain.usage_meter import MeteredBrain, meter_brain
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.costs import CostSources, collect_entries, ledger
+from nexus.costs.aggregate import filter_entries
+from nexus.costs.model import CostEntry
 
 
 class FakeBrain:

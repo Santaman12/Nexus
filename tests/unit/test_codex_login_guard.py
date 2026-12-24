@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import codex_login_guard
-from jarvis.core.exclusive_process_lock import ExclusiveProcessLock
-from jarvis.core.private_directory import ensure_owner_only_directory
+from nexus import codex_login_guard
+from nexus.core.exclusive_process_lock import ExclusiveProcessLock
+from nexus.core.private_directory import ensure_owner_only_directory
 
 
 def _guardian_path() -> Path:
@@ -37,8 +37,8 @@ def _environment(profile: Path) -> dict[str, str]:
 
 
 def _held_liveness(directory: Path, name: str = "parent.alive") -> tuple[Path, int]:
-    """A parent-liveness file this test process holds, as Jarvis would."""
-    from jarvis.codex_auth import _hold_parent_liveness_lock
+    """A parent-liveness file this test process holds, as Nexus would."""
+    from nexus.codex_auth import _hold_parent_liveness_lock
 
     path = directory / name
     return path, _hold_parent_liveness_lock(path)
@@ -279,7 +279,7 @@ def test_guardian_normalizes_windows_environment_names_and_rejects_aliases(
 
 
 def test_parent_liveness_probe_reads_a_held_lock_as_alive(tmp_path: Path) -> None:
-    from jarvis.codex_auth import _hold_parent_liveness_lock
+    from nexus.codex_auth import _hold_parent_liveness_lock
 
     path = tmp_path / "parent.alive"
     fd = _hold_parent_liveness_lock(path)
@@ -289,7 +289,7 @@ def test_parent_liveness_probe_reads_a_held_lock_as_alive(tmp_path: Path) -> Non
         os.close(fd)
 
     # The kernel drops the lock with the holder, which is exactly what a crashed
-    # Jarvis looks like from here.
+    # Nexus looks like from here.
     assert codex_login_guard._parent_liveness_lost(path) is True
 
 
@@ -298,22 +298,22 @@ def test_parent_liveness_probe_is_conservative_about_the_unknown(
 ) -> None:
     """Never kill a healthy login on a filesystem hiccup.
 
-    A missing or unreadable file is not proof that Jarvis died, and ending a
+    A missing or unreadable file is not proof that Nexus died, and ending a
     real login is far worse than leaving one stale lock the user can clear by
     closing the terminal.
     """
     assert codex_login_guard._parent_liveness_lost(tmp_path / "absent") is False
 
 
-def test_guardian_releases_the_profile_when_jarvis_dies_mid_login(
+def test_guardian_releases_the_profile_when_nexus_dies_mid_login(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The macOS/GNOME failure: nothing else can end this login.
 
     The guardian is a grandchild of Terminal.app (macOS) or of
-    gnome-terminal-server (GNOME), so it sits in no process group Jarvis owns
-    and inherits no descriptor from it. Before the liveness lock, a Jarvis crash
+    gnome-terminal-server (GNOME), so it sits in no process group Nexus owns
+    and inherits no descriptor from it. Before the liveness lock, a Nexus crash
     left guardian -> codex login running with the profile lock held, and every
     later Connect reported a permanent "busy".
     """
@@ -388,7 +388,7 @@ def test_guardian_releases_the_profile_when_jarvis_dies_mid_login(
     assert started.is_set(), "the login child never started"
     assert child.terminated, "the login was left running with the profile locked"
     assert result == codex_login_guard.EXIT_PARENT_GONE
-    # The profile is free for the next Jarvis start: no permanent "busy".
+    # The profile is free for the next Nexus start: no permanent "busy".
     with ExclusiveProcessLock.acquire(lock_path, protected_directory=profile):
         pass
 

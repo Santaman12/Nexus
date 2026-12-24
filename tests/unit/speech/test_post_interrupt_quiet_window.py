@@ -11,7 +11,7 @@ on 2026-05-26:
 
 The first sentence is the deterministic ``MissionFailed`` voice readback
 emitted by ``MissionAnnouncer`` with ``priority="interrupt"`` (see
-``jarvis/missions/voice/announcer.py:178+209``).  The second sentence
+``nexus/missions/voice/announcer.py:178+209``).  The second sentence
 matches the shape of a Pre-Thinking-Ack Flash-Brain preamble — a
 mission-completion / skill announcement / any other surface that
 publishes ``AnnouncementRequested(kind="preamble", ...)``.
@@ -35,10 +35,10 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -99,7 +99,7 @@ class _FakeClock:
 @pytest.fixture
 def fake_clock(monkeypatch: pytest.MonkeyPatch) -> _FakeClock:
     clock = _FakeClock()
-    monkeypatch.setattr("jarvis.speech.pipeline.time.monotonic", clock)
+    monkeypatch.setattr("nexus.speech.pipeline.time.monotonic", clock)
     return clock
 
 
@@ -189,7 +189,7 @@ async def test_completion_within_quiet_window_is_not_suppressed(
 ) -> None:
     """Only ``kind == "preamble"`` is gated — completion readbacks pass through.
 
-    A completion (e.g. ``JarvisAgentBackgroundCompleted`` → "Fertig.") that  # i18n-allow
+    A completion (e.g. ``NexusAgentBackgroundCompleted`` → "Fertig.") that  # i18n-allow
     lands inside the quiet window after a mission failure on another
     track must still be voiced.  Suppressing it would lose information
     the user actually needs.

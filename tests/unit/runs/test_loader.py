@@ -1,6 +1,6 @@
-from jarvis.runs.loader import RunLoader
-from jarvis.sessions.store import SessionStore
-from jarvis.clis.usage_log import UsageLog
+from nexus.runs.loader import RunLoader
+from nexus.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
 
 
 def _store(tmp_path):
@@ -11,11 +11,11 @@ def _store(tmp_path):
 
 def test_load_run_assembles_turns_and_analytics(tmp_path):
     store = _store(tmp_path)
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.upsert_turn(turn_id="t1", session_id="s1", idx=0, started_ms=1000)
     store.finalize_turn(
         turn_id="t1", ended_ms=1500, user_text="hi", user_lang="en",
-        jarvis_text="hello", jarvis_lang="en", tier="router", provider="claude-api",
+        nexus_text="hello", nexus_lang="en", tier="router", provider="claude-api",
         model="opus", tokens_in=10, tokens_out=5, cost_usd=0.01,
         latency_total_ms=500, tool_calls=["cli_gcloud"], think_ms=200, speak_ms=300,
     )
@@ -43,7 +43,7 @@ def test_load_run_assembles_turns_and_analytics(tmp_path):
 
 def test_list_runs_maps_headers(tmp_path):
     store = _store(tmp_path)
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.finalize_session(session_id="s1", ended_ms=2000, hangup_reason="idle_timeout",
                            turn_count=0, total_cost_usd=0.0, total_tokens_in=0,
                            total_tokens_out=0, providers_used=[])

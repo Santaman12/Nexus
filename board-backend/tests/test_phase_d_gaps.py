@@ -22,7 +22,7 @@ def _signed(method: str, client: TestClient, path: str, *, priv: str, pub: str,
     sig = sign(payload, privkey_hex=priv)
     return client.request(
         method, path, content=body, params=params or {},
-        headers={"X-Pubkey": pub, "X-Jarvis-Sig": sig, "Content-Type": "application/json"},
+        headers={"X-Pubkey": pub, "X-Nexus-Sig": sig, "Content-Type": "application/json"},
     )
 
 

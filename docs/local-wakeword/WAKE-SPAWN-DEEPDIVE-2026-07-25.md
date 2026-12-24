@@ -27,8 +27,8 @@ Replayed from the live logs, not estimated:
 | wake candidate → wake confirmed | 67 | **1 ms** | 2 ms | 3 ms |
 | wake confirmed → session accepted | 83 | 3 ms | 119 ms | 710 ms |
 | wake confirmed → session ready to hear | 82 | **1 528 ms** | 2 255 ms | 3 061 ms |
-| user stops speaking → Jarvis speaks (clean turn) | 121 | **250 ms** | 9 779 ms | 23 839 ms |
-| user stops speaking → Jarvis speaks (turn with a provider retry) | 48 | **8 342 ms** | 11 884 ms | 15 775 ms |
+| user stops speaking → Nexus speaks (clean turn) | 121 | **250 ms** | 9 779 ms | 23 839 ms |
+| user stops speaking → Nexus speaks (turn with a provider retry) | 48 | **8 342 ms** | 11 884 ms | 15 775 ms |
 
 Of 67 wake candidates in the logs, **0 were dropped**. The recall complaint is
 therefore not "the detector rejects me" on this box in this period — it is
@@ -45,7 +45,7 @@ Avoidable work counted over the same period:
 | `Mic closed (drops>0)` | 31 | lost capture frames |
 
 **Conclusion:** wake detection costs ~1 ms. The user-perceived delay is
-(a) 1.5 s of session assembly during which Jarvis cannot hear — so the opening
+(a) 1.5 s of session assembly during which Nexus cannot hear — so the opening
 words of a wake-plus-command utterance land in a deaf window — and (b) an
 8-second provider retry on more than one turn in four. Every detector-internal
 finding in this audit is smaller than either.
@@ -83,7 +83,7 @@ downstream measurement is otherwise taken against a moving target.
 
 ### W-1 — Cache the provider's capability rejection (−8 s on 28 % of turns)
 
-`jarvis/plugins/brain/gemini.py:972-987` recovers correctly from a model that
+`nexus/plugins/brain/gemini.py:972-987` recovers correctly from a model that
 rejects `thinking_config` — it drops the field and retries once, gated on a
 capability probe rather than a model name (AP-21-clean). It simply never
 remembers the answer: the next request sends the field again. 154 rejections are
@@ -101,15 +101,15 @@ main path.
 
 ### W-2 — Prewarm the realtime session (−1.5 s of deaf window after every wake)
 
-Grepping `prewarm|pre-warm|warm_session` across `jarvis/realtime/` and
+Grepping `prewarm|pre-warm|warm_session` across `nexus/realtime/` and
 `pipeline.py` returns only the *wake model* prewarm (`pipeline.py:4314-4334`).
 The realtime transport is opened **cold, per session, after the wake fires**:
 p50 1 528 ms, p90 2 255 ms, max 3 061 ms. During it the user is already talking.
 
 This is the single largest measured term and it received zero findings from the
 mappers — all six optimised inside the detector. Relevant code:
-`_active_realtime_session` (`pipeline.py:6167`), `jarvis/realtime/session.py`,
-`build_realtime_session` (`jarvis/realtime/factory.py:138`).
+`_active_realtime_session` (`pipeline.py:6167`), `nexus/realtime/session.py`,
+`build_realtime_session` (`nexus/realtime/factory.py:138`).
 
 Two independent halves, shippable separately:
 
@@ -125,7 +125,7 @@ Two independent halves, shippable separately:
    moves to the startup critical path, and a prewarm must not hold a provider
    socket open indefinitely or burn quota while idle. A prewarm triggered by the
    early wake candidate satisfies both (it starts ~1 s before the fire, only
-   when someone is plausibly speaking to Jarvis).
+   when someone is plausibly speaking to Nexus).
 
 ### W-3 — Bound the open microphone (the actual "fires without a wake word")
 
@@ -140,12 +140,12 @@ So the dominant false-fire class is not detector over-sensitivity. It is that
 after a legitimate wake the microphone never closes, and a conversation with
 somebody else, a TV, or a phone call reaches the provider. Fix: arm a wall-clock
 idle hangup on the realtime path too. Mandatory care: the timer must reset on
-Jarvis's *own* output as well, or it hangs up mid-answer — and per the
+Nexus's *own* output as well, or it hangs up mid-answer — and per the
 2026-07-18 mandate it must never become a mid-reply audio gate.
 
 Second, narrower precision item, same class: after a **false barge-in** the
 classic path skips the post-TTS input lock *and* never passes `judge_short=True`
-to the self-echo guard, so a 1–2 word echo fragment reaches the brain and Jarvis
+to the self-echo guard, so a 1–2 word echo fragment reaches the brain and Nexus
 answers itself. The realtime path already fixed exactly this with a 6 s
 `judge_short` window (BUG-089); mirror that contract in the classic path. Its
 trigger is a barge event plus a clock — word-agnostic, so AP-27-safe.
@@ -417,7 +417,7 @@ making a working install look model-less and possibly resolving the engine to
 
 | Item | Commit | Note |
 |---|---|---|
-| Wave 0 — engine pinned, orphaned model cleared | (config) | via `PUT /api/settings/wake-word`, `applied_live`, jarvis.toml verified BOM-free |
+| Wave 0 — engine pinned, orphaned model cleared | (config) | via `PUT /api/settings/wake-word`, `applied_live`, nexus.toml verified BOM-free |
 | W-1 capability cache | `9707e15e` | −8 s on 28 % of turns; entry requires PROOF (see below) |
 | H-1 Kaldi decode off the loop + `_ensure_model` lock | `25640f1b` | decision bit-identical |
 | H-2 dedicated wake executor (≥2) | `25640f1b` | |
@@ -458,7 +458,7 @@ xfail** plus an in-code note so the defect stays executable and visible.
 - **W-3** (bounded realtime microphone) — location confirmed:
   `pipeline.py:6766` awaits `{microphone, provider, hangup, turn_complete}` with
   **no timeout**. Deliberately not landed unverified: the timer must reset on
-  Jarvis's own output AND must not cut a background mission short (the classic
+  Nexus's own output AND must not cut a background mission short (the classic
   path solves this with `_live_spawn_watchdogs` + a preserved VAD task; realtime
   has no equivalent), and a mistake here means hanging up mid-answer — the exact
   thing the 2026-07-18 mandate forbids. Needs live voice verification.

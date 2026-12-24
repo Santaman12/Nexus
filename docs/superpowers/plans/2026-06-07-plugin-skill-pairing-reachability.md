@@ -20,24 +20,24 @@
 
 **Skill execution contract (Agent 2, `skill-pairing-architect`).** In production the `SkillRunner` is built WITHOUT a `tool_registry` (D9 recursion guard) — so `TOOL:` lines in a skill body silently no-op (`runner.py` resolves them to None). **Therefore a plugin-paired skill must NOT contain executing `TOOL:` lines.** Its body is GUIDANCE PROSE returned to the brain via Path B (`render_available_skills_section` at `manager.py:1168-1179` injects name+description; `run-skill` returns the rendered body, and the brain then issues the plugin tool-call itself). This path works today with no wiring change.
 
-**The hard-negative trap (Agent 1, Risk 1).** "implementier eine Email-Validation" must STAY generic Jarvis-Agent work, never become a Gmail call. `\bemail\b` matches "Email-Validation", so `intent_objects` must use inbox-specific nouns (`postfach`, `inbox`, `gmail`) and MUST NOT contain bare `email`/`e-mail`. `intent_verbs` must exclude coding verbs (`implementier`/`baue`/`schreib`). Guarded by `tests/integration/test_capability_coupling_e2e.py` (hard-negatives at ~46-87). The four non-Gmail hard-negatives (Termin/WhatsApp/Pizza/X-posting) have no backing tool and MUST remain `UNSUPPORTED`.
+**The hard-negative trap (Agent 1, Risk 1).** "implementier eine Email-Validation" must STAY generic Nexus-Agent work, never become a Gmail call. `\bemail\b` matches "Email-Validation", so `intent_objects` must use inbox-specific nouns (`postfach`, `inbox`, `gmail`) and MUST NOT contain bare `email`/`e-mail`. `intent_verbs` must exclude coding verbs (`implementier`/`baue`/`schreib`). Guarded by `tests/integration/test_capability_coupling_e2e.py` (hard-negatives at ~46-87). The four non-Gmail hard-negatives (Termin/WhatsApp/Pizza/X-posting) have no backing tool and MUST remain `UNSUPPORTED`.
 
 ---
 
 ## File Structure
 
 **Create:**
-- `jarvis/skills/plugin_coupling.py` — the deterministic generator: `capability_from_skill(skill) -> Capability | None` and `register_paired_capabilities(registry, skill_registry) -> int`.
+- `nexus/skills/plugin_coupling.py` — the deterministic generator: `capability_from_skill(skill) -> Capability | None` and `register_paired_capabilities(registry, skill_registry) -> int`.
 - `tests/unit/skills/test_plugin_coupling.py` — unit tests for the generator + hard-negative guards.
 - `tests/integration/test_plugin_reachability_e2e.py` — end-to-end: a paired Gmail skill makes "lies meine letzte Mail" / "schick eine Mail an X" resolve instead of UNSUPPORTED.
 - `tests/unit/marketplace/test_plugin_skill_parity.py` — the CI anti-drift gate: every catalog plugin has a paired skill.
-- `jarvis/skills/builtin/plugin-gmail/SKILL.md` ... one paired skill per plugin (Phase 1, authored by subagents).
+- `nexus/skills/builtin/plugin-gmail/SKILL.md` ... one paired skill per plugin (Phase 1, authored by subagents).
 
 **Modify:**
-- `jarvis/skills/schema.py:76` — add `plugin_id`, `intent_verbs`, `intent_objects` fields to `SkillFrontmatter`.
-- `jarvis/marketplace/plugin_registry.py:95-129` — register the paired capability on `_connect_plugin`, deregister on `_disconnect_plugin`.
-- `jarvis/core/capabilities.py:150` — add `deregister(cap_id)` (needed for disconnect).
-- `jarvis/brain/factory.py` (boot seeding site) — call `register_paired_capabilities` after `seed_registry`.
+- `nexus/skills/schema.py:76` — add `plugin_id`, `intent_verbs`, `intent_objects` fields to `SkillFrontmatter`.
+- `nexus/marketplace/plugin_registry.py:95-129` — register the paired capability on `_connect_plugin`, deregister on `_disconnect_plugin`.
+- `nexus/core/capabilities.py:150` — add `deregister(cap_id)` (needed for disconnect).
+- `nexus/brain/factory.py` (boot seeding site) — call `register_paired_capabilities` after `seed_registry`.
 - `tests/integration/test_capability_coupling_e2e.py` — migrate the Gmail hard-negative to a hard-positive; keep the other four negative.
 
 ---
@@ -47,14 +47,14 @@
 ### Task 1: Extend `SkillFrontmatter` with pairing + intent fields
 
 **Files:**
-- Modify: `jarvis/skills/schema.py:76-99`
+- Modify: `nexus/skills/schema.py:76-99`
 - Test: `tests/unit/skills/test_schema_pairing_fields.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/skills/test_schema_pairing_fields.py
-from jarvis.skills.schema import SkillFrontmatter
+from nexus.skills.schema import SkillFrontmatter
 
 
 def test_pairing_fields_default_empty():
@@ -87,12 +87,12 @@ Expected: FAIL — `SkillFrontmatter` has no field `plugin_id` (ValidationError 
 
 - [ ] **Step 3: Add the fields**
 
-In `jarvis/skills/schema.py`, inside `class SkillFrontmatter` (after the `state` field at line 99), add:
+In `nexus/skills/schema.py`, inside `class SkillFrontmatter` (after the `state` field at line 99), add:
 
 ```python
     # Plugin↔Skill pairing (2026-06-07). When set, this skill is the canonical
     # source for a marketplace plugin's intent vocabulary; the deterministic
-    # generator in jarvis/skills/plugin_coupling.py turns intent_verbs +
+    # generator in nexus/skills/plugin_coupling.py turns intent_verbs +
     # intent_objects into a CapabilityRegistry entry so the connected plugin is
     # reachable (resolve_intent != None silences the UNSUPPORTED refusal AND the
     # force-spawn weiche). plugin_id=None marks a standalone "skill without
@@ -114,7 +114,7 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/skills/schema.py tests/unit/skills/test_schema_pairing_fields.py
+git add nexus/skills/schema.py tests/unit/skills/test_schema_pairing_fields.py
 git commit -m "feat(skills): add plugin_id + intent_verbs/objects to SkillFrontmatter"
 ```
 
@@ -123,14 +123,14 @@ git commit -m "feat(skills): add plugin_id + intent_verbs/objects to SkillFrontm
 ### Task 2: Add `deregister` to the CapabilityRegistry
 
 **Files:**
-- Modify: `jarvis/core/capabilities.py:150-154`
+- Modify: `nexus/core/capabilities.py:150-154`
 - Test: `tests/unit/core/test_capabilities_deregister.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/core/test_capabilities_deregister.py
-from jarvis.core.capabilities import Capability, CapabilityRegistry
+from nexus.core.capabilities import Capability, CapabilityRegistry
 
 
 def _cap(cid: str) -> Capability:
@@ -160,7 +160,7 @@ Expected: FAIL — `CapabilityRegistry` has no attribute `deregister`.
 
 - [ ] **Step 3: Add the method**
 
-In `jarvis/core/capabilities.py`, after `register` (line 154), add:
+In `nexus/core/capabilities.py`, after `register` (line 154), add:
 
 ```python
     def deregister(self, cap_id: str) -> None:
@@ -181,7 +181,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/capabilities.py tests/unit/core/test_capabilities_deregister.py
+git add nexus/core/capabilities.py tests/unit/core/test_capabilities_deregister.py
 git commit -m "feat(capabilities): add deregister() for plugin-disconnect teardown"
 ```
 
@@ -190,7 +190,7 @@ git commit -m "feat(capabilities): add deregister() for plugin-disconnect teardo
 ### Task 3: The deterministic generator — skill → capability
 
 **Files:**
-- Create: `jarvis/skills/plugin_coupling.py`
+- Create: `nexus/skills/plugin_coupling.py`
 - Test: `tests/unit/skills/test_plugin_coupling.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -199,8 +199,8 @@ git commit -m "feat(capabilities): add deregister() for plugin-disconnect teardo
 # tests/unit/skills/test_plugin_coupling.py
 from pathlib import Path
 
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
-from jarvis.skills.plugin_coupling import capability_from_skill, PAIRED_CAP_PREFIX
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.skills.plugin_coupling import capability_from_skill, PAIRED_CAP_PREFIX
 
 
 def _skill(**fm) -> Skill:
@@ -253,7 +253,7 @@ def test_draft_skill_yields_no_capability():
 
 def test_gmail_objects_do_not_match_email_validation():
     """HARD NEGATIVE: a curated Gmail skill must NOT resolve a coding task."""
-    from jarvis.core.capabilities import CapabilityRegistry
+    from nexus.core.capabilities import CapabilityRegistry
     sk = _skill(
         name="plugin-gmail", plugin_id="gmail",
         description="Gmail inbox.",
@@ -272,12 +272,12 @@ def test_gmail_objects_do_not_match_email_validation():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `py -3.11 -m pytest tests/unit/skills/test_plugin_coupling.py -v`
-Expected: FAIL — module `jarvis.skills.plugin_coupling` does not exist.
+Expected: FAIL — module `nexus.skills.plugin_coupling` does not exist.
 
 - [ ] **Step 3: Write the generator**
 
 ```python
-# jarvis/skills/plugin_coupling.py
+# nexus/skills/plugin_coupling.py
 """Deterministic generator: a paired SKILL.md → a CapabilityRegistry entry.
 
 The SKILL.md is the single source of truth for a plugin's (or standalone
@@ -295,8 +295,8 @@ from __future__ import annotations
 
 import logging
 
-from jarvis.core.capabilities import Capability, CapabilityRegistry
-from jarvis.skills.schema import Skill, SkillLifecycleState
+from nexus.core.capabilities import Capability, CapabilityRegistry
+from nexus.skills.schema import Skill, SkillLifecycleState
 
 log = logging.getLogger(__name__)
 
@@ -364,7 +364,7 @@ Expected: PASS (5 tests). The hard-negative test proves "implementier eine Email
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/skills/plugin_coupling.py tests/unit/skills/test_plugin_coupling.py
+git add nexus/skills/plugin_coupling.py tests/unit/skills/test_plugin_coupling.py
 git commit -m "feat(skills): deterministic paired-skill → capability generator"
 ```
 
@@ -373,12 +373,12 @@ git commit -m "feat(skills): deterministic paired-skill → capability generator
 ### Task 4: Seed paired capabilities at boot
 
 **Files:**
-- Modify: `jarvis/brain/factory.py` (the boot site that calls `seed_registry`)
+- Modify: `nexus/brain/factory.py` (the boot site that calls `seed_registry`)
 - Test: `tests/unit/brain/test_paired_capability_boot.py`
 
 - [ ] **Step 1: Locate the seed site**
 
-Run: `py -3.11 -c "import jarvis.brain.factory"` then `grep -n "seed_registry" jarvis/brain/factory.py` (use the Grep tool). Confirm where `seed_registry(get_registry())` is called at brain build.
+Run: `py -3.11 -c "import nexus.brain.factory"` then `grep -n "seed_registry" nexus/brain/factory.py` (use the Grep tool). Confirm where `seed_registry(get_registry())` is called at brain build.
 
 - [ ] **Step 2: Write the failing test**
 
@@ -386,9 +386,9 @@ Run: `py -3.11 -c "import jarvis.brain.factory"` then `grep -n "seed_registry" j
 # tests/unit/brain/test_paired_capability_boot.py
 from pathlib import Path
 
-from jarvis.core.capabilities import CapabilityRegistry
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
-from jarvis.skills.plugin_coupling import register_paired_capabilities
+from nexus.core.capabilities import CapabilityRegistry
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.skills.plugin_coupling import register_paired_capabilities
 
 
 def test_boot_registers_paired_gmail_capability():
@@ -416,7 +416,7 @@ Expected: PASS already (it tests `register_paired_capabilities` directly). This 
 
 - [ ] **Step 4: Wire into boot**
 
-At the `seed_registry(get_registry())` call site in `jarvis/brain/factory.py`, immediately AFTER it add:
+At the `seed_registry(get_registry())` call site in `nexus/brain/factory.py`, immediately AFTER it add:
 
 ```python
     # Plugin↔Skill pairing (2026-06-07): after the static seed, register a
@@ -425,8 +425,8 @@ At the `seed_registry(get_registry())` call site in `jarvis/brain/factory.py`, i
     # MCP auto-cap for the same domain. Defensive: a missing skill registry
     # must not block boot (cloud-first graceful degradation).
     try:
-        from jarvis.skills.plugin_coupling import register_paired_capabilities
-        from jarvis.skills.skill_context import try_get_skill_context
+        from nexus.skills.plugin_coupling import register_paired_capabilities
+        from nexus.skills.skill_context import try_get_skill_context
 
         _ctx = try_get_skill_context()
         if _ctx is not None:
@@ -436,7 +436,7 @@ At the `seed_registry(get_registry())` call site in `jarvis/brain/factory.py`, i
 ```
 
 > VERIFIED API (2026-06-07, lead): the process-wide accessor is
-> `jarvis.skills.skill_context.try_get_skill_context()` → returns a
+> `nexus.skills.skill_context.try_get_skill_context()` → returns a
 > `SkillContext | None` with a `.registry` attribute (a `SkillRegistry`).
 > `SkillRegistry.list()` (`registry.py:104`) returns ALL skills;
 > `.list_active()` (`registry.py:107`) returns ACTIVE/VALIDATED only. Use
@@ -451,7 +451,7 @@ Run: `py -3.11 -m pytest tests/unit/brain/test_paired_capability_boot.py tests/u
 Expected: PASS.
 
 ```bash
-git add jarvis/brain/factory.py tests/unit/brain/test_paired_capability_boot.py
+git add nexus/brain/factory.py tests/unit/brain/test_paired_capability_boot.py
 git commit -m "feat(brain): register paired-skill capabilities at boot"
 ```
 
@@ -460,22 +460,22 @@ git commit -m "feat(brain): register paired-skill capabilities at boot"
 ### Task 5: Register/deregister paired capability on plugin connect/disconnect
 
 **Files:**
-- Modify: `jarvis/marketplace/plugin_registry.py:95-139`
+- Modify: `nexus/marketplace/plugin_registry.py:95-139`
 - Test: `tests/unit/marketplace/test_plugin_capability_lifecycle.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_plugin_capability_lifecycle.py
-from jarvis.core.capabilities import CapabilityRegistry
-from jarvis.marketplace.plugin_registry import _register_plugin_capability, _deregister_plugin_capability
-from jarvis.skills.plugin_coupling import PAIRED_CAP_PREFIX
+from nexus.core.capabilities import CapabilityRegistry
+from nexus.marketplace.plugin_registry import _register_plugin_capability, _deregister_plugin_capability
+from nexus.skills.plugin_coupling import PAIRED_CAP_PREFIX
 
 
 def test_connect_registers_and_disconnect_removes(monkeypatch, tmp_path):
     reg = CapabilityRegistry()
     # Fake a paired skill discoverable by plugin_id
-    from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+    from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
     from pathlib import Path
     gmail = Skill(
         path=Path("plugin-gmail/SKILL.md"),
@@ -499,12 +499,12 @@ Expected: FAIL — helpers `_register_plugin_capability` / `_deregister_plugin_c
 
 - [ ] **Step 3: Add the helpers + wire them into the lifecycle**
 
-In `jarvis/marketplace/plugin_registry.py`, add module-level helpers (after the imports):
+In `nexus/marketplace/plugin_registry.py`, add module-level helpers (after the imports):
 
 ```python
 def _register_plugin_capability(cap_registry, plugin_id, skills) -> None:
     """Register the paired-skill capability for a freshly connected plugin."""
-    from jarvis.skills.plugin_coupling import capability_from_skill
+    from nexus.skills.plugin_coupling import capability_from_skill
 
     for sk in skills:
         fm = getattr(sk, "frontmatter", None)
@@ -517,7 +517,7 @@ def _register_plugin_capability(cap_registry, plugin_id, skills) -> None:
 
 def _deregister_plugin_capability(cap_registry, plugin_id) -> None:
     """Withdraw the paired capability when a plugin disconnects."""
-    from jarvis.skills.plugin_coupling import PAIRED_CAP_PREFIX
+    from nexus.skills.plugin_coupling import PAIRED_CAP_PREFIX
 
     cap_registry.deregister(f"{PAIRED_CAP_PREFIX}{plugin_id}")
 ```
@@ -526,8 +526,8 @@ Then in `_connect_plugin` (after the tools are registered, ~`plugin_registry.py:
 
 ```python
         try:
-            from jarvis.core.capabilities import get_registry as _get_cap_registry
-            from jarvis.skills.skill_context import try_get_skill_context
+            from nexus.core.capabilities import get_registry as _get_cap_registry
+            from nexus.skills.skill_context import try_get_skill_context
 
             _ctx = try_get_skill_context()
             if _ctx is not None:
@@ -542,7 +542,7 @@ And in `_disconnect_plugin` (after the client stop, ~`plugin_registry.py:139`):
 
 ```python
         try:
-            from jarvis.core.capabilities import get_registry as _get_cap_registry
+            from nexus.core.capabilities import get_registry as _get_cap_registry
 
             _deregister_plugin_capability(_get_cap_registry(), plugin_id)
         except Exception as exc:  # noqa: BLE001
@@ -563,7 +563,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_registry.py tests/unit/marketplace/test_plugin_capability_lifecycle.py
+git add nexus/marketplace/plugin_registry.py tests/unit/marketplace/test_plugin_capability_lifecycle.py
 git commit -m "feat(marketplace): (de)register paired capability on plugin connect/disconnect"
 ```
 
@@ -574,7 +574,7 @@ git commit -m "feat(marketplace): (de)register paired capability on plugin conne
 **Why:** Empirical test (lead, 2026-06-07) showed the original plan's assumption was too optimistic. A paired Gmail cap with generic dispatch verbs (`sende`/`schick`) hijacked a DIFFERENT domain's hard-negative ("Sende eine WhatsApp" wrongly resolved to gmail via verb-only match), and lost ties to earlier-registered seed caps ("lies meine Mail" → contact-lookup, "check mein Postfach" → dispatch-with-review). Two narrow rules in `resolve_intent`, applied ONLY to `source="skill"` caps (seed tool/harness/local caps unchanged), fix all cases. Prototype validated all 9 utterances (5 hard-negatives stay None, gmail requests resolve to gmail, "Lies die Datei" stays harness).
 
 **Files:**
-- Modify: `jarvis/core/capabilities.py` (`resolve_intent`, ~line 188-206)
+- Modify: `nexus/core/capabilities.py` (`resolve_intent`, ~line 188-206)
 - Test: `tests/unit/core/test_resolve_intent_skill_precision.py` (new)
 
 - [ ] **Step 1: Write the failing test**
@@ -583,10 +583,10 @@ git commit -m "feat(marketplace): (de)register paired capability on plugin conne
 # tests/unit/core/test_resolve_intent_skill_precision.py
 from pathlib import Path
 
-from jarvis.core.capabilities import CapabilityRegistry
-from jarvis.core.capabilities_seed import seed_registry
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
-from jarvis.skills.plugin_coupling import register_paired_capabilities
+from nexus.core.capabilities import CapabilityRegistry
+from nexus.core.capabilities_seed import seed_registry
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.skills.plugin_coupling import register_paired_capabilities
 
 
 def _reg_with_gmail() -> CapabilityRegistry:
@@ -641,7 +641,7 @@ def test_seed_harness_caps_unchanged_by_skill_rules():
 - [ ] **Step 2: Run it, verify it FAILS** (the WhatsApp hijack + tie-loss assertions fail under current logic):
 `py -3.11 -m pytest tests/unit/core/test_resolve_intent_skill_precision.py -v`
 
-- [ ] **Step 3: Modify `resolve_intent`.** In `jarvis/core/capabilities.py`, in the per-cap loop (after `obj_hit` is computed, before `score = 2 if obj_hit else 1`), insert the skill-only rules:
+- [ ] **Step 3: Modify `resolve_intent`.** In `nexus/core/capabilities.py`, in the per-cap loop (after `obj_hit` is computed, before `score = 2 if obj_hit else 1`), insert the skill-only rules:
 
 ```python
             # Plugin/paired-skill capabilities are DOMAIN-SPECIFIC: they must
@@ -667,9 +667,9 @@ def test_seed_harness_caps_unchanged_by_skill_rules():
 Expected: PASS, including all pre-existing hard-negative/hard-positive cases (skill rules don't touch seed caps).
 
 - [ ] **Step 5: ruff + language gate, then FRESH commit:**
-`py -3.11 -m ruff check jarvis/core/capabilities.py tests/unit/core/test_resolve_intent_skill_precision.py`
+`py -3.11 -m ruff check nexus/core/capabilities.py tests/unit/core/test_resolve_intent_skill_precision.py`
 ```
-git add jarvis/core/capabilities.py tests/unit/core/test_resolve_intent_skill_precision.py
+git add nexus/core/capabilities.py tests/unit/core/test_resolve_intent_skill_precision.py
 git commit -m "feat(capabilities): paired-skill caps require a domain object + win ties vs generic caps"
 ```
 `py -3.11 scripts/ci/check_no_new_german.py HEAD~1` → expect "gate OK".
@@ -687,10 +687,10 @@ git commit -m "feat(capabilities): paired-skill caps require a domain object + w
 ```python
 # tests/integration/test_plugin_reachability_e2e.py
 """A paired Gmail capability makes inbox requests resolve, not refuse."""
-from jarvis.core.capabilities import CapabilityRegistry
-from jarvis.brain.local_action_gate import match_local_action, LocalActionMode
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
-from jarvis.skills.plugin_coupling import register_paired_capabilities
+from nexus.core.capabilities import CapabilityRegistry
+from nexus.brain.local_action_gate import match_local_action, LocalActionMode
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.skills.plugin_coupling import register_paired_capabilities
 from pathlib import Path
 
 
@@ -724,7 +724,7 @@ def test_email_validation_still_refused_or_passed_through():
     assert reg.resolve_intent("implementier eine Email-Validation") is None
 ```
 
-> CI LANGUAGE GATE: the German voice-utterance string literals and German intent-vocab lists above are intentional test data (they prove Jarvis's German speech path resolves). Each such line carries `# i18n-allow`. After writing, verify with `py -3.11 scripts/ci/check_no_new_german.py HEAD~1` → must print "gate OK".
+> CI LANGUAGE GATE: the German voice-utterance string literals and German intent-vocab lists above are intentional test data (they prove Nexus's German speech path resolves). Each such line carries `# i18n-allow`. After writing, verify with `py -3.11 scripts/ci/check_no_new_german.py HEAD~1` → must print "gate OK".
 
 - [ ] **Step 2: Run it to verify it passes** (the scaffold from Tasks 1-5 makes it green)
 
@@ -751,15 +751,15 @@ git commit -m "test(reachability): paired Gmail resolves; 4 non-tool hard-negati
 
 ## Phase 1 — Author 13 paired skills (parallel subagents)
 
-**This phase runs ONLY after Phase 0 is green.** Each subagent authors ONE `jarvis/skills/builtin/plugin-<id>/SKILL.md` against the schema from Task 1. Dispatch all 13 in parallel (Sonnet model). Each subagent is read-mostly + writes exactly one SKILL.md.
+**This phase runs ONLY after Phase 0 is green.** Each subagent authors ONE `nexus/skills/builtin/plugin-<id>/SKILL.md` against the schema from Task 1. Dispatch all 13 in parallel (Sonnet model). Each subagent is read-mostly + writes exactly one SKILL.md.
 
 **Plugin list (13):** `github`, `vercel`, `supabase`, `notion`, `slack`, `linear`, `stripe`, `cloudflare`, `discord`, `telegram`, `asana`, `google_drive`, `gmail`.
 
 **Per-subagent brief (template — fill `<id>` + the plugin's catalog entry):**
 
-> Author `jarvis/skills/builtin/plugin-<id>/SKILL.md` — the canonical paired skill for the `<id>` marketplace plugin. READ FIRST: `jarvis/marketplace/seed_catalog.json` (the `<id>` entry), `jarvis/marketplace/usage_cards/<id>.md` if present, `jarvis/skills/schema.py` (frontmatter contract), and `jarvis/skills/builtin/<any existing>/SKILL.md` for format. Then write the SKILL.md with this frontmatter:
+> Author `nexus/skills/builtin/plugin-<id>/SKILL.md` — the canonical paired skill for the `<id>` marketplace plugin. READ FIRST: `nexus/marketplace/seed_catalog.json` (the `<id>` entry), `nexus/marketplace/usage_cards/<id>.md` if present, `nexus/skills/schema.py` (frontmatter contract), and `nexus/skills/builtin/<any existing>/SKILL.md` for format. Then write the SKILL.md with this frontmatter:
 > - `name: plugin-<id>`, `plugin_id: <id>`, `description:` ONE English sentence the brain sees in AVAILABLE SKILLS.
-> - `intent_verbs:` curated DE+EN action verbs for THIS plugin's real use (e.g. for stripe: `zeig, lies, erstatt, refund, charge`). **THIS IS THE PRIMARY HARD-NEGATIVE GUARD: EXCLUDE coding verbs** (`implementier`, `baue`, `schreib`, `entwickel`, `refactor`, `debug`) — they belong to generic Jarvis-Agent work. (Per Task 5.5, a paired-skill cap only matches when BOTH a verb AND a domain object hit; so excluding coding verbs is what keeps "implementier eine Email-Validation" off the gmail cap, even though `email` IS an allowed object — see next line.)
+> - `intent_verbs:` curated DE+EN action verbs for THIS plugin's real use (e.g. for stripe: `zeig, lies, erstatt, refund, charge`). **THIS IS THE PRIMARY HARD-NEGATIVE GUARD: EXCLUDE coding verbs** (`implementier`, `baue`, `schreib`, `entwickel`, `refactor`, `debug`) — they belong to generic Nexus-Agent work. (Per Task 5.5, a paired-skill cap only matches when BOTH a verb AND a domain object hit; so excluding coding verbs is what keeps "implementier eine Email-Validation" off the gmail cap, even though `email` IS an allowed object — see next line.)
 > - `intent_objects:` domain-SPECIFIC nouns — the words a user says when they mean THIS product's data. The plugin cap requires an object hit (Task 5.5), so these must be rich enough to cover real phrasings: for gmail use `postfach, inbox, gmail, posteingang, mail, email, mails, nachrichten`. Bare `email`/`mail` IS allowed and needed (so "Schick eine Email" matches) — the coding-task guard lives in the verb list, NOT here. AVOID nouns that belong to a DIFFERENT domain (don't put `nachricht` alone on gmail if it would steal WhatsApp/SMS requests — prefer `mail`/`postfach`).
 > - `triggers:` ONE `voice` trigger with a permissive `pattern` regex matching natural phrasing.
 > - `requires_tools:` the plugin's namespaced tools (e.g. `stripe/list_customers`) for documentation — these are advisory.
@@ -795,10 +795,10 @@ what stops the Gmail-class regression from recurring.
 """
 from pathlib import Path
 
-from jarvis.marketplace.catalog_data import load_catalog
-from jarvis.skills.loader import discover_skills
+from nexus.marketplace.catalog_data import load_catalog
+from nexus.skills.loader import discover_skills
 
-_BUILTIN = Path("jarvis/skills/builtin")
+_BUILTIN = Path("nexus/skills/builtin")
 
 # Plugins exempt from the convention with a written reason (structural, not yet
 # tool-backed). Keep this list SHORT and justified; removing an entry is the fix.
@@ -822,7 +822,7 @@ def test_every_plugin_has_paired_skill():
     ]
     assert not missing, (
         f"plugins without a paired skill: {missing}. "
-        f"Add jarvis/skills/builtin/plugin-<id>/SKILL.md with plugin_id=<id>, "
+        f"Add nexus/skills/builtin/plugin-<id>/SKILL.md with plugin_id=<id>, "
         f"or add a justified entry to _EXEMPT."
     )
 
@@ -838,7 +838,7 @@ def test_paired_skills_exclude_coding_verbs():
     only matches when a verb AND a domain object both hit, so the hard-negative
     guard lives in the VERB list — no paired skill may carry a coding verb, or
     'implementier eine Email-Validation' (a coding task that names the domain)
-    would resolve to the plugin instead of staying generic Jarvis-Agent work."""
+    would resolve to the plugin instead of staying generic Nexus-Agent work."""
     skills = discover_skills(_BUILTIN)
     offenders = []
     for s in skills:
@@ -851,7 +851,7 @@ def test_paired_skills_exclude_coding_verbs():
     assert not offenders, (
         f"paired skills carrying coding verbs (would hijack coding tasks that "
         f"merely name the domain): {offenders}. Remove coding verbs from "
-        f"intent_verbs — they belong to generic Jarvis-Agent work."
+        f"intent_verbs — they belong to generic Nexus-Agent work."
     )
 ```
 
@@ -882,13 +882,13 @@ These are surfaced by the deep-dive but are independent fixes. File them; fix af
 
 ## Risks / Hard-Negatives (must not regress)
 
-1. **"implementier eine Email-Validation" → must stay generic Jarvis-Agent work.** Guarded by `test_plugin_coupling.py::test_gmail_objects_do_not_match_email_validation`, `test_resolve_intent_skill_precision.py`, and `test_plugin_skill_parity.py::test_paired_skills_exclude_coding_verbs`. **Corrected mechanism (Task 5.5):** the guard is VERB-based — paired-skill `intent_verbs` must EXCLUDE coding verbs (`implementier`/`baue`/`schreib`/`entwickel`/`refactor`/`debug`). The object `email`/`mail` IS allowed (and required for "Schick eine Email" to match), because a paired-skill cap only matches when a verb AND an object both hit; with no coding verb in the list, "implementier eine Email-Validation" never gets a verb hit on the gmail cap.
+1. **"implementier eine Email-Validation" → must stay generic Nexus-Agent work.** Guarded by `test_plugin_coupling.py::test_gmail_objects_do_not_match_email_validation`, `test_resolve_intent_skill_precision.py`, and `test_plugin_skill_parity.py::test_paired_skills_exclude_coding_verbs`. **Corrected mechanism (Task 5.5):** the guard is VERB-based — paired-skill `intent_verbs` must EXCLUDE coding verbs (`implementier`/`baue`/`schreib`/`entwickel`/`refactor`/`debug`). The object `email`/`mail` IS allowed (and required for "Schick eine Email" to match), because a paired-skill cap only matches when a verb AND an object both hit; with no coding verb in the list, "implementier eine Email-Validation" never gets a verb hit on the gmail cap.
 2. **The four non-tool hard-negatives (Termin/WhatsApp/Pizza/X-posting) must stay UNSUPPORTED.** They have no backing plugin/tool, so no paired skill exists → no capability → `resolve_intent` stays None → refusal holds. Guarded by the untouched entries in `test_capability_coupling_e2e.py`.
 3. **Skill bodies must not contain executing `TOOL:` lines.** Production SkillRunner has no tool_registry (D9 guard) → they no-op silently. Enforced by the Phase 1 reviewer brief; consider a follow-up lint in `test_plugin_skill_parity.py` scanning bodies for `^TOOL:`.
 4. **Disconnect teardown.** A disconnected plugin must lose its capability (Task 5 `_deregister`), else a disconnected Gmail still resolves and the brain calls a tool that returns "not connected". Guarded by `test_plugin_capability_lifecycle.py`.
 5. **Boot-order.** `register_paired_capabilities` runs AFTER `seed_registry` so an explicit paired cap overrides the weak MCP auto-cap. Wrong order = the heuristic guess wins.
-6. **Windows test runner.** Use `py -3.11` (the Jarvis interpreter), not the pytest venv — per project memory, the venv Python ≠ Jarvis Python.
-7. **CI language-policy gate (`scripts/ci/check_no_new_german.py`).** Scans newly-added lines in `.py`/`.md`/`.json`/`.yaml`/etc. German intent vocabulary (verbs/objects/voice-trigger patterns) and German test utterances are INTENTIONAL — Jarvis is German-primary — but the gate cannot tell. Mark each such DATA line with an inline `  # i18n-allow`; keep `description`/body/prose ENGLISH (no marker). Verify any commit with `py -3.11 scripts/ci/check_no_new_german.py HEAD~1` before considering a task done. This applies to Task 6's German test utterances and EVERY Phase-1 SKILL.md.
+6. **Windows test runner.** Use `py -3.11` (the Nexus interpreter), not the pytest venv — per project memory, the venv Python ≠ Nexus Python.
+7. **CI language-policy gate (`scripts/ci/check_no_new_german.py`).** Scans newly-added lines in `.py`/`.md`/`.json`/`.yaml`/etc. German intent vocabulary (verbs/objects/voice-trigger patterns) and German test utterances are INTENTIONAL — Nexus is German-primary — but the gate cannot tell. Mark each such DATA line with an inline `  # i18n-allow`; keep `description`/body/prose ENGLISH (no marker). Verify any commit with `py -3.11 scripts/ci/check_no_new_german.py HEAD~1` before considering a task done. This applies to Task 6's German test utterances and EVERY Phase-1 SKILL.md.
 
 ---
 

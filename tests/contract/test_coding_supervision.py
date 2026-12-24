@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AgenticIdePaneActivity
-from jarvis.society.coding_supervision import CodingSupervision, assignment_prompt
+from nexus.core.bus import EventBus
+from nexus.core.events import AgenticIdePaneActivity
+from nexus.society.coding_supervision import CodingSupervision, assignment_prompt
 from tests.contract.test_society_coding_sessions import open_one
 from tests.contract.test_society_coding_sessions import rig as rig
 
@@ -276,8 +276,8 @@ async def test_activity_subscription_is_prompt_and_unsubscribes(supervised, monk
 
 
 async def test_stale_real_terminal_input_cannot_receive_reply(rig, tmp_path, monkeypatch):
-    from jarvis.agentic_ide.activity import Reading
-    from jarvis.agentic_ide.session import SessionError, Terminal
+    from nexus.agentic_ide.activity import Reading
+    from nexus.agentic_ide.session import SessionError, Terminal
 
     opened = await open_one(rig, tmp_path)
     monkeypatch.setattr(Terminal, "reading", lambda self: Reading("asking", 1))
@@ -304,7 +304,7 @@ def test_long_assignment_is_refused_instead_of_truncated():
 
 async def test_ordinary_followups_inherit_scope_but_dialogs_keep_approval(supervised):
     rt, tool, agent, _, gateway, supervisor, args = supervised
-    from jarvis.society.surface import coding_tool_for_session
+    from nexus.society.surface import coding_tool_for_session
 
     gateway.snapshot["activity"] = "waiting"
     await supervisor.tick(supervisor.key(args))
@@ -329,8 +329,8 @@ async def test_ordinary_followups_inherit_scope_but_dialogs_keep_approval(superv
 
 
 async def test_text_reply_cannot_answer_an_approval_dialog(rig, tmp_path, monkeypatch):
-    from jarvis.agentic_ide.activity import Reading
-    from jarvis.agentic_ide.session import SessionError, Terminal
+    from nexus.agentic_ide.activity import Reading
+    from nexus.agentic_ide.session import SessionError, Terminal
 
     opened = await open_one(rig, tmp_path)
     monkeypatch.setattr(Terminal, "reading", lambda self: Reading("asking", 1))
@@ -376,7 +376,7 @@ async def test_interrupted_initial_assignment_is_not_replayed(supervised, monkey
 
 
 async def test_observation_keeps_newest_question_under_context_cap(rig, tmp_path, monkeypatch):
-    from jarvis.agentic_ide import agent_transcript
+    from nexus.agentic_ide import agent_transcript
 
     opened = await open_one(rig, tmp_path)
     latest = {"kind": "assistant_text", "text": "Which project branch?"}

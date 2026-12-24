@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.local_outcome_gate import (
+from nexus.brain.local_outcome_gate import (
     RUN_SHELL_OUTCOME_DIRECTIVE,
     RUN_SHELL_TIMER_DIRECTIVE,
     resolve_local_outcome_mandate,
@@ -19,9 +19,9 @@ from jarvis.brain.local_outcome_gate import (
 
 # The maintainer's canonical failing request (2026-08-08) leads the list.
 MANDATE_UTTERANCES = [
-    "Erstell einen neuen Ordner namens Personal Jarvis auf meinem Desktop",
+    "Erstell einen neuen Ordner namens Personal Nexus auf meinem Desktop",
     "Kannst du bitte einen neuen Ordner auf dem Desktop erstellen?",
-    "Hey Jarvis, leg mal ein Verzeichnis für Rechnungen an",
+    "Hey Nexus, leg mal ein Verzeichnis für Rechnungen an",
     "Lösch die Datei alt.txt aus dem Downloads-Ordner",
     "Benenn die Datei Bericht.docx in Final.docx um",
     "Verschieb die Zip auf den Desktop",

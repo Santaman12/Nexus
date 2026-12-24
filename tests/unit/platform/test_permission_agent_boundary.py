@@ -28,16 +28,16 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import ErrorOccurred, Event, PermissionNeeded, PermissionResolved
-from jarvis.platform import permission_service as service_module
-from jarvis.platform.permissions import PermissionId, PermissionState
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import ErrorOccurred, Event, PermissionNeeded, PermissionResolved
+from nexus.platform import permission_service as service_module
+from nexus.platform.permissions import PermissionId, PermissionState
+from nexus.ui.web.server import WebServer
 from tests.fakes.fake_tcc import DialogPolicy, FakeTCC, install_port
 
 _ROOT = Path(__file__).resolve().parents[3]
-_JARVIS = _ROOT / "jarvis"
+_NEXUS = _ROOT / "nexus"
 
 # Packages an agent (the router, a worker, an MCP client, a tool) can reach.
 _AGENT_REACHABLE = (
@@ -62,9 +62,9 @@ _FORBIDDEN_TEXT = ("/api/permissions", "permissions_routes")
 # conscious decision: add it here, in the same change.
 _EVENT_CONSTRUCTORS = frozenset(
     {
-        "jarvis/platform/permission_service.py",
-        "jarvis/core/events.py",
-        "jarvis/audio/capture.py",
+        "nexus/platform/permission_service.py",
+        "nexus/core/events.py",
+        "nexus/audio/capture.py",
     }
 )
 _PERMISSION_TOOL_NAME = re.compile(r"permission|privacy|tcc|consent", re.IGNORECASE)
@@ -72,14 +72,14 @@ _PERMISSION_TOOL_NAME = re.compile(r"permission|privacy|tcc|consent", re.IGNOREC
 
 def _python_files(*relative: str) -> Iterator[Path]:
     for directory in relative:
-        base = _JARVIS / directory
+        base = _NEXUS / directory
         if base.is_dir():
             yield from sorted(base.rglob("*.py"))
 
 
 def _tool_entry_point_names() -> list[str]:
     pyproject = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    return sorted(pyproject["project"]["entry-points"]["jarvis.tool"])
+    return sorted(pyproject["project"]["entry-points"]["nexus.tool"])
 
 
 # ----------------------------------------------------------------------
@@ -88,7 +88,7 @@ def _tool_entry_point_names() -> list[str]:
 
 
 def test_no_registered_tool_is_named_after_a_permission_operation() -> None:
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     names = [*_tool_entry_point_names(), *ROUTER_TOOLS]
 
@@ -127,7 +127,7 @@ def test_no_agent_reachable_package_triggers_or_answers_a_permission_request() -
 
 def test_only_the_known_backend_modules_construct_the_permission_events() -> None:
     offenders: list[str] = []
-    for path in _JARVIS.rglob("*.py"):
+    for path in _NEXUS.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         if "PermissionNeeded(" not in text and "PermissionResolved(" not in text:
             continue
@@ -153,7 +153,7 @@ async def test_inbound_ws_frames_cannot_publish_a_permission_event() -> None:
         seen.append(event)
 
     bus.subscribe_all(collect)
-    server = WebServer(JarvisConfig(), bus=bus)
+    server = WebServer(NexusConfig(), bus=bus)
     lock = asyncio.Lock()
     forged: list[dict[str, Any]] = [
         {"type": "event", "event": "PermissionResolved", "permissions": ["microphone"]},
@@ -190,7 +190,7 @@ def _call_name(call: ast.Call) -> str:
 
 
 def test_the_web_server_attaches_the_bus_before_anything_else_in_start() -> None:
-    tree = ast.parse((_JARVIS / "ui/web/server.py").read_text(encoding="utf-8"))
+    tree = ast.parse((_NEXUS / "ui/web/server.py").read_text(encoding="utf-8"))
     start = next(
         node
         for cls in tree.body
@@ -212,7 +212,7 @@ def test_the_web_server_attaches_the_bus_before_anything_else_in_start() -> None
 
 
 def test_the_desktop_app_attaches_the_bus_before_the_speech_task_can_ask() -> None:
-    tree = ast.parse((_JARVIS / "ui/desktop_app.py").read_text(encoding="utf-8"))
+    tree = ast.parse((_NEXUS / "ui/desktop_app.py").read_text(encoding="utf-8"))
     attach = [c for c in _calls_in(tree) if _call_name(c) == "_attach_permission_bus"]
     speech = [c for c in _calls_in(tree) if _call_name(c) == "_start_speech_and_orb"]
 
@@ -228,8 +228,8 @@ async def test_a_fresh_mac_boots_without_a_request_or_an_implicit_prompt(
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from jarvis.ui.web.control_auth import require_control_key_or_session
-    from jarvis.ui.web.permissions_routes import router
+    from nexus.ui.web.control_auth import require_control_key_or_session
+    from nexus.ui.web.permissions_routes import router
 
     tcc = FakeTCC(default_policy=DialogPolicy.NEVER_ANSWERED)  # every permission undecided
     install_port(monkeypatch, tcc.port("darwin"))  # type: ignore[arg-type]

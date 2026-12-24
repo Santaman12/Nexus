@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-01
 **Status:** Approved (design); pending implementation plan
-**Area:** `jarvis/marketplace/`, `jarvis/ui/web/marketplace_routes.py`, `jarvis/ui/web/frontend/src/views/PluginsView.tsx`, `jarvis/channels/telegram.py` (reuse)
+**Area:** `nexus/marketplace/`, `nexus/ui/web/marketplace_routes.py`, `nexus/ui/web/frontend/src/views/PluginsView.tsx`, `nexus/channels/telegram.py` (reuse)
 
 ---
 
@@ -15,7 +15,7 @@ connectable plugins.
 The "Coming Soon" strip is a hardcoded array (`COMING_SOON` in `PluginsView.tsx`); the
 frontend already drops any teaser that gains a real catalog entry (`ComingSoonStrip`
 filters names present in the live catalog). So the primary deliverable for most providers
-is a **catalog entry** in `jarvis/marketplace/seed_catalog.json` — no new frontend
+is a **catalog entry** in `nexus/marketplace/seed_catalog.json` — no new frontend
 components.
 
 ### Hard requirements (from the maintainer)
@@ -107,7 +107,7 @@ Citations live in the research appendix (§9).
   `pat_paste` with `Authorization: Bot <token>` validation; wired to the community
   `mcp-discord` stdio server. Requires creating an Application+Bot and inviting it.
 - **Telegram**: no OAuth at all. The repo already has a first-class bidirectional
-  `TelegramChannel` (`jarvis/channels/telegram.py`, secret `telegram_bot_token`, long-poll,
+  `TelegramChannel` (`nexus/channels/telegram.py`, secret `telegram_bot_token`, long-poll,
   allowlist, `scrub_for_voice`, EventBus). "Connect Telegram" = validate the bot token and
   enable that channel — richer and more cloud-first than a duplicate Node MCP server.
   Validation quirk: Telegram puts the token in the **URL path** (`/bot<token>/getMe`),
@@ -162,7 +162,7 @@ driven by a new optional catalog field on `OAuthPkceLoopbackAuth`. Used by Asana
 ### 4.6 OAuth-app-required entries (Asana, Gmail, Drive)
 
 Ship the catalog entries with a placeholder `client_id`
-(`REPLACE_WITH_JARVIS_<PROVIDER>_CLIENT_ID`, the established Slack precedent) plus a
+(`REPLACE_WITH_NEXUS_<PROVIDER>_CLIENT_ID`, the established Slack precedent) plus a
 per-provider `instruction_md` click-path. The maintainer registers the app, supplies the
 client_id, and it is written into the `data/plugin_catalog.json` override (not committed).
 Gmail + Drive share one Google client_id.
@@ -256,7 +256,7 @@ community server that runs its own separate OAuth. Drive uses Google's official 
   Docs: `https://docs.discord.com/developers/topics/oauth2`, `/reference`.
 - **Telegram:** bot token via `https://t.me/BotFather`; validate
   `https://api.telegram.org/bot<token>/getMe` (token in path, no header, body `ok==true`).
-  Reuse `jarvis/channels/telegram.py` (`telegram_bot_token`). Docs:
+  Reuse `nexus/channels/telegram.py` (`telegram_bot_token`). Docs:
   `https://core.telegram.org/bots/api`.
 - **Gmail:** `oauth_pkce_loopback`, Desktop client; scopes `gmail.readonly` (restricted) +
   `gmail.send` (sensitive); **7-day refresh-token expiry in Testing status** →

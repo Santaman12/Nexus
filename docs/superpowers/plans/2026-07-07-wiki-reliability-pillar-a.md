@@ -6,7 +6,7 @@
 "write this to the wiki" request produces a visible note file (or an honest
 failure message) on any OS, with the weakest free model and any single key.
 
-**Architecture:** Evolve the existing subsystem (`jarvis/memory/wiki/`), per
+**Architecture:** Evolve the existing subsystem (`nexus/memory/wiki/`), per
 the approved spec
 `docs/superpowers/specs/2026-07-07-wiki-reliability-and-premium-rag-design.md`
 (Pillar A only; Pillar B Premium tier is deferred and OUT OF SCOPE). Three
@@ -14,7 +14,7 @@ waves: (1) vault path + Obsidian vault choice, (2) deterministic explicit
 command path with confirm-after-write, (3) ambient tuning + health surface.
 
 **Tech Stack:** Python 3.11+ (FastAPI, Pydantic, SQLite/FTS5, asyncio), React/
-TypeScript frontend (`jarvis/ui/web/frontend/`), pytest (asyncio_mode=auto,
+TypeScript frontend (`nexus/ui/web/frontend/`), pytest (asyncio_mode=auto,
 fakes in `tests/fakes/` — never `unittest.mock`).
 
 ## Global Constraints
@@ -25,7 +25,7 @@ fakes in `tests/fakes/` — never `unittest.mock`).
 - AP-3: tools run only via `ToolExecutor.execute()` — never `Tool.execute()`.
 - AP-9 / AP-26: nothing new on the voice hot path or the boot critical path;
   background work never blocks or crashes the turn.
-- AP-7: `jarvis.toml` mutations only via `jarvis/core/config_writer.py`.
+- AP-7: `nexus.toml` mutations only via `nexus/core/config_writer.py`.
 - AP-16: every new config sub-table keeps `model_config = ConfigDict(extra="allow")`.
 - User-facing runtime phrases carry ALL supported languages (de/en/es) and are
   resolved per turn — no two-language tables (CLAUDE.md §1 runtime rules).
@@ -47,16 +47,16 @@ fakes in `tests/fakes/` — never `unittest.mock`).
 ### Task 1: Canonical CWD-independent vault-root resolver (spec A7)
 
 **Files:**
-- Create: `jarvis/memory/wiki/vault_root.py`
-- Modify: `jarvis/ui/web/server.py:2186-2190` and `:2250-2252`
-- Modify: `jarvis/ui/web/wiki_routes.py:64-82` (`_resolve_vault_root`)
-- Modify: `jarvis/ui/web/setup_routes.py:92-117` (`_resolve_vault_path`)
+- Create: `nexus/memory/wiki/vault_root.py`
+- Modify: `nexus/ui/web/server.py:2186-2190` and `:2250-2252`
+- Modify: `nexus/ui/web/wiki_routes.py:64-82` (`_resolve_vault_root`)
+- Modify: `nexus/ui/web/setup_routes.py:92-117` (`_resolve_vault_path`)
 - Modify: any remaining `Path.cwd()`-based vault resolution found by grep
-  (check `jarvis/brain/wiki_context.py`, `jarvis/memory/wiki/cli.py`)
+  (check `nexus/brain/wiki_context.py`, `nexus/memory/wiki/cli.py`)
 - Test: `tests/unit/memory/wiki/test_vault_root.py`
 
 **Interfaces:**
-- Consumes: `jarvis.core.paths.repo_root() -> Path` (exists).
+- Consumes: `nexus.core.paths.repo_root() -> Path` (exists).
 - Produces: `resolve_vault_root(raw, *, cwd=None) -> VaultRootResolution`
   with fields `path: Path`, `source: str` (`"absolute" | "repo_root" |
   "legacy_cwd"`), `legacy_conflict: bool`. Later tasks (5) read
@@ -69,8 +69,8 @@ fakes in `tests/fakes/` — never `unittest.mock`).
 """Vault-root resolution must not depend on the process CWD (spec A7)."""
 from pathlib import Path
 
-from jarvis.core.paths import repo_root
-from jarvis.memory.wiki.vault_root import resolve_vault_root
+from nexus.core.paths import repo_root
+from nexus.memory.wiki.vault_root import resolve_vault_root
 
 
 def test_relative_root_anchors_to_repo_root_not_cwd(tmp_path):
@@ -106,17 +106,17 @@ def test_none_falls_back_to_default_relative_root(tmp_path):
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/memory/wiki/test_vault_root.py -v`
-Expected: FAIL — `ModuleNotFoundError: jarvis.memory.wiki.vault_root`
+Expected: FAIL — `ModuleNotFoundError: nexus.memory.wiki.vault_root`
 
 - [ ] **Step 3: Implement the resolver**
 
 ```python
-# jarvis/memory/wiki/vault_root.py
+# nexus/memory/wiki/vault_root.py
 """Single canonical vault-root resolution (spec A7).
 
 Every consumer of ``[wiki_integration].vault_root`` resolves through
 :func:`resolve_vault_root`. A relative root anchors to the repo root
-(``jarvis/core/paths.repo_root()``), never to ``Path.cwd()`` — a desktop
+(``nexus/core/paths.repo_root()``), never to ``Path.cwd()`` — a desktop
 launch from another directory used to read/write a different vault than
 the UI displayed.
 
@@ -132,7 +132,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from jarvis.core.paths import repo_root
+from nexus.core.paths import repo_root
 
 _DEFAULT_RELATIVE = Path("wiki/obsidian-vault")
 
@@ -198,7 +198,7 @@ Expected: 4 passed
 
 - [ ] **Step 5: Rewire all call sites**
 
-In `jarvis/ui/web/server.py::_init_wiki_integration` replace
+In `nexus/ui/web/server.py::_init_wiki_integration` replace
 
 ```python
         vault_root = Path(wiki_cfg.vault_root)
@@ -211,7 +211,7 @@ In `jarvis/ui/web/server.py::_init_wiki_integration` replace
 with
 
 ```python
-        from jarvis.memory.wiki.vault_root import resolve_vault_root
+        from nexus.memory.wiki.vault_root import resolve_vault_root
 
         vault_root = resolve_vault_root(wiki_cfg.vault_root).path
 ```
@@ -222,10 +222,10 @@ return `resolve_vault_root(raw).path` at the end), and in
 `setup_routes._resolve_vault_path` (drop the `repo_root` app-state fallback in
 favor of the resolver). Then sweep for stragglers:
 
-Run: `grep -rn "vault_root" jarvis/ --include='*.py' | grep -i "cwd"`
+Run: `grep -rn "vault_root" nexus/ --include='*.py' | grep -i "cwd"`
 Expected: no remaining `Path.cwd()`-based vault resolution outside
-`vault_root.py` itself. Also check `jarvis/brain/wiki_context.py` and
-`jarvis/memory/wiki/cli.py` resolve through the new function
+`vault_root.py` itself. Also check `nexus/brain/wiki_context.py` and
+`nexus/memory/wiki/cli.py` resolve through the new function
 (`tests/unit/brain/test_wiki_injector_vault_root.py` guards the injector —
 update it if it pinned the old convention).
 
@@ -237,7 +237,7 @@ Expected: PASS (fix any test that asserted the old CWD convention)
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/memory/wiki/vault_root.py jarvis/ui/web/server.py jarvis/ui/web/wiki_routes.py jarvis/ui/web/setup_routes.py tests/unit/memory/wiki/test_vault_root.py
+git add nexus/memory/wiki/vault_root.py nexus/ui/web/server.py nexus/ui/web/wiki_routes.py nexus/ui/web/setup_routes.py tests/unit/memory/wiki/test_vault_root.py
 # plus any straggler files updated in Step 5
 git commit -m "fix(wiki): resolve vault root against repo root, not CWD"
 ```
@@ -247,7 +247,7 @@ git commit -m "fix(wiki): resolve vault root against repo root, not CWD"
 ### Task 2: Cross-platform obsidian.json discovery
 
 **Files:**
-- Modify: `jarvis/setup/obsidian.py:206-216` (`_default_obsidian_config_path`)
+- Modify: `nexus/setup/obsidian.py:206-216` (`_default_obsidian_config_path`)
 - Test: `tests/unit/setup/test_obsidian_detector.py` (extend)
 
 **Interfaces:**
@@ -265,12 +265,12 @@ class TestDefaultConfigPathCrossPlatform:
 
     def test_windows_uses_appdata(self, monkeypatch, tmp_path):
         monkeypatch.setenv("APPDATA", str(tmp_path))
-        from jarvis.setup.obsidian import _default_obsidian_config_path
+        from nexus.setup.obsidian import _default_obsidian_config_path
         p = _default_obsidian_config_path(platform="win32")
         assert p == tmp_path / "obsidian" / "obsidian.json"
 
     def test_macos_uses_application_support(self, monkeypatch):
-        from jarvis.setup.obsidian import _default_obsidian_config_path
+        from nexus.setup.obsidian import _default_obsidian_config_path
         p = _default_obsidian_config_path(platform="darwin")
         assert p == (
             Path.home() / "Library" / "Application Support"
@@ -279,13 +279,13 @@ class TestDefaultConfigPathCrossPlatform:
 
     def test_linux_prefers_xdg_config_home(self, monkeypatch, tmp_path):
         monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
-        from jarvis.setup.obsidian import _default_obsidian_config_path
+        from nexus.setup.obsidian import _default_obsidian_config_path
         p = _default_obsidian_config_path(platform="linux")
         assert p == tmp_path / "obsidian" / "obsidian.json"
 
     def test_linux_falls_back_to_dot_config(self, monkeypatch):
         monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-        from jarvis.setup.obsidian import _default_obsidian_config_path
+        from nexus.setup.obsidian import _default_obsidian_config_path
         p = _default_obsidian_config_path(platform="linux")
         assert p == Path.home() / ".config" / "obsidian" / "obsidian.json"
 ```
@@ -297,7 +297,7 @@ Expected: FAIL — `TypeError: _default_obsidian_config_path() got an unexpected
 
 - [ ] **Step 3: Implement**
 
-Replace `_default_obsidian_config_path` in `jarvis/setup/obsidian.py`:
+Replace `_default_obsidian_config_path` in `nexus/setup/obsidian.py`:
 
 ```python
 def _default_obsidian_config_path(platform: str | None = None) -> Path:
@@ -337,7 +337,7 @@ Expected: PASS (including the pre-existing detector/register tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/setup/obsidian.py tests/unit/setup/test_obsidian_detector.py
+git add nexus/setup/obsidian.py tests/unit/setup/test_obsidian_detector.py
 git commit -m "feat(setup): platform-aware obsidian.json discovery (macOS/Linux)"
 ```
 
@@ -346,14 +346,14 @@ git commit -m "feat(setup): platform-aware obsidian.json discovery (macOS/Linux)
 ### Task 3: Obsidian connect with vault choice — backend (spec A6)
 
 **Files:**
-- Modify: `jarvis/ui/web/setup_routes.py` (extend register endpoint; add
+- Modify: `nexus/ui/web/setup_routes.py` (extend register endpoint; add
   vault-list endpoint)
-- Modify: `jarvis/memory/wiki/fts_index.py` (add `rebuild_index`)
+- Modify: `nexus/memory/wiki/fts_index.py` (add `rebuild_index`)
 - Test: `tests/unit/ui/web/test_setup_routes_vault_choice.py` (new)
 
 **Interfaces:**
 - Consumes: `read_obsidian_vaults()` (Task 2), `resolve_vault_root` (Task 1),
-  `jarvis/core/config_writer.py` (existing atomic TOML writer — read its
+  `nexus/core/config_writer.py` (existing atomic TOML writer — read its
   public API before wiring; AP-7), `fts_index.index_vault(vault_root, conn)`
   (exists).
 - Produces:
@@ -382,7 +382,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web import setup_routes
+from nexus.ui.web import setup_routes
 
 
 def _app(tmp_path: Path, obsidian_json: dict | None) -> FastAPI:
@@ -390,7 +390,7 @@ def _app(tmp_path: Path, obsidian_json: dict | None) -> FastAPI:
     app.include_router(setup_routes.router)
 
     class _WikiCfg:
-        vault_root = tmp_path / "jarvis-vault"
+        vault_root = tmp_path / "nexus-vault"
 
     class _Cfg:
         wiki_integration = _WikiCfg()
@@ -415,7 +415,7 @@ def test_vault_list_returns_registered_vaults(tmp_path):
     assert body["vaults"][0]["path"] == str(user_vault)
 
 
-def test_register_existing_mode_points_vault_root_into_jarvis_subfolder(
+def test_register_existing_mode_points_vault_root_into_nexus_subfolder(
     tmp_path, monkeypatch,
 ):
     user_vault = tmp_path / "MyVault"
@@ -434,9 +434,9 @@ def test_register_existing_mode_points_vault_root_into_jarvis_subfolder(
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["active_vault_root"] == str(user_vault / "Jarvis")
+    assert body["active_vault_root"] == str(user_vault / "Nexus")
     assert body["restart_required"] is True
-    assert (user_vault / "Jarvis").is_dir()          # subfolder created
+    assert (user_vault / "Nexus").is_dir()          # subfolder created
     assert written                                    # config write happened
 
 
@@ -457,22 +457,22 @@ Expected: FAIL — 404 on `/api/setup/obsidian/vaults`, then missing fields
 
 - [ ] **Step 3: Implement the backend**
 
-In `jarvis/ui/web/setup_routes.py`:
+In `nexus/ui/web/setup_routes.py`:
 
-1. Read `jarvis/core/config_writer.py` and identify its public atomic-update
+1. Read `nexus/core/config_writer.py` and identify its public atomic-update
    function; wrap it in a module-level seam so tests can stub it:
 
 ```python
 def _write_vault_root_config(values: dict) -> None:
     """Persist ``[wiki_integration].vault_root`` atomically (AP-7).
 
-    Thin seam over jarvis.core.config_writer so tests can stub the disk
+    Thin seam over nexus.core.config_writer so tests can stub the disk
     write. ``values`` is ``{"wiki_integration": {"vault_root": "<abs path>"}}``.
     """
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     # Use config_writer's public update entry point here — check its actual
-    # name/signature in jarvis/core/config_writer.py and call it with the
+    # name/signature in nexus/core/config_writer.py and call it with the
     # nested values dict. It must be the locked tempfile+BOM-safe path.
     config_writer.update_values(values)  # adapt name to the real API
 ```
@@ -516,7 +516,7 @@ def obsidian_vaults(request: Request) -> ObsidianVaultListResponse:
 ```
 
    (Adapt the `VaultEntry` attribute access to the real model in
-   `jarvis/setup/obsidian.py` — it exposes at least the vault path.)
+   `nexus/setup/obsidian.py` — it exposes at least the vault path.)
 
 3. Extend the register endpoint: accept the optional
    `ObsidianRegisterRequest` body. `mode == "separate"` keeps the existing
@@ -531,26 +531,26 @@ def obsidian_vaults(request: Request) -> ObsidianVaultListResponse:
             active_vault_root=str(_resolve_vault_path(request)),
             restart_required=False,
         )
-    jarvis_root = target_vault / "Jarvis"
-    jarvis_root.mkdir(parents=True, exist_ok=True)
+    nexus_root = target_vault / "Nexus"
+    nexus_root.mkdir(parents=True, exist_ok=True)
     _write_vault_root_config(
-        {"wiki_integration": {"vault_root": str(jarvis_root)}}
+        {"wiki_integration": {"vault_root": str(nexus_root)}}
     )
     return ObsidianRegisterResponse(
         status="added",
-        active_vault_root=str(jarvis_root),
+        active_vault_root=str(nexus_root),
         restart_required=True,
     )
 ```
 
    Add `active_vault_root: str | None = None` and
    `restart_required: bool = False` to `ObsidianRegisterResponse`. Pointing
-   `vault_root` INTO `<vault>/Jarvis` is the containment guarantee: every
+   `vault_root` INTO `<vault>/Nexus` is the containment guarantee: every
    wiki write is physically confined to that subtree, no `AtomicWriter`
    change needed. `restart_required=True` because the running curator/FTS
    still targets the old vault until `POST /api/settings/restart-app`.
 
-4. In `jarvis/memory/wiki/fts_index.py` add:
+4. In `nexus/memory/wiki/fts_index.py` add:
 
 ```python
 def rebuild_index(vault_root: Path, conn) -> int:
@@ -574,7 +574,7 @@ if the stubbed test passes but a manual smoke call fails)
 - [ ] **Step 5: CLI coverage for the new route**
 
 New REST routes must stay CLI-reachable (`scripts/ci/check_cli_coverage.py`).
-Add a `vaults` subcommand to `jarvis/cli_ctl/commands/wiki.py` following that
+Add a `vaults` subcommand to `nexus/cli_ctl/commands/wiki.py` following that
 file's existing command pattern (same HTTP client + output style), calling
 `GET /api/setup/obsidian/vaults`.
 
@@ -584,8 +584,8 @@ Expected: exit 0
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/ui/web/setup_routes.py jarvis/memory/wiki/fts_index.py jarvis/cli_ctl/commands/wiki.py tests/unit/ui/web/test_setup_routes_vault_choice.py
-git commit -m "feat(setup): Obsidian connect vault choice — write into existing vault's Jarvis/ subfolder"
+git add nexus/ui/web/setup_routes.py nexus/memory/wiki/fts_index.py nexus/cli_ctl/commands/wiki.py tests/unit/ui/web/test_setup_routes_vault_choice.py
+git commit -m "feat(setup): Obsidian connect vault choice — write into existing vault's Nexus/ subfolder"
 ```
 
 ---
@@ -593,8 +593,8 @@ git commit -m "feat(setup): Obsidian connect vault choice — write into existin
 ### Task 4: Obsidian vault choice — frontend
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/lib/obsidian.ts` (API calls)
-- Modify: `jarvis/ui/web/frontend/src/components/wiki/ObsidianSetupDialog.tsx`
+- Modify: `nexus/ui/web/frontend/src/lib/obsidian.ts` (API calls)
+- Modify: `nexus/ui/web/frontend/src/components/wiki/ObsidianSetupDialog.tsx`
   (choice step) — check the actual component filename under
   `src/components/` (`ObsidianSetupDialog`, `ObsidianButton`,
   `ObsidianStatus` exist per the module map)
@@ -605,7 +605,7 @@ git commit -m "feat(setup): Obsidian connect vault choice — write into existin
 - Consumes: Task 3 endpoints (`GET /api/setup/obsidian/vaults`, extended
   `POST /api/setup/obsidian/register`).
 - Produces: a dialog step where the user picks "Use my existing vault"
-  (with a vault dropdown) or "Create a separate Jarvis vault"; after
+  (with a vault dropdown) or "Create a separate Nexus vault"; after
   registering, the dialog shows the active target path and, when
   `restart_required`, a restart hint wired to the existing restart action
   used elsewhere in Settings (`POST /api/settings/restart-app`).
@@ -650,9 +650,9 @@ Match the file's existing fetch/error conventions (if it uses a shared
 Extend the dialog's register flow: before calling register, render two
 option cards (radio semantics): **Use my existing vault** (enabled only when
 `fetchObsidianVaults()` returned entries; shows a `<select>` of vault names
-with the path as tooltip) and **Create a separate Jarvis vault** (default).
+with the path as tooltip) and **Create a separate Nexus vault** (default).
 On confirm call `registerObsidianVault(mode, selectedPath)`; on success
-render the returned `active_vault_root` as "Jarvis writes to: <path>" and,
+render the returned `active_vault_root` as "Nexus writes to: <path>" and,
 when `restart_required`, the restart hint/button. All new UI strings are
 English source text through the app's existing i18n mechanism (follow how
 the dialog's current strings are defined).
@@ -663,15 +663,15 @@ Write a component test covering: vault list renders both options; choosing
 "existing" + a vault calls the API with `mode: "existing"` and shows the
 returned target path. Then:
 
-Run: `cd jarvis/ui/web/frontend && npm run test`
+Run: `cd nexus/ui/web/frontend && npm run test`
 Expected: PASS
-Run: `cd jarvis/ui/web/frontend && npm run build`
+Run: `cd nexus/ui/web/frontend && npm run build`
 Expected: build succeeds
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/lib/obsidian.ts "jarvis/ui/web/frontend/src/components/wiki/ObsidianSetupDialog.tsx" jarvis/ui/web/frontend/src/components/wiki/*.test.tsx
+git add nexus/ui/web/frontend/src/lib/obsidian.ts "nexus/ui/web/frontend/src/components/wiki/ObsidianSetupDialog.tsx" nexus/ui/web/frontend/src/components/wiki/*.test.tsx
 git commit -m "feat(ui): vault choice step in Obsidian setup dialog"
 ```
 
@@ -680,16 +680,16 @@ git commit -m "feat(ui): vault choice step in Obsidian setup dialog"
 ### Task 5: Wiki health recorder + endpoint + CLI (spec A5, backend)
 
 **Files:**
-- Create: `jarvis/memory/wiki/health.py`
-- Modify: `jarvis/plugins/tool/wiki_ingest.py` (record outcomes)
-- Modify: `jarvis/memory/wiki/provider_chain.py:113-123` (record exhaustion)
-- Modify: `jarvis/ui/web/server.py` (record bootstrap outcome around
+- Create: `nexus/memory/wiki/health.py`
+- Modify: `nexus/plugins/tool/wiki_ingest.py` (record outcomes)
+- Modify: `nexus/memory/wiki/provider_chain.py:113-123` (record exhaustion)
+- Modify: `nexus/ui/web/server.py` (record bootstrap outcome around
   `_init_wiki_integration`, see `:1726-1731` catch site and `:2224`)
-- Modify: `jarvis/memory/wiki/integration.py` (record journal backlog after
+- Modify: `nexus/memory/wiki/integration.py` (record journal backlog after
   ingest/drain — reuse the sites that already call
   `journal.backlog_count()` or add one call after each consolidation)
-- Modify: `jarvis/ui/web/wiki_routes.py` (add `GET /api/wiki/health`)
-- Modify: `jarvis/cli_ctl/commands/wiki.py` (add `health` subcommand)
+- Modify: `nexus/ui/web/wiki_routes.py` (add `GET /api/wiki/health`)
+- Modify: `nexus/cli_ctl/commands/wiki.py` (add `health` subcommand)
 - Test: `tests/unit/memory/wiki/test_health.py`,
   extend `tests/unit/ui/web/test_wiki_routes.py`
 
@@ -697,7 +697,7 @@ git commit -m "feat(ui): vault choice step in Obsidian setup dialog"
 - Consumes: `vault_root.last_resolution()` (Task 1),
   `CandidateJournal.backlog_count()` (exists, `journal.py:222`).
 - Produces: module-level singleton `health` in
-  `jarvis.memory.wiki.health` with:
+  `nexus.memory.wiki.health` with:
   - `record_bootstrap(ok: bool, error: str | None = None) -> None`
   - `record_write(ok: bool, *, pages: list[str], error: str | None, source: str) -> None`
   - `record_chain_failure(detail: str) -> None`
@@ -713,7 +713,7 @@ git commit -m "feat(ui): vault choice step in Obsidian setup dialog"
 ```python
 # tests/unit/memory/wiki/test_health.py
 """WikiHealth: silent failures must become visible state (spec A5)."""
-from jarvis.memory.wiki.health import WikiHealth
+from nexus.memory.wiki.health import WikiHealth
 
 
 def test_snapshot_starts_unknown_but_valid():
@@ -755,12 +755,12 @@ def test_snapshot_is_json_safe():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/memory/wiki/test_health.py -v`
-Expected: FAIL — `ModuleNotFoundError: jarvis.memory.wiki.health`
+Expected: FAIL — `ModuleNotFoundError: nexus.memory.wiki.health`
 
 - [ ] **Step 3: Implement `health.py`**
 
 ```python
-# jarvis/memory/wiki/health.py
+# nexus/memory/wiki/health.py
 """Process-wide wiki health state (spec A5): honest, not silent.
 
 The wiki subsystem is fire-and-forget by design (AP-9) — failures must
@@ -812,7 +812,7 @@ class WikiHealth:
             self._journal_backlog = max(0, int(count))
 
     def snapshot(self) -> dict[str, Any]:
-        from jarvis.memory.wiki.vault_root import last_resolution
+        from nexus.memory.wiki.vault_root import last_resolution
 
         res = last_resolution()
         with self._lock:
@@ -831,7 +831,7 @@ class WikiHealth:
             }
 
 
-#: Process-wide singleton — import as ``from jarvis.memory.wiki.health import health``.
+#: Process-wide singleton — import as ``from nexus.memory.wiki.health import health``.
 health = WikiHealth()
 ```
 
@@ -848,7 +848,7 @@ All wiring is append-only and wrapped so a health failure never propagates:
    in every early failure return involving the curator), add:
 
 ```python
-        from jarvis.memory.wiki.health import health
+        from nexus.memory.wiki.health import health
 
         health.record_write(
             bool(applied),
@@ -865,7 +865,7 @@ All wiring is append-only and wrapped so a health failure never propagates:
    (`:113-123`), next to the existing telemetry call:
 
 ```python
-        from jarvis.memory.wiki.health import health
+        from nexus.memory.wiki.health import health
 
         health.record_chain_failure("; ".join(failure_summaries))
 ```
@@ -890,14 +890,14 @@ In `wiki_routes.py` (house envelope style):
 @router.get("/health")
 async def wiki_health(request: Request) -> dict[str, Any]:
     """Wiki subsystem health for the Wiki tab status panel (spec A5)."""
-    from jarvis.memory.wiki.health import health as _health
+    from nexus.memory.wiki.health import health as _health
 
     return {"ok": True, "health": _health.snapshot()}
 ```
 
 Extend `tests/unit/ui/web/test_wiki_routes.py` with a test asserting 200 +
 `body["health"]["journal_backlog"] == 0` on a fresh app. Add a `health`
-subcommand to `jarvis/cli_ctl/commands/wiki.py` calling `GET /api/wiki/health`
+subcommand to `nexus/cli_ctl/commands/wiki.py` calling `GET /api/wiki/health`
 (same client pattern as the file's existing commands), then:
 
 Run: `pytest tests/unit/memory/wiki/test_health.py tests/unit/ui/web/test_wiki_routes.py -v && python scripts/ci/check_cli_coverage.py`
@@ -906,7 +906,7 @@ Expected: PASS / exit 0
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/memory/wiki/health.py jarvis/plugins/tool/wiki_ingest.py jarvis/memory/wiki/provider_chain.py jarvis/ui/web/server.py jarvis/memory/wiki/integration.py jarvis/ui/web/wiki_routes.py jarvis/cli_ctl/commands/wiki.py tests/unit/memory/wiki/test_health.py tests/unit/ui/web/test_wiki_routes.py
+git add nexus/memory/wiki/health.py nexus/plugins/tool/wiki_ingest.py nexus/memory/wiki/provider_chain.py nexus/ui/web/server.py nexus/memory/wiki/integration.py nexus/ui/web/wiki_routes.py nexus/cli_ctl/commands/wiki.py tests/unit/memory/wiki/test_health.py tests/unit/ui/web/test_wiki_routes.py
 git commit -m "feat(wiki): health recorder + GET /api/wiki/health + CLI"
 ```
 
@@ -915,10 +915,10 @@ git commit -m "feat(wiki): health recorder + GET /api/wiki/health + CLI"
 ### Task 6: Ambient journal tuning (spec A4)
 
 **Files:**
-- Modify: `jarvis/core/config.py:896` (`consolidate_after_candidates` 8 → 1;
+- Modify: `nexus/core/config.py:896` (`consolidate_after_candidates` 8 → 1;
   add `flush_pending_max_age_minutes`)
-- Modify: `jarvis/memory/wiki/journal.py` (add `oldest_pending_ms()`)
-- Modify: `jarvis/memory/wiki/integration.py` (age-based flush loop)
+- Modify: `nexus/memory/wiki/journal.py` (add `oldest_pending_ms()`)
+- Modify: `nexus/memory/wiki/integration.py` (age-based flush loop)
 - Test: `tests/unit/memory/wiki/test_journal_age_flush.py` (new); adjust any
   test pinning the old threshold (grep `consolidate_after_candidates` in
   `tests/`)
@@ -940,7 +940,7 @@ git commit -m "feat(wiki): health recorder + GET /api/wiki/health + CLI"
 files forever (threshold was 8)."""
 from pathlib import Path
 
-from jarvis.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.journal import CandidateJournal
 
 
 def _mk_journal(tmp_path: Path, now_ms: list[int]) -> CandidateJournal:
@@ -966,7 +966,7 @@ def test_oldest_pending_ms_returns_first_pending(tmp_path):
 
 
 def test_default_consolidation_threshold_is_one():
-    from jarvis.core.config import SchedulerConfig
+    from nexus.core.config import SchedulerConfig
 
     cfg = SchedulerConfig()
     assert cfg.consolidate_after_candidates == 1
@@ -1054,7 +1054,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py jarvis/memory/wiki/journal.py jarvis/memory/wiki/integration.py tests/unit/memory/wiki/test_journal_age_flush.py
+git add nexus/core/config.py nexus/memory/wiki/journal.py nexus/memory/wiki/integration.py tests/unit/memory/wiki/test_journal_age_flush.py
 git commit -m "feat(wiki): consolidate ambient candidates at 3 + age-based flush"
 ```
 
@@ -1063,11 +1063,11 @@ git commit -m "feat(wiki): consolidate ambient candidates at 3 + age-based flush
 ### Task 7: Deterministic wiki-intent matcher (spec A1)
 
 **Files:**
-- Create: `jarvis/memory/wiki/intent.py`
+- Create: `nexus/memory/wiki/intent.py`
 - Test: `tests/unit/memory/wiki/test_wiki_intent.py`
 
 **Interfaces:**
-- Consumes: nothing (pure regex module — no imports from `jarvis.brain`,
+- Consumes: nothing (pure regex module — no imports from `nexus.brain`,
   keeping the layer direction clean; it gets IMPORTED by the brain layer).
 - Produces: `match_wiki_intent(user_text: str) -> WikiIntentMatch | None`;
   `WikiIntentMatch(content: str | None, matched: str)` — `content is None`
@@ -1085,12 +1085,12 @@ fixtures under test (closed-list categories 3+4).
 """
 import pytest
 
-from jarvis.memory.wiki.intent import match_wiki_intent
+from nexus.memory.wiki.intent import match_wiki_intent
 
 
 @pytest.mark.parametrize("text", [
     "Schreib das ins Wiki",                                  # i18n-allow
-    "Jarvis, schreib das bitte ins Wiki.",                   # i18n-allow
+    "Nexus, schreib das bitte ins Wiki.",                   # i18n-allow
     "Merk dir das im Wiki",                                  # i18n-allow
     "Notier das im Wiki",                                    # i18n-allow
     "write that to the wiki",
@@ -1136,19 +1136,19 @@ def test_non_write_utterances_do_not_match(text):
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/memory/wiki/test_wiki_intent.py -v`
-Expected: FAIL — `ModuleNotFoundError: jarvis.memory.wiki.intent`
+Expected: FAIL — `ModuleNotFoundError: nexus.memory.wiki.intent`
 
 - [ ] **Step 3: Implement the matcher**
 
 ```python
-# jarvis/memory/wiki/intent.py
+# nexus/memory/wiki/intent.py
 """Deterministic wiki-write intent matcher (spec A1).
 
 Explicit "write this to the wiki" commands must never depend on the
 router LLM choosing the ``wiki-ingest`` tool — the weak free default
 model on fresh installs almost never does (forensics Bug 12/18). This
 matcher runs on the final user transcript in the brain's fast-path
-pre-pass (same philosophy as ``jarvis/brain/local_action_gate.py``) and
+pre-pass (same philosophy as ``nexus/brain/local_action_gate.py``) and
 fires the ingest pipeline model-independently.
 
 Pure regex — no LLM, no IO (AP-9/AP-11). The de/en/es tokens are
@@ -1179,7 +1179,7 @@ _WIKI_OBJ = (
     r"|(?:en|al)\s+(?:la\s+|el\s+|mi\s+)?wiki)"
 )
 
-_PREFIX = r"^(?:hey\s+)?(?:jarvis[,\s]+)?"
+_PREFIX = r"^(?:hey\s+)?(?:nexus[,\s]+)?"
 
 # Question openers that mean recall/general questions, never a write command.
 _QUESTION_RE = re.compile(
@@ -1258,7 +1258,7 @@ make positives pass; extend the pattern instead)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/memory/wiki/intent.py tests/unit/memory/wiki/test_wiki_intent.py
+git add nexus/memory/wiki/intent.py tests/unit/memory/wiki/test_wiki_intent.py
 git commit -m "feat(wiki): deterministic multilingual wiki-write intent matcher"
 ```
 
@@ -1267,8 +1267,8 @@ git commit -m "feat(wiki): deterministic multilingual wiki-write intent matcher"
 ### Task 8: Wiki fast path in BrainManager — confirm after write (spec A1-A3)
 
 **Files:**
-- Modify: `jarvis/voice/action_phrases.py` (new phrase keys)
-- Modify: `jarvis/brain/manager.py` (fast path + background task + hook)
+- Modify: `nexus/voice/action_phrases.py` (new phrase keys)
+- Modify: `nexus/brain/manager.py` (fast path + background task + hook)
 - Test: `tests/unit/brain/test_wiki_fast_path.py`
 
 **Interfaces:**
@@ -1288,7 +1288,7 @@ git commit -m "feat(wiki): deterministic multilingual wiki-write intent matcher"
 
 - [ ] **Step 1: Add the phrase keys (all three languages, CLAUDE.md §1)**
 
-Append to `_PHRASES` in `jarvis/voice/action_phrases.py`:
+Append to `_PHRASES` in `nexus/voice/action_phrases.py`:
 
 ```python
     # Deterministic wiki-write fast path (spec A1-A3). The saving line is a
@@ -1339,7 +1339,7 @@ import asyncio
 
 import pytest
 
-from jarvis.core.protocols import ToolResult
+from nexus.core.protocols import ToolResult
 
 
 class FakeWikiIngestTool:
@@ -1434,7 +1434,7 @@ Add (near `_run_local_action_fast_path`):
         write — the success phrase is generated from the tool result, so
         it can never precede (or contradict) the file on disk.
         """
-        from jarvis.memory.wiki.intent import match_wiki_intent
+        from nexus.memory.wiki.intent import match_wiki_intent
 
         if self._tool_executor is None:
             return None
@@ -1644,7 +1644,7 @@ carries all supported languages)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/voice/action_phrases.py jarvis/brain/manager.py tests/unit/brain/test_wiki_fast_path.py
+git add nexus/voice/action_phrases.py nexus/brain/manager.py tests/unit/brain/test_wiki_fast_path.py
 git commit -m "feat(brain): deterministic wiki-write fast path with confirm-after-write"
 ```
 
@@ -1667,7 +1667,7 @@ git commit -m "feat(brain): deterministic wiki-write fast path with confirm-afte
 > A prompt carve-out here would add no real value (YAGNI). No code change.
 
 **Files:**
-- Modify: `jarvis/brain/tool_use_loop.py:106-108, 225-228, 644-656` (the
+- Modify: `nexus/brain/tool_use_loop.py:106-108, 225-228, 644-656` (the
   storing-bias passages)
 - Test: extend the module's existing prompt-content test if one exists
   (grep `tests/unit/brain/` for `tool_use_loop`); otherwise add a minimal
@@ -1704,7 +1704,7 @@ Expected: PASS
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/brain/tool_use_loop.py tests/unit/brain/
+git add nexus/brain/tool_use_loop.py tests/unit/brain/
 git commit -m "fix(brain): explicit store requests direct the model to wiki-ingest"
 ```
 
@@ -1713,8 +1713,8 @@ git commit -m "fix(brain): explicit store requests direct the model to wiki-inge
 ### Task 10: Wiki health panel — frontend (spec A5, UI)
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/lib/wikiApi.ts` (add `fetchWikiHealth`)
-- Modify: `jarvis/ui/web/frontend/src/views/WikiView.tsx` (status strip)
+- Modify: `nexus/ui/web/frontend/src/lib/wikiApi.ts` (add `fetchWikiHealth`)
+- Modify: `nexus/ui/web/frontend/src/views/WikiView.tsx` (status strip)
 - Test: extend `WikiView.test.tsx` (same directory conventions)
 
 **Interfaces:**
@@ -1762,13 +1762,13 @@ Extend `WikiView.test.tsx`: mocked healthy snapshot renders the vault path;
 mocked failure snapshot renders the error text (assert on the error string,
 not the color).
 
-Run: `cd jarvis/ui/web/frontend && npm run test && npm run build`
+Run: `cd nexus/ui/web/frontend && npm run test && npm run build`
 Expected: PASS + build succeeds
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/lib/wikiApi.ts jarvis/ui/web/frontend/src/views/WikiView.tsx jarvis/ui/web/frontend/src/views/WikiView.test.tsx
+git add nexus/ui/web/frontend/src/lib/wikiApi.ts nexus/ui/web/frontend/src/views/WikiView.tsx nexus/ui/web/frontend/src/views/WikiView.test.tsx
 git commit -m "feat(ui): wiki health status strip"
 ```
 
@@ -1804,8 +1804,8 @@ for the given fact (success case) or raises/exhausts (failure twin).
 """
 import pytest
 
-from jarvis.memory.wiki.intent import match_wiki_intent
-from jarvis.plugins.tool.wiki_ingest import WikiIngestTool
+from nexus.memory.wiki.intent import match_wiki_intent
+from nexus.plugins.tool.wiki_ingest import WikiIngestTool
 
 
 async def test_explicit_command_produces_a_real_file(tmp_vault_curator):
@@ -1864,7 +1864,7 @@ Expected: PASS
 
 - [ ] **Step 3: Full regression + gates**
 
-Run: `pytest tests/unit/ -m "not slow" -q && ruff check jarvis/ && mypy jarvis/`
+Run: `pytest tests/unit/ -m "not slow" -q && ruff check nexus/ && mypy nexus/`
 Expected: PASS / clean (fix anything the sweep surfaces in the files this
 plan touched)
 

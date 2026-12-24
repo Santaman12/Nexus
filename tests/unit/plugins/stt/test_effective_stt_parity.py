@@ -1,7 +1,7 @@
 """The health panel and the pipeline must name the SAME recognizer.
 
 The live failure this pins down (2026-08-25): the desktop app booted through a
-shortcut aimed at a second Python install. ``jarvis`` was importable there via an
+shortcut aimed at a second Python install. ``nexus`` was importable there via an
 editable install, so the app started normally — but ``faster_whisper`` was not,
 so the factory quietly crossed voice input to a cloud family. The health panel
 asked a different question (``has a key?``) and went on reporting
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import jarvis.core.config as cfg
-import jarvis.plugins.stt as stt_pkg
-import jarvis.plugins.stt.fwhisper as fwhisper
-from jarvis.core.config import ResolvedEndpoint, STTConfig
+import nexus.core.config as cfg
+import nexus.plugins.stt as stt_pkg
+import nexus.plugins.stt.fwhisper as fwhisper
+from nexus.core.config import ResolvedEndpoint, STTConfig
 
 
 class _FakeCloudSTT:
@@ -99,7 +99,7 @@ def test_the_reason_names_the_interpreter_not_the_host(monkeypatch):
     reason = stt_pkg.local_stt_unavailable_reason()
 
     assert sys.executable in reason, (
-        "The reason must name the interpreter Jarvis is running in; without it "
+        "The reason must name the interpreter Nexus is running in; without it "
         "the user cannot tell a missing package from the wrong shortcut."
     )
 

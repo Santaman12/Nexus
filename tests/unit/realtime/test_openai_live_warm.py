@@ -10,13 +10,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.live.config import LiveConfig
+from nexus.live.config import LiveConfig
 
 
 @pytest.mark.asyncio
 async def test_warm_transport_preimports_without_network(monkeypatch) -> None:
     """First wake must not pay cold imports or DNS on the handshake path."""
-    from jarvis.plugins.realtime.openai_live import OpenAILiveProvider
+    from nexus.plugins.realtime.openai_live import OpenAILiveProvider
 
     for module in ("httpx", "websockets.asyncio.client"):
         sys.modules.pop(module, None)
@@ -31,7 +31,7 @@ async def test_warm_transport_preimports_without_network(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_warm_transport_survives_offline_dns(monkeypatch) -> None:
     """Offline DNS must degrade to an unwarned call, never a failed warm."""
-    from jarvis.plugins.realtime.openai_live import OpenAILiveProvider
+    from nexus.plugins.realtime.openai_live import OpenAILiveProvider
 
     def _offline(*args, **kwargs):
         raise OSError("no network")
@@ -43,8 +43,8 @@ async def test_warm_transport_survives_offline_dns(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_factory_warm_reaches_openai_live(monkeypatch) -> None:
     """The boot worker must pick up the new capability for an explicit primary."""
-    from jarvis.plugins.realtime.openai_live import OpenAILiveProvider
-    from jarvis.realtime import factory
+    from nexus.plugins.realtime.openai_live import OpenAILiveProvider
+    from nexus.realtime import factory
 
     seen: list[object] = []
     real_warm = OpenAILiveProvider.warm_transport
@@ -74,10 +74,10 @@ async def test_factory_warm_reaches_openai_live(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_start_opens_store_and_permit_concurrently(monkeypatch, tmp_path) -> None:
     """Ledger open and the connection budget must overlap, not stack."""
-    import jarvis.live.session as module
-    from jarvis.live.recovery import connection_permit as real_permit
-    from jarvis.live.session import LiveVoiceSession
-    from jarvis.live.state import LiveLedger
+    import nexus.live.session as module
+    from nexus.live.recovery import connection_permit as real_permit
+    from nexus.live.session import LiveVoiceSession
+    from nexus.live.state import LiveLedger
 
     events: list[tuple[str, float]] = []
 
@@ -99,7 +99,7 @@ async def test_start_opens_store_and_permit_concurrently(monkeypatch, tmp_path) 
     )
     monkeypatch.setattr(module, "user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(module.LiveTools, "declarations", lambda self, **_kwargs: [])
-    monkeypatch.setattr("jarvis.live.recovery.connection_permit", _slow_permit)
+    monkeypatch.setattr("nexus.live.recovery.connection_permit", _slow_permit)
     monkeypatch.setattr(module, "LiveLedger", _slow_ledger)
 
     sent: list[dict] = []

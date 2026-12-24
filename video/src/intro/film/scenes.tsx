@@ -43,23 +43,23 @@ type SP = { scene: TimelineScene };
 
 /* ---- small shared bits ------------------------------------------- */
 
-const MicBadge: React.FC<{ jarvis?: boolean; size?: number }> = ({ jarvis = false, size = 52 }) => (
+const MicBadge: React.FC<{ nexus?: boolean; size?: number }> = ({ nexus = false, size = 52 }) => (
   <div
     style={{
       width: size,
       height: size,
       borderRadius: "50%",
-      background: jarvis ? COLORS.bgElevated : "rgba(255,214,10,0.12)",
+      background: nexus ? COLORS.bgElevated : "rgba(255,214,10,0.12)",
       border: `1px solid ${Y}`,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
-      boxShadow: jarvis ? `0 0 16px ${COLORS.primaryGlow}` : "none",
+      boxShadow: nexus ? `0 0 16px ${COLORS.primaryGlow}` : "none",
     }}
   >
-    {jarvis ? (
-      <Img src={staticFile("jarvis-gigi.png")} style={{ width: size * 0.7, height: size * 0.7, objectFit: "contain" }} />
+    {nexus ? (
+      <Img src={staticFile("nexus-gigi.png")} style={{ width: size * 0.7, height: size * 0.7, objectFit: "contain" }} />
     ) : (
       <svg width={size * 0.44} height={size * 0.44} viewBox="0 0 24 24" fill="none">
         <rect x="9" y="2" width="6" height="12" rx="3" fill={Y} />
@@ -69,7 +69,7 @@ const MicBadge: React.FC<{ jarvis?: boolean; size?: number }> = ({ jarvis = fals
   </div>
 );
 
-/** A spoken reply bubble (Jarvis, the butler voice). */
+/** A spoken reply bubble (Nexus, the butler voice). */
 const ReplyBubble: React.FC<{ text: string; at: number; width?: number }> = ({ text, at, width = 620 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -89,7 +89,7 @@ const ReplyBubble: React.FC<{ text: string; at: number; width?: number }> = ({ t
         transform: `translateY(${interpolate(s, [0, 1], [18, 0])}px) scale(${interpolate(s, [0, 1], [0.96, 1])})`,
       }}
     >
-      <MicBadge jarvis size={48} />
+      <MicBadge nexus size={48} />
       <WaveBars width={70} height={26} active />
       <span style={{ fontFamily: FONT_DISPLAY, fontSize: 26, fontWeight: 500, color: COLORS.text, lineHeight: 1.3 }}>
         {text}
@@ -110,7 +110,7 @@ export const OpenScene: React.FC<SP> = ({ scene }) => {
         <GhostMark size={230} assembleAt={2} />
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
           <div style={{ minHeight: 70 }}>
-            <TextScramble text="Personal Jarvis" start={at} perChar={1.3} size={64} weight={600} letterSpacing={-1} />
+            <TextScramble text="Personal Nexus" start={at} perChar={1.3} size={64} weight={600} letterSpacing={-1} />
           </div>
           <div style={{ opacity: interpolate(useCurrentFrame(), [at + 24, at + 40], [0, 1], clamp) }}>
             <Eyebrow at={at + 24}>voice-first · open source · yours</Eyebrow>
@@ -157,7 +157,7 @@ export const CommandScene: React.FC<SP> = ({ scene }) => {
                   opacity: interpolate(frame, [wakeAt, wakeAt + 8], [0, 1], clamp),
                 }}
               >
-                “Hey Jarvis”
+                “Hey Nexus”
               </span>
             </div>
             <div style={{ maxWidth: 960, textAlign: "center" }}>
@@ -551,7 +551,7 @@ export const OutroScene: React.FC<SP> = ({ scene }) => {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
         <GhostMark size={150} assembleAt={null} />
         <div style={{ fontFamily: FONT_DISPLAY, fontSize: 58, fontWeight: 600, letterSpacing: -1, color: COLORS.text, opacity: interpolate(frame, [o1.localStart, o1.localStart + 14], [0, 1], clamp), transform: `translateY(${interpolate(frame, [o1.localStart, o1.localStart + 14], [16, 0], clamp)}px)` }}>
-          Personal Jarvis
+          Personal Nexus
         </div>
         <div style={{ minHeight: 56, textAlign: "center" }}>
           {frame >= o2.localStart ? (

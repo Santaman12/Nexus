@@ -1,6 +1,6 @@
 """Contract tests for all ChannelAdapter plugins (Phase 1a).
 
-Parametrized over ``entry_points(group="jarvis.channel")`` — every
+Parametrized over ``entry_points(group="nexus.channel")`` — every
 registered adapter must satisfy the structural protocol and manage
 the start/stop bus subscription correctly.
 """
@@ -11,15 +11,15 @@ from importlib.metadata import entry_points
 
 import pytest
 
-from jarvis.channels import ChannelAdapter
-from jarvis.core.bus import EventBus
+from nexus.channels import ChannelAdapter
+from nexus.core.bus import EventBus
 
 
 def _discover_channel_eps():
     eps = entry_points()
     if sys.version_info >= (3, 10):
-        return list(eps.select(group="jarvis.channel"))
-    return list(eps.get("jarvis.channel", []))  # type: ignore[attr-defined]
+        return list(eps.select(group="nexus.channel"))
+    return list(eps.get("nexus.channel", []))  # type: ignore[attr-defined]
 
 
 CHANNEL_EPS = _discover_channel_eps()
@@ -30,7 +30,7 @@ def bus() -> EventBus:
     return EventBus()
 
 
-@pytest.mark.skipif(not CHANNEL_EPS, reason="no jarvis.channel entry points registered")
+@pytest.mark.skipif(not CHANNEL_EPS, reason="no nexus.channel entry points registered")
 def test_web_channel_is_discovered() -> None:
     names = {ep.name for ep in CHANNEL_EPS}
     assert "web" in names

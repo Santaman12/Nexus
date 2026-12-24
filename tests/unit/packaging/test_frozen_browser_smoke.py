@@ -7,19 +7,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from jarvis.core.instance import DEV_PORT_OFFSET
+from nexus.core.instance import DEV_PORT_OFFSET
 from scripts.ci import check_frozen_browser as probe
 
 
 def test_probe_does_not_inherit_account_or_runtime_credentials(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "must-not-reach-frozen-app")
-    monkeypatch.setenv("JARVIS_CONFIG", "existing-user-config")
+    monkeypatch.setenv("NEXUS_CONFIG", "existing-user-config")
     monkeypatch.setenv("GROK_AUTH_PATH", "existing-subscription")
     monkeypatch.setenv("PYTHONPATH", "source-checkout")
     env = probe.isolated_env(tmp_path, 50000, "isolated-control-key")
     assert not {"OPENAI_API_KEY", "GROK_AUTH_PATH", "PYTHONPATH"} & env.keys()
-    assert env["JARVIS_CONFIG"] == str(tmp_path / "jarvis.toml")
-    assert env["JARVIS_CONTROL_API_KEY"] == "isolated-control-key"
+    assert env["NEXUS_CONFIG"] == str(tmp_path / "nexus.toml")
+    assert env["NEXUS_CONTROL_API_KEY"] == "isolated-control-key"
     assert env["PYTHON_KEYRING_BACKEND"] == "keyring.backends.null.Keyring"
 
 
@@ -157,14 +157,14 @@ _FAKE_APP = """#!{python}
 import json, os, re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-config = open(os.environ["JARVIS_CONFIG"], encoding="utf-8").read()
+config = open(os.environ["NEXUS_CONFIG"], encoding="utf-8").read()
 port = int(re.search(r"admin_api_port\\s*=\\s*(\\d+)", config).group(1)) + {offset}
 mode = "{mode}"
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.headers.get("Authorization") != "Bearer " + os.environ["JARVIS_CONTROL_API_KEY"]:
+        if self.headers.get("Authorization") != "Bearer " + os.environ["NEXUS_CONTROL_API_KEY"]:
             return self.reply(401, {{}})
         if self.path == "/api/health":
             return self.reply(200, {{"ok": True, "instance": "dev"}})

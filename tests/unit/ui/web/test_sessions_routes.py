@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.sessions.store import SessionStore
-from jarvis.ui.web import sessions_routes
+from nexus.sessions.store import SessionStore
+from nexus.ui.web import sessions_routes
 
 
 def _seed_session(store: SessionStore) -> None:
@@ -21,8 +21,8 @@ def _seed_session(store: SessionStore) -> None:
         ended_ms=3_000,
         user_text="What is next?",
         user_lang="en",
-        jarvis_text="Final answer.",
-        jarvis_lang="en",
+        nexus_text="Final answer.",
+        nexus_lang="en",
         tier="fast",
         provider="fake",
         model="fake-model",
@@ -76,9 +76,9 @@ def test_save_session_to_downloads_uses_events_for_plain_export(tmp_path, monkey
         content = saved.read_text(encoding="utf-8")
         assert "Modus: Pipeline" in content.splitlines()[0]
         assert "Ended by: hotkey" in content
-        assert "Jarvis: Preamble first." in content
-        assert content.index("Jarvis: Preamble first.") < content.index(
-            "Jarvis: Final answer."
+        assert "Nexus: Preamble first." in content
+        assert content.index("Nexus: Preamble first.") < content.index(
+            "Nexus: Final answer."
         )
     finally:
         store.close()
@@ -126,8 +126,8 @@ def test_latest_turn_returns_newest_persisted_user_transcript(tmp_path) -> None:
             ended_ms=5_500,
             user_text="The newest persisted transcript.",
             user_lang="en",
-            jarvis_text="Acknowledged.",
-            jarvis_lang="en",
+            nexus_text="Acknowledged.",
+            nexus_lang="en",
             tier="fast",
             provider="fake",
             model="fake-model",

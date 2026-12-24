@@ -11,9 +11,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _FakeBrainManager:
@@ -40,7 +40,7 @@ class _FakeCurator:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     s = WebServer(cfg, bus=bus)
@@ -52,9 +52,9 @@ def server() -> Iterator[WebServer]:
 
 @pytest.fixture(autouse=True)
 def _no_toml_write(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
-    """Capture persistence calls instead of writing the real jarvis.toml."""
+    """Capture persistence calls instead of writing the real nexus.toml."""
     calls: list[tuple[str, str]] = []
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     def _capture(name, *, model="", path=None):  # noqa: ANN001
         calls.append((name, model))
@@ -72,7 +72,7 @@ def _no_running_curator(monkeypatch: pytest.MonkeyPatch) -> None:
     ``monkeypatch.setattr`` restores the original global on teardown so a fake
     installed mid-test never leaks into the next test.
     """
-    from jarvis.memory.wiki import integration
+    from nexus.memory.wiki import integration
 
     monkeypatch.setattr(integration, "_running_curator", None, raising=False)
 
@@ -82,7 +82,7 @@ def test_get_returns_current_config_and_available(server: WebServer) -> None:
         resp = client.get("/api/settings/wiki-provider")
         assert resp.status_code == 200
         body = resp.json()
-        # Fresh JarvisConfig: empty provider/model = "follow brain.primary".
+        # Fresh NexusConfig: empty provider/model = "follow brain.primary".
         assert body["provider"] == ""
         assert body["model"] == ""
         # available is a list of OBJECTS {provider, models[]}, not flat strings.
@@ -152,7 +152,7 @@ def test_put_persists_by_default(
 
 
 def test_put_applies_live_to_running_curator(server: WebServer) -> None:
-    from jarvis.memory.wiki import integration
+    from nexus.memory.wiki import integration
 
     # The autouse _no_running_curator fixture restores the module global on
     # teardown, so no explicit reset is needed here.

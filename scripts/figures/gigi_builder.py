@@ -5,7 +5,7 @@ The deck room already draws the mascot in 3D by extruding its SVG outline
 as a contract figure of the ``spirit`` archetype (character-pipeline.md §3):
 one mesh with two material slots (the lit body, the unlit marks — eyes,
 mouth, scanlines, glitch pixels), a three-bone rig (``root`` → ``body`` →
-``face``) and six clips keyed here, so nothing about Jarvis' own face depends
+``face``) and six clips keyed here, so nothing about Nexus' own face depends
 on a download.
 
 Coordinates: the SVG box is 256 wide; the figure runs from y=36 (top) to

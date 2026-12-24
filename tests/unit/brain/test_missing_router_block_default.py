@@ -1,22 +1,22 @@
 """A fresh install ships no [brain.router] block — the brain must still build.
 
-Regression (AP-23 "works on my machine"): ``jarvis.toml.example`` has a [brain]
+Regression (AP-23 "works on my machine"): ``nexus.toml.example`` has a [brain]
 table but NO [brain.router] sub-table, and neither the wizard, the installer,
 nor onboarding writes one. ``BrainManager.from_tier_config`` used to RAISE
 ``BrainConfigError`` when ``config.brain.router`` was ``None``. On the desktop
 that left ``app.state.brain = None``, which bricked both voice/chat AND the
 provider-switch route — the latter then surfaced a misleading "headless mode"
 503 on every "Set active" click. The maintainer never saw it because their own
-jarvis.toml HAS the block.
+nexus.toml HAS the block.
 
 The fix synthesizes a default router tier from the user's real ``brain.primary``
 selection, so a fresh install boots a working brain regardless of provider.
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import load_config
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import load_config
 
 
 def test_missing_router_block_does_not_raise_and_builds() -> None:

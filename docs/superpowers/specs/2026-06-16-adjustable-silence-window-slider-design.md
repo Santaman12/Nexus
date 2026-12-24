@@ -6,19 +6,19 @@
 
 ## Problem
 
-The voice endpoint silence window — how long Jarvis waits in silence before it
+The voice endpoint silence window — how long Nexus waits in silence before it
 treats an utterance as finished and submits it — is fixed at 1500 ms
-(`vad_silence_ms` default on `SpeechPipeline.__init__`, `jarvis/speech/pipeline.py`).
+(`vad_silence_ms` default on `SpeechPipeline.__init__`, `nexus/speech/pipeline.py`).
 The value is not configurable: no config field reads it, and no UI exposes it.
 The maintainer wants to tune this "think buffer" himself, per taste, between
 0.5 s and 5 s, with 1.5 s as the default and a reset-to-default control. The
-chosen value must *actually take effect* — setting 5 s must make Jarvis wait 5 s.
+chosen value must *actually take effect* — setting 5 s must make Nexus wait 5 s.
 
 ## Goals
 
 - A slider in the desktop Settings view, range **0.5–5.0 s, step 0.1 s**,
   default **1.5 s**, with a live numeric readout and a reset-to-default button.
-- The chosen value is **persisted** to `jarvis.toml` and **applied live** to the
+- The chosen value is **persisted** to `nexus.toml` and **applied live** to the
   running voice pipeline — no app restart required (graceful fallback to
   "applies on next start" when the pipeline is headless/down).
 - The value genuinely governs endpointing: a 5 s setting waits 5 s, including
@@ -45,15 +45,15 @@ opened, including every cross-family handshake fallback.
 
 - OpenAI Realtime sends the value as
   `session.audio.input.turn_detection.silence_duration_ms` in `server_vad`
-  mode. Jarvis retains `create_response=false`, so the provider commits the
-  input only after the configured silence and Jarvis explicitly requests the
+  mode. Nexus retains `create_response=false`, so the provider commits the
+  input only after the configured silence and Nexus explicitly requests the
   response after the final transcript.
 - Gemini Live sends the value as
   `realtime_input_config.automatic_activity_detection.silence_duration_ms`.
   Gemini therefore does not commit the automatic activity boundary or begin
   its automatic response during a shorter mid-thought pause.
 
-The classic VAD still accepts an in-process live update. Jarvis configures the
+The classic VAD still accepts an in-process live update. Nexus configures the
 Realtime VAD during session setup, so a newly selected value governs the next
 Realtime connection; no application restart is required.
 
@@ -66,7 +66,7 @@ the existing settings pattern exactly (wake-word, overlay-style, keybinds).
 
 ### 1. Config field
 
-Add to `SpeechConfig` (`jarvis/core/config.py`, the `[speech]` block, which
+Add to `SpeechConfig` (`nexus/core/config.py`, the `[speech]` block, which
 already has `ConfigDict(extra="allow")` so it is self-mod pre-validate safe,
 AP-16):
 
@@ -78,12 +78,12 @@ vad_silence_ms: int = Field(default=1500, ge=500, le=5000)
 ```
 
 `Field(ge=500, le=5000)` makes the model itself the validation authority — an
-out-of-range value in a hand-edited `jarvis.toml` is rejected at load, and the
+out-of-range value in a hand-edited `nexus.toml` is rejected at load, and the
 route can reuse the same bounds.
 
 ### 2. Boot read (the missing wiring)
 
-`jarvis/ui/desktop_app.py` (~line 1569) constructs `SpeechPipeline(...)` without
+`nexus/ui/desktop_app.py` (~line 1569) constructs `SpeechPipeline(...)` without
 passing `vad_silence_ms`, so the constructor default (1500) always wins. Pass it:
 
 ```python
@@ -94,14 +94,14 @@ pipeline = SpeechPipeline(
 )
 ```
 
-The two other construction sites (`jarvis/speech/watchdog.py:125`,
-`jarvis/speech/pipeline.py:6090`) are test/CLI harnesses; they keep the default
+The two other construction sites (`nexus/speech/watchdog.py:125`,
+`nexus/speech/pipeline.py:6090`) are test/CLI harnesses; they keep the default
 unless a follow-up wants them wired too (out of scope — desktop app is the live
 runtime). Document this in the plan so the omission is deliberate, not missed.
 
 ### 3. Live setter chain (no restart)
 
-**`SileroEndpointer.set_silence_window_ms(ms: int)`** (`jarvis/audio/vad.py`):
+**`SileroEndpointer.set_silence_window_ms(ms: int)`** (`nexus/audio/vad.py`):
 
 ```python
 def set_silence_window_ms(self, ms: int) -> None:
@@ -130,20 +130,20 @@ Notes:
 - `_silence_frames` is the *base*; `_effective_silence_frames` =
   `_silence_frames + _extra_silence_frames` is unchanged and recomputes live.
 
-**`SpeechPipeline.set_silence_window_ms(ms: int)`** (`jarvis/speech/pipeline.py`):
+**`SpeechPipeline.set_silence_window_ms(ms: int)`** (`nexus/speech/pipeline.py`):
 delegates to `self._vad.set_silence_window_ms(ms)`. Mirrors `set_wake_plan` /
 `set_keybinds`. Best-effort/no-op-safe if `_vad` is missing (headless).
 
 ### 4. config_writer
 
 **`set_silence_window_ms(ms: int, *, path: Path = DEFAULT_CONFIG_FILE)`**
-(`jarvis/core/config_writer.py`): writes `[speech].vad_silence_ms` via the
+(`nexus/core/config_writer.py`): writes `[speech].vad_silence_ms` via the
 existing tomlkit + `_WRITE_LOCK` + tempfile + BOM-safe machinery (AP-7), exactly
 like `set_overlay_style`. Clamps to 500–5000 before writing.
 
 ### 5. REST API
 
-New route file section `jarvis/ui/web/settings_routes.py` (same module, same
+New route file section `nexus/ui/web/settings_routes.py` (same module, same
 prefix `/api/settings`):
 
 ```
@@ -170,7 +170,7 @@ PUT  /api/settings/silence-window
 A new "Voice" settings group in `SettingsView.tsx`, with a `SilenceWindowRow`
 component (sibling pattern to `AppSettingsGroup`/`AutostartRow`):
 
-- **Hook** `useSilenceWindow` (`jarvis/ui/web/frontend/src/hooks/`): GET on
+- **Hook** `useSilenceWindow` (`nexus/ui/web/frontend/src/hooks/`): GET on
   mount, `setMs(ms)` PUT, exposing `{ms, default, min, max, loading, error}`.
   Mirrors `useAutostart`.
 - **Control**: a styled native `<input type="range" min={500} max={5000}
@@ -197,7 +197,7 @@ User drags slider ──(release)──> useSilenceWindow.setMs(2500)
   └─> PUT /api/settings/silence-window {ms:2500}
         ├─ validate 500..5000
         ├─ cfg.speech.vad_silence_ms = 2500            (in-memory, best-effort)
-        ├─ config_writer.set_silence_window_ms(2500)   (jarvis.toml [speech])
+        ├─ config_writer.set_silence_window_ms(2500)   (nexus.toml [speech])
         └─ pipeline.set_silence_window_ms(2500)
               └─ vad.set_silence_window_ms(2500)
                     ├─ _silence_frames = 78            (2500//32)
@@ -211,7 +211,7 @@ Boot ──> load_config().speech.vad_silence_ms ──> SpeechPipeline(vad_sile
 ## Error handling
 
 - Out-of-range PUT → HTTP 400 (route guard), live state untouched.
-- Read-only / locked `jarvis.toml` → persist fails, logged warning, live-apply
+- Read-only / locked `nexus.toml` → persist fails, logged warning, live-apply
   still succeeds (matches every other settings route; `persisted=false`).
 - Headless / no live pipeline → `applied_live=false`, `restart_required=true`,
   value still persisted; takes effect next boot.
@@ -242,19 +242,19 @@ After implementation, run the `chrome-checkup-loop` skill against the real
 desktop app: open Settings, drag the slider, confirm no console errors / no
 failed requests / the value persists across reload / the layout is clean. Then a
 real voice drive with a deliberately long pause, proving via
-`data/jarvis_desktop.log` that the endpoint fires at the configured
+`data/nexus_desktop.log` that the endpoint fires at the configured
 `silence_ms` (e.g. set 3 s → `reason=silence silence_ms≈2976`).
 
 ## Files touched
 
-- `jarvis/core/config.py` — `SpeechConfig.vad_silence_ms`
-- `jarvis/core/config_writer.py` — `set_silence_window_ms`
-- `jarvis/audio/vad.py` — `SileroEndpointer.set_silence_window_ms`
-- `jarvis/speech/pipeline.py` — `SpeechPipeline.set_silence_window_ms`
-- `jarvis/ui/desktop_app.py` — pass `vad_silence_ms` at construction
-- `jarvis/ui/web/settings_routes.py` — GET/PUT `/silence-window`
-- `jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts` — new hook
-- `jarvis/ui/web/frontend/src/views/settings/` — `SilenceWindowRow` + wire into
+- `nexus/core/config.py` — `SpeechConfig.vad_silence_ms`
+- `nexus/core/config_writer.py` — `set_silence_window_ms`
+- `nexus/audio/vad.py` — `SileroEndpointer.set_silence_window_ms`
+- `nexus/speech/pipeline.py` — `SpeechPipeline.set_silence_window_ms`
+- `nexus/ui/desktop_app.py` — pass `vad_silence_ms` at construction
+- `nexus/ui/web/settings_routes.py` — GET/PUT `/silence-window`
+- `nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts` — new hook
+- `nexus/ui/web/frontend/src/views/settings/` — `SilenceWindowRow` + wire into
   `SettingsView`
 - frontend i18n locale files — `settings_view.silence_window.*` (en/de/es)
 - tests as listed above

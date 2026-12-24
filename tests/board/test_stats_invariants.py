@@ -29,12 +29,12 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from jarvis.board.aggregator import BoardAggregator, _ensure_daily_stats_columns
-from jarvis.board.store import BoardStore
-from jarvis.core.bus import EventBus
-from jarvis.sessions.constants import HANGUP_SHUTDOWN
-from jarvis.sessions.init import bootstrap_sessions, shutdown_sessions
-from jarvis.sessions.store import SessionStore
+from nexus.board.aggregator import BoardAggregator, _ensure_daily_stats_columns
+from nexus.board.store import BoardStore
+from nexus.core.bus import EventBus
+from nexus.sessions.constants import HANGUP_SHUTDOWN
+from nexus.sessions.init import bootstrap_sessions, shutdown_sessions
+from nexus.sessions.store import SessionStore
 
 # ----------------------------------------------------------------------
 # Helpers
@@ -60,11 +60,11 @@ def _add_session(
 ) -> None:
     """Insert one session with optional turns via the real store API.
 
-    ``turns`` entries are ``(offset_s, turn_duration_s, user_text, jarvis_text)``
+    ``turns`` entries are ``(offset_s, turn_duration_s, user_text, nexus_text)``
     relative to the session start. ``duration_s=None`` leaves the session open.
     """
     store.upsert_session(session_id=sid, started_ms=_ms(start))
-    for i, (offset_s, dur_s, user_text, jarvis_text) in enumerate(turns):
+    for i, (offset_s, dur_s, user_text, nexus_text) in enumerate(turns):
         turn_id = f"{sid}-t{i}"
         t0 = _ms(start + timedelta(seconds=offset_s))
         store.upsert_turn(turn_id=turn_id, session_id=sid, idx=i, started_ms=t0)
@@ -73,8 +73,8 @@ def _add_session(
             ended_ms=t0 + int(dur_s * 1000),
             user_text=user_text,
             user_lang="en",
-            jarvis_text=jarvis_text,
-            jarvis_lang="en",
+            nexus_text=nexus_text,
+            nexus_lang="en",
             tier="fast",
             provider="test",
             model="test",
@@ -99,7 +99,7 @@ def _add_session(
 
 def _snapshot_daily(agg: BoardAggregator) -> dict[str, dict[str, Any]]:
     rows = agg.db.execute(
-        "SELECT date, session_count, user_words_count, jarvis_words_count, "
+        "SELECT date, session_count, user_words_count, nexus_words_count, "
         "active_events_count, conversation_seconds_estimate FROM daily_stats"
     ).fetchall()
     return {r["date"]: dict(r) for r in rows}
@@ -108,11 +108,11 @@ def _snapshot_daily(agg: BoardAggregator) -> dict[str, dict[str, Any]]:
 def _totals(agg: BoardAggregator) -> dict[str, float]:
     row = agg.db.execute(
         "SELECT COALESCE(SUM(session_count),0) s, COALESCE(SUM(user_words_count),0) uw, "
-        "COALESCE(SUM(jarvis_words_count),0) jw, "
+        "COALESCE(SUM(nexus_words_count),0) jw, "
         "COALESCE(SUM(conversation_seconds_estimate),0) secs FROM daily_stats"
     ).fetchone()
     return {"sessions": row["s"], "user_words": row["uw"],
-            "jarvis_words": row["jw"], "seconds": row["secs"]}
+            "nexus_words": row["jw"], "seconds": row["secs"]}
 
 
 def _mk_board_db(db_path: Path) -> sqlite3.Connection:
@@ -120,7 +120,7 @@ def _mk_board_db(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, isolation_level=None)
     conn.row_factory = sqlite3.Row
-    schema = (Path("jarvis/board/schema.sql")).read_text(encoding="utf-8")
+    schema = (Path("nexus/board/schema.sql")).read_text(encoding="utf-8")
     conn.executescript(schema)
     _ensure_daily_stats_columns(conn)
     return conn
@@ -393,7 +393,7 @@ def test_word_counts_exact_on_fixture(tmp_path: Path) -> None:
     _add_session(
         store, sid="s1", start=start, duration_s=300,
         turns=[
-            (1, 5, "Hello   there,  friend!", "Hi."),            # 3 user / 1 jarvis
+            (1, 5, "Hello   there,  friend!", "Hi."),            # 3 user / 1 nexus
             (10, 5, "state-of-the-art demo", "works really well"),  # 2 / 3
             (20, 5, "", "counting only real words"),                # 0 / 4
         ],
@@ -410,7 +410,7 @@ def test_word_counts_exact_on_fixture(tmp_path: Path) -> None:
 
     summary = BoardStore(db_path=tmp_path / "board" / "personal.db").summary()
     assert summary["totals"]["user_words"] == 5
-    assert summary["totals"]["jarvis_words"] == 8
+    assert summary["totals"]["nexus_words"] == 8
     assert summary["totals"]["session_count"] == 1
 
 

@@ -12,12 +12,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.board import bio_brain
-from jarvis.board.profile import BioGenerator, BioStore
-from jarvis.board.store import BoardStore
-from jarvis.brain import background_policy as policy
-from jarvis.brain import resolver
-from jarvis.core.config import JarvisConfig
+from nexus.board import bio_brain
+from nexus.board.profile import BioGenerator, BioStore
+from nexus.board.store import BoardStore
+from nexus.brain import background_policy as policy
+from nexus.brain import resolver
+from nexus.core.config import NexusConfig
 
 
 class _Brain:
@@ -102,7 +102,7 @@ def test_key_only_install_keeps_the_frontier_chain(monkeypatch: pytest.MonkeyPat
     frontier = _Brain("openai")
     monkeypatch.setattr(resolver, "resolve_frontier_brain", lambda cfg, **kw: frontier)
 
-    assert bio_brain.resolve_bio_brain(JarvisConfig()) is frontier
+    assert bio_brain.resolve_bio_brain(NexusConfig()) is frontier
     assert registry.calls == []
 
 
@@ -115,7 +115,7 @@ def test_connected_subscription_writes_the_bio_and_no_key_is_touched(
         connected=("claude-cli",),
     )
     _frontier_must_not_run(monkeypatch)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "openai"
 
     brain = bio_brain.resolve_bio_brain(cfg)
@@ -136,7 +136,7 @@ def test_signed_out_subscription_falls_back_to_a_local_model(
     )
     _frontier_must_not_run(monkeypatch)
 
-    brain = bio_brain.resolve_bio_brain(JarvisConfig())
+    brain = bio_brain.resolve_bio_brain(NexusConfig())
 
     assert brain.name == "ollama"
     assert _keyed(registry.names()) == []
@@ -152,7 +152,7 @@ def test_no_usable_subscription_defers_without_touching_a_key(
     _frontier_must_not_run(monkeypatch)
 
     with pytest.raises(policy.BackgroundDeferred):
-        bio_brain.resolve_bio_brain(JarvisConfig())
+        bio_brain.resolve_bio_brain(NexusConfig())
     assert registry.calls == []
 
 
@@ -170,7 +170,7 @@ def test_a_refused_subscription_does_not_hide_the_next_one(
     )
     _frontier_must_not_run(monkeypatch)
 
-    brain = bio_brain.resolve_bio_brain(JarvisConfig())
+    brain = bio_brain.resolve_bio_brain(NexusConfig())
 
     assert brain.name == "claude-cli"
     assert registry.names() == ["claude-cli"]
@@ -188,7 +188,7 @@ def test_every_allowed_subscription_is_tried_before_deferring(
     )
     _frontier_must_not_run(monkeypatch)
 
-    brain = bio_brain.resolve_bio_brain(JarvisConfig())
+    brain = bio_brain.resolve_bio_brain(NexusConfig())
 
     assert brain.name == "claude-cli"
     assert registry.names() == ["grok-build", "claude-cli"]
@@ -205,11 +205,11 @@ def test_override_is_the_only_way_the_bio_bills_a_key_while_subscribed(
     _frontier_must_not_run(monkeypatch)
     assert policy._billing("openai") == "api"
 
-    assert bio_brain.resolve_bio_brain(JarvisConfig()).name == "claude-cli"
+    assert bio_brain.resolve_bio_brain(NexusConfig()).name == "claude-cli"
     assert _keyed(registry.names()) == []
 
     registry.calls.clear()
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.board.bio.override_provider = "openai"
     cfg.board.bio.override_model = "picked-model"
 
@@ -229,7 +229,7 @@ def test_broken_override_falls_through_to_the_subscription_not_to_keys(
         fail=("openai",),
     )
     _frontier_must_not_run(monkeypatch)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.board.bio.override_provider = "openai"
 
     brain = bio_brain.resolve_bio_brain(cfg)
@@ -245,7 +245,7 @@ async def test_generator_skips_a_deferred_bio_without_any_key_call(
     policy.note_connected("claude-cli")
     registry = _world(monkeypatch, available=["openai", "gemini", "claude-cli"])
     _frontier_must_not_run(monkeypatch)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     db = tmp_path / "personal.db"
     bio_store = BioStore(db)
     gen = BioGenerator(
@@ -261,6 +261,6 @@ async def test_generator_skips_a_deferred_bio_without_any_key_call(
 
 
 def test_retired_cold_start_key_still_loads() -> None:
-    cfg = JarvisConfig.model_validate({"board": {"bio": {"cold_start_min_days": 3}}})
+    cfg = NexusConfig.model_validate({"board": {"bio": {"cold_start_min_days": 3}}})
     assert cfg.board.bio.override_provider is None
     assert "cold_start_min_days" not in type(cfg.board.bio).model_fields

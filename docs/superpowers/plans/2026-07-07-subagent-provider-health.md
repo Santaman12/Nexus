@@ -11,23 +11,23 @@
 ## Global Constraints
 
 - Cross-platform: all health checks are pure-stdlib, offline (file reads + process-local flags), no network probes, no OS-specific calls — must work on headless `python:3.11-slim`.
-- Zero regressions: `pytest tests/missions/ -q` and `npm run test` (in `jarvis/ui/web/frontend/`) must stay green after every task.
+- Zero regressions: `pytest tests/missions/ -q` and `npm run test` (in `nexus/ui/web/frontend/`) must stay green after every task.
 - Artifacts are English-only (code, comments, tests, commit messages). German/Spanish appear ONLY in i18n locale JSON values and in the voice phrase table (product surface; mark German phrase-table lines with `# i18n-allow`).
 - Commit after each task, pathspec-scoped (`git add <files>` — never `git add -A`; the working tree is shared).
 - Voice phrase table (`FAILURE_REASON_PHRASES`) is de/en today (`Lang = Literal["de","en"]`, `readback.py:34`) — new entries follow that existing table's language set. UI i18n carries en/de/es.
-- New error-class tokens (single source `MISSION_ERROR_CLASSES` in `jarvis/missions/events.py`): `provider_auth`, `provider_quota`, `provider_unreachable`, `worker_timeout`. `error_class` fields stay `str | None` (legacy recovery values `MissionInterrupted`/`OrchestratorCrash` remain valid).
+- New error-class tokens (single source `MISSION_ERROR_CLASSES` in `nexus/missions/events.py`): `provider_auth`, `provider_quota`, `provider_unreachable`, `worker_timeout`. `error_class` fields stay `str | None` (legacy recovery values `MissionInterrupted`/`OrchestratorCrash` remain valid).
 
 ---
 
 ### Task 1: Error-class vocabulary + event fields (Python + TS mirror + parity test)
 
 **Files:**
-- Modify: `jarvis/missions/events.py` (imports line 13; `WorkerKilled` lines 94-109; `MissionFailed` lines 122-127)
-- Modify: `jarvis/ui/web/frontend/src/types/missions.ts` (WorkerKilled lines 123-136; MissionFailed lines 148-154)
+- Modify: `nexus/missions/events.py` (imports line 13; `WorkerKilled` lines 94-109; `MissionFailed` lines 122-127)
+- Modify: `nexus/ui/web/frontend/src/types/missions.ts` (WorkerKilled lines 123-136; MissionFailed lines 148-154)
 - Test: `tests/missions/test_mission_error_class_parity.py` (new)
 
 **Interfaces:**
-- Produces: `jarvis.missions.events.MISSION_ERROR_CLASSES: frozenset[str]`; `WorkerKilled.error_class/error_detail: str | None`; `MissionFailed.error_detail/failed_provider: str | None`; TS `MissionErrorClass` union type.
+- Produces: `nexus.missions.events.MISSION_ERROR_CLASSES: frozenset[str]`; `WorkerKilled.error_class/error_detail: str | None`; `MissionFailed.error_detail/failed_provider: str | None`; TS `MissionErrorClass` union type.
 
 - [ ] **Step 1: Write the failing parity test**
 
@@ -48,13 +48,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from jarvis.missions.events import MISSION_ERROR_CLASSES
+from nexus.missions.events import MISSION_ERROR_CLASSES
 
 _REPO = Path(__file__).resolve().parents[2]
 
 
 def _ts_error_classes() -> set[str]:
-    ts = _REPO / "jarvis" / "ui" / "web" / "frontend" / "src" / "types" / "missions.ts"
+    ts = _REPO / "nexus" / "ui" / "web" / "frontend" / "src" / "types" / "missions.ts"
     text = ts.read_text(encoding="utf-8")
     m = re.search(r"export type MissionErrorClass\s*=([^;]+);", text)
     assert m, "MissionErrorClass union not found in missions.ts"
@@ -75,7 +75,7 @@ def test_expected_tokens_present() -> None:
 
 def test_new_event_fields_default_none() -> None:
     """Old stored events (no new fields) must keep validating."""
-    from jarvis.missions.events import MissionFailed, WorkerKilled
+    from nexus.missions.events import MissionFailed, WorkerKilled
 
     mf = MissionFailed(reason="task_error", last_state="CRITIQUING")
     assert mf.error_class is None and mf.error_detail is None
@@ -91,7 +91,7 @@ Expected: FAIL with `ImportError: cannot import name 'MISSION_ERROR_CLASSES'`
 
 - [ ] **Step 3: Implement the Python side**
 
-In `jarvis/missions/events.py`, extend the typing import (line 13):
+In `nexus/missions/events.py`, extend the typing import (line 13):
 
 ```python
 from typing import Annotated, Any, Final, Literal, Union
@@ -141,11 +141,11 @@ Extend `MissionFailed` (after `partial_artifacts`, line 127):
 
 - [ ] **Step 4: Implement the TS mirror**
 
-In `jarvis/ui/web/frontend/src/types/missions.ts`, directly ABOVE `export type WorkerKilledReason` (line 123), add:
+In `nexus/ui/web/frontend/src/types/missions.ts`, directly ABOVE `export type WorkerKilledReason` (line 123), add:
 
 ```ts
 /** Closed provider-failure vocabulary — mirrors MISSION_ERROR_CLASSES in
- * jarvis/missions/events.py (parity-tested). `error_class` on the wire stays
+ * nexus/missions/events.py (parity-tested). `error_class` on the wire stays
  * `string | null` because legacy recovery values also occur. */
 export type MissionErrorClass =
   | "provider_auth"
@@ -190,7 +190,7 @@ Expected: PASS (both parity guards)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/missions/events.py jarvis/ui/web/frontend/src/types/missions.ts tests/missions/test_mission_error_class_parity.py
+git add nexus/missions/events.py nexus/ui/web/frontend/src/types/missions.ts tests/missions/test_mission_error_class_parity.py
 git commit -m "feat(missions): closed error-class vocabulary on WorkerKilled/MissionFailed events"
 ```
 
@@ -199,7 +199,7 @@ git commit -m "feat(missions): closed error-class vocabulary on WorkerKilled/Mis
 ### Task 2: `_classify_worker_error` pure helper (orchestrator)
 
 **Files:**
-- Modify: `jarvis/missions/kontrollierer/orchestrator.py` (insert directly AFTER `_worker_error_is_auth`, which follows `_worker_error_is_transient` at line 140)
+- Modify: `nexus/missions/kontrollierer/orchestrator.py` (insert directly AFTER `_worker_error_is_auth`, which follows `_worker_error_is_transient` at line 140)
 - Test: `tests/missions/kontrollierer/test_error_classification.py` (new)
 
 **Interfaces:**
@@ -221,8 +221,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.missions.events import MISSION_ERROR_CLASSES
-from jarvis.missions.kontrollierer.orchestrator import _classify_worker_error
+from nexus.missions.events import MISSION_ERROR_CLASSES
+from nexus.missions.kontrollierer.orchestrator import _classify_worker_error
 
 
 @pytest.mark.parametrize(
@@ -275,7 +275,7 @@ Expected: FAIL with `ImportError: cannot import name '_classify_worker_error'`
 
 - [ ] **Step 3: Implement the classifier**
 
-In `jarvis/missions/kontrollierer/orchestrator.py`, directly AFTER the `_worker_error_is_auth` function body, add:
+In `nexus/missions/kontrollierer/orchestrator.py`, directly AFTER the `_worker_error_is_auth` function body, add:
 
 ```python
 def _classify_worker_error(err: str, *, timed_out: bool = False) -> str | None:
@@ -322,7 +322,7 @@ Expected: PASS (15 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/kontrollierer/orchestrator.py tests/missions/kontrollierer/test_error_classification.py
+git add nexus/missions/kontrollierer/orchestrator.py tests/missions/kontrollierer/test_error_classification.py
 git commit -m "feat(missions): classify worker terminal errors into the error-class vocabulary"
 ```
 
@@ -331,7 +331,7 @@ git commit -m "feat(missions): classify worker terminal errors into the error-cl
 ### Task 3: Orchestrator wiring — populate WorkerKilled + MissionFailed
 
 **Files:**
-- Modify: `jarvis/missions/kontrollierer/orchestrator.py`:
+- Modify: `nexus/missions/kontrollierer/orchestrator.py`:
   - `__init__` (anchor: `self._task_iter_diffs: dict[str, list[tuple[int, str]]] = {}` at line 728)
   - the `spawn_result.worker_error` branch (lines ~1229-1330; anchors below)
   - `_publish_worker_killed` (line 1867)
@@ -490,7 +490,7 @@ Expected: PASS (all loop tests, incl. the new one)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/kontrollierer/orchestrator.py tests/missions/kontrollierer/test_loop.py
+git add nexus/missions/kontrollierer/orchestrator.py tests/missions/kontrollierer/test_loop.py
 git commit -m "feat(missions): MissionFailed/WorkerKilled carry error_class, error_detail, failed_provider"
 ```
 
@@ -499,8 +499,8 @@ git commit -m "feat(missions): MissionFailed/WorkerKilled carry error_class, err
 ### Task 4: Sub-Agents registry — readable error + error_class on the node
 
 **Files:**
-- Modify: `jarvis/agents/registry.py` (`AgentNode` dataclass lines 66-90; `WorkerKilled` handler lines 414-422; `MissionFailed` handler lines 448-462)
-- Modify: `jarvis/ui/web/frontend/src/store/jarvisAgents.ts` (`SubAgentNode` interface lines 24-48)
+- Modify: `nexus/agents/registry.py` (`AgentNode` dataclass lines 66-90; `WorkerKilled` handler lines 414-422; `MissionFailed` handler lines 448-462)
+- Modify: `nexus/ui/web/frontend/src/store/nexusAgents.ts` (`SubAgentNode` interface lines 24-48)
 - Test: extend `tests/unit/agents/test_registry.py`
 
 **Interfaces:**
@@ -566,7 +566,7 @@ Expected: FAIL (`AgentNode` has no attribute `error_class` / `node.error == "tas
                 node.error_class = payload.error_class
 ```
 
-(d) TS `SubAgentNode` (store/jarvisAgents.ts) — after `error?: string | null;`:
+(d) TS `SubAgentNode` (store/nexusAgents.ts) — after `error?: string | null;`:
 
 ```ts
   error_class?: string | null;
@@ -580,7 +580,7 @@ Expected: PASS (all registry tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/agents/registry.py jarvis/ui/web/frontend/src/store/jarvisAgents.ts tests/unit/agents/test_registry.py
+git add nexus/agents/registry.py nexus/ui/web/frontend/src/store/nexusAgents.ts tests/unit/agents/test_registry.py
 git commit -m "feat(agents): sub-agent nodes carry error_class + human error detail"
 ```
 
@@ -589,8 +589,8 @@ git commit -m "feat(agents): sub-agent nodes carry error_class + human error det
 ### Task 5: Voice — honest failure phrases for error classes
 
 **Files:**
-- Modify: `jarvis/missions/voice/readback.py` (`FAILURE_REASON_PHRASES` lines 175-204; `render_failed` line 294; new helper `failure_phrase_key`)
-- Modify: `jarvis/missions/voice/announcer.py` (`MissionFailed` branch lines 234-280)
+- Modify: `nexus/missions/voice/readback.py` (`FAILURE_REASON_PHRASES` lines 175-204; `render_failed` line 294; new helper `failure_phrase_key`)
+- Modify: `nexus/missions/voice/announcer.py` (`MissionFailed` branch lines 234-280)
 - Test: extend `tests/missions/test_voice_announcer.py`
 
 **Interfaces:**
@@ -704,7 +704,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/voice/readback.py jarvis/missions/voice/announcer.py tests/missions/test_voice_announcer.py
+git add nexus/missions/voice/readback.py nexus/missions/voice/announcer.py tests/missions/test_voice_announcer.py
 git commit -m "feat(voice): mission-failure announcements name the provider error class"
 ```
 
@@ -713,13 +713,13 @@ git commit -m "feat(voice): mission-failure announcements name the provider erro
 ### Task 6: Live-honest Sub-Agents section health
 
 **Files:**
-- Modify: `jarvis/missions/init.py` (new `reachable_worker_families()` next to `_cross_family_last_resort_worker`, line 452)
-- Modify: `jarvis/ui/web/provider_routes.py` (`_worker_usable` line 646; `_jarvis_agent_section_health` line 676; new `_worker_flagged_dead`)
+- Modify: `nexus/missions/init.py` (new `reachable_worker_families()` next to `_cross_family_last_resort_worker`, line 452)
+- Modify: `nexus/ui/web/provider_routes.py` (`_worker_usable` line 646; `_nexus_agent_section_health` line 676; new `_worker_flagged_dead`)
 - Test: `tests/missions/test_reachable_worker_families.py` (new) + extend `tests/unit/brain/test_section_health.py`
 
 **Interfaces:**
-- Consumes: `_claude_cli_auth_viable()` (jarvis/missions/init.py), `codex_needs_reauth()`, `claude_in_quota_cooldown()`, `_codex_oauth_available()`, `_resolve_claude_binary()`, `get_provider_secret()`, `supports_api_agent_worker()`.
-- Produces: `jarvis.missions.init.reachable_worker_families() -> list[str]` (ordered, subscription-first, cheap/offline); `provider_routes._worker_flagged_dead(provider: str) -> bool`; `_jarvis_agent_section_health` that can return `error`.
+- Consumes: `_claude_cli_auth_viable()` (nexus/missions/init.py), `codex_needs_reauth()`, `claude_in_quota_cooldown()`, `_codex_oauth_available()`, `_resolve_claude_binary()`, `get_provider_secret()`, `supports_api_agent_worker()`.
+- Produces: `nexus.missions.init.reachable_worker_families() -> list[str]` (ordered, subscription-first, cheap/offline); `provider_routes._worker_flagged_dead(provider: str) -> bool`; `_nexus_agent_section_health` that can return `error`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -733,7 +733,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.missions import init as mi
+from nexus.missions import init as mi
 
 
 def _patch_env(
@@ -746,20 +746,20 @@ def _patch_env(
     keys: tuple[str, ...] = (),
 ) -> None:
     monkeypatch.setattr(
-        "jarvis.missions.workers.claude_direct_worker._resolve_claude_binary",
+        "nexus.missions.workers.claude_direct_worker._resolve_claude_binary",
         lambda: claude_binary,
     )
     monkeypatch.setattr(mi, "_claude_cli_auth_viable", lambda: claude_auth_viable)
     monkeypatch.setattr(
-        "jarvis.missions.workers.codex_direct_worker._codex_oauth_available",
+        "nexus.missions.workers.codex_direct_worker._codex_oauth_available",
         lambda: codex_oauth,
     )
     monkeypatch.setattr(
-        "jarvis.codex_auth_state.codex_needs_reauth", lambda: codex_reauth
+        "nexus.codex_auth_state.codex_needs_reauth", lambda: codex_reauth
     )
     keyset = {k.strip().lower() for k in keys}
     monkeypatch.setattr(
-        "jarvis.core.config.get_provider_secret",
+        "nexus.core.config.get_provider_secret",
         lambda p: "KEY" if (p or "").strip().lower() in keyset else None,
     )
 
@@ -816,35 +816,35 @@ class TestSubagentSectionHealth:
         return _Cfg()
 
     def test_selected_usable_is_ok(self, monkeypatch) -> None:
-        from jarvis.ui.web import provider_routes as pr
+        from nexus.ui.web import provider_routes as pr
 
         monkeypatch.setattr(pr, "_worker_usable", lambda p: True)
         monkeypatch.setattr(pr, "_worker_flagged_dead", lambda p: False)
-        health = pr._jarvis_agent_section_health(self._cfg())
+        health = pr._nexus_agent_section_health(self._cfg())
         assert health.status == sh.OK
 
     def test_selected_dead_with_fallback_is_needs_setup(self, monkeypatch) -> None:
-        from jarvis.ui.web import provider_routes as pr
+        from nexus.ui.web import provider_routes as pr
 
         monkeypatch.setattr(pr, "_worker_usable", lambda p: True)
         monkeypatch.setattr(pr, "_worker_flagged_dead", lambda p: True)
         monkeypatch.setattr(
-            "jarvis.missions.init.reachable_worker_families", lambda: ["codex"]
+            "nexus.missions.init.reachable_worker_families", lambda: ["codex"]
         )
-        health = pr._jarvis_agent_section_health(self._cfg())
+        health = pr._nexus_agent_section_health(self._cfg())
         assert health.status == sh.NEEDS_SETUP
         assert health.reason == "degraded"
         assert "codex" in health.detail
 
     def test_nothing_reachable_is_error(self, monkeypatch) -> None:
-        from jarvis.ui.web import provider_routes as pr
+        from nexus.ui.web import provider_routes as pr
 
         monkeypatch.setattr(pr, "_worker_usable", lambda p: False)
         monkeypatch.setattr(pr, "_worker_flagged_dead", lambda p: False)
         monkeypatch.setattr(
-            "jarvis.missions.init.reachable_worker_families", lambda: []
+            "nexus.missions.init.reachable_worker_families", lambda: []
         )
-        health = pr._jarvis_agent_section_health(self._cfg())
+        health = pr._nexus_agent_section_health(self._cfg())
         assert health.status == sh.ERROR
         assert health.reason == "no_provider"
 ```
@@ -856,7 +856,7 @@ Expected: FAIL (`reachable_worker_families` / `_worker_flagged_dead` not defined
 
 - [ ] **Step 3: Implement**
 
-(a) `jarvis/missions/init.py` — directly BELOW `_cross_family_last_resort_worker`, add:
+(a) `nexus/missions/init.py` — directly BELOW `_cross_family_last_resort_worker`, add:
 
 ```python
 def reachable_worker_families() -> list[str]:
@@ -870,17 +870,17 @@ def reachable_worker_families() -> list[str]:
     17 hours of guaranteed-dead spawns).
     """
     families: list[str] = []
-    from jarvis.missions.workers.claude_direct_worker import _resolve_claude_binary
+    from nexus.missions.workers.claude_direct_worker import _resolve_claude_binary
 
     if _resolve_claude_binary() is not None and _claude_cli_auth_viable():
         families.append("claude")
-    from jarvis.codex_auth_state import codex_needs_reauth
-    from jarvis.missions.workers.codex_direct_worker import _codex_oauth_available
+    from nexus.codex_auth_state import codex_needs_reauth
+    from nexus.missions.workers.codex_direct_worker import _codex_oauth_available
 
     if _codex_oauth_available() and not codex_needs_reauth():
         families.append("codex")
-    from jarvis.core.config import get_provider_secret
-    from jarvis.missions.workers.api_agent_worker import supports_api_agent_worker
+    from nexus.core.config import get_provider_secret
+    from nexus.missions.workers.api_agent_worker import supports_api_agent_worker
 
     for prov in ("claude-api", "gemini", "openrouter", "openai"):
         if supports_api_agent_worker(prov) and get_provider_secret(prov):
@@ -888,7 +888,7 @@ def reachable_worker_families() -> list[str]:
     return families
 ```
 
-(b) `jarvis/ui/web/provider_routes.py` — directly BELOW `_worker_usable` (line 673), add:
+(b) `nexus/ui/web/provider_routes.py` — directly BELOW `_worker_usable` (line 673), add:
 
 ```python
 def _worker_flagged_dead(provider: str) -> bool:
@@ -901,12 +901,12 @@ def _worker_flagged_dead(provider: str) -> bool:
     p = (provider or "").lower()
     try:
         if p in {"claude-api", "claude"}:
-            from jarvis.claude_quota_state import claude_in_quota_cooldown
-            from jarvis.missions.init import _claude_cli_auth_viable
+            from nexus.claude_quota_state import claude_in_quota_cooldown
+            from nexus.missions.init import _claude_cli_auth_viable
 
             return claude_in_quota_cooldown() or not _claude_cli_auth_viable()
         if p in _CODEX_SUBAGENT_SLUGS or p in {"codex", "openai-codex"}:
-            from jarvis.codex_auth_state import codex_needs_reauth
+            from nexus.codex_auth_state import codex_needs_reauth
 
             return codex_needs_reauth()
     except Exception:  # noqa: BLE001
@@ -914,7 +914,7 @@ def _worker_flagged_dead(provider: str) -> bool:
     return False
 ```
 
-(c) Replace the tail of `_jarvis_agent_section_health` (the `if _worker_usable(provider): ... return SectionHealth(...)` block, lines 702-710) with:
+(c) Replace the tail of `_nexus_agent_section_health` (the `if _worker_usable(provider): ... return SectionHealth(...)` block, lines 702-710) with:
 
 ```python
     if _worker_usable(provider) and not _worker_flagged_dead(provider):
@@ -925,7 +925,7 @@ def _worker_flagged_dead(provider: str) -> bool:
     # family carries the missions" (amber) from "nothing is reachable —
     # the next mission WILL fail" (red).
     try:
-        from jarvis.missions.init import reachable_worker_families
+        from nexus.missions.init import reachable_worker_families
 
         families = reachable_worker_families()
     except Exception:  # noqa: BLE001
@@ -959,7 +959,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/init.py jarvis/ui/web/provider_routes.py tests/missions/test_reachable_worker_families.py tests/unit/brain/test_section_health.py
+git add nexus/missions/init.py nexus/ui/web/provider_routes.py tests/missions/test_reachable_worker_families.py tests/unit/brain/test_section_health.py
 git commit -m "feat(providers): live-honest Sub-Agents section health (degraded vs no-provider)"
 ```
 
@@ -968,11 +968,11 @@ git commit -m "feat(providers): live-honest Sub-Agents section health (degraded 
 ### Task 7: Frontend — health banner + readable failure text + i18n
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.ts`
-- Create: `jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts`
-- Modify: `jarvis/ui/web/frontend/src/views/sub-agents/DepartureBoard.tsx` (props lines 80-85; `resultLabel` lines 71-78; banner block lines 152-157; drilldown line 331)
-- Modify: `jarvis/ui/web/frontend/src/views/JarvisAgentsView.tsx` (pass health prop)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json`, `de.json`, `es.json` (`subagents_view` namespace)
+- Create: `nexus/ui/web/frontend/src/views/sub-agents/failureLabel.ts`
+- Create: `nexus/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts`
+- Modify: `nexus/ui/web/frontend/src/views/sub-agents/DepartureBoard.tsx` (props lines 80-85; `resultLabel` lines 71-78; banner block lines 152-157; drilldown line 331)
+- Modify: `nexus/ui/web/frontend/src/views/NexusAgentsView.tsx` (pass health prop)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json`, `de.json`, `es.json` (`subagents_view` namespace)
 
 **Interfaces:**
 - Consumes: `SubAgentNode.error_class` (Task 4), `useSectionHealth()` + `SectionHealth` from `@/hooks/useProviders`, `useT()` from `@/i18n`.
@@ -980,7 +980,7 @@ git commit -m "feat(providers): live-honest Sub-Agents section health (degraded 
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts`:
+Create `nexus/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -1020,18 +1020,18 @@ describe("failureLabel", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run (in `jarvis/ui/web/frontend/`): `npm run test -- run src/views/sub-agents/failureLabel.test.ts`
+Run (in `nexus/ui/web/frontend/`): `npm run test -- run src/views/sub-agents/failureLabel.test.ts`
 Expected: FAIL (module `./failureLabel` not found)
 
 - [ ] **Step 3: Implement**
 
-(a) Create `jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.ts`:
+(a) Create `nexus/ui/web/frontend/src/views/sub-agents/failureLabel.ts`:
 
 ```ts
-import type { SubAgentNode } from "@/store/jarvisAgents";
+import type { SubAgentNode } from "@/store/nexusAgents";
 
 /** i18n keys for the closed MissionErrorClass vocabulary (parity-tested
- * against jarvis/missions/events.py MISSION_ERROR_CLASSES). Legacy/unknown
+ * against nexus/missions/events.py MISSION_ERROR_CLASSES). Legacy/unknown
  * classes fall back to the raw error text. */
 const ERROR_CLASS_KEYS: Record<string, string> = {
   provider_auth: "subagents_view.error_class.provider_auth",
@@ -1128,7 +1128,7 @@ Update its call sites to pass `t` (the table cell that renders the Result column
                 )}
 ```
 
-(c) `JarvisAgentsView.tsx` — fetch the health and pass it down:
+(c) `NexusAgentsView.tsx` — fetch the health and pass it down:
 
 ```ts
 import { useSectionHealth } from "@/hooks/useProviders";
@@ -1193,13 +1193,13 @@ the real JSON, which takes no comments):
 
 - [ ] **Step 4: Run tests + typecheck to verify**
 
-Run (in `jarvis/ui/web/frontend/`): `npm run test -- run src/views/sub-agents/` and `npx tsc --noEmit` (or the repo's typecheck script if `package.json` defines one)
+Run (in `nexus/ui/web/frontend/`): `npm run test -- run src/views/sub-agents/` and `npx tsc --noEmit` (or the repo's typecheck script if `package.json` defines one)
 Expected: PASS / no type errors
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.ts jarvis/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts jarvis/ui/web/frontend/src/views/sub-agents/DepartureBoard.tsx jarvis/ui/web/frontend/src/views/JarvisAgentsView.tsx jarvis/ui/web/frontend/src/i18n/locales/en.json jarvis/ui/web/frontend/src/i18n/locales/de.json jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/views/sub-agents/failureLabel.ts nexus/ui/web/frontend/src/views/sub-agents/failureLabel.test.ts nexus/ui/web/frontend/src/views/sub-agents/DepartureBoard.tsx nexus/ui/web/frontend/src/views/NexusAgentsView.tsx nexus/ui/web/frontend/src/i18n/locales/en.json nexus/ui/web/frontend/src/i18n/locales/de.json nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(ui): Sub-Agents health banner + readable provider-failure messages"
 ```
 
@@ -1230,11 +1230,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.events import MISSION_ERROR_CLASSES
-from jarvis.missions.voice.readback import FAILURE_REASON_PHRASES
+from nexus.missions.events import MISSION_ERROR_CLASSES
+from nexus.missions.voice.readback import FAILURE_REASON_PHRASES
 
 _REPO = Path(__file__).resolve().parents[2]
-_LOCALES = _REPO / "jarvis" / "ui" / "web" / "frontend" / "src" / "i18n" / "locales"
+_LOCALES = _REPO / "nexus" / "ui" / "web" / "frontend" / "src" / "i18n" / "locales"
 
 
 @pytest.mark.parametrize("lang", sorted(FAILURE_REASON_PHRASES))
@@ -1264,8 +1264,8 @@ In `docs/superpowers/specs/2026-07-07-subagent-provider-health-design.md` §6, r
 
 Run:
 - `.venv/Scripts/python.exe -m pytest tests/missions/ tests/unit/agents/ tests/unit/brain/test_section_health.py -q`
-- in `jarvis/ui/web/frontend/`: `npm run test -- run`
-- `.venv/Scripts/python.exe -m ruff check jarvis/missions/ jarvis/agents/registry.py jarvis/ui/web/provider_routes.py` (pre-existing findings in untouched lines are out of scope; new code must be clean)
+- in `nexus/ui/web/frontend/`: `npm run test -- run`
+- `.venv/Scripts/python.exe -m ruff check nexus/missions/ nexus/agents/registry.py nexus/ui/web/provider_routes.py` (pre-existing findings in untouched lines are out of scope; new code must be clean)
 
 Expected: all green.
 

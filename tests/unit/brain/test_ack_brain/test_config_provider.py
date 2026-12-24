@@ -1,6 +1,6 @@
 """Regression coverage for Ack-Brain provider configuration."""
 
-from jarvis.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.config import AckBrainConfig
 
 
 def test_grok_provider_configuration_is_startup_safe() -> None:

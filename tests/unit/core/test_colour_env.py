@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.colour_env import sanitize_process_environment, stale_colour_claims
+from nexus.core.colour_env import sanitize_process_environment, stale_colour_claims
 
 
 def test_an_environment_that_says_nothing_about_colour_is_left_alone() -> None:
@@ -63,14 +63,14 @@ def test_sanitizing_the_process_environment_removes_them_and_reports_what_went(
 
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setenv("COLORTERM", "")
-    monkeypatch.setenv("JARVIS_COLOUR_TEST_SENTINEL", "preserved")
+    monkeypatch.setenv("NEXUS_COLOUR_TEST_SENTINEL", "preserved")
 
     dropped = sanitize_process_environment()
 
     assert dropped == ("NO_COLOR", "COLORTERM")
     assert "NO_COLOR" not in os.environ
     assert "COLORTERM" not in os.environ
-    assert os.environ["JARVIS_COLOUR_TEST_SENTINEL"] == "preserved"
+    assert os.environ["NEXUS_COLOUR_TEST_SENTINEL"] == "preserved"
 
 
 def test_sanitizing_a_clean_environment_is_a_no_op(
@@ -97,8 +97,8 @@ def _main_stopped_at_arg_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     its environment happens after it, so a drop that still ran is a drop that
     beat every spawn path.
     """
-    import jarvis.core.path_augment as path_augment
-    import jarvis.ui.web.launcher as launcher
+    import nexus.core.path_augment as path_augment
+    import nexus.ui.web.launcher as launcher
 
     monkeypatch.setattr(path_augment, "ensure_cli_paths", lambda: None)
 

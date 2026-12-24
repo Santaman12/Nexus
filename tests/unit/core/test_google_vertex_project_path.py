@@ -25,8 +25,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import config as cfg
-from jarvis.core import google_genai as gg
+from nexus.core import config as cfg
+from nexus.core import google_genai as gg
 
 
 @pytest.fixture(autouse=True)
@@ -103,10 +103,10 @@ def test_a_global_location_falls_back_to_a_region_for_live() -> None:
 
 
 def test_the_fallback_keeps_the_rest_of_the_project_identical() -> None:
-    settings = _project("p", location="global", sa="~/.config/jarvis/vertex-sa.json")
+    settings = _project("p", location="global", sa="~/.config/nexus/vertex-sa.json")
     resolved = settings.for_realtime()
     assert resolved.project == "p"
-    assert resolved.service_account_path == "~/.config/jarvis/vertex-sa.json"
+    assert resolved.service_account_path == "~/.config/nexus/vertex-sa.json"
     assert resolved.configured is True
 
 
@@ -114,7 +114,7 @@ def test_the_region_fallback_is_announced(caplog) -> None:
     """A silent region change is a data-residency decision nobody asked for."""
     import logging
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.google_genai"):
+    with caplog.at_level(logging.WARNING, logger="nexus.google_genai"):
         _project("p", location="global").for_realtime()
     assert any(gg._REALTIME_FALLBACK_LOCATION in record.message for record in caplog.records), (
         "the fallback must say which region it picked"
@@ -467,7 +467,7 @@ def test_the_project_client_fails_fast_on_a_remembered_miss(
         gg.build_vertex_client("")
     assert stub_genai.calls == [], "no client may be built without a credential"
 
-    from jarvis.brain.manager import _DEAD_LIST_KINDS, _classify_provider_error
+    from nexus.brain.manager import _DEAD_LIST_KINDS, _classify_provider_error
 
     try:
         gg.build_vertex_client("")

@@ -7,11 +7,11 @@ from unittest.mock import patch
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import BrainProviderSwitched
-from jarvis.core.protocols import BrainDelta, BrainRequest
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import BrainProviderSwitched
+from nexus.core.protocols import BrainDelta, BrainRequest
 from tests.fixtures.brain.fake_brain import FakeBrain
 
 
@@ -34,7 +34,7 @@ def _patch_two_providers(
 @pytest.mark.asyncio
 async def test_manager_switch_publishes_event():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "prov-a"
     manager = BrainManager(config=config, bus=bus, tools={})
     _patch_two_providers(manager, "prov-a", "prov-b")
@@ -56,7 +56,7 @@ async def test_manager_switch_publishes_event():
 @pytest.mark.asyncio
 async def test_manager_switch_is_idempotent():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "prov-a"
     manager = BrainManager(config=config, bus=bus, tools={})
     _patch_two_providers(manager, "prov-a", "prov-b")
@@ -71,7 +71,7 @@ async def test_manager_switch_is_idempotent():
 @pytest.mark.asyncio
 async def test_voice_switch_intent_detected():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     manager = BrainManager(config=config, bus=bus, tools={})
     _patch_two_providers(manager, "claude-subscription", "gemini")
@@ -84,8 +84,8 @@ async def test_voice_switch_intent_detected():
             await manager.switch(provider)
         return {"ok": True, "new_provider": provider}
 
-    with patch("jarvis.brain.app_control.apply_provider_switch", side_effect=_fake_apply):
-        result = await manager.generate("Jarvis wechsel auf gemini bitte", use_history=False)
+    with patch("nexus.brain.app_control.apply_provider_switch", side_effect=_fake_apply):
+        result = await manager.generate("Nexus wechsel auf gemini bitte", use_history=False)
 
     assert manager.active_provider == "gemini"
     # Switch now returns a spoken confirmation phrase instead of the old silent "".
@@ -97,7 +97,7 @@ async def test_alias_resolution():
     # "local" was removed from PROVIDER_ALIASES.  Use "flash" → "gemini" which
     # is still a valid alias in the current table.
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "openai"
     manager = BrainManager(config=config, bus=bus, tools={})
     _patch_two_providers(manager, "openai", "gemini")

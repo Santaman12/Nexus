@@ -9,14 +9,14 @@ without the other is an ordinary install, not an edge case.
 """
 from __future__ import annotations
 
-from jarvis.agentic_ide import prompt_blueprint as blueprint
-from jarvis.agentic_ide.drop_analysis import DropAnalysis
+from nexus.agentic_ide import prompt_blueprint as blueprint
+from nexus.agentic_ide.drop_analysis import DropAnalysis
 
 
 def _described(name: str = "shot.png") -> DropAnalysis:
     return DropAnalysis(
         name=name,
-        reference=f"@.jarvis/drops/{name}",
+        reference=f"@.nexus/drops/{name}",
         kind="image",
         detail="The submit button overflows its container and the label reads 'Sign inn'.",
         described_by="vision",
@@ -49,7 +49,7 @@ class TestWriterBlock:
         block = blueprint.attachment_block([_described()])
 
         assert "submit button overflows" in block
-        assert "@.jarvis/drops/shot.png" in block
+        assert "@.nexus/drops/shot.png" in block
 
     def test_an_undescribed_file_shows_its_reason_not_a_blank(self) -> None:
         block = blueprint.attachment_block([_undescribed()])

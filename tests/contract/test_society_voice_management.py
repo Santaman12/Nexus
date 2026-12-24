@@ -13,11 +13,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.commands.registry import get_command
-from jarvis.plugins.tool.app_command import AppCommandTool
-from jarvis.plugins.tool.delegate_to_agent import DelegateToAgentTool, SocietyStatusTool
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web.society_routes import router
+from nexus.commands.registry import get_command
+from nexus.plugins.tool.app_command import AppCommandTool
+from nexus.plugins.tool.delegate_to_agent import DelegateToAgentTool, SocietyStatusTool
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web.society_routes import router
 
 
 @pytest.fixture
@@ -177,7 +177,7 @@ async def test_capability_catalog_reads_the_live_shared_catalog(society):
 async def test_voice_assignment_tracks_fallback_mission_bridge(
     tmp_path, terminal_event, expected_state
 ):
-    from jarvis.society.events import MsgType
+    from nexus.society.events import MsgType
 
     class FakeManager:
         async def dispatch(self, **kwargs):
@@ -196,7 +196,7 @@ async def test_voice_assignment_tracks_fallback_mission_bridge(
         # Same mission trace, wrong agent/run: neither is proof for this assignment.
         await runtime.say(
             from_agent="other-agent",
-            to_agent="jarvis",
+            to_agent="nexus",
             text="Unrelated result.",
             trace_id="mission:mission-1",
             msg_type=MsgType.RESULT,
@@ -204,7 +204,7 @@ async def test_voice_assignment_tracks_fallback_mission_bridge(
         )
         await runtime.say(
             from_agent="scout",
-            to_agent="jarvis",
+            to_agent="nexus",
             text="Another run.",
             trace_id="mission:mission-1",
             msg_type=MsgType.RESULT,

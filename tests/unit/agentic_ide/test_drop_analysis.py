@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import drop_analysis
-from jarvis.agentic_ide.drop_analysis import DropAnalysis, analyze
-from jarvis.brain.drop_context import DroppedItem
+from nexus.agentic_ide import drop_analysis
+from nexus.agentic_ide.drop_analysis import DropAnalysis, analyze
+from nexus.brain.drop_context import DroppedItem
 
 
 class _Delta:
@@ -55,7 +55,7 @@ def _image(name: str = "shot.png") -> DroppedItem:
 async def test_image_is_described_and_the_description_travels() -> None:
     brain = _SeeingBrain()
 
-    result = await analyze([(_image(), "@.jarvis/drops/shot.png")], brain=brain)
+    result = await analyze([(_image(), "@.nexus/drops/shot.png")], brain=brain)
 
     assert len(result) == 1
     assert result[0].kind == "image"
@@ -63,7 +63,7 @@ async def test_image_is_described_and_the_description_travels() -> None:
     assert "submit button cut off" in result[0].detail
     # The reference has to survive alongside the description: an agent that CAN
     # open the picture should still be pointed at it.
-    assert result[0].reference == "@.jarvis/drops/shot.png"
+    assert result[0].reference == "@.nexus/drops/shot.png"
     assert len(brain.calls) == 1
     # The picture must actually reach the model — a text-only call would produce
     # a confident description of nothing.

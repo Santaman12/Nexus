@@ -12,7 +12,7 @@ from scripts.ci.check_public_docs import check_paths
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "ci" / "check_public_docs.py"
 FRIENDLY_SUMMARY = (
-    "A friendly explanation of this part of Personal Jarvis, what it does, "
+    "A friendly explanation of this part of Personal Nexus, what it does, "
     "and when you may want to use it."
 )
 
@@ -20,7 +20,7 @@ FRIENDLY_SUMMARY = (
 def _body(title: str, *, extra: str = "", second_h1: bool = False) -> str:
     prose = " ".join(
         [
-            "Jarvis keeps the important controls close together so a reader can understand "
+            "Nexus keeps the important controls close together so a reader can understand "
             "what happens before choosing an action."
         ]
         * 14
@@ -32,7 +32,7 @@ def _body(title: str, *, extra: str = "", second_h1: bool = False) -> str:
 {duplicate}
 ## How It Fits Together
 
-This feature shares clear status with the rest of Jarvis and hands work to the next feature.
+This feature shares clear status with the rest of Nexus and hands work to the next feature.
 
 ## Check That It Works
 
@@ -109,9 +109,9 @@ def test_clean_corpus_accepts_cross_links_and_safe_secret_placeholders(tmp_path:
             "Welcome",
             extra="""```text
 API_KEY=<YOUR_API_KEY>
-TOKEN=${JARVIS_TOKEN}
+TOKEN=${NEXUS_TOKEN}
 email: reader@example.com
-C:\\Users\\<username>\\Jarvis
+C:\\Users\\<username>\\Nexus
 ```""",
         ),
     )
@@ -252,7 +252,7 @@ def test_privacy_rules_find_fake_sensitive_shapes_without_exposing_values(tmp_pa
     fake_token = "notAReal" + "Token1234567890"
     fake_sid = "S-1-5-21-123456789-234567890-345678901-1001"
     private_text = f"""Contact person@private.invalid for access.
-C:\\Users\\PrivatePerson\\Jarvis
+C:\\Users\\PrivatePerson\\Nexus
 {fake_sid}
 API_TOKEN={fake_token}
 {fake_key}

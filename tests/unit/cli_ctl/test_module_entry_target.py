@@ -10,12 +10,12 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from jarvis.cli_ctl import __main__ as canonical
-from jarvis.cli_ctl import config
-from jarvis.cli_ctl.client import JarvisClient
+from nexus.cli_ctl import __main__ as canonical
+from nexus.cli_ctl import config
+from nexus.cli_ctl.client import NexusClient
 
 pytestmark = pytest.mark.filterwarnings(
-    "ignore:.*jarvis.cli_ctl.__main__.*found in sys.modules.*:RuntimeWarning"
+    "ignore:.*nexus.cli_ctl.__main__.*found in sys.modules.*:RuntimeWarning"
 )
 
 DEFAULT = "http://fallback.invalid:47900/default"
@@ -34,14 +34,14 @@ def targets(monkeypatch):
             raise httpx.ConnectError("fixture target unavailable", request=request)
         return httpx.Response(response["status"], json={"ok": response["status"] == 200})
 
-    original = JarvisClient.__init__
+    original = NexusClient.__init__
 
     def initialize(self, base_url, control_key, **kwargs):
         original(
             self, base_url, control_key, **{**kwargs, "transport": httpx.MockTransport(handler)}
         )
 
-    monkeypatch.setattr(JarvisClient, "__init__", initialize)
+    monkeypatch.setattr(NexusClient, "__init__", initialize)
     monkeypatch.setattr(
         config,
         "resolve_profile",
@@ -51,9 +51,9 @@ def targets(monkeypatch):
 
 
 def invoke_module(monkeypatch, args):
-    monkeypatch.setattr(sys, "argv", ["jarvis.cli_ctl", *args])
+    monkeypatch.setattr(sys, "argv", ["nexus.cli_ctl", *args])
     with pytest.raises(SystemExit) as outcome:
-        runpy.run_module("jarvis.cli_ctl", run_name="__main__")
+        runpy.run_module("nexus.cli_ctl", run_name="__main__")
     return outcome.value.code
 
 

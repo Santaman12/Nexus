@@ -1,6 +1,6 @@
 """The pet's done cards, drawn as little pixel-art letters.
 
-A Jarvis turn or a task Jarvis started has finished, and the pet gets mail:
+A Nexus turn or a task Nexus started has finished, and the pet gets mail:
 a sheet of cream paper in the pets' pixel-art language (``thought_bubble``
 draws the thinking in the same one) — the sprites' dark one-pixel outline,
 a shaded bottom row, a folded corner and a hard pixel drop shadow. On the

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.tasks.schema import SpeakAction, TaskSpec, TriggerAfterDelay, TriggerOnEvent
-from jarvis.tasks.store import TaskStore
+from nexus.tasks.schema import SpeakAction, TaskSpec, TriggerAfterDelay, TriggerOnEvent
+from nexus.tasks.store import TaskStore
 
 
 @pytest.fixture

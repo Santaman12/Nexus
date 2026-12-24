@@ -12,23 +12,23 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.appshot.hotkey import BOTH_ALT, normalize_hotkey
-from jarvis.control.wiring import DEFAULT_KILL_HOTKEY
-from jarvis.core import config_writer
-from jarvis.core.config import (
+from nexus.appshot.hotkey import BOTH_ALT, normalize_hotkey
+from nexus.control.wiring import DEFAULT_KILL_HOTKEY
+from nexus.core import config_writer
+from nexus.core.config import (
     AppshotConfig,
     TriggerConfig,
     UIConfig,
     clamp_pet_scale,
     normalize_pet_id,
 )
-from jarvis.trigger.hotkey import combos_collide, normalized_combo_tokens, validate_hotkey
-from jarvis.ui.pets.manifest import BUILTIN_ID_RE, USER_ID_RE
-from jarvis.ui.pets.states import DEFAULT_PET_ID, NO_PET_ID
+from nexus.trigger.hotkey import combos_collide, normalized_combo_tokens, validate_hotkey
+from nexus.ui.pets.manifest import BUILTIN_ID_RE, USER_ID_RE
+from nexus.ui.pets.states import DEFAULT_PET_ID, NO_PET_ID
 
-#: The Jarvis X keys (one per pane) — not configurable here, but a pet
+#: The Nexus X keys (one per pane) — not configurable here, but a pet
 #: shortcut that fired inside one of them would be a collision all the same.
-_JARVIS_X_KEYS = tuple(f"ctrl+shift+{n}" for n in range(1, 7))
+_NEXUS_X_KEYS = tuple(f"ctrl+shift+{n}" for n in range(1, 7))
 
 
 # ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ def test_defaults() -> None:
         ("NONE", NO_PET_ID),
         ("u0123456789abcdef", "u0123456789abcdef"),
         # Anything that is not id-shaped falls back to the default pet: a
-        # corrupt jarvis.toml must never brick the load.
+        # corrupt nexus.toml must never brick the load.
         ("../../etc", DEFAULT_PET_ID),
         ("C:\\pets\\gigi", DEFAULT_PET_ID),
         ("", DEFAULT_PET_ID),
@@ -105,7 +105,7 @@ def _ui_table(path: Path) -> dict:
 
 
 def test_writers_persist_the_three_ui_keys(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text('[ui]\norb_style = "pet"  # kept\n', encoding="utf-8")
 
     config_writer.set_pet_id("Miso", path=toml)
@@ -123,14 +123,14 @@ def test_writers_persist_the_three_ui_keys(tmp_path: Path) -> None:
 
 
 def test_set_pet_scale_never_writes_a_non_finite_value(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("", encoding="utf-8")
     config_writer.set_pet_scale(float("nan"), path=toml)
     assert _ui_table(toml)["pet_scale"] == 1.0
 
 
 def test_set_pet_id_refuses_a_value_that_is_not_an_id(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("", encoding="utf-8")
     with pytest.raises(ValueError):
         config_writer.set_pet_id("../../somewhere", path=toml)
@@ -149,7 +149,7 @@ def test_pet_toggle_is_a_keybind_action() -> None:
 
 
 def test_set_keybind_persists_the_pet_toggle(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("", encoding="utf-8")
     config_writer.set_keybind("pet_toggle", "ctrl+alt+shift+p", path=toml)
     trigger = tomllib.loads(toml.read_text(encoding="utf-8"))["trigger"]
@@ -171,7 +171,7 @@ def _other_shipped_shortcuts() -> dict[str, str]:
         if field != "hotkey_pet_toggle"
     }
     shortcuts["kill_switch"] = DEFAULT_KILL_HOTKEY
-    shortcuts.update({f"jarvis_x_{n}": combo for n, combo in enumerate(_JARVIS_X_KEYS, 1)})
+    shortcuts.update({f"nexus_x_{n}": combo for n, combo in enumerate(_NEXUS_X_KEYS, 1)})
     return shortcuts
 
 
@@ -199,7 +199,7 @@ def test_shipped_pet_toggle_cannot_fire_the_both_alt_appshot_gesture() -> None:
 
 
 def test_example_config_documents_the_pet_keys() -> None:
-    example = Path(__file__).resolve().parents[3] / "jarvis.toml.example"
+    example = Path(__file__).resolve().parents[3] / "nexus.toml.example"
     data = tomllib.loads(example.read_text(encoding="utf-8"))
     assert data["ui"]["pet_id"] == UIConfig().pet_id
     assert data["ui"]["pet_scale"] == UIConfig().pet_scale

@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import asyncio
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     SUBAGENT_ONLY_BRAIN_PROVIDERS,
     TIER_DEFAULTS_BY_PROVIDER,
     BrainManager,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainTierConfig, JarvisConfig
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainTierConfig, NexusConfig
 
 
 def test_antigravity_is_not_a_main_brain_tier_default() -> None:
@@ -32,7 +32,7 @@ def test_codex_is_not_a_main_brain_tier_default() -> None:
 
 
 def test_antigravity_startup_override_falls_back_to_router_provider() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "antigravity"
     cfg.brain.router = BrainTierConfig(
         provider="openai",
@@ -51,7 +51,7 @@ def test_antigravity_startup_override_falls_back_to_router_provider() -> None:
 
 
 def test_codex_startup_override_falls_back_to_router_provider() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "codex"
     cfg.brain.router = BrainTierConfig(
         provider="openai",
@@ -70,7 +70,7 @@ def test_codex_startup_override_falls_back_to_router_provider() -> None:
 
 
 def test_antigravity_direct_manager_config_falls_back_to_router_provider() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "antigravity"
     cfg.brain.router = BrainTierConfig(
         provider="gemini",
@@ -84,7 +84,7 @@ def test_antigravity_direct_manager_config_falls_back_to_router_provider() -> No
 
 
 def test_codex_direct_manager_config_falls_back_to_router_provider() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "codex"
     cfg.brain.router = BrainTierConfig(
         provider="gemini",
@@ -98,7 +98,7 @@ def test_codex_direct_manager_config_falls_back_to_router_provider() -> None:
 
 
 def test_runtime_switch_rejects_subagent_only_provider() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "gemini"
     mgr = BrainManager(config=cfg, bus=EventBus(), tools={})
 

@@ -7,7 +7,7 @@ resolution in ``list_providers`` and the ``POST /computer-use/switch`` route.
 
 Style follows ``tests/unit/web/test_realtime_provider_category.py``: a
 lightweight FastAPI app with just the router mounted, monkeypatched secrets —
-never the live ``jarvis.toml``. Every test that calls the switch route with
+never the live ``nexus.toml``. Every test that calls the switch route with
 ``persist=True`` monkeypatches ``config_writer.set_computer_use_provider`` so
 it NEVER writes the real config file (isolation — see the earlier real-write
 defect this repeats the fix for).
@@ -17,11 +17,11 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import config_writer
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.provider_routes import router
-from jarvis.ui.web.provider_spec import get_spec
+from nexus.core import config as cfg_mod
+from nexus.core import config_writer
+from nexus.core.config import NexusConfig
+from nexus.ui.web.provider_routes import router
+from nexus.ui.web.provider_spec import get_spec
 
 
 def _only_claude_key(key: str, *_a, **_kw) -> str | None:
@@ -32,7 +32,7 @@ def _only_claude_key(key: str, *_a, **_kw) -> str | None:
 def _app() -> FastAPI:
     app = FastAPI()
     app.include_router(router)
-    app.state.config = JarvisConfig()
+    app.state.config = NexusConfig()
     return app
 
 
@@ -66,7 +66,7 @@ def test_list_providers_marks_configured_cu_provider_active(monkeypatch):
     app = _app()
     from types import SimpleNamespace
 
-    from jarvis.core.config import BrainTierConfig
+    from nexus.core.config import BrainTierConfig
 
     app.state.config.brain.computer_use = BrainTierConfig(provider="openai")
     # The Brain tab's "active" field reads app.state.brain (the live
@@ -123,7 +123,7 @@ def test_computer_use_switch_updates_existing_tier_in_memory(monkeypatch):
     monkeypatch.setattr(config_writer, "set_computer_use_provider", lambda name, **kw: None)
 
     app = _app()
-    from jarvis.core.config import BrainTierConfig
+    from nexus.core.config import BrainTierConfig
 
     app.state.config.brain.computer_use = BrainTierConfig(provider="claude-api")
     client = TestClient(app)
@@ -232,7 +232,7 @@ def test_computer_use_switch_does_not_touch_brain_primary(monkeypatch):
 def test_computer_use_switch_emits_secret_configured_event(monkeypatch):
     monkeypatch.setattr(cfg_mod, "get_secret", lambda *a, **kw: "sk-test")
     monkeypatch.setattr(config_writer, "set_computer_use_provider", lambda name, **kw: None)
-    from jarvis.core.bus import EventBus
+    from nexus.core.bus import EventBus
 
     bus = EventBus()
     events: list[object] = []

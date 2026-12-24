@@ -24,19 +24,19 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.brain.background_policy import BackgroundDeferred
-from jarvis.core.config import (
+from nexus.brain.background_policy import BackgroundDeferred
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     SchedulerConfig,
     WikiIntegrationConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.background_guard import (
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.background_guard import (
     DAILY_CAP_REACHED,
     DEFAULT_DAILY_CALL_CAP,
     WAITING_FOR_SUBSCRIPTION,
@@ -44,20 +44,20 @@ from jarvis.memory.wiki.background_guard import (
     daily_cap,
     guard,
 )
-from jarvis.memory.wiki.consolidator import Consolidator
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.health import health
-from jarvis.memory.wiki.journal import CandidateFact, CandidateJournal
-from jarvis.memory.wiki.lock import VaultLock
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.scheduler import (
+from nexus.memory.wiki.consolidator import Consolidator
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.health import health
+from nexus.memory.wiki.journal import CandidateFact, CandidateJournal
+from nexus.memory.wiki.lock import VaultLock
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.scheduler import (
     CuratorScheduler,
     TriggerSource,
     fire_journal_trigger,
 )
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.memory.wiki.vault_index import VaultIndex
 
 KEYED = {"gemini", "openrouter", "grok", "openai"}
 
@@ -103,13 +103,13 @@ class _RecordingRegistry:
         return self._brain
 
 
-def _config(*, cap: int | None = None) -> JarvisConfig:
+def _config(*, cap: int | None = None) -> NexusConfig:
     integration = (
         WikiIntegrationConfig(max_background_llm_calls_per_day=cap)
         if cap is not None
         else WikiIntegrationConfig()
     )
-    return JarvisConfig(
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -137,12 +137,12 @@ async def wiki(tmp_path: Path):
         log_writer=LogWriter(log_path=vault_root / "log.md"),
         vault_root=vault_root,
     )
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     yield vault_root, curator, journal
     journal.close()
 
 
-def _consolidator(wiki_tuple, registry: Any, *, config: JarvisConfig) -> Consolidator:
+def _consolidator(wiki_tuple, registry: Any, *, config: NexusConfig) -> Consolidator:
     vault_root, curator, journal = wiki_tuple
     return Consolidator(
         config=config,
@@ -178,7 +178,7 @@ def _isolated(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN202
         return page_text
 
     monkeypatch.setattr(
-        "jarvis.memory.wiki.consolidator.ensure_page_aliases", _passthrough
+        "nexus.memory.wiki.consolidator.ensure_page_aliases", _passthrough
     )
     health.record_chain_success()
     yield
@@ -280,7 +280,7 @@ async def test_failed_chain_backs_off_on_a_key_only_install(wiki) -> None:  # no
 
 def test_daily_cap_default_is_a_generous_runaway_guard() -> None:
     assert DEFAULT_DAILY_CALL_CAP == 200
-    assert daily_cap(JarvisConfig()) == 200
+    assert daily_cap(NexusConfig()) == 200
     assert daily_cap(None) == 200
     assert daily_cap(_config(cap=0)) == 1, "a cap below one still allows one call"
 
@@ -362,7 +362,7 @@ async def test_drain_stops_on_a_pass_that_made_no_progress(tmp_path: Path) -> No
 
 
 async def test_age_flush_waits_out_the_backoff() -> None:
-    from jarvis.memory.wiki.integration import _journal_age_flush_tick
+    from nexus.memory.wiki.integration import _journal_age_flush_tick
 
     class _Journal:
         def oldest_pending_ms(self) -> int:
@@ -389,7 +389,7 @@ async def test_age_flush_waits_out_the_backoff() -> None:
 
 def test_failed_reviews_are_retried_a_bounded_number_of_times(tmp_path: Path) -> None:
     now_s = [1_000.0]
-    journal = CandidateJournal(tmp_path / "jarvis.db", clock=lambda: now_s[0])
+    journal = CandidateJournal(tmp_path / "nexus.db", clock=lambda: now_s[0])
     key = "live:v2:session:turn-1"
     try:
         claims = 0
@@ -408,10 +408,10 @@ def test_failed_reviews_are_retried_a_bounded_number_of_times(tmp_path: Path) ->
 async def test_search_aliases_wait_for_the_subscription(
     monkeypatch: pytest.MonkeyPatch, background_billing,  # noqa: ANN001
 ) -> None:
-    from jarvis.memory.wiki.search_aliases import generate_aliases
+    from nexus.memory.wiki.search_aliases import generate_aliases
 
     monkeypatch.setattr(
-        "jarvis.memory.wiki.provider_chain.credential_ready_wiki_providers",
+        "nexus.memory.wiki.provider_chain.credential_ready_wiki_providers",
         lambda *, available, config: set(available),
     )
     background_billing.remember_subscription("claude-cli")
@@ -430,10 +430,10 @@ async def test_search_aliases_wait_for_the_subscription(
 async def test_search_aliases_respect_the_daily_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.memory.wiki.search_aliases import generate_aliases
+    from nexus.memory.wiki.search_aliases import generate_aliases
 
     monkeypatch.setattr(
-        "jarvis.memory.wiki.provider_chain.credential_ready_wiki_providers",
+        "nexus.memory.wiki.provider_chain.credential_ready_wiki_providers",
         lambda *, available, config: set(available),
     )
     config = _config(cap=1)
@@ -449,7 +449,7 @@ async def test_search_aliases_respect_the_daily_cap(
 
 
 async def test_search_aliases_wait_out_the_backoff() -> None:
-    from jarvis.memory.wiki.search_aliases import generate_aliases
+    from nexus.memory.wiki.search_aliases import generate_aliases
 
     registry = _RecordingRegistry({"gemini"}, _ScriptedBrain(text="Hund"))
     guard.note_failure("every wiki provider failed")
@@ -467,13 +467,13 @@ async def test_search_aliases_wait_out_the_backoff() -> None:
 
 
 def _extractor(journal: CandidateJournal, registry: Any) -> Any:
-    from jarvis.memory.wiki.extractor import ConversationFactExtractor
+    from nexus.memory.wiki.extractor import ConversationFactExtractor
 
     return ConversationFactExtractor(config=_config(), journal=journal, registry=registry)
 
 
 def test_a_released_review_keeps_its_attempt_budget(tmp_path: Path) -> None:
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     key = "live:v2:voice:1:abc"
     try:
         for _ in range(12):
@@ -498,7 +498,7 @@ async def test_a_long_subscription_outage_never_burns_the_explicit_save(
     back, so the save is still reviewed once the subscription answers."""
     background_billing.sign_in("claude-cli")
     registry = _RecordingRegistry({"claude-cli", "gemini"}, _ScriptedBrain(fail=True))
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     extractor = _extractor(journal, registry)
     key = "live:v2:rt-session:turn-1"
     try:
@@ -533,14 +533,14 @@ async def test_a_long_subscription_outage_never_burns_the_explicit_save(
 async def test_an_exhausted_review_is_reported_not_dropped_silently(
     tmp_path: Path, caplog: pytest.LogCaptureFixture,
 ) -> None:
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     brain = _ScriptedBrain(text="[]")
     extractor = _extractor(journal, _RecordingRegistry({"gemini"}, brain))
     key = "live:v2:voice:2:def"
     try:
         while journal.claim_capture(key, "voice-fact:2", "voice-fact", "b" * 40):
             journal.finish_capture(key, "failed", error_code="provider_timeout")
-        with caplog.at_level("WARNING", logger="jarvis.memory.wiki.extractor"):
+        with caplog.at_level("WARNING", logger="nexus.memory.wiki.extractor"):
             count = await extractor.extract_and_journal(
                 "Lena lives in Hamburg.",
                 "Noted.",
@@ -567,7 +567,7 @@ async def test_provider_selection_runs_off_the_event_loop(
 ) -> None:
     import threading
 
-    import jarvis.memory.wiki.provider_chain as chain_module
+    import nexus.memory.wiki.provider_chain as chain_module
 
     real_build = chain_module.build_background_wiki_chain
     on_main_thread: list[bool] = []

@@ -5,11 +5,11 @@ from dataclasses import dataclass
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import TranscriptFinal, TranscriptionUpdate
-from jarvis.core.protocols import AudioChunk, Transcript
-from jarvis.speech.continuation_buffer import ContinuationBuffer
-from jarvis.speech.pipeline import (
+from nexus.core.bus import EventBus
+from nexus.core.events import TranscriptFinal, TranscriptionUpdate
+from nexus.core.protocols import AudioChunk, Transcript
+from nexus.speech.continuation_buffer import ContinuationBuffer
+from nexus.speech.pipeline import (
     _TIMEOUT_NO_ANSWER_PHRASE,
     SpeechPipeline,
     TurnTakingState,
@@ -193,7 +193,7 @@ async def test_turn_state_mapping_preserves_ui_supervisor_states() -> None:
     )
     assert SpeechPipeline._supervisor_state_for_turn(TurnTakingState.PROCESSING) == "THINKING"
     assert (
-        SpeechPipeline._supervisor_state_for_turn(TurnTakingState.JARVIS_SPEAKING)
+        SpeechPipeline._supervisor_state_for_turn(TurnTakingState.NEXUS_SPEAKING)
         == "SPEAKING"
     )
 
@@ -203,10 +203,10 @@ async def test_wellbeing_prompt_gets_voice_fallback_when_brain_returns_filler() 
     # Opt-in single-turn path (shipped default until 2026-07-18): the
     # wellbeing-fallback phrase still fires AND the session ends with
     # hangup_reason=turn_complete so the next turn requires a fresh
-    # "Hey Jarvis" wake. Single-turn is passed explicitly because the
+    # "Hey Nexus" wake. Single-turn is passed explicitly because the
     # shipped default has been conversation mode since 2026-07-18.
     pipe = _make_pipeline(
-        FakeSTT(text="Wie geht es dir Jarvis"),
+        FakeSTT(text="Wie geht es dir Nexus"),
         brain_response="Ich bin einsatzbereit.",
         continue_listening_after_response=False,
     )
@@ -224,7 +224,7 @@ async def test_single_turn_mode_ends_session_after_response() -> None:
     # Opt-in single-turn path (shipped default until 2026-07-18): with
     # [trigger].single_turn_mode = true every voice turn ends after the
     # response and the next turn requires a fresh wake. If this test fails
-    # the opt-in is broken -- Jarvis stays in LISTENING even though the user
+    # the opt-in is broken -- Nexus stays in LISTENING even though the user
     # asked for one turn per wake.
     pipe = _make_pipeline(
         FakeSTT(text="Wie spaet ist es"),
@@ -306,12 +306,12 @@ async def test_continuous_response_mode_can_keep_listening() -> None:
 )
 @pytest.mark.asyncio
 async def test_incomplete_context_is_buffered_instead_of_calling_brain() -> None:
-    pipe = _make_pipeline(FakeSTT(text="Jarvis wenn"))
+    pipe = _make_pipeline(FakeSTT(text="Nexus wenn"))
 
     keep_session = await pipe._handle_utterance(b"\x01\x00" * 1024)
 
     assert keep_session is True
-    assert pipe._pending_user_context == ["Jarvis wenn"]
+    assert pipe._pending_user_context == ["Nexus wenn"]
     assert pipe._spoken == []
     assert pipe._turn_state == TurnTakingState.LISTENING
 
@@ -379,7 +379,7 @@ async def test_pending_buffer_discard_after_timeout_does_not_flush_to_brain() ->
     """The discard timer must CLEAR the buffer — NOT send the half-command to the brain.
 
     This replaces the old auto-flush-to-brain test.  The old behaviour
-    (flushing 'Jarvis wenn' to the brain after a timeout) was the core bug
+    (flushing 'Nexus wenn' to the brain after a timeout) was the core bug
     fixed by the utterance-completeness classifier (spec §2 /
     2026-05-25-utterance-completeness-design.md): a half-command must NEVER
     reach the brain.  The user-visible signal is now an earcon / spoken cue,
@@ -388,7 +388,7 @@ async def test_pending_buffer_discard_after_timeout_does_not_flush_to_brain() ->
     See also: tests/unit/speech/test_pipeline_completeness.py::
     test_discard_timer_does_not_flush_to_brain (the authoritative regression guard).
     """
-    pipe = _make_pipeline(FakeSTT(text="Jarvis wenn"), brain_response="Antwort.")
+    pipe = _make_pipeline(FakeSTT(text="Nexus wenn"), brain_response="Antwort.")
     pipe._pending_context_flush_s = 0.05  # speed up the test
 
     brain_calls: list[str] = []
@@ -401,7 +401,7 @@ async def test_pending_buffer_discard_after_timeout_does_not_flush_to_brain() ->
 
     keep_session = await pipe._handle_utterance(b"\x01\x00" * 1024)
     assert keep_session is True
-    assert pipe._pending_user_context == ["Jarvis wenn"]
+    assert pipe._pending_user_context == ["Nexus wenn"]
 
     # Wait long enough for the discard timer to fire.
     await asyncio.sleep(0.2)
@@ -444,7 +444,7 @@ async def test_brain_call_timeout_returns_to_listening_without_hanging() -> None
 
     Without the asyncio.wait_for guard around `_brain_with_ack`, an upstream
     stall (Gemini hang, OAuth refresh) leaves the pipeline forever in
-    PROCESSING — exactly the user-reported "Jarvis stopped thinking" symptom.
+    PROCESSING — exactly the user-reported "Nexus stopped thinking" symptom.
     Live bug 2026-05-29 ("Claude Code öffnen" stalled → silent hangup) extended  # i18n-allow
     the AD-OE6 zero-silent-drop contract to the timeout path: the turn now
     returns to LISTENING AND speaks a short "took too long" fallback (was
@@ -485,7 +485,7 @@ async def test_brain_call_timeout_returns_to_listening_without_hanging() -> None
 # recurrence, 2026-05-24). When the whole provider chain is exhausted
 # (e.g. Gemini 429 "credits depleted" + grok 403 + claude-api 401 + openai
 # no-key), the voice path used to drop back to LISTENING without a word.
-# Jarvis must speak a short honest fallback -- but ONLY on a real failure,
+# Nexus must speak a short honest fallback -- but ONLY on a real failure,
 # never on a legitimate suppress_response empty (fire-and-forget spawn).
 # ---------------------------------------------------------------------------
 
@@ -587,7 +587,7 @@ async def test_total_brain_failure_speaks_fallback_instead_of_silence() -> None:
     keep_session = await pipe._handle_utterance(b"\x01\x00" * 1024)
 
     assert keep_session is True
-    assert pipe._spoken, "Jarvis stayed silent on a total brain-provider failure (AD-OE6)"
+    assert pipe._spoken, "Nexus stayed silent on a total brain-provider failure (AD-OE6)"
     spoken = pipe._spoken[0][0].lower()
     assert "sprachmodell" in spoken or "language model" in spoken
     assert pipe._turn_state == TurnTakingState.LISTENING
@@ -642,7 +642,7 @@ async def test_streaming_suppressed_empty_stays_silent() -> None:
 
 @pytest.mark.asyncio
 async def test_streaming_empty_non_suppressed_speaks_clarifying_question() -> None:
-    # The dominant live "Jarvis antwortet nie" case (logs 2026-06-08): a
+    # The dominant live "Nexus antwortet nie" case (logs 2026-06-08): a
     # conversational turn made the router brain emit a function_call / empty
     # content — NOT a spawn, NOT a total failure — and the turn ended mute.
     # The pipeline must now speak a short clarifying question instead of
@@ -664,8 +664,8 @@ async def test_streaming_empty_non_suppressed_speaks_clarifying_question() -> No
 
 @pytest.mark.asyncio
 async def test_streaming_long_tool_loop_speaks_real_answer_not_timeout() -> None:
-    """Integration regression for the 2026-06-14 "Jarvis hangs up / that took
-    too long" bug (data/jarvis_desktop.log 14:21 + 14:24, "weather in Melbourne").
+    """Integration regression for the 2026-06-14 "Nexus hangs up / that took
+    too long" bug (data/nexus_desktop.log 14:21 + 14:24, "weather in Melbourne").
 
     A NON-computer-use brain tool-use loop (geocoding + DuckDuckGo + open-meteo,
     ~20 s of real work) produces NO spoken sentence for longer than the

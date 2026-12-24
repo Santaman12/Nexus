@@ -13,8 +13,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.setup.obsidian import ObsidianDetection
-from jarvis.ui.web import setup_routes
+from nexus.setup.obsidian import ObsidianDetection
+from nexus.ui.web import setup_routes
 
 
 def _app(tmp_path: Path, obsidian_json: dict | None) -> FastAPI:
@@ -22,7 +22,7 @@ def _app(tmp_path: Path, obsidian_json: dict | None) -> FastAPI:
     app.include_router(setup_routes.router)
 
     class _WikiCfg:
-        vault_root = tmp_path / "jarvis-vault"
+        vault_root = tmp_path / "nexus-vault"
 
     class _Cfg:
         wiki_integration = _WikiCfg()
@@ -47,13 +47,13 @@ def test_vault_list_returns_registered_vaults(tmp_path):
     assert body["vaults"][0]["path"] == str(user_vault)
 
 
-def test_status_accepts_jarvis_subdirectory_inside_registered_vault(
+def test_status_accepts_nexus_subdirectory_inside_registered_vault(
     tmp_path, monkeypatch,
 ):
     user_vault = tmp_path / "MyVault"
     user_vault.mkdir()
     app = _app(tmp_path, {"vaults": {"abc123": {"path": str(user_vault)}}})
-    app.state.config.wiki_integration.vault_root = user_vault / "Jarvis"
+    app.state.config.wiki_integration.vault_root = user_vault / "Nexus"
     monkeypatch.setattr(
         setup_routes,
         "detect_obsidian",
@@ -79,10 +79,10 @@ def test_separate_register_uses_injected_obsidian_config(tmp_path, monkeypatch):
     assert response.status_code == 200
     state = json.loads(app.state.obsidian_config_path.read_text(encoding="utf-8"))
     registered_paths = {entry["path"] for entry in state["vaults"].values()}
-    assert str((tmp_path / "jarvis-vault").resolve()) in registered_paths
+    assert str((tmp_path / "nexus-vault").resolve()) in registered_paths
 
 
-def test_register_existing_mode_points_vault_root_into_jarvis_subfolder(
+def test_register_existing_mode_points_vault_root_into_nexus_subfolder(
     tmp_path, monkeypatch,
 ):
     user_vault = tmp_path / "MyVault"
@@ -101,9 +101,9 @@ def test_register_existing_mode_points_vault_root_into_jarvis_subfolder(
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["active_vault_root"] == str(user_vault / "Jarvis")
+    assert body["active_vault_root"] == str(user_vault / "Nexus")
     assert body["restart_required"] is True
-    assert (user_vault / "Jarvis").is_dir()          # subfolder created
+    assert (user_vault / "Nexus").is_dir()          # subfolder created
     assert written                                    # config write happened
 
 
@@ -130,7 +130,7 @@ def test_register_existing_mode_rejects_missing_path(tmp_path, monkeypatch):
     )
     assert resp.status_code == 200
     assert resp.json()["status"] == "config_missing"
-    assert not (tmp_path / "Jarvis").exists()  # no folder in the server CWD
+    assert not (tmp_path / "Nexus").exists()  # no folder in the server CWD
     assert not written                          # config was never touched
 
 
@@ -151,9 +151,9 @@ def test_register_existing_mode_dry_run_previews_without_side_effects(
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "added"
-    assert body["active_vault_root"] == str(user_vault / "Jarvis")
+    assert body["active_vault_root"] == str(user_vault / "Nexus")
     assert body["restart_required"] is True
-    assert not (user_vault / "Jarvis").exists()  # nothing created
+    assert not (user_vault / "Nexus").exists()  # nothing created
     assert not written                            # nothing persisted
 
 
@@ -162,8 +162,8 @@ def test_register_existing_mode_dry_run_previews_without_side_effects(
 # never keep serving the previous vault's stale rows.
 # ---------------------------------------------------------------------------
 def _seed_fts(db_path: Path, vault_root: Path) -> None:
-    """Index an existing vault into a fresh jarvis.db FTS table."""
-    from jarvis.memory.wiki.fts_index import index_vault
+    """Index an existing vault into a fresh nexus.db FTS table."""
+    from nexus.memory.wiki.fts_index import index_vault
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
@@ -193,17 +193,17 @@ def test_register_existing_mode_reindexes_search_to_the_new_vault(
     """After switching to an existing vault, the FTS index must contain the
     NEW vault's pages and none of the previous vault's stale rows (spec A6)."""
     data_dir = tmp_path / "data"
-    db_path = data_dir / "jarvis.db"
+    db_path = data_dir / "nexus.db"
 
     # Previously-connected vault, already indexed into the shared FTS db.
-    old_vault = tmp_path / "OldVault" / "Jarvis"
+    old_vault = tmp_path / "OldVault" / "Nexus"
     _write_page(old_vault, "entities/old_note.md", "Old Note")
     _seed_fts(db_path, old_vault)
     assert "entities/old_note.md" in _fts_paths(db_path)  # precondition
 
-    # The user's newly-chosen vault carries a different page under Jarvis/.
+    # The user's newly-chosen vault carries a different page under Nexus/.
     new_vault = tmp_path / "NewVault"
-    _write_page(new_vault / "Jarvis", "entities/new_note.md", "New Note")
+    _write_page(new_vault / "Nexus", "entities/new_note.md", "New Note")
 
     app = _app(tmp_path, {"vaults": {"abc": {"path": str(new_vault)}}})
     app.state.config.memory = types.SimpleNamespace(data_dir=str(data_dir))
@@ -224,14 +224,14 @@ def test_register_existing_mode_reindexes_search_to_the_new_vault(
 def test_register_existing_mode_dry_run_does_not_reindex(tmp_path, monkeypatch):
     """A dry-run preview must not touch the FTS index either."""
     data_dir = tmp_path / "data"
-    db_path = data_dir / "jarvis.db"
+    db_path = data_dir / "nexus.db"
 
-    old_vault = tmp_path / "OldVault" / "Jarvis"
+    old_vault = tmp_path / "OldVault" / "Nexus"
     _write_page(old_vault, "entities/old_note.md", "Old Note")
     _seed_fts(db_path, old_vault)
 
     new_vault = tmp_path / "NewVault"
-    _write_page(new_vault / "Jarvis", "entities/new_note.md", "New Note")
+    _write_page(new_vault / "Nexus", "entities/new_note.md", "New Note")
 
     app = _app(tmp_path, {"vaults": {"abc": {"path": str(new_vault)}}})
     app.state.config.memory = types.SimpleNamespace(data_dir=str(data_dir))

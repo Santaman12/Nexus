@@ -1,4 +1,4 @@
-from jarvis.setup import onboarding_meta as m
+from nexus.setup import onboarding_meta as m
 
 
 def test_meta_constants():
@@ -33,7 +33,7 @@ def test_meta_constants():
 
 def test_read_terms_text_returns_versioned_body():
     text = m.read_terms_text()
-    assert "Personal Jarvis" in text
+    assert "Personal Nexus" in text
     assert "v1.0" in text
     # The 'no affiliation' clause must be present (legal core).
     assert "affiliat" in text.lower()

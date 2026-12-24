@@ -50,7 +50,7 @@ def test_phase2_instant_ack_then_async_answer_over_sse() -> None:
                 sclient, "s1", publish_cb=_post, until_event="answer", timeout=10.0
             )
 
-            # Instant, synchronous ACK (Main Jarvis).
+            # Instant, synchronous ACK (Main Nexus).
             r = captured["resp"]
             assert r.status_code == 200
             assert r.json()["ack"].strip(), "server must answer instantly with an ACK"

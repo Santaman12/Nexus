@@ -13,11 +13,11 @@ import time
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.config import DictationConfig, TriggerConfig
-from jarvis.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
-from jarvis.trigger.hotkey import validate_hotkey
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.config import DictationConfig, TriggerConfig
+from nexus.core.config_writer import KEYBIND_ACTIONS, KEYBIND_TOML_KEY
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.trigger.hotkey import validate_hotkey
 
 # --------------------------------------------------------------------------
 # Registry wiring
@@ -174,7 +174,7 @@ def test_only_an_empty_combo_is_refused(
 
 
 def test_win_d_is_accepted_but_names_what_it_costs() -> None:
-    """``win+d`` shows the desktop on Windows. Jarvis still SEES the press (the
+    """``win+d`` shows the desktop on Windows. Nexus still SEES the press (the
     backend polls key state rather than registering a system hot key), so the
     honest statement is 'you get both', not 'you cannot have this'."""
     verdict = validate_hotkey("win+d", platform="win32")

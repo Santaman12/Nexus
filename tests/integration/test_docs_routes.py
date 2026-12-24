@@ -8,8 +8,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.docs.registry import DocRegistry
-from jarvis.ui.web.docs_routes import router as docs_router
+from nexus.docs.registry import DocRegistry
+from nexus.ui.web.docs_routes import router as docs_router
 
 CONCEPT_MD = """---
 title: "Concept: Router-Discipline"
@@ -26,7 +26,7 @@ The main assistant is a pure dispatcher.
 
 ## When it triggers
 
-Direct action through a Jarvis-Agent dispatch.
+Direct action through a Nexus-Agent dispatch.
 """
 
 HOWTO_MD = """---
@@ -278,7 +278,7 @@ def test_open_doc_in_editor(
     doc_root: Path,
 ) -> None:
     """Patch the cross-platform launcher and verify path resolution."""
-    from jarvis.platform import open_path
+    from nexus.platform import open_path
 
     calls: list[Path] = []
 

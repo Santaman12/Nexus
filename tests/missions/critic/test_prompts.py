@@ -1,14 +1,14 @@
 """Tests for the Critic prompt templates.
 
 Checks the applicable design-reviewer criteria from
-`.claude/agents/jarvis-critic-design-reviewer.md`:
+`.claude/agents/nexus-critic-design-reviewer.md`:
 - Criterion 1 — evidence-cite requirement (prompt demands file:line / log_line:N / test:name).
 - Criterion 2 — skeptical framing without a defect quota.
 - Criterion 3 — anchor token (mission_prompt verbatim, triple-bracketed).
 """
 from __future__ import annotations
 
-from jarvis.missions.critic.prompts import (
+from nexus.missions.critic.prompts import (
     ADVERSARIAL_REFRAME_PREFIX,
     CODEX_FLAT_OUTPUT_CONTRACT,
     CRITIC_SYSTEM_PROMPT,
@@ -170,7 +170,7 @@ def test_template_has_ground_truth_rule() -> None:
 
 
 def test_template_has_meta_phrase_rule() -> None:
-    """Live false-positive mission_019eb1ac (2026-06-10): the user asked Jarvis
+    """Live false-positive mission_019eb1ac (2026-06-10): the user asked Nexus
     to "spawn a subagent that creates an HTML file". The worker produced a
     substantial HTML file, but the Critic treated the routing meta-instruction
     ("spawn a subagent") as part of the deliverable and returned verdict=revise

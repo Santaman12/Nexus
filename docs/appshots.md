@@ -50,8 +50,8 @@ and served with `Cache-Control: no-store`.
 
 ## Settings
 
-`[appshot]` in `jarvis.toml`, written only through the app or
-`jarvis api appshot put-settings`:
+`[appshot]` in `nexus.toml`, written only through the app or
+`nexus api appshot put-settings`:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -65,7 +65,7 @@ and served with `Cache-Control: no-store`.
 | | Windows | macOS | Linux/X11 | Wayland / headless |
 |---|---|---|---|---|
 | Both-Alt shortcut | `GetAsyncKeyState` (AltGr counts as right Alt) | `CGEventSourceKeyState`; whether this read needs the Input Monitoring grant is **unverified** (not measured on a Mac), so the page shows no Input Monitoring row for it | `XQueryKeymap` via python-xlib | Unavailable, reason shown on the page; voice and the button still work where capture works |
-| Other shortcuts | Shared hotkey backends (`jarvis/trigger/backends`) | same | same | same as above |
+| Other shortcuts | Shared hotkey backends (`nexus/trigger/backends`) | same | same | same as above |
 | Flash + thumbnail | PySide6 overlay, excluded from capture | PySide6 overlay | PySide6 overlay | No overlay; the appshot is still taken where capture works |
 | Capture | Screen Context engine | Needs Screen Recording; macOS asks for it at the first appshot you take | X11 | Honest refusal |
 
@@ -74,9 +74,9 @@ instance) arms the shortcut.
 
 ## Code
 
-`jarvis/appshot/` — `service.py` (take and deliver), `store.py` (pending and
+`nexus/appshot/` — `service.py` (take and deliver), `store.py` (pending and
 last appshot, memory only), `gesture.py` (both-Alt watcher), `hotkey.py`
 (shortcut lifecycle), `effect.py` (shutter hook), `delivery.py` (voice calls).
-The live model's `take_appshot` tool is `jarvis/plugins/tool/appshot.py`; the
-REST surface is `jarvis/ui/web/appshot_routes.py`; the page is
+The live model's `take_appshot` tool is `nexus/plugins/tool/appshot.py`; the
+REST surface is `nexus/ui/web/appshot_routes.py`; the page is
 `frontend/src/views/AppshotsView.tsx`.

@@ -6,7 +6,7 @@ markdown file to the tmp vault and asserts the WS client receives the
 expected ``page_changed`` frame.
 
 This test is the closest we can get to the real production path without
-booting the full Jarvis desktop app — every other moving part is real.
+booting the full Nexus desktop app — every other moving part is real.
 """
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.memory.wiki.watcher import WikiWatcher
-from jarvis.ui.web.wiki_ws import router as wiki_ws_router
+from nexus.core.bus import EventBus
+from nexus.memory.wiki.watcher import WikiWatcher
+from nexus.ui.web.wiki_ws import router as wiki_ws_router
 
 
 def _make_vault(root: Path) -> Path:

@@ -1,12 +1,12 @@
 # Managed agent browser
 
-Jarvis provisions an isolated Browser-Use Python environment and a managed
+Nexus provisions an isolated Browser-Use Python environment and a managed
 browser automatically during installation and after the server becomes ready.
 Opening an agent subscribes to that agent's actual rendered tab in the right
 Options rail. The browser remains open between tasks. Expand the view and take
 control to navigate or sign in, then return control to the agent.
 
-The Jarvis root chat uses the lead agent's same browser profile and its selected
+The Nexus root chat uses the lead agent's same browser profile and its selected
 chat model. Its Add picker includes the browser tool. Stopping the browser task
 also stops the owning chat, whether it is the root chat or a specialist session.
 
@@ -30,7 +30,7 @@ never provided to the frontend. The frontend uses the app's authenticated
 WebSocket boundary and short-lived handshake tickets.
 
 Browser-Use cloud sessions, telemetry and automatic browser extensions are
-disabled. Model requests use the existing Jarvis provider interface and
+disabled. Model requests use the existing Nexus provider interface and
 credentials. A supported text-only subscription or local model can operate
 from DOM observations; a model rejected for image input retries without images.
 Website login, MFA and site-imposed restrictions still require user interaction.
@@ -38,7 +38,7 @@ Website login, MFA and site-imposed restrictions still require user interaction.
 ## Licenses
 
 Browser-Use is MIT-licensed. Its license is shipped in
-[the browser asset notices](../jarvis/assets/browser/LICENSE.browser-use).
+[the browser asset notices](../nexus/assets/browser/LICENSE.browser-use).
 Installed wheels retain their distribution license files. Playwright uses
 Apache-2.0; its downloaded browser preserves the vendor's ABOUT and built-in
 credits/terms. Chrome for Testing is a Google Chrome distribution, so the
@@ -73,7 +73,7 @@ Subsequent changes must pass the same matrix before integration.
 A full ordinary agent-chat turn selected the browser capability, submitted the
 disposable form and verified its success heading using one existing OpenRouter
 key. The browser job completed in three steps; the chat finished in 23.7 seconds.
-The root Jarvis chat separately completed the same real form workflow through
+The root Nexus chat separately completed the same real form workflow through
 its selected OpenRouter model in 31.8 seconds, without changing the lead's saved
 provider/model settings. Real file tests also cover upload, completed downloads,
 workspace containment and omission of old downloads from a later task's result.
@@ -96,8 +96,8 @@ Run the deterministic suite with:
 ```
 python -m pytest tests/contract/test_browser_contract.py tests/unit/society/test_browser.py
 ```
-Real-browser tests use JARVIS_BROWSER_TEST_PYTHON and
-JARVIS_BROWSER_TEST_EXECUTABLE to select an isolated verified environment.
-Set JARVIS_BROWSER_SOAK_SECONDS=60 for the longer animation measurement.
-Live model tests additionally require JARVIS_BROWSER_MODEL_TEST=1 and an
+Real-browser tests use NEXUS_BROWSER_TEST_PYTHON and
+NEXUS_BROWSER_TEST_EXECUTABLE to select an isolated verified environment.
+Set NEXUS_BROWSER_SOAK_SECONDS=60 for the longer animation measurement.
+Live model tests additionally require NEXUS_BROWSER_MODEL_TEST=1 and an
 explicit test data root; they never use real third-party forms.

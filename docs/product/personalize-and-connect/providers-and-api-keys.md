@@ -12,7 +12,7 @@ last_reviewed: 2026-07-30
 phase: "-"
 audience: end-user
 tags: [providers, api-keys, models, capabilities, fallback, connections]
-related: [local-ai-providers, dictation, credentials-and-secrets, jarvis-agents]
+related: [local-ai-providers, dictation, credentials-and-secrets, nexus-agents]
 ---
 
 Use **API Keys & Providers** to decide what powers chat, speech, Computer Use,
@@ -35,7 +35,7 @@ choices rather than as a permanent list of every available service.
 
 > [!warning] Never put a key, token, password, service-account file, or recovery
 > code in chat, voice input, a task, a screenshot, documentation, or
-> `jarvis.toml`. Enter it only in the matching credential field.
+> `nexus.toml`. Enter it only in the matching credential field.
 
 ## Understand the Provider Areas
 
@@ -92,7 +92,7 @@ Two ways to authenticate, and which one applies depends on your account:
 - **A Vertex AI express-mode key** (starts with `AQ.`). Paste it into any Vertex
   card; the cards share one credential.
 - **A Google Cloud project, with no key at all.** Set `[google]` in
-  `jarvis.toml`: `vertex_project` to the project ID that owns the Vertex AI
+  `nexus.toml`: `vertex_project` to the project ID that owns the Vertex AI
   API, `vertex_location` to a region, and `service_account_path` only if this
   machine is not already signed in with `gcloud`. Run
   `gcloud auth application-default login` once. Requests are then signed with
@@ -116,7 +116,7 @@ Three more things that bite on a real project:
 - **Realtime uses a different endpoint than everything else.** `global` serves
   no Live session at all, so the voice socket needs a named region even when the
   brain runs on `global`. That is what `[google].vertex_realtime_location` is
-  for; leave it empty and Jarvis picks a region and logs which one.
+  for; leave it empty and Nexus picks a region and logs which one.
 - **The model.** Which models a region serves, and which of them your project is
   allowed to use, are separate gates — a region can list a model your project
   still gets a 404 for. Regions also differ a lot from one another. If a model
@@ -145,13 +145,13 @@ and a dedicated key is optional.
 
 You enter a provider's key once, on whichever card you happen to be on. The
 first key saved for a provider family becomes that family's key and serves
-every area that uses the provider — Brain, Tool Model, Jarvis-Agents, voice
+every area that uses the provider — Brain, Tool Model, Nexus-Agents, voice
 output, voice input and Realtime. Saving the same key again on another card
 changes nothing.
 
 Only a genuinely different second key raises a question:
 
-- On a Realtime, Jarvis-Agents or Codex card while the provider already has a
+- On a Realtime, Nexus-Agents or Codex card while the provider already has a
   key: **Only here** keeps the new key for that area; **Everywhere** replaces
   the provider's key in every area and drops old copies of the replaced key.
 - On the main provider card while some areas hold their own different key:
@@ -313,5 +313,5 @@ subscriptions separately: they use different capabilities even on one key.
   be local or hosted.
 - Read [Credentials and Secrets](credentials-and-secrets) before rotating or
   deleting a shared key.
-- Open [Background Agents](jarvis-agents) before relying on a subscription
+- Open [Background Agents](nexus-agents) before relying on a subscription
   account or long-running mission.

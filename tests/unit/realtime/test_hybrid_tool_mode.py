@@ -1,8 +1,8 @@
-"""ADR-0035: hybrid realtime tool mode — the live model calls every Jarvis
+"""ADR-0035: hybrid realtime tool mode — the live model calls every Nexus
 tool itself, the Tool Model is for computer use.
 
 Guards: the declared set (catalog minus the computer-use vehicles, plus
-``jarvis_action`` and ``end_call``), the narrowed ``jarvis_action``, the
+``nexus_action`` and ``end_call``), the narrowed ``nexus_action``, the
 deterministic hand-over (explicit computer use forces the delegate, the
 live mis-routes of 2026-08-18 do not), the declaration budget, and the
 execute-side exclusion of the computer-use vehicles.
@@ -15,10 +15,10 @@ import asyncio
 
 import pytest
 
-from jarvis.brain.cu_gate import CU_VEHICLE_TOOL_NAMES, is_explicit_computer_use_turn
-from jarvis.core.protocols import AudioChunk, SupervisorToolDescriptor, ToolResult
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.tools import (
+from nexus.brain.cu_gate import CU_VEHICLE_TOOL_NAMES, is_explicit_computer_use_turn
+from nexus.core.protocols import AudioChunk, SupervisorToolDescriptor, ToolResult
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.tools import (
     COMPACT_DESCRIPTION_CHARS,
     RealtimeToolBridge,
     _apply_declaration_budget,
@@ -74,7 +74,7 @@ def _hybrid_brain():
 
 
 @pytest.mark.asyncio
-async def test_hybrid_declares_catalog_minus_cu_plus_jarvis_action(
+async def test_hybrid_declares_catalog_minus_cu_plus_nexus_action(
     wire_supervisor_gateway,
 ):
     brain = _hybrid_brain()
@@ -90,17 +90,17 @@ async def test_hybrid_declares_catalog_minus_cu_plus_jarvis_action(
     assert "open_app" in names
     assert "google_calendar" in names
     assert "search_web" in names
-    assert "jarvis_action" in names
+    assert "nexus_action" in names
     assert "end_call" in names
     assert not (set(names) & CU_VEHICLE_TOOL_NAMES), names
-    # jarvis_action is the narrowed hybrid declaration, not the delegate one.
-    action = next(d for d in provider.opened_with.tools if d["name"] == "jarvis_action")
+    # nexus_action is the narrowed hybrid declaration, not the delegate one.
+    action = next(d for d in provider.opened_with.tools if d["name"] == "nexus_action")
     assert "call your own matching function directly" in action["description"]
     assert "operating the user's computer on screen" in action["description"]
     # The role directive is the hybrid one: functions for the user's world.
     instructions = provider.opened_with.instructions
     assert "is reached with YOUR OWN functions" in instructions
-    assert "jarvis_action is reserved for operating the computer on screen" in instructions
+    assert "nexus_action is reserved for operating the computer on screen" in instructions
     # Compact rendering: the 40x description is cut, the schema survives.
     calendar = next(d for d in provider.opened_with.tools if d["name"] == "google_calendar")
     assert len(calendar["description"]) <= COMPACT_DESCRIPTION_CHARS + 1
@@ -124,7 +124,7 @@ async def test_hybrid_falls_back_to_delegate_when_a_provider_cannot_declare_tool
     await sess.end(reason="test")
 
     assert sess._tool_mode == "delegate"
-    assert _tool_names(provider.opened_with) == ["jarvis_action", "end_call"]
+    assert _tool_names(provider.opened_with) == ["nexus_action", "end_call"]
 
 
 @pytest.mark.asyncio
@@ -323,11 +323,11 @@ def test_bridge_budget_hides_dropped_tools_and_reports_them() -> None:
 def test_router_catalog_renders_for_every_realtime_wire() -> None:
     """ADR-0035 §8: every router tool survives the compact rendering, the
     wire-name rule, the Gemini schema sanitizer, and the default budget."""
-    from jarvis.brain.factory import _load_tools_for_tier
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import JarvisConfig, VoiceConfig
-    from jarvis.plugins.realtime.gemini_live import _sanitize_declarations
-    from jarvis.realtime.tools import _VALID_WIRE_NAME, CHARS_PER_TOKEN
+    from nexus.brain.factory import _load_tools_for_tier
+    from nexus.core.bus import EventBus
+    from nexus.core.config import NexusConfig, VoiceConfig
+    from nexus.plugins.realtime.gemini_live import _sanitize_declarations
+    from nexus.realtime.tools import _VALID_WIRE_NAME, CHARS_PER_TOKEN
 
     tools = _load_tools_for_tier(
         "router",
@@ -336,7 +336,7 @@ def test_router_catalog_renders_for_every_realtime_wire() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
     assert "computer_use" in tools, "the CU vehicle must exist to be excluded"
     budget_chars = VoiceConfig().realtime_tool_declaration_budget_tokens * CHARS_PER_TOKEN
@@ -375,10 +375,10 @@ def test_router_catalog_renders_for_every_realtime_wire() -> None:
 def _music_services_are_local(monkeypatch):
     """Execute-time music reroute reads the token store; unit tests must not."""
     monkeypatch.setattr(
-        "jarvis.core.music_service.connected_music_services", lambda: ()
+        "nexus.core.music_service.connected_music_services", lambda: ()
     )
     monkeypatch.setattr(
-        "jarvis.core.music_service.preferred_music_service", lambda: "auto"
+        "nexus.core.music_service.preferred_music_service", lambda: "auto"
     )
 
 
@@ -511,7 +511,7 @@ async def test_unnamed_music_call_is_rerouted_to_the_preferred_service(monkeypat
     """Live 2026-08-19: preference YouTube Music, Spotify not connected, the
     hybrid model still called ``spotify`` for an unnamed play-something-I-like
     request. Execute-time reroute is the correctness boundary."""
-    from jarvis.core import music_service as ms
+    from nexus.core import music_service as ms
 
     monkeypatch.setattr(ms, "preferred_music_service", lambda: "youtube_music")
     monkeypatch.setattr(
@@ -533,7 +533,7 @@ async def test_unnamed_music_call_is_rerouted_to_the_preferred_service(monkeypat
 
 @pytest.mark.asyncio
 async def test_named_music_service_is_not_rerouted(monkeypatch):
-    from jarvis.core import music_service as ms
+    from nexus.core import music_service as ms
 
     monkeypatch.setattr(ms, "preferred_music_service", lambda: "youtube_music")
     monkeypatch.setattr(
@@ -556,7 +556,7 @@ async def test_named_music_service_is_not_rerouted(monkeypatch):
 async def test_disconnected_music_tool_reroutes_to_the_connected_sibling(
     monkeypatch,
 ):
-    from jarvis.core import music_service as ms
+    from nexus.core import music_service as ms
 
     monkeypatch.setattr(ms, "preferred_music_service", lambda: "auto")
     monkeypatch.setattr(ms, "connected_music_services", lambda: ("youtube_music",))
@@ -636,7 +636,7 @@ def _wire_suffix(name: str) -> str:
 
 def _shell_descriptor() -> SupervisorToolDescriptor:
     """The REAL ``run_shell`` hooks, so this guard cannot drift from the tool."""
-    from jarvis.plugins.tool.run_shell import RunShellTool
+    from nexus.plugins.tool.run_shell import RunShellTool
 
     tool = RunShellTool()
     return SupervisorToolDescriptor(
@@ -732,7 +732,7 @@ def test_connected_music_connectors_are_the_last_to_go(monkeypatch):
     dropped under the 8k-token wire budget as part of the "everything else,
     biggest first" bucket, and "mach Musik an" had no native function to land
     on. A connector the user connected on purpose outranks every family."""
-    from jarvis.core import music_service as ms
+    from nexus.core import music_service as ms
 
     monkeypatch.setattr(ms, "connected_music_services", lambda: ("youtube_music",))
     rendered = [

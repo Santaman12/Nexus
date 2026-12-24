@@ -4,7 +4,7 @@
 
 **Status:** Superseded on 2026-10-01 by the
 [local live voice rebuild plan](local-live-voice-rebuild.md) and
-[ADR-0037](adr/0037-jarvis-owned-local-voice-engine.md). Kept as history;
+[ADR-0037](adr/0037-nexus-owned-local-voice-engine.md). Kept as history;
 do not implement the recovery plan below.
 
 **Scope:** Managed local realtime voice, its model stack, process lifecycle,
@@ -35,13 +35,13 @@ sub-one-second speech-end-to-response as the natural-conversation target
 ([pipeline comparison](https://docs.livekit.io/agents/models/pipelines/)).
 
 The mistake is treating a patched, model-owning application server as if it
-were a production runtime manager. Jarvis currently asks this process to be all
+were a production runtime manager. Nexus currently asks this process to be all
 of the following at once: installer, model loader, WebSocket gateway, scheduler,
 session pool, health signal, crash boundary, and restart unit. It does not have
 the control plane required for those responsibilities.
 
 **Recommendation:** keep the cascade and the OpenAI Realtime edge protocol, but
-put both behind a Jarvis-owned local realtime runtime contract. The gateway must
+put both behind a Nexus-owned local realtime runtime contract. The gateway must
 start immediately, model workers must be shared and supervised, readiness must
 mean a completed protocol/model probe, and provider switching must prepare the
 new runtime before handing a live call to it. Keep Hugging Face
@@ -50,26 +50,26 @@ truth for process state.
 
 ## Local model inventory and boundary assessment
 
-Jarvis already has several distinct local-model surfaces. They should not be
+Nexus already has several distinct local-model surfaces. They should not be
 treated as one interchangeable “local AI” process because they have different
 latency, memory, isolation, and readiness contracts.
 
 | Surface | Current local choices | Runtime boundary | Audit assessment |
 | --- | --- | --- | --- |
 | Brain | Ollama, or any OpenAI-compatible local server such as llama.cpp, LM Studio, vLLM, TGI, or Transformers Serve | External HTTP process | Correct replaceable-provider shape, but Ollama context/residency must join the shared VRAM budget. |
-| Pipeline STT | Faster-Whisper `large-v3`; Nemotron 3.5 streaming through sherpa-onnx | Jarvis local voice runtime | Has fail-closed engine-plus-weights readiness and language-aware model inventory. This is the stronger readiness pattern. |
-| Pipeline TTS | Piper voices through sherpa-onnx for German, English, and Spanish | Jarvis local voice runtime | Small, predictable, CPU-capable fallback; lower naturalness but valuable as an always-available local safety path. |
+| Pipeline STT | Faster-Whisper `large-v3`; Nemotron 3.5 streaming through sherpa-onnx | Nexus local voice runtime | Has fail-closed engine-plus-weights readiness and language-aware model inventory. This is the stronger readiness pattern. |
+| Pipeline TTS | Piper voices through sherpa-onnx for German, English, and Spanish | Nexus local voice runtime | Small, predictable, CPU-capable fallback; lower naturalness but valuable as an always-available local safety path. |
 | Wake/verification | Separate lightweight and upgraded Whisper/Vosk/openWakeWord paths | Dedicated wake lifecycle | Correctly separate from utterance STT; must not share mutable native inference instances. |
-| Managed realtime | Parakeet TDT + Ollama + Qwen3-TTS inside a dedicated managed virtual environment | Third-party threaded server plus Jarvis wrapper supervisor | Duplicates model discovery, readiness, lifecycle, and resource ownership instead of using one runtime contract. This is the unstable boundary. |
+| Managed realtime | Parakeet TDT + Ollama + Qwen3-TTS inside a dedicated managed virtual environment | Third-party threaded server plus Nexus wrapper supervisor | Duplicates model discovery, readiness, lifecycle, and resource ownership instead of using one runtime contract. This is the unstable boundary. |
 
 The pipeline providers determine readiness from two independent facts—runtime
 importability and complete model presence—and fail closed when either is
-unknown (`jarvis/speech/local_models.py:1-34` and `64-87`). Managed realtime
+unknown (`nexus/speech/local_models.py:1-34` and `64-87`). Managed realtime
 does not reuse that contract; its install marker and TCP probe form a second,
 weaker definition of “ready”. The long-term runtime should generalize the
 existing fail-closed local-model contract to all engines while keeping native
 model execution in isolated workers. It should not move CUDA/ONNX models into
-the main Jarvis process.
+the main Nexus process.
 
 This also identifies the safest cold-start fallback. Piper plus an already
 available local STT and brain may be less expressive than Qwen3-TTS, but it can
@@ -115,15 +115,15 @@ before Uvicorn binds. A healthy cold process is therefore indistinguishable
 from a dead process for 40-80 seconds. Extending client retries to 120 seconds
 does not solve this; it turns infrastructure warm-up into a blocked call.
 
-The Jarvis provider explicitly encodes that wait in
-`jarvis/plugins/realtime/openai_realtime.py:1243-1261`, then retries the entire
+The Nexus provider explicitly encodes that wait in
+`nexus/plugins/realtime/openai_realtime.py:1243-1261`, then retries the entire
 open path in `1631-1676`.
 
 ### 2. Reachability, liveness, readiness, and ownership are conflated
 
 `supervisor.status()` calls a TCP port probe, and `ensure_running()` returns
 `already-running` for either any listener or a recorded parent process
-(`jarvis/realtime/local_server/supervisor.py:224-267`). Neither answer proves
+(`nexus/realtime/local_server/supervisor.py:224-267`). Neither answer proves
 that the Realtime protocol works, a pipeline slot is available, or STT/LLM/TTS
 are ready.
 
@@ -144,7 +144,7 @@ The live failure was deterministic:
 4. handler threads kept the process and models alive;
 5. a later valid server created two resident stacks and nearly exhausted VRAM.
 
-Jarvis records one wrapper PID. `stop()` returns immediately after killing that
+Nexus records one wrapper PID. `stop()` returns immediately after killing that
 verified tree and only scans the managed install root when no owned PID is live
 (`supervisor.py:347-369`). On Windows `_kill_pid_tree()` reports success without
 checking `taskkill`'s result (`372-408`). The existing unit test explicitly
@@ -168,8 +168,8 @@ cold retry.
 ### 5. Provider selection races model preparation
 
 Boot warming waits for voice usability, adds a delay, and warms only providers
-that were selected at that moment (`jarvis/ui/desktop_app.py:2941-3004` and
-`jarvis/realtime/factory.py:220-253`). Selecting local realtime later persists
+that were selected at that moment (`nexus/ui/desktop_app.py:2941-3004` and
+`nexus/realtime/factory.py:220-253`). Selecting local realtime later persists
 the choice and immediately reconnects the active call
 (`provider_routes.py:4408-4454`); it does not first start the server and wait for
 full readiness. The user therefore becomes the warm-up probe. The separate
@@ -213,7 +213,7 @@ Its direction independently validates this audit.
 
 ### 8. The pinned protocol and dependency surface have drifted
 
-Jarvis pins `speech-to-speech==0.2.12` and patches its service code
+Nexus pins `speech-to-speech==0.2.12` and patches its service code
 (`patching.py:3-30`). The current upstream interface has moved to `serve`, binds
 to `127.0.0.1` by default, uses a GGML Qwen3-TTS path by default on non-macOS,
 and deprecates `--mode`
@@ -247,7 +247,7 @@ the exact failures reported by the user.
 
 ## Target architecture
 
-### A. A lightweight Jarvis-owned control gateway
+### A. A lightweight Nexus-owned control gateway
 
 Start a small gateway before heavy models, without putting model initialization
 on the application boot critical path. It binds loopback quickly and exposes:
@@ -320,7 +320,7 @@ on their target hardware.
 
 ### E. A replaceable engine adapter
 
-Do not couple Jarvis state to one upstream server's process or endpoint quirks.
+Do not couple Nexus state to one upstream server's process or endpoint quirks.
 Define a `LocalRealtimeEngine` contract for install fingerprint, capabilities,
 start, ready probe, open session, metrics, drain, and stop. The current Hugging
 Face cascade is adapter one. This permits a controlled upstream upgrade or an

@@ -18,7 +18,7 @@ And produces the new layout:
     ├── log.md             (existing — appended)
     └── entities/
         ├── ruben.md       (from USER.md)
-        ├── jarvis-persona.md  (from SOUL.md)
+        ├── nexus-persona.md  (from SOUL.md)
         └── <name>.md      (one per people/*.md)
 
 The script is **idempotent** and **non-destructive**:
@@ -53,7 +53,7 @@ from pathlib import Path
 from typing import Iterable
 
 # Windows console defaults to cp1252; arrows and em-dashes crash there.
-# Same pattern as jarvis/__main__.py — convention from AGENTS.md.
+# Same pattern as nexus/__main__.py — convention from AGENTS.md.
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 if hasattr(sys.stderr, "reconfigure"):
@@ -160,15 +160,15 @@ def plan_migrations(source_dir: Path, target_dir: Path) -> list[MigrationPlan]:
             )
         )
 
-    # SOUL.md → entities/jarvis-persona.md
+    # SOUL.md → entities/nexus-persona.md
     soul_md = source_dir / "SOUL.md"
     if soul_md.exists():
         plans.append(
             MigrationPlan(
                 source=soul_md,
-                target=entities_dir / "jarvis-persona.md",
+                target=entities_dir / "nexus-persona.md",
                 entity_kind="tool",
-                canonical_name="Jarvis (persona)",
+                canonical_name="Nexus (persona)",
             )
         )
 

@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jarvis.core import config_writer
-from jarvis.core.config import load_config
+from nexus.core import config_writer
+from nexus.core.config import load_config
 
 
 def _seed_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text("[brain]\nprimary = \"claude-api\"\n", encoding="utf-8")
     return p
 

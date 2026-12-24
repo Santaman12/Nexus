@@ -10,18 +10,18 @@ into **two top-level modes**, and add **Gemini Live** as a second real realtime
 provider next to the already-shipped OpenAI Realtime.
 
 - **Pipeline mode** (the classic STT→brain→TTS engine) shows: Brain · Voice
-  Output · Voice Input · Jarvis-Agents · Advanced.
+  Output · Voice Input · Nexus-Agents · Advanced.
 - **Realtime mode** (a single full-duplex speech-to-speech model) shows:
-  Realtime · Jarvis-Agents · Advanced.
+  Realtime · Nexus-Agents · Advanced.
 
 Realtime replaces STT+Brain+TTS with one model, so those three tabs do not
 apply in Realtime mode — that is the whole reason for the split.
 
 ## Background (already shipped, do not rebuild)
 
-- `jarvis.realtime` plugin group + orchestrator (`jarvis/realtime/*`: scrub-hold
+- `nexus.realtime` plugin group + orchestrator (`nexus/realtime/*`: scrub-hold
   gate, session, factory) + OpenAI Realtime provider
-  (`jarvis/plugins/realtime/openai_realtime.py`, id `openai-realtime`).
+  (`nexus/plugins/realtime/openai_realtime.py`, id `openai-realtime`).
 - `[voice].mode` (`pipeline`|`realtime`) + `[brain].realtime` (`BrainTierConfig`)
   config already exist.
 - A `tier="realtime"` provider category already exists in `provider_spec.py` +
@@ -58,10 +58,10 @@ Realtime tab shows `openai-realtime` (reuses `openai_api_key`) and the new
 
 ### D3 — Gemini Live is a real backend provider, key-aware factory
 
-Add `jarvis/plugins/realtime/gemini_live.py` implementing the same realtime
+Add `nexus/plugins/realtime/gemini_live.py` implementing the same realtime
 provider protocol as `openai_realtime.py`, over the google-genai **Live API**
 (`client.aio.live.connect`, 16 kHz PCM in / 24 kHz PCM out). The realtime
-factory (`jarvis/realtime/factory.py`) becomes **key-aware and cross-family**
+factory (`nexus/realtime/factory.py`) becomes **key-aware and cross-family**
 (AP-22): it builds the `[brain.realtime].provider` if that provider's key is
 present, else crosses to the other realtime family whose key IS present, else
 returns `None` (caller falls back to the classic pipeline). Gate on
@@ -81,7 +81,7 @@ capability/key presence, never a hardcoded provider name (AP-21).
 
 ## Components
 
-### Frontend (`jarvis/ui/web/frontend/src/`)
+### Frontend (`nexus/ui/web/frontend/src/`)
 
 1. **`views/ApiKeysView.tsx`** — introduce a `VoiceEngineMode = "pipeline" |
    "realtime"` view-state (default `"pipeline"`, or seeded from the current
@@ -102,17 +102,17 @@ capability/key presence, never a hardcoded provider name (AP-21).
 
 ### Backend
 
-4. **`jarvis/ui/web/provider_spec.py`** — add a `gemini-live` `ProviderSpec`
+4. **`nexus/ui/web/provider_spec.py`** — add a `gemini-live` `ProviderSpec`
    (`tier="realtime"`, `auth_mode="api_key"`, `secret_keys=("gemini_api_key",)`,
    `alt_credential=_GEMINI_VERTEX` reused, honest `credential_help`). No new
    `Tier` value (realtime already exists).
-5. **`jarvis/plugins/realtime/gemini_live.py`** — the Gemini Live adapter
+5. **`nexus/plugins/realtime/gemini_live.py`** — the Gemini Live adapter
    (RealtimeProvider protocol: `name="gemini-live"`, `supports_realtime`,
    `can_open_duplex_session()` = key present, `open_session` → google-genai Live
    connect, `send_audio`/`receive`/`update_session`/`truncate`/`close`),
    mapping wire events to the shared `RealtimeEvent` union. Lazy import. Register
-   its entry-point in `pyproject.toml` under `jarvis.realtime`.
-6. **`jarvis/realtime/factory.py`** — key-aware cross-family resolution over
+   its entry-point in `pyproject.toml` under `nexus.realtime`.
+6. **`nexus/realtime/factory.py`** — key-aware cross-family resolution over
    `[brain.realtime].provider` + the two realtime families, honest `None` when
    neither key is present.
 7. **`provider_routes.py`** — no structural change needed; `/realtime/switch`,

@@ -1,6 +1,6 @@
 """Measure the running desktop app's CPU — its own processes apart from what it hosts.
 
-The question "why does Jarvis burn CPU?" has two very different answers on a
+The question "why does Nexus burn CPU?" has two very different answers on a
 busy box, and Task Manager folds them into one number: the app's OWN work
 (backend, WebView host/renderer/GPU, local realtime server) and the coding
 CLIs, MCP servers and shells it HOSTS in its terminal panes. This script
@@ -14,7 +14,7 @@ Usage::
     python scripts/cpu_profile_family.py [--pid PID] [--seconds 60] [--threads]
 
 Without ``--pid`` the backend is found by its command line
-(``jarvis.ui.web.launcher``). Cross-platform: psutil only; thread names come
+(``nexus.ui.web.launcher``). Cross-platform: psutil only; thread names come
 from ``psutil`` on Linux and from ``GetThreadDescription`` on Windows, and are
 left blank elsewhere. Read-only — it never touches the app.
 """
@@ -34,7 +34,7 @@ def _find_backend() -> int | None:
             cmdline = " ".join(proc.info["cmdline"] or [])
         except (psutil.Error, OSError):
             continue
-        if "jarvis.ui.web.launcher" in cmdline:
+        if "nexus.ui.web.launcher" in cmdline:
             return proc.pid
     return None
 
@@ -116,7 +116,7 @@ def main() -> int:
 
     pid = args.pid if args.pid is not None else _find_backend()
     if pid is None:
-        print("no running Jarvis backend found (pass --pid)", file=sys.stderr)
+        print("no running Nexus backend found (pass --pid)", file=sys.stderr)
         return 2
     root = psutil.Process(pid)
     ncpu = psutil.cpu_count(logical=True) or 1
@@ -163,7 +163,7 @@ def main() -> int:
     print("-" * 64)
     own_line = f"{own_total:6.2f} % of one core = {own_total / ncpu:5.2f} % of machine"
     hosted_line = f"{hosted_total:6.2f} % of one core = {hosted_total / ncpu:5.2f} % of machine"
-    print(f"Jarvis OWN:    {own_line}")
+    print(f"Nexus OWN:    {own_line}")
     print(f"hosted CLIs:   {hosted_line}")
 
     if args.threads:

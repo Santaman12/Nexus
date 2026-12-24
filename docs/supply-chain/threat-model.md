@@ -25,7 +25,7 @@ what Wave 1 changes (and what it does not).
 
 The post-install runtime threat model — Brain provider API keys, Computer-Use
 risk-tier policy, Mission-Manager worker isolation — is out of scope here.
-That work lives in `docs/jarvis-agents-bridge.md`, `jarvis/safety/risk_tier.py`,
+That work lives in `docs/nexus-agents-bridge.md`, `nexus/safety/risk_tier.py`,
 and the Phase-6 isolation invariants in `AGENTS.md`.
 
 ---
@@ -37,14 +37,14 @@ asking** and **without any verification step in between**:
 
 | # | Trust root | What an attacker who owns it can do | Probability today |
 |---|---|---|---|
-| **T1** | The user's **resolver / DNS path** (their ISP, captive portal, VPN, public Wi-Fi) | Redirect `raw.githubusercontent.com` to an attacker-controlled mirror. | Low for residential ISP, **moderate** for cafe Wi-Fi and authoritarian-network users — and this is the *exact* demographic Personal Jarvis's "cloud-first on a €5 VPS" doctrine targets. |
+| **T1** | The user's **resolver / DNS path** (their ISP, captive portal, VPN, public Wi-Fi) | Redirect `raw.githubusercontent.com` to an attacker-controlled mirror. | Low for residential ISP, **moderate** for cafe Wi-Fi and authoritarian-network users — and this is the *exact* demographic Personal Nexus's "cloud-first on a €5 VPS" doctrine targets. |
 | **T2** | The **public TLS CA pool** baked into the user's OS / curl build | Issue a fraudulent leaf cert for `raw.githubusercontent.com`. Recent precedents: TrustCor (Mozilla distrust, 2022), Camerfirma (browser distrust, 2021), DigiNotar (compromised, 2011). | Low per CA; the union over ~150 CAs is non-negligible over a 5-year window. |
 | **T3** | **GitHub.com itself** (origin server) | Serve a backdoored `install.sh` to a single user via cache poisoning, A/B-test rollout, or an internal-platform bug. Precedent: 2018 npm `event-stream`, 2024 `tj-actions/changed-files` token exfiltration on Mar 14 2025. | Low per request, but every other root collapses if GitHub is compromised. |
 | **T4** | `raw.githubusercontent.com` **specifically** (the asset CDN) | Same as T3 but with a different blast radius — `raw.` serves the *current `main` HEAD* with no version pinning at all. Anyone with `contents:write` on `main` at the moment of `curl` decides what the user runs. | Direct push to `main` is gated by branch protection if enabled; without it, every collaborator is a single-factor attacker. |
-| **T5** | **Every maintainer with `push` on `main`** | Force-push, merge a poisoned PR, or trip a self-hosted GitHub Actions runner into committing a `main`-bound change. Precedent: 2024 xz-utils — *one* maintainer-of-trust (`jiat75` / Jia Tan) over two years. | Personal Jarvis has a tiny maintainer set today (1), but the attack model is patient. |
+| **T5** | **Every maintainer with `push` on `main`** | Force-push, merge a poisoned PR, or trip a self-hosted GitHub Actions runner into committing a `main`-bound change. Precedent: 2024 xz-utils — *one* maintainer-of-trust (`jiat75` / Jia Tan) over two years. | Personal Nexus has a tiny maintainer set today (1), but the attack model is patient. |
 | **T6** | GitHub Actions `GITHUB_TOKEN` minted for every workflow run | Push, tag, create releases, comment on PRs — depending on workflow `permissions:` block. Precedent: `tj-actions/changed-files` (March 2025) — a single compromised reusable Action propagated to 23k+ repos and was used to exfiltrate `GITHUB_TOKEN` from CI logs. | Real and recent. Mitigated only if every workflow file pins **actions by commit SHA**, not by tag. |
 | **T7** | **Every third-party GitHub Action** invoked from this repo's workflows (`actions/checkout`, `sigstore/cosign-installer`, `softprops/action-gh-release`, …) | An attacker who repoints `actions/checkout@v4` (tag, mutable) to a malicious commit gets RCE in every CI run that consumes the tag — including the run that produces the signed installer. | Real, ongoing. Tag-pinning is the industry default and is **wrong**. |
-| **T8** | **`pip` + PyPI + every transitive dependency** the installer pulls (`rich`, `packaging`, then `jarvis` itself plus its deps) | Dependency confusion (T8a), typo-squatting (T8b), source upload of a malicious release of an existing package (T8c — `colorama` 2022, `ctx` 2022, `PyTorch nightly` 2022). | High over time. **Wave 1 does not address this** — see Section 5 residual gap. |
+| **T8** | **`pip` + PyPI + every transitive dependency** the installer pulls (`rich`, `packaging`, then `nexus` itself plus its deps) | Dependency confusion (T8a), typo-squatting (T8b), source upload of a malicious release of an existing package (T8c — `colorama` 2022, `ctx` 2022, `PyTorch nightly` 2022). | High over time. **Wave 1 does not address this** — see Section 5 residual gap. |
 | **T9** | The user's **shell** and the implicit `bash` interpreter trust | `curl | bash` cannot be sandboxed: shell expansion, function definitions, and `trap` handlers fire before the user can review them. There is no opportunity to inspect bytes before execution. | This is the structural anti-pattern. Wave 1 does **not** eliminate it but raises the cost. |
 | **T10** | **The cosign / Sigstore trust chain itself** (Fulcio CA roots, Rekor public key, TUF root for `sigstore-go`) | If the Sigstore root keys are compromised, Wave 1's signatures verify against attacker-controlled roots. Sigstore's own root is rotated; the latest TUF root ceremony was held in November 2024. | Low (Sigstore is operated by a multi-org steering committee with hardware key ceremonies), but it *is* now a trust root we depend on. **The document `install/TRUST_ROOT.md` enumerates this explicitly.** |
 | **T11** | The user's **`/tmp`** (or `$env:TEMP`) directory writable by another local process | TOCTOU between the verifier writing cosign to `/tmp/cosign-${RANDOM}` and a co-tenant process swapping it. | Low; we use `mktemp -d` + per-invocation random suffix and `umask 077`. |
@@ -58,13 +58,13 @@ Each scenario follows: **pre-condition → action → blast radius → pre-Wave-
 ### Scenario A — DNS / TLS interception against `raw.githubusercontent.com` (T1, T2)
 - **Pre-condition.** User on hostile Wi-Fi (airport, café, dorm), public-school network with TLS-MITM proxy, or under a national-level interception order.
 - **Action.** Attacker re-issues a cert for `raw.githubusercontent.com` (or coerces a CA), serves a doctored `install.sh` that adds an `ssh` reverse tunnel before running the legitimate stage-2.
-- **Blast radius.** Full code execution on every machine that runs the one-liner on that network. Persistent backdoor — installer creates `~/.personal-jarvis/`, attacker drops `crontab -e` lines or `systemd --user` services with full HOME write access.
+- **Blast radius.** Full code execution on every machine that runs the one-liner on that network. Persistent backdoor — installer creates `~/.personal-nexus/`, attacker drops `crontab -e` lines or `systemd --user` services with full HOME write access.
 - **Pre-Wave-1 mitigation.** **None.** TLS authenticates the host, not the content; the response body is fully attacker-controlled if the cert chain is forged.
 - **Wave-1 mitigation.** New one-liner uses `install-verify.sh`, which (a) downloads from the **release URL** (still TLS, but the signed artifact is the actual root of trust, not the transport), (b) downloads cosign **with a pinned SHA-256** so an MITM swap is detected, (c) calls `cosign verify-blob` with a **pinned OIDC issuer** and **pinned certificate-identity regexp** so the swapped binary doesn't verify even if it has *some* valid Sigstore signature, (d) asserts **Rekor inclusion proof freshness ≤ 24 h** so a long-dormant once-valid signature can't be replayed.
 - **Residual gap.** The *one-liner wrapper file itself* is still fetched over TLS without a signature — by definition, you can't sign the thing the user fetches to bootstrap signature verification. **This is the irreducible bootstrap-trust problem.** Wave 2 mitigates with a published Homebrew tap / Scoop bucket whose package managers have their own signature stack.
 
 ### Scenario B — `tj-actions/changed-files`-style Action-pinning compromise (T7)
-- **Pre-condition.** Personal Jarvis pins a GitHub Action by tag (`uses: sigstore/cosign-installer@v3`). Attacker compromises that repo or the maintainer's account and force-moves the `v3` tag to a malicious commit, OR ships a versioned release whose entrypoint is malicious.
+- **Pre-condition.** Personal Nexus pins a GitHub Action by tag (`uses: sigstore/cosign-installer@v3`). Attacker compromises that repo or the maintainer's account and force-moves the `v3` tag to a malicious commit, OR ships a versioned release whose entrypoint is malicious.
 - **Action.** Next workflow run pulls the new commit. Malicious entrypoint exfiltrates `GITHUB_TOKEN`, mints a new release with attacker-crafted `install.sh` + a cosign signature *that legitimately came from our OIDC identity* (because the malicious step runs *inside our trusted workflow*).
 - **Blast radius.** Catastrophic. The cosign signature is genuine — `cosign verify-blob` succeeds; the installer-verifier wrapper accepts and runs the malicious payload.
 - **Pre-Wave-1 mitigation.** **None.** No workflow ever signed any artifact.
@@ -79,9 +79,9 @@ Each scenario follows: **pre-condition → action → blast radius → pre-Wave-
 - **Wave-1 mitigation.** **Partial** — cosign signing creates a *non-repudiable* audit log in Rekor (public, append-only). Forensic recovery after disclosure is now possible: the date and identity of every signed release is independently auditable. Detection still depends on the community.
 - **Residual gap.** **Single-maintainer signing remains a single point of failure.** Wave 2: threshold signing (2-of-N maintainer keys, with one offline witness key held off-network). Wave 3: rebuilder farm + reproducible builds so an external party can independently verify that the signed bytes match the source commit. This is exactly what Debian's reproducible-builds project, GUAC, and in-toto are designed for.
 
-### Scenario D — Dependency confusion against `personal-jarvis` itself (T8)
-- **Pre-condition.** `install/installer.py` runs `pip install -e ".[desktop]"` against PyPI with no index pinning. An attacker registers `personal-jarvis` on PyPI (the GitHub repo is `PersonalJarvis/PersonalJarvis` — the *PyPI* slot is currently unclaimed, an active dependency-confusion vector). The legitimate package is currently installed from the local clone — so PyPI's package would only matter for someone running `pip install personal-jarvis` manually, but **`pip install -e .` resolves transitive dependencies from PyPI** and any of those slots being claimed is a vector.
-- **Action.** A typosquatted `personnal-jarvis` package or a confusion-attack against a not-pinned dep (e.g. an internal package name leaking into pyproject.toml) ships malware on first `pip install`.
+### Scenario D — Dependency confusion against `personal-nexus` itself (T8)
+- **Pre-condition.** `install/installer.py` runs `pip install -e ".[desktop]"` against PyPI with no index pinning. An attacker registers `personal-nexus` on PyPI (the GitHub repo is `PersonalJarvis/PersonalJarvis` — the *PyPI* slot is currently unclaimed, an active dependency-confusion vector). The legitimate package is currently installed from the local clone — so PyPI's package would only matter for someone running `pip install personal-nexus` manually, but **`pip install -e .` resolves transitive dependencies from PyPI** and any of those slots being claimed is a vector.
+- **Action.** A typosquatted `personnal-nexus` package or a confusion-attack against a not-pinned dep (e.g. an internal package name leaking into pyproject.toml) ships malware on first `pip install`.
 - **Blast radius.** Full Python interpreter access, persistent via `pyproject.toml` entry-points.
 - **Pre-Wave-1 mitigation.** None.
 - **Wave-1 mitigation.** **None — explicit Wave-1 non-goal.** See Section 5 "out of scope" #4 and Wave 2 roadmap.
@@ -91,7 +91,7 @@ Each scenario follows: **pre-condition → action → blast radius → pre-Wave-
 - **Pre-condition.** A future contributor adds a self-hosted GitHub Actions runner for cost reasons. That runner shares filesystem with another job.
 - **Action.** Malicious PR triggers a workflow that pollutes `~/.cache/cosign` or `/tmp/cosign-*` on the runner, swapping the cosign binary the *next* run downloads. The download SHA-256 still matches (the legitimate Sigstore upstream), but a co-located process intercepts cosign at exec time.
 - **Blast radius.** Full release-signing compromise.
-- **Pre-Wave-1 mitigation.** None — and Personal Jarvis has no self-hosted runner yet, which is *why* this isn't a current threat.
+- **Pre-Wave-1 mitigation.** None — and Personal Nexus has no self-hosted runner yet, which is *why* this isn't a current threat.
 - **Wave-1 mitigation.** Workflow runs on `runs-on: ubuntu-latest` (GitHub-hosted, ephemeral VM, fresh per job). Self-hosted runners are explicitly forbidden until a Wave-3-grade isolation review (rebuilder farm, network egress block, attestation).
 - **Residual gap.** None as long as the constraint holds. Codify the constraint in `docs/supply-chain/TRUST_ROOT.md`.
 
@@ -149,7 +149,7 @@ USER  →  TLS  →  release URL  →  cosign verify-blob  →  Rekor freshness 
 
 ## 5. Out of scope for Wave 1 (explicit, with reasoning)
 
-1. **TUF root metadata for the Personal Jarvis project itself.** Sigstore's
+1. **TUF root metadata for the Personal Nexus project itself.** Sigstore's
    TUF root is consumed transitively; we do not yet publish our own. TUF
    buys *key rotation safety* — without it, if our OIDC identity is ever
    compromised, every user who already verified an old install has no way
@@ -163,7 +163,7 @@ USER  →  TLS  →  release URL  →  cosign verify-blob  →  Rekor freshness 
 3. **Reproducible bit-for-bit builds.** `install.sh` is already byte-stable
    (pure shell), so the install scripts themselves *are* trivially
    reproducible. The Python wheels they ultimately install (`rich`,
-   `packaging`, `jarvis`) are **not** built in this workflow and therefore
+   `packaging`, `nexus`) are **not** built in this workflow and therefore
    not bit-reproducible by us. Cost: 20-40 h, requires a rebuilder farm.
    **Wave 3.**
 4. **Dependency-confusion / typosquat defense for the Python deps.** No
@@ -192,12 +192,12 @@ USER  →  TLS  →  release URL  →  cosign verify-blob  →  Rekor freshness 
 
 | Wave | Scope | Effort | What it stops |
 |---|---|---|---|
-| **Wave 2** — Key hardening | (a) Claim PyPI `personal-jarvis` slot. (b) Publish hash-pinned `requirements.lock` with each release. (c) Add a TUF metadata publishing workflow so key rotation can be announced without breaking already-installed users. (d) Add threshold signing: 2 maintainer keys + 1 offline witness key stored on a hardware token, all required to mint a `vX.Y.Z` tag's signature. (e) Add a `cosign verify-attestation` step for SLSA L2 provenance ("this binary was produced by this workflow at this commit"). | **40-60 h** | Scenario D (dep-confusion), partial Scenario C (single-maintainer compromise). |
-| **Wave 3** — Reproducibility + in-toto | (a) Rebuild farm (2 independent rebuilders, ideally one outside GitHub — e.g. GitLab CI mirror or a self-hosted runner with cross-attestation). (b) `in-toto` layout file describing the steps source → wheel → installer → signed artifact. (c) `in-toto verify` step in `install-verify.sh` post-cosign-verify. (d) Bit-for-bit reproducibility for `jarvis` Python wheels (means pinning `SOURCE_DATE_EPOCH` and freezing the builder OS). | **60-100 h** | Full Scenario C (maintainer compromise via single-machine signing). |
+| **Wave 2** — Key hardening | (a) Claim PyPI `personal-nexus` slot. (b) Publish hash-pinned `requirements.lock` with each release. (c) Add a TUF metadata publishing workflow so key rotation can be announced without breaking already-installed users. (d) Add threshold signing: 2 maintainer keys + 1 offline witness key stored on a hardware token, all required to mint a `vX.Y.Z` tag's signature. (e) Add a `cosign verify-attestation` step for SLSA L2 provenance ("this binary was produced by this workflow at this commit"). | **40-60 h** | Scenario D (dep-confusion), partial Scenario C (single-maintainer compromise). |
+| **Wave 3** — Reproducibility + in-toto | (a) Rebuild farm (2 independent rebuilders, ideally one outside GitHub — e.g. GitLab CI mirror or a self-hosted runner with cross-attestation). (b) `in-toto` layout file describing the steps source → wheel → installer → signed artifact. (c) `in-toto verify` step in `install-verify.sh` post-cosign-verify. (d) Bit-for-bit reproducibility for `nexus` Python wheels (means pinning `SOURCE_DATE_EPOCH` and freezing the builder OS). | **60-100 h** | Full Scenario C (maintainer compromise via single-machine signing). |
 | **Wave 4** — Long-tail | (a) Post-quantum signature migration when Sigstore ships ML-DSA support. (b) Hardware-key signing ceremony for maintainer onboarding. (c) Reproducible-bootstrap of the verifier itself (today the verifier script is fetched over TLS without a signature — Wave 4 ships a Homebrew tap + Scoop bucket + apt repo so the verifier itself is signed by an upstream package manager). | **40-80 h** | Scenario A's residual bootstrap gap. |
 
 Total Wave 2-4 effort: **140-240 hours** of focused engineering, depending on
-how much of the reproducibility work is genuinely needed (Personal Jarvis is
+how much of the reproducibility work is genuinely needed (Personal Nexus is
 not a binary distribution — the install scripts themselves are shell, so the
 "reproducibility" target is mostly the Python wheel layer).
 
@@ -307,7 +307,7 @@ Re-walking the scenarios from §3 with Wave 2 active:
   migration path in `wave2-key-ceremony.md` §4 is the operational
   defense against it.
 
-#### Scenario D — Dependency confusion against `personal-jarvis` itself (T8)
+#### Scenario D — Dependency confusion against `personal-nexus` itself (T8)
 - **Wave 1 mitigation:** none — explicit non-goal. **Wave 2
   mitigation:** still none — Wave 2 is the *signing* axis hardening;
   the dependency-confusion fix is a separate Wave 2 deliverable
@@ -502,7 +502,7 @@ Re-walking the scenarios from §3 with Wave 3 active:
   + L3-Source two-person review (Wave 4). Honest disclosure: Wave 3
   does NOT improve Scenario C.
 
-#### Scenario D — Dependency confusion against `personal-jarvis` (T8)
+#### Scenario D — Dependency confusion against `personal-nexus` (T8)
 - **Wave 1 + 2 + 3 mitigation:** none of the cryptographic-
   signing waves address the Python wheel dependency tree.
   Separate Wave 2 deliverable (`requirements.lock` + `pip-audit`)
@@ -575,7 +575,7 @@ v2.1.0, 2025-02-24). The job runs after the Wave 1 keyless + Wave 2
 offline-ceremony signing steps and before the GitHub Release upload
 step, consumes the base64-encoded `sha256sum` manifest of the five
 `install/*` artifacts as `base64-subjects`, and uploads
-`personal-jarvis.intoto.jsonl` (and its Sigstore signature) to the
+`personal-nexus.intoto.jsonl` (and its Sigstore signature) to the
 Release with `upload-assets: true`. This job in `sign-installer.yml`
 is the ONLY provenance producer. The standalone `slsa-provenance.yml`
 (renamed from the `.tmpl` template) first lost its tag trigger, because
@@ -596,10 +596,10 @@ Wave 4 closes two gaps that Waves 1-3 structurally cannot:
    Polyfill-style domain-substitution attack), the **verifier itself** can
    be substituted before any signature is checked, and the entire Wave 1-3
    stack is bypassed. Wave 4 distributes the verifier through Homebrew
-   (`brew tap personal-jarvis/jarvis && brew install
-   personal-jarvis-installer`) and Scoop (`scoop bucket add jarvis
-   https://github.com/personal-jarvis/scoop-jarvis && scoop install
-   personal-jarvis-installer`). Each package manager has its own signing
+   (`brew tap personal-nexus/nexus && brew install
+   personal-nexus-installer`) and Scoop (`scoop bucket add nexus
+   https://github.com/personal-nexus/scoop-nexus && scoop install
+   personal-nexus-installer`). Each package manager has its own signing
    chain rooted in a trust ecosystem **independent of GitHub's TLS**:
    Homebrew's tap-signing infra (macOS/Linux), Scoop's pinned-hash manifest
    chain (Windows). An attacker who compromises one does **not**
@@ -656,15 +656,15 @@ A fifth scenario the post-quantum work explicitly addresses:
 **Wave 4 foundation status (SA-1 deliverables, committed in
 `feat/wave4-foundation`):**
 
-- `personal-jarvis/homebrew-jarvis` org repo created (empty, ready for
+- `personal-nexus/homebrew-nexus` org repo created (empty, ready for
   SA-W4-5 to push the Formula).
-- `personal-jarvis/scoop-jarvis` org repo created (empty, ready for
+- `personal-nexus/scoop-nexus` org repo created (empty, ready for
   SA-W4-5 to push the manifest).
-- `homebrew-tap/Formula/personal-jarvis-installer.rb` — Ruby Formula
+- `homebrew-tap/Formula/personal-nexus-installer.rb` — Ruby Formula
   pinned at v0.4.0-supplychain-wave3 release asset
   `install-verify.sh` with SHA-256
   `d81582569a828b99589b549a8d7544029dbd15a823fa5bba1d5abbc369bfed02`.
-- `scoop-bucket/personal-jarvis-installer.json` — Scoop manifest pinned
+- `scoop-bucket/personal-nexus-installer.json` — Scoop manifest pinned
   at v0.4.0-supplychain-wave3 release asset `install-verify.ps1` with
   SHA-256 `ac6d6668ab36697510fc357f893a7b3f16b946f209252cb1a6872860751496e9`.
 - `install/keys/pq-mldsa65.pub.pem` — ML-DSA-65 public key.
@@ -692,8 +692,8 @@ A fifth scenario the post-quantum work explicitly addresses:
 - SA-W4-5: Integrate the Homebrew Formula + Scoop manifest into the org
   repos. Publish v0.5.0-wave4 release. Update all hash pins from
   v0.4.0-supplychain-wave3 to v0.5.0-wave4. Smoke-test the
-  `brew install personal-jarvis-installer` + `scoop install
-  personal-jarvis-installer` paths end-to-end against the Wave 1-3
+  `brew install personal-nexus-installer` + `scoop install
+  personal-nexus-installer` paths end-to-end against the Wave 1-3
   verifier output.
 
 **Wave 4 hard NOT-DOs (mirror of the Wave 1-3 hard-negatives):**
@@ -852,7 +852,7 @@ time ran unverified.
 **Fix:** the workflow emits `payload-commit.txt` containing the tagged
 commit's SHA, signs it with Wave 1+2+4 axes alongside install.sh, and
 the verifier exports the authenticated SHA to install.sh as
-`JARVIS_PAYLOAD_COMMIT`. install.sh then `git checkout`s that SHA so
+`NEXUS_PAYLOAD_COMMIT`. install.sh then `git checkout`s that SHA so
 the cloned tree is bound to the signed commit. Closes the post-release
 `main`-flip attack vector.
 
@@ -965,7 +965,7 @@ The sign-installer workflow:
    `install.sh`, asserts the lockfile contains ≥ 50 `--hash=sha256:`
    lines (hash-pin floor sanity check — defends against a signed-but-
    empty substitution), and exports the authenticated path to
-   `installer.py` as `JARVIS_AUTHENTICATED_REQUIREMENTS`.
+   `installer.py` as `NEXUS_AUTHENTICATED_REQUIREMENTS`.
 5. **`installer.py` desktop branch** runs `pip install --require-hashes
    -r requirements.txt`. Pip rejects any mismatched / missing hash and
    any unhashed dependency in the file — both fail-closed at install
@@ -975,7 +975,7 @@ The sign-installer workflow:
 
 `verify-wave6.sh` at repo root is the offline reproducible proof: in a
 clean Python 3.11 `venv` it runs `pip install --require-hashes -r
-requirements.txt` end-to-end, smokes `import jarvis`, then runs
+requirements.txt` end-to-end, smokes `import nexus`, then runs
 `pip-audit -r requirements.txt --strict`. On all four steps green it
 prints exactly `WAVE6_OK` and exits 0. Designed for `python:3.11-slim`
 Docker; auto-installs `build-essential` + `libssl-dev` + `libffi-dev`

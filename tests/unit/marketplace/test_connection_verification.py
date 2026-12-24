@@ -5,9 +5,9 @@ import asyncio
 import httpx
 import pytest
 
-from jarvis.marketplace import connection_verification as verification
-from jarvis.marketplace.catalog_data import load_catalog
-from jarvis.marketplace.token_store import Tokens
+from nexus.marketplace import connection_verification as verification
+from nexus.marketplace.catalog_data import load_catalog
+from nexus.marketplace.token_store import Tokens
 
 
 def plugin(name):
@@ -41,7 +41,7 @@ class FakeMcp:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["success", "empty", "failure", "timeout"])
 async def test_mcp_verification_owns_lifecycle_and_closes(monkeypatch, mode):
-    from jarvis.marketplace import plugin_registry
+    from nexus.marketplace import plugin_registry
 
     client = FakeMcp(
         tools=[] if mode == "empty" else None,
@@ -62,7 +62,7 @@ async def test_mcp_verification_owns_lifecycle_and_closes(monkeypatch, mode):
 
 @pytest.mark.asyncio
 async def test_cancellation_closes_and_propagates(monkeypatch):
-    from jarvis.marketplace import plugin_registry
+    from nexus.marketplace import plugin_registry
 
     client = FakeMcp(hang=True)
     monkeypatch.setattr(plugin_registry, "_default_client_factory", lambda *a, **k: client)
@@ -117,7 +117,7 @@ async def test_unknown_declared_hook_cannot_bypass_verification():
 
 @pytest.mark.asyncio
 async def test_rest_probe_really_calls_provider_and_rejects_denial(monkeypatch):
-    from jarvis.plugins.tool import connected_server
+    from nexus.plugins.tool import connected_server
 
     original = connected_server.ConnectedRestClient
     calls = []
@@ -142,7 +142,7 @@ async def test_rest_probe_really_calls_provider_and_rejects_denial(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("auth_type", ["pat", "oauth"])
 async def test_figma_token_modes(auth_type):
-    from jarvis.plugins.tool.connected_server import ConnectedRestClient
+    from nexus.plugins.tool.connected_server import ConnectedRestClient
 
     requests = []
 
@@ -165,9 +165,9 @@ async def test_figma_token_modes(auth_type):
 
 @pytest.mark.parametrize("oauth", [True, False])
 def test_both_mcp_bridges_carry_figma_auth_mode(oauth):
-    from jarvis.marketplace.catalog import PluginCatalog
-    from jarvis.marketplace.mcp_bridge import assemble_claude_mcp_servers
-    from jarvis.marketplace.plugin_mcp import plugin_to_mcp_server_spec
+    from nexus.marketplace.catalog import PluginCatalog
+    from nexus.marketplace.mcp_bridge import assemble_claude_mcp_servers
+    from nexus.marketplace.plugin_mcp import plugin_to_mcp_server_spec
 
     tokens = Tokens(access="t", extra={"client_id": "app"} if oauth else {})
     spec = plugin("figma")
@@ -178,7 +178,7 @@ def test_both_mcp_bridges_carry_figma_auth_mode(oauth):
 
     expected = "oauth" if oauth else "pat"
     resolved = plugin_to_mcp_server_spec(spec, tokens)
-    assert resolved[1]["JARVIS_CONNECTOR_AUTH_TYPE"] == expected
+    assert resolved[1]["NEXUS_CONNECTOR_AUTH_TYPE"] == expected
     catalog = PluginCatalog(version=1, schema_version="1", plugins=[spec])
     entry = assemble_claude_mcp_servers(catalog, Store())["figma"]
-    assert entry["env"]["JARVIS_CONNECTOR_AUTH_TYPE"] == expected
+    assert entry["env"]["NEXUS_CONNECTOR_AUTH_TYPE"] == expected

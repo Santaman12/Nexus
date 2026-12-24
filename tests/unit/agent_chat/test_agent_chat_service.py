@@ -12,12 +12,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat import runner_api
-from jarvis.agent_chat.catalog import rows_for
-from jarvis.agent_chat.service import AgentChatService, SessionBusy
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.ui.web.agent_chat_routes import router
+from nexus.agent_chat import runner_api
+from nexus.agent_chat.catalog import rows_for
+from nexus.agent_chat.service import AgentChatService, SessionBusy
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.ui.web.agent_chat_routes import router
 
 
 class ScriptedBrain:
@@ -232,7 +232,7 @@ def test_provider_health_reports_each_row_and_caches_the_sweep(tmp_path: Path, m
     the login reads are not free, so it is cached, and it must never lose the
     whole answer to one slow or raising row.
     """
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     calls: list[str] = []
     cli_calls: list[str] = []
@@ -254,17 +254,17 @@ def test_provider_health_reports_each_row_and_caches_the_sweep(tmp_path: Path, m
         status, reason, detail = table.get(provider_id, ("ok", "ok", f"{provider_id}: ok"))
         return SimpleNamespace(status=status, reason=reason, detail=detail)
 
-    monkeypatch.setattr("jarvis.ui.web.provider_routes.provider_health", _fake, raising=False)
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: False)
+    monkeypatch.setattr("nexus.ui.web.provider_routes.provider_health", _fake, raising=False)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: False)
     monkeypatch.setattr(routes, "_cli_login_snapshot", _fake_cli)
     monkeypatch.setattr(routes, "_health_cache", {})
 
     with TestClient(_app(tmp_path)) as client:
-        body = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        body = client.get("/api/agent-chat/provider-health?surface=nexus").json()
         rows = {r["provider"]: r for r in body["providers"]}
         assert body["cached"] is False
         # Every row of the surface is reported, none dropped.
-        assert set(rows) == {p.id for p in rows_for("jarvis")}
+        assert set(rows) == {p.id for p in rows_for("nexus")}
         assert rows["claude-api"]["status"] == "error"
         assert rows["claude-api"]["reason"] == "bad_key"
         assert rows["openai-codex"]["status"] == "ok"
@@ -279,11 +279,11 @@ def test_provider_health_reports_each_row_and_caches_the_sweep(tmp_path: Path, m
 
         # The cache covers both API probes and CLI login snapshots.
         swept = (len(calls), len(cli_calls))
-        again = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        again = client.get("/api/agent-chat/provider-health?surface=nexus").json()
         assert again["cached"] is True
         assert (len(calls), len(cli_calls)) == swept
         # …unless the caller asks for a fresh one.
-        client.get("/api/agent-chat/provider-health?surface=jarvis&refresh=true")
+        client.get("/api/agent-chat/provider-health?surface=nexus&refresh=true")
         assert len(calls) > swept[0] and len(cli_calls) > swept[1]
 
 
@@ -292,9 +292,9 @@ def test_provider_health_sweep_sends_nothing_to_any_provider(tmp_path: Path, mon
     provider (live 2026-09-30). The composer now reads the passive record of
     real calls: zero provider requests, and a new real outcome drops the
     cached sweep so the next open shows it."""
-    import jarvis.ui.web.agent_chat_routes as routes
-    from jarvis.brain import provider_health_ledger as ledger
-    from jarvis.ui.web import provider_routes
+    import nexus.ui.web.agent_chat_routes as routes
+    from nexus.brain import provider_health_ledger as ledger
+    from nexus.ui.web import provider_routes
     from tests.fakes.fake_provider_calls import ProviderCallRecorder
 
     recorder = ProviderCallRecorder().install(monkeypatch)
@@ -302,17 +302,17 @@ def test_provider_health_sweep_sends_nothing_to_any_provider(tmp_path: Path, mon
     monkeypatch.setattr(
         routes, "_cli_login_snapshot", lambda runner: ("ok", "ok", f"{runner}: signed in")
     )
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: False)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: False)
     monkeypatch.setattr(routes, "_health_cache", {})
 
     with TestClient(_app(tmp_path)) as client:
-        first = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        first = client.get("/api/agent-chat/provider-health?surface=nexus").json()
         rows = {r["provider"]: r for r in first["providers"]}
         assert rows["grok"]["status"] == "unknown"  # keyed, never used: no dot
         assert rows["grok"]["reason"] == provider_routes.UNVERIFIED_REASON
 
         ledger.get_ledger().record("grok", ledger.MODALITY_BRAIN, "no_credits")
-        second = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        second = client.get("/api/agent-chat/provider-health?surface=nexus").json()
 
     assert second["cached"] is False
     rows = {r["provider"]: r for r in second["providers"]}
@@ -325,9 +325,9 @@ def test_provider_health_sweep_is_dropped_when_any_key_changes(tmp_path: Path, m
     """A key saved or deleted — through the API-Keys page, the Control API, a
     CLI connect flow — must show on the next open, not after five minutes,
     even when the health record had nothing for that provider."""
-    import jarvis.ui.web.agent_chat_routes as routes
-    from jarvis.core import config as cfg_mod
-    from jarvis.ui.web import provider_routes
+    import nexus.ui.web.agent_chat_routes as routes
+    from nexus.core import config as cfg_mod
+    from nexus.ui.web import provider_routes
 
     present = {"grok": False}
     monkeypatch.setattr(
@@ -336,14 +336,14 @@ def test_provider_health_sweep_is_dropped_when_any_key_changes(tmp_path: Path, m
     monkeypatch.setattr(
         routes, "_cli_login_snapshot", lambda runner: ("ok", "ok", f"{runner}: signed in")
     )
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: False)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: False)
     monkeypatch.setattr(routes, "_health_cache", {})
 
     with TestClient(_app(tmp_path)) as client:
-        first = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        first = client.get("/api/agent-chat/provider-health?surface=nexus").json()
         present["grok"] = True
         cfg_mod._mark_secret_changed("grok_api_key")  # what set_secret does after a write
-        second = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        second = client.get("/api/agent-chat/provider-health?surface=nexus").json()
 
     before = {r["provider"]: r for r in first["providers"]}
     after = {r["provider"]: r for r in second["providers"]}
@@ -364,13 +364,13 @@ def test_cli_login_snapshot_ignores_a_stored_api_key_for_claude(monkeypatch):
     different seat — counting it as signed-in is how "Key rejected" landed
     on the CLI row in the IDE picker.
     """
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     class _Svc:
         def status(self) -> _CliStatus:
             return _CliStatus(True, "api_key", "Connected via Anthropic API key.")
 
-    monkeypatch.setattr("jarvis.claude_auth.ClaudeAuthService", _Svc)
+    monkeypatch.setattr("nexus.claude_auth.ClaudeAuthService", _Svc)
     status, reason, detail = routes._cli_login_snapshot("claude-cli")
     assert status == "needs_setup"
     assert reason == "not_configured"
@@ -378,20 +378,20 @@ def test_cli_login_snapshot_ignores_a_stored_api_key_for_claude(monkeypatch):
 
 
 def test_cli_login_snapshot_treats_a_claude_subscription_as_ok(monkeypatch):
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     class _Svc:
         def status(self) -> _CliStatus:
             return _CliStatus(True, "subscription", "Connected via Claude Max (a@b.c).")
 
-    monkeypatch.setattr("jarvis.claude_auth.ClaudeAuthService", _Svc)
+    monkeypatch.setattr("nexus.claude_auth.ClaudeAuthService", _Svc)
     status, reason, detail = routes._cli_login_snapshot("claude-cli")
     assert status == reason == "ok"
     assert "Claude Max" in detail
 
 
 def test_cli_login_snapshot_codex_and_antigravity_use_the_cli_login(monkeypatch):
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     class _Codex:
         def status(self) -> _CliStatus:
@@ -401,8 +401,8 @@ def test_cli_login_snapshot_codex_and_antigravity_use_the_cli_login(monkeypatch)
         def status(self) -> _CliStatus:
             return _CliStatus(True, "api_key", "Connected via Gemini API key.")
 
-    monkeypatch.setattr("jarvis.codex_auth.CodexAuthService", _Codex)
-    monkeypatch.setattr("jarvis.google_cli.auth_service.GoogleCliAuthService", _AgyOff)
+    monkeypatch.setattr("nexus.codex_auth.CodexAuthService", _Codex)
+    monkeypatch.setattr("nexus.google_cli.auth_service.GoogleCliAuthService", _AgyOff)
     assert routes._cli_login_snapshot("codex-cli")[0] == "ok"
     # A Gemini key is the other picker row, not the Antigravity CLI.
     status, reason, _ = routes._cli_login_snapshot("agy-cli")
@@ -410,7 +410,7 @@ def test_cli_login_snapshot_codex_and_antigravity_use_the_cli_login(monkeypatch)
     assert reason == "not_configured"
 
 
-@pytest.mark.parametrize("surface", ["agent", "jarvis"])
+@pytest.mark.parametrize("surface", ["agent", "nexus"])
 def test_cli_surface_health_does_not_probe_the_api_key(tmp_path: Path, monkeypatch, surface):
     """Both chat pickers offer Claude Code as a coding CLI.
 
@@ -419,7 +419,7 @@ def test_cli_surface_health_does_not_probe_the_api_key(tmp_path: Path, monkeypat
     The sweep must ask the CLI login instead, and never call the key probe
     for a CLI-resolved seat.
     """
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     api_calls: list[str] = []
 
@@ -427,13 +427,13 @@ def test_cli_surface_health_does_not_probe_the_api_key(tmp_path: Path, monkeypat
         api_calls.append(provider_id)
         return SimpleNamespace(status="error", reason="bad_key", detail=f"{provider_id}: 401")
 
-    monkeypatch.setattr("jarvis.ui.web.provider_routes.provider_health", _fake_api, raising=False)
+    monkeypatch.setattr("nexus.ui.web.provider_routes.provider_health", _fake_api, raising=False)
     monkeypatch.setattr(
         routes,
         "_cli_login_snapshot",
         lambda runner: ("ok", "ok", f"{runner}: signed in"),
     )
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: True)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: True)
     monkeypatch.setattr(routes, "_health_cache", {})
 
     with TestClient(_app(tmp_path)) as client:
@@ -450,11 +450,11 @@ def test_cli_surface_health_does_not_probe_the_api_key(tmp_path: Path, monkeypat
     assert rows["openai"]["reason"] == "bad_key"
 
 
-def test_jarvis_surface_probes_the_claude_api_key_when_cli_is_uninstalled(
+def test_nexus_surface_probes_the_claude_api_key_when_cli_is_uninstalled(
     tmp_path: Path, monkeypatch
 ):
     """Without Claude Code, its dual row uses the API while other CLIs keep their logins."""
-    import jarvis.ui.web.agent_chat_routes as routes
+    import nexus.ui.web.agent_chat_routes as routes
 
     api_calls: list[str] = []
     cli_calls: list[str] = []
@@ -467,13 +467,13 @@ def test_jarvis_surface_probes_the_claude_api_key_when_cli_is_uninstalled(
         cli_calls.append(runner)
         return "ok", "ok", f"{runner}: signed in"
 
-    monkeypatch.setattr("jarvis.ui.web.provider_routes.provider_health", _fake_api, raising=False)
+    monkeypatch.setattr("nexus.ui.web.provider_routes.provider_health", _fake_api, raising=False)
     monkeypatch.setattr(routes, "_cli_login_snapshot", _fake_cli)
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: False)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: False)
     monkeypatch.setattr(routes, "_health_cache", {})
 
     with TestClient(_app(tmp_path)) as client:
-        body = client.get("/api/agent-chat/provider-health?surface=jarvis").json()
+        body = client.get("/api/agent-chat/provider-health?surface=nexus").json()
     rows = {r["provider"]: r for r in body["providers"]}
     assert "claude-api" in api_calls
     assert rows["claude-api"]["reason"] == "bad_key"
@@ -482,20 +482,20 @@ def test_jarvis_surface_probes_the_claude_api_key_when_cli_is_uninstalled(
 
 
 @pytest.mark.parametrize("claude_installed", [True, False])
-def test_the_jarvis_catalog_offers_api_and_cli_seats(tmp_path: Path, monkeypatch, claude_installed):
-    """Jarvis offers coding CLIs and API seats, with Claude's installed-state fallback."""
-    import jarvis.ui.web.agent_chat_routes as routes
+def test_the_nexus_catalog_offers_api_and_cli_seats(tmp_path: Path, monkeypatch, claude_installed):
+    """Nexus offers coding CLIs and API seats, with Claude's installed-state fallback."""
+    import nexus.ui.web.agent_chat_routes as routes
 
     async def _fake_live_models():
         return {}
 
-    monkeypatch.setattr("jarvis.agent_chat.service._claude_cli_installed", lambda: claude_installed)
+    monkeypatch.setattr("nexus.agent_chat.service._claude_cli_installed", lambda: claude_installed)
     monkeypatch.setattr(routes, "_live_cli_models", _fake_live_models)
     monkeypatch.setattr(
         routes, "_cli_installed", lambda runner: runner == "claude-cli" and claude_installed
     )
     with TestClient(_app(tmp_path)) as client:
-        cat = client.get("/api/agent-chat/catalog?surface=jarvis").json()
+        cat = client.get("/api/agent-chat/catalog?surface=nexus").json()
         rows = {p["id"]: p for p in cat["providers"]}
         assert {"openai-codex", "antigravity", "grok-build"} <= set(rows)
         assert {"claude-api", "openai", "gemini", "ollama"} <= set(rows)
@@ -520,12 +520,12 @@ def test_the_jarvis_catalog_offers_api_and_cli_seats(tmp_path: Path, monkeypatch
 
         # Catalog availability agrees with both session creation and provider changes.
         created = client.post(
-            "/api/agent-chat/sessions", json={"provider": "openai-codex", "surface": "jarvis"}
+            "/api/agent-chat/sessions", json={"provider": "openai-codex", "surface": "nexus"}
         )
         assert created.status_code == 201, created.text
         assert created.json()["provider"] == "openai-codex"
         made = client.post(
-            "/api/agent-chat/sessions", json={"provider": "openai", "surface": "jarvis"}
+            "/api/agent-chat/sessions", json={"provider": "openai", "surface": "nexus"}
         )
         assert made.status_code == 201, made.text
         moved = client.patch(
@@ -609,12 +609,12 @@ def test_routes_answer_503_without_a_service(tmp_path: Path):
     assert client.get("/api/agent-chat/sessions").status_code == 503
 
 
-def test_the_jarvis_chat_starts_in_its_own_folder_not_the_whole_profile(
+def test_the_nexus_chat_starts_in_its_own_folder_not_the_whole_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The front page's chat brings a workspace; the IDE's keeps the fallback.
 
-    The Jarvis surface merges the folder tools into the turn, and the
+    The Nexus surface merges the folder tools into the turn, and the
     read-only four (``Read``/``Ls``/``Glob``/``Grep``) are tier ``safe`` — they
     run without an approval card. Defaulting that to the home directory made
     the person's whole profile readable unprompted, and the composer showed its
@@ -624,15 +624,15 @@ def test_the_jarvis_chat_starts_in_its_own_folder_not_the_whole_profile(
     """
     workspace = tmp_path / "chat-workspace"
     home = tmp_path / "home"
-    monkeypatch.setattr("jarvis.core.paths.chat_workspace_dir", lambda: workspace)
+    monkeypatch.setattr("nexus.core.paths.chat_workspace_dir", lambda: workspace)
     svc = AgentChatService(AgentChatStore(tmp_path / "db.sqlite"), default_cwd=lambda: str(home))
 
-    assert svc.default_cwd("jarvis") == str(workspace)
+    assert svc.default_cwd("nexus") == str(workspace)
     # Created on first use: a CLI seat cannot start in a folder that is not there.
     assert workspace.is_dir()
     assert svc.default_cwd("agent") == str(home)
 
-    session = svc.create_session(provider="claude-api", surface="jarvis")
+    session = svc.create_session(provider="claude-api", surface="nexus")
     assert session.cwd == str(workspace)
 
 
@@ -643,10 +643,10 @@ def test_an_uncreatable_workspace_falls_back_instead_of_failing_the_chat(
     blocker = tmp_path / "not-a-directory"
     blocker.write_text("", encoding="utf-8")
     home = tmp_path / "home"
-    monkeypatch.setattr("jarvis.core.paths.chat_workspace_dir", lambda: blocker / "chat-workspace")
+    monkeypatch.setattr("nexus.core.paths.chat_workspace_dir", lambda: blocker / "chat-workspace")
     svc = AgentChatService(AgentChatStore(tmp_path / "db.sqlite"), default_cwd=lambda: str(home))
 
-    assert svc.default_cwd("jarvis") == str(home)
+    assert svc.default_cwd("nexus") == str(home)
 
 
 def test_allow_always_on_a_kit_that_handles_it_does_not_flip_the_mode(
@@ -657,7 +657,7 @@ def test_allow_always_on_a_kit_that_handles_it_does_not_flip_the_mode(
     flip to auto (the test above)."""
     from dataclasses import replace
 
-    from jarvis.agent_chat import service as service_mod
+    from nexus.agent_chat import service as service_mod
 
     remembered: list[tuple[str, str, dict[str, Any]]] = []
 

@@ -121,7 +121,7 @@ contract, one validator, GLBs in the tree.
 ### 4.1 Kit contract (v1)
 
 ```
-jarvis/ui/web/frontend/src/assets/society/world/
+nexus/ui/web/frontend/src/assets/society/world/
   kit/          one GLB per module (walls, roofs, doors, signs, props) and per assembled building
   ground/       ground atlas, decal atlas, shore mask
   SOURCES.md    provenance (own .blend, CC0 kits, AI outputs with terms + date)
@@ -129,7 +129,7 @@ scripts/world/  build_world_kit.py (Blender), kit.json (module list, footprints,
 scripts/ci/check_world_kit.py   the gate
 ```
 
-Every building GLB carries `extras.jarvis_building`:
+Every building GLB carries `extras.nexus_building`:
 `{ contract: 1, id, footprint: [w, d] tiles, forward: "+Z", door: [x, z], stand: [x, z],
 sign: [x, y, z], lights: [...emissive node names], height_m }`. Origin at the ground centre of
 the footprint, door on local +z (toward the street), the `stand` point is where a figure stands
@@ -198,7 +198,7 @@ a silhouette, a job for the agents, a job for the player, and live signals. Two 
 | **Spend** | **Counting House** | small office with a coin sign on the square | never | opens spend | today's cost on the sign (from the ledger — never a second meter) |
 | Approvals (queue) | **Harbor Gate** (exists) | gate over the dock | an `ask`-tier action waits — the agent stands at the gate | opens the approvals drawer | lantern amber per waiting approval; badge count |
 | Agent creation | **Agent Foundry** (new) | modern hall with a large front door and a conveyor ramp | **a new agent is created here and walks out of the door to its new house**; avatar changes happen inside | opens the create dialog / the avatar workflow | door opens, light spill, a short fanfare particle burst |
-| Lead / voice | **Jarvis Hub** (exists) | dome + beacon | Jarvis idles here; the beacon pulses with the voice orb | opens Jarvis' canonical chat | beacon = orb state (listening / speaking / thinking) |
+| Lead / voice | **Nexus Hub** (exists) | dome + beacon | Nexus idles here; the beacon pulses with the voice orb | opens Nexus' canonical chat | beacon = orb state (listening / speaking / thinking) |
 | Bounded rooms | **the square's table** (exists) | tree, ring bench, long table | `ROOM_OPEN → SAY* → ROOM_SETTLE` — members sit, bubbles show the round counter | opens the room transcript | seats fill; "Runde 2/3" tag over the table |
 | Sessions / Transcription / Board / Contacts / Docs / Settings | *not buildings* | — | — | these stay in the sidebar; not every section deserves a roof — a village with 20 shops reads as a mall | — |
 
@@ -237,7 +237,7 @@ event and the figure follows because the state changed:
 | click figure → card → "Assign task" (text) | `ASSIGN` via the scheduler (tier wall applies) | user always; lead/orchestrators |
 | drag a figure onto a hub building | `ASSIGN` pre-filled with that building's capability focus ("use the Gmail plugin to …") — the card opens with the focus set, user confirms | user |
 | right-click figure → "Go home / Pause" | `state = paused` | user |
-| voice: "Jarvis, schick Scout in die Werkstatt und lass ihn …" (i18n-allow: quoted German voice example) | the router's `delegate-to-agent` (M4) | user via Jarvis |
+| voice: "Nexus, schick Scout in die Werkstatt und lass ihn …" (i18n-allow: quoted German voice example) | the router's `delegate-to-agent` (M4) | user via Nexus |
 | click a building → "Send someone here" | picks an agent → same as drag | user |
 | follow-cam button on a figure | camera only (client) | anyone |
 

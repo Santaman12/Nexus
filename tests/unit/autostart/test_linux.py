@@ -6,18 +6,18 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.autostart.linux import LinuxAutostart
-from jarvis.autostart.protocol import LaunchSpec
-from jarvis.core.desktop_entry import escape_value
+from nexus.autostart.linux import LinuxAutostart
+from nexus.autostart.protocol import LaunchSpec
+from nexus.core.desktop_entry import escape_value
 
 
 def _spec(
     program: str = "/usr/bin/python3",
-    working_dir: str = "/home/u/Personal Jarvis",
+    working_dir: str = "/home/u/Personal Nexus",
 ) -> LaunchSpec:
     return LaunchSpec(
         program=program,
-        args=("-m", "jarvis.ui.web.launcher"),
+        args=("-m", "nexus.ui.web.launcher"),
         working_dir=working_dir,
         minimized=True,
     )
@@ -28,11 +28,11 @@ def test_install_writes_desktop_entry(monkeypatch, tmp_path: Path) -> None:
     mgr = LinuxAutostart()
     status = mgr.install(_spec())
 
-    entry = tmp_path / "autostart" / "personal-jarvis.desktop"
+    entry = tmp_path / "autostart" / "personal-nexus.desktop"
     assert entry.exists()
     text = entry.read_text(encoding="utf-8")
     assert "[Desktop Entry]" in text
-    assert "Exec=/usr/bin/python3 -m jarvis.ui.web.launcher" in text
+    assert "Exec=/usr/bin/python3 -m nexus.ui.web.launcher" in text
     assert "X-GNOME-Autostart-enabled=true" in text
     assert status.installed is True
     assert status.matches_spec is True
@@ -40,20 +40,20 @@ def test_install_writes_desktop_entry(monkeypatch, tmp_path: Path) -> None:
 
 def test_install_brands_entry_with_icon_and_wmclass(monkeypatch, tmp_path: Path) -> None:
     """The .desktop must carry an Icon= (the bundled PNG) and a StartupWMClass so
-    the app menu / taskbar shows Jarvis, not the generic python3 interpreter icon."""
-    from jarvis.assets import bundled_app_icon_png
+    the app menu / taskbar shows Nexus, not the generic python3 interpreter icon."""
+    from nexus.assets import bundled_app_icon_png
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     LinuxAutostart().install(_spec())
-    text = (tmp_path / "autostart" / "personal-jarvis.desktop").read_text(encoding="utf-8")
+    text = (tmp_path / "autostart" / "personal-nexus.desktop").read_text(encoding="utf-8")
 
     png = bundled_app_icon_png()
-    assert png is not None, "bundled jarvis.png must ship for the Linux Icon= key"
+    assert png is not None, "bundled nexus.png must ship for the Linux Icon= key"
     # Every value goes through the key-file encoding. On a real Linux host that
     # is the identity for an icon path; on a Windows dev/CI host the bundled
     # path carries backslashes, and NOT escaping them would be the bug.
     assert f"Icon={escape_value(str(png))}" in text
-    assert "StartupWMClass=personal-jarvis" in text
+    assert "StartupWMClass=personal-nexus" in text
 
 
 def test_status_detects_path_drift(monkeypatch, tmp_path: Path) -> None:
@@ -72,8 +72,8 @@ def test_program_with_spaces_is_quoted(monkeypatch, tmp_path: Path) -> None:
     mgr = LinuxAutostart()
     spec = _spec(program="/opt/My Apps/python3")
     mgr.install(spec)
-    text = (tmp_path / "autostart" / "personal-jarvis.desktop").read_text(encoding="utf-8")
-    assert 'Exec="/opt/My Apps/python3" -m jarvis.ui.web.launcher' in text
+    text = (tmp_path / "autostart" / "personal-nexus.desktop").read_text(encoding="utf-8")
+    assert 'Exec="/opt/My Apps/python3" -m nexus.ui.web.launcher' in text
     # And the round-trip still matches.
     assert mgr.status(spec).matches_spec is True
 
@@ -83,7 +83,7 @@ def test_uninstall_removes_entry(monkeypatch, tmp_path: Path) -> None:
     mgr = LinuxAutostart()
     mgr.install(_spec())
     status = mgr.uninstall()
-    assert not (tmp_path / "autostart" / "personal-jarvis.desktop").exists()
+    assert not (tmp_path / "autostart" / "personal-nexus.desktop").exists()
     assert status.installed is False
 
 
@@ -98,7 +98,7 @@ def test_status_supported_even_when_absent(monkeypatch, tmp_path: Path) -> None:
 
 
 def _entry_text(tmp_path: Path) -> str:
-    return (tmp_path / "autostart" / "personal-jarvis.desktop").read_text(
+    return (tmp_path / "autostart" / "personal-nexus.desktop").read_text(
         encoding="utf-8"
     )
 
@@ -117,7 +117,7 @@ def test_percent_in_the_install_path_is_written_as_a_double_percent(
     spec = _spec(program="/opt/100%pure/python3", working_dir="/srv/50%off")
     status = mgr.install(spec)
 
-    assert "Exec=/opt/100%%pure/python3 -m jarvis.ui.web.launcher" in _entry_text(
+    assert "Exec=/opt/100%%pure/python3 -m nexus.ui.web.launcher" in _entry_text(
         tmp_path
     )
     assert status.matches_spec is True
@@ -168,7 +168,7 @@ def test_status_reports_drift_when_gnome_switched_the_entry_off(
     mgr = LinuxAutostart()
     spec = _spec()
     mgr.install(spec)
-    entry = tmp_path / "autostart" / "personal-jarvis.desktop"
+    entry = tmp_path / "autostart" / "personal-nexus.desktop"
     entry.write_text(
         _entry_text(tmp_path).replace(
             "X-GNOME-Autostart-enabled=true", "X-GNOME-Autostart-enabled=false"
@@ -188,7 +188,7 @@ def test_status_reports_drift_for_a_hidden_entry(monkeypatch, tmp_path: Path) ->
     mgr = LinuxAutostart()
     spec = _spec()
     mgr.install(spec)
-    entry = tmp_path / "autostart" / "personal-jarvis.desktop"
+    entry = tmp_path / "autostart" / "personal-nexus.desktop"
     entry.write_text(
         _entry_text(tmp_path).replace("Hidden=false", "Hidden=true"), encoding="utf-8"
     )
@@ -206,7 +206,7 @@ def test_status_ignores_an_exec_from_another_group(monkeypatch, tmp_path: Path) 
     mgr = LinuxAutostart()
     spec = _spec()
     mgr.install(spec)
-    entry = tmp_path / "autostart" / "personal-jarvis.desktop"
+    entry = tmp_path / "autostart" / "personal-nexus.desktop"
     entry.write_text(
         _entry_text(tmp_path)
         + "\n[Desktop Action new-window]\nExec=/somewhere/else --new\n",
@@ -223,7 +223,7 @@ def test_status_tolerates_spaces_around_the_equals_sign(
     mgr = LinuxAutostart()
     spec = _spec()
     mgr.install(spec)
-    entry = tmp_path / "autostart" / "personal-jarvis.desktop"
+    entry = tmp_path / "autostart" / "personal-nexus.desktop"
     entry.write_text(
         _entry_text(tmp_path).replace("Path=", "Path = "), encoding="utf-8"
     )
@@ -248,9 +248,9 @@ def test_relative_xdg_config_home_is_ignored(monkeypatch, tmp_path: Path) -> Non
 
     status = LinuxAutostart().install(_spec())
 
-    assert (home / ".config" / "autostart" / "personal-jarvis.desktop").exists()
+    assert (home / ".config" / "autostart" / "personal-nexus.desktop").exists()
     assert status.entry_path == str(
-        home / ".config" / "autostart" / "personal-jarvis.desktop"
+        home / ".config" / "autostart" / "personal-nexus.desktop"
     )
 
 
@@ -260,7 +260,7 @@ def test_relative_xdg_config_home_is_ignored(monkeypatch, tmp_path: Path) -> Non
 def test_failed_install_leaves_no_temp_file_behind(monkeypatch, tmp_path: Path) -> None:
     """The successful replace() consumes the temp file — debris means a failure.
 
-    A stray ``personal-jarvis.desktop.tmp`` next to the real entry is confusing
+    A stray ``personal-nexus.desktop.tmp`` next to the real entry is confusing
     at best; the macOS LaunchAgent writer already cleaned up after itself.
     """
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
@@ -273,7 +273,7 @@ def test_failed_install_leaves_no_temp_file_behind(monkeypatch, tmp_path: Path) 
     with pytest.raises(OSError, match="simulated read-only home"):
         mgr.install(_spec())
 
-    assert not (tmp_path / "autostart" / "personal-jarvis.desktop.tmp").exists()
+    assert not (tmp_path / "autostart" / "personal-nexus.desktop.tmp").exists()
 
 
 def test_uninstall_reports_honestly_when_the_entry_survives(
@@ -281,7 +281,7 @@ def test_uninstall_reports_honestly_when_the_entry_survives(
 ) -> None:
     """Claiming "Autostart disabled." while the .desktop is still there is a lie.
 
-    The desktop keeps launching Jarvis at the next login, and the Settings
+    The desktop keeps launching Nexus at the next login, and the Settings
     toggle showed off with nothing to explain the mismatch (AP-30) — the same
     fix the macOS LaunchAgent already got.
     """
@@ -298,14 +298,14 @@ def test_uninstall_reports_honestly_when_the_entry_survives(
     assert status.installed is True
     assert status.matches_spec is False
     assert "could not be removed" in status.detail
-    assert (tmp_path / "autostart" / "personal-jarvis.desktop").exists()
+    assert (tmp_path / "autostart" / "personal-nexus.desktop").exists()
 
 
 def test_uninstall_cleans_up_leftover_temp_debris(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     mgr = LinuxAutostart()
     mgr.install(_spec())
-    debris = tmp_path / "autostart" / "personal-jarvis.desktop.tmp"
+    debris = tmp_path / "autostart" / "personal-nexus.desktop.tmp"
     debris.write_text("half written", encoding="utf-8")
 
     status = mgr.uninstall()

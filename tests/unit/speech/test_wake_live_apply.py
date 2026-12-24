@@ -1,10 +1,10 @@
-"""Live-apply of a wake-word change + non-jarvis prefix-verifier skip.
+"""Live-apply of a wake-word change + non-nexus prefix-verifier skip.
 
-Root cause of "only Hey Jarvis works": the wake model is loaded ONCE at
+Root cause of "only Hey Nexus works": the wake model is loaded ONCE at
 SpeechPipeline construction, so a UI/toml change never reached the running
 detector. ``set_wake_plan`` reconfigures the live wake detection (no app
-restart), mirroring the ``set_tts`` live-switch. And the jarvis-specific
-prefix verifier must NOT suppress non-jarvis wakes (a German-pinned STT
+restart), mirroring the ``set_tts`` live-switch. And the nexus-specific
+prefix verifier must NOT suppress non-nexus wakes (a German-pinned STT
 mis-transcribing "Mycroft"/"Alexa" would otherwise reject valid hits).
 """
 from __future__ import annotations
@@ -15,9 +15,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.speech import wake_phrase as wp
-from jarvis.speech.pipeline import SpeechPipeline
-from jarvis.speech.wake_phrase import resolve_wake_plan
+from nexus.speech import wake_phrase as wp
+from nexus.speech.pipeline import SpeechPipeline
+from nexus.speech.wake_phrase import resolve_wake_plan
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +54,7 @@ class _FakeSTT:
 
 def _cfg(**kw: object) -> SimpleNamespace:
     base = dict(
-        phrase="Hey Jarvis", engine="auto", custom_model_path="",
+        phrase="Hey Nexus", engine="auto", custom_model_path="",
         sensitivity=0.5, fuzzy_match_ratio=0.8,
     )
     base.update(kw)
@@ -109,10 +109,10 @@ def test_unknown_phrase_without_model_is_hotkey_only() -> None:
 
 
 # --------------------------------------------------------------------------
-# _verify_oww_hit skips the STT re-verification for non-jarvis plans
+# _verify_oww_hit skips the STT re-verification for non-nexus plans
 # --------------------------------------------------------------------------
 
-async def test_verify_oww_hit_trusts_non_jarvis_model_without_stt() -> None:
+async def test_verify_oww_hit_trusts_non_nexus_model_without_stt() -> None:
     pipe = SpeechPipeline.__new__(SpeechPipeline)
     pipe._require_hey_prefix = True
     stt = _FakeSTT("totally unrelated transcript")
@@ -125,15 +125,15 @@ async def test_verify_oww_hit_trusts_non_jarvis_model_without_stt() -> None:
 
 
 async def test_verify_oww_hit_still_rejects_bare_core_word() -> None:
-    from jarvis.speech.wake_phrase import compile_wake_matcher
+    from nexus.speech.wake_phrase import compile_wake_matcher
 
     pipe = SpeechPipeline.__new__(SpeechPipeline)
     pipe._require_hey_prefix = True
-    stt = _FakeSTT("Jarvis")  # bare core word -> must be rejected
+    stt = _FakeSTT("Nexus")  # bare core word -> must be rejected
     pipe._utterance_stt = stt
     pipe._wake_plan = SimpleNamespace(verify_prefix=True)
     # The plan's own matcher drives the verify (no default pattern ships).
-    pipe._wake_matcher = compile_wake_matcher("Hey Jarvis")
+    pipe._wake_matcher = compile_wake_matcher("Hey Nexus")
 
     assert await pipe._verify_oww_hit(b"\x00\x00" * 100) is False
     assert stt.calls == 1
@@ -179,12 +179,12 @@ def test_set_wake_plan_switch_between_phrases_stays_on_stt_match(tmp_path) -> No
     pipe = _pipe()
     pipe.set_wake_plan(resolve_wake_plan(_cfg(phrase="Computer"), local_whisper_available=True))
     pipe._wake_reload_event.clear()
-    pipe.set_wake_plan(resolve_wake_plan(_cfg(phrase="Hey Jarvis"), local_whisper_available=True))
+    pipe.set_wake_plan(resolve_wake_plan(_cfg(phrase="Hey Nexus"), local_whisper_available=True))
 
     assert pipe._openwakeword_enabled is False
     assert pipe._whisper_wake_enabled is True
-    assert pipe._wake_phrase_label == "Hey Jarvis"
-    assert pipe._stt.bias_prompt == "Hey Jarvis"
+    assert pipe._wake_phrase_label == "Hey Nexus"
+    assert pipe._stt.bias_prompt == "Hey Nexus"
     assert pipe._wake_reload_event.is_set()
 
 

@@ -3,7 +3,7 @@
 On an AltGr keyboard layout (German, French, Nordic, ...) Windows reports the
 right Alt key as Ctrl+Alt. With hold-to-dictate on ``ctrl+alt``, every ``@``
 typed and every both-Alt appshot gesture started a dictation and popped up the
-Jarvis Bar (live log, 2026-09-29).
+Nexus Bar (live log, 2026-09-29).
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import asyncio
 
 import pytest
 
-from jarvis.trigger.backends import global_hotkeys
-from jarvis.trigger.hotkey import HotkeyTrigger, _is_bare_ctrl_alt_chord
+from nexus.trigger.backends import global_hotkeys
+from nexus.trigger.hotkey import HotkeyTrigger, _is_bare_ctrl_alt_chord
 
 
 def _trigger(combo: str) -> HotkeyTrigger:

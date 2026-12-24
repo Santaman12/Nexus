@@ -20,9 +20,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.missions.workers import claude_direct_worker as cdw
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.provider_chain import _FallbackStep
+from nexus.missions.workers import claude_direct_worker as cdw
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.provider_chain import _FallbackStep
 
 
 class _LiveStream:

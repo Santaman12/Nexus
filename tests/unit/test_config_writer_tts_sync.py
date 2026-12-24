@@ -7,9 +7,9 @@ switch that wrote only the TOML would be rolled back by the drift-guard within
 5 minutes — exactly the BUG that hit ``brain.primary`` before it became
 3-layer. The TTS switch must therefore write ALL THREE layers:
 
-  1. ``jarvis.toml`` ``[tts] provider`` (+ provider-dependent voice/lang/model)
+  1. ``nexus.toml`` ``[tts] provider`` (+ provider-dependent voice/lang/model)
   2. ``scripts/config-soll.json`` ``tts.*`` (drift-guard soll values)  # i18n-allow
-  3. ``JARVIS__TTS__PROVIDER`` User-scope ENV var (boot override, winreg)
+  3. ``NEXUS__TTS__PROVIDER`` User-scope ENV var (boot override, winreg)
 
 Crucially, layer 2 must mirror EVERY key the TOML write touched — not just
 ``provider`` — otherwise the guard would keep the new provider but revert the
@@ -28,15 +28,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [tts]
 provider = "gemini-flash-tts"
 voice_de = "Charon"
@@ -95,7 +95,7 @@ def test_set_tts_provider_writes_all_three_layers(
     assert soll["tts"]["provider"] == "grok-voice"  # i18n-allow
 
     # Layer 3: ENV setter called with the canonical var name + value.
-    assert env_calls == [("JARVIS__TTS__PROVIDER", "grok-voice")]
+    assert env_calls == [("NEXUS__TTS__PROVIDER", "grok-voice")]
 
 
 def test_config_soll_mirrors_provider_dependent_voice(  # i18n-allow
@@ -134,7 +134,7 @@ def test_config_soll_mirrors_preserved_valid_voice(  # i18n-allow
     the guard would revert "Orus" -> "Charon" within 5 minutes. config-soll must  # i18n-allow
     end up agreeing with the preserved TOML value.
     """
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[tts]\nprovider = "gemini-flash-tts"\nvoice_de = "Orus"\nvoice_en = "Orus"\n',
         encoding="utf-8",
@@ -172,7 +172,7 @@ def test_pluginless_provider_does_not_blank_voice(
     carried-over voice — corrupting the config and making the factory silently
     fall back. Empty values must be skipped, leaving the prior voice intact.
     """
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         '[tts]\nprovider = "gemini-flash-tts"\nvoice_de = "Charon"\nvoice_en = "Charon"\n',
         encoding="utf-8",
@@ -212,13 +212,13 @@ def test_updates_live_os_environ(
 ) -> None:
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda name, value: None)
-    monkeypatch.delenv("JARVIS__TTS__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__TTS__PROVIDER", raising=False)
 
     config_writer.set_tts_provider("grok-voice", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__TTS__PROVIDER") == "grok-voice"
+    assert os.environ.get("NEXUS__TTS__PROVIDER") == "grok-voice"
 
 
 def test_missing_config_soll_does_not_break_toml(  # i18n-allow
@@ -258,13 +258,13 @@ def test_winreg_skipped_on_non_win32(
         raise AssertionError("registry write attempted on non-win32 platform")
 
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", _boom)
-    monkeypatch.delenv("JARVIS__TTS__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__TTS__PROVIDER", raising=False)
 
     config_writer.set_tts_provider("grok-voice", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__TTS__PROVIDER") == "grok-voice"
+    assert os.environ.get("NEXUS__TTS__PROVIDER") == "grok-voice"
 
 
 def test_raises_on_missing_toml(
@@ -297,10 +297,10 @@ def test_set_tts_provider_cartesia_writes_all_layers_and_preserves_subtable(
     happen so the guard agrees with the TOML).
     """
     # TOML that starts on gemini-flash-tts and has a [tts.cartesia] subtable.
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [tts]
 provider = "gemini-flash-tts"
 voice_de = "Charon"
@@ -366,4 +366,4 @@ voice_id_de = "b7187e84-fe22-4344-ba4a-bc013fcb533e"
     assert soll_data["tts.cartesia"]["model_id"] == "sonic-3.5"  # i18n-allow
 
     # Layer 3: ENV setter called with the canonical var + "cartesia".
-    assert env_calls == [("JARVIS__TTS__PROVIDER", "cartesia")]
+    assert env_calls == [("NEXUS__TTS__PROVIDER", "cartesia")]

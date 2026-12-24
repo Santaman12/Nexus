@@ -17,9 +17,9 @@ import asyncio
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _LoopGuard(BaseException):
@@ -62,7 +62,7 @@ class _DeadSocketWS:
 async def test_handle_ws_breaks_on_any_receive_error_does_not_loop(
     error: Exception,
 ) -> None:
-    srv = WebServer(JarvisConfig(), bus=EventBus())
+    srv = WebServer(NexusConfig(), bus=EventBus())
     ws = _DeadSocketWS(error, cap=5)
     try:
         await asyncio.wait_for(srv._handle_ws(ws), timeout=5.0)

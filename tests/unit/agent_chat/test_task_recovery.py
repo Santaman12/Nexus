@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat import jarvis_harness, runner_cli
-from jarvis.agent_chat.events import make_event
-from jarvis.agent_chat.runner_api import TurnHandle
-from jarvis.agent_chat.task_recovery import ToolRecovery
-from jarvis.core.protocols import ChatTurn, current_chat_turn
+from nexus.agent_chat import nexus_harness, runner_cli
+from nexus.agent_chat.events import make_event
+from nexus.agent_chat.runner_api import TurnHandle
+from nexus.agent_chat.task_recovery import ToolRecovery
+from nexus.core.protocols import ChatTurn, current_chat_turn
 
 
 def receipt(tracker, name, output, *, error=False, call_id="c", args=None):
@@ -135,7 +135,7 @@ def turn(monkeypatch):
         return "Agent instructions"
 
     async def identity(**kwargs):
-        return jarvis_harness.Identity(
+        return nexus_harness.Identity(
             session.session_id, "Agent instructions", "Agent instructions"
         )
 
@@ -143,8 +143,8 @@ def turn(monkeypatch):
         return "en"
 
     monkeypatch.setattr(runner_cli, "_surface_identity", briefing)
-    monkeypatch.setattr(jarvis_harness, "build_identity", identity)
-    monkeypatch.setattr("jarvis.society.reply_preference.resolve_agent_reply_language", language)
+    monkeypatch.setattr(nexus_harness, "build_identity", identity)
+    monkeypatch.setattr("nexus.society.reply_preference.resolve_agent_reply_language", language)
     handle = TurnHandle(
         session=session,
         turn_id="t1",

@@ -1,6 +1,6 @@
 """Dropped content is SILENT context, never an immediate brain turn.
 
-The user's contract: dragging something onto the bar/mascot must NOT make Jarvis
+The user's contract: dragging something onto the bar/mascot must NOT make Nexus
 think right away — it is remembered and used on the NEXT time the user actually
 speaks/types (the normal conversation flow). A drop while idle is kept for next
 time; a drop mid-conversation joins the running context. Either way: no turn is
@@ -13,12 +13,12 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainDelta, BrainRequest, ImageBlock
-from jarvis.screen_context.turn import TurnScreenContext
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainDelta, BrainRequest, ImageBlock
+from nexus.screen_context.turn import TurnScreenContext
 
 
 class _FakeBrain:
@@ -45,7 +45,7 @@ class _RecordingDispatcher:
 
 
 def _manager() -> tuple[BrainManager, _RecordingDispatcher]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     m = BrainManager(config=cfg, bus=EventBus(), tools={})
     rec = _RecordingDispatcher()

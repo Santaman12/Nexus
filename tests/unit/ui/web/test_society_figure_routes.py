@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 _REPO = Path(__file__).resolve().parents[4]
-_FIGURES = _REPO / "jarvis" / "ui" / "web" / "frontend" / "src" / "assets" / "society" / "figures"
+_FIGURES = _REPO / "nexus" / "ui" / "web" / "frontend" / "src" / "assets" / "society" / "figures"
 _TOOLS = _REPO / "scripts" / "figures" / "glb_tools.py"
 
 
@@ -39,7 +39,7 @@ def _tools():
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    from jarvis.ui.web import society_figure_routes as routes
+    from nexus.ui.web import society_figure_routes as routes
 
     monkeypatch.setattr(routes, "figures_dir", lambda: tmp_path / "figures")
     app = FastAPI()
@@ -96,7 +96,7 @@ def test_a_figure_facing_the_wrong_way_is_refused_with_the_reason(
 
 
 def test_serving_never_leaves_the_figures_folder(client: TestClient):
-    assert client.get("/api/society/figures/..%2F..%2Fjarvis.toml").status_code == 404
+    assert client.get("/api/society/figures/..%2F..%2Fnexus.toml").status_code == 404
     assert client.get("/api/society/figures/nope.glb").status_code == 404
 
 

@@ -1,9 +1,9 @@
-# Agent Definition — what a society agent IS and how it plugs into Jarvis
+# Agent Definition — what a society agent IS and how it plugs into Nexus
 
 Status: **binding design, 2026-09-01.** Subordinate to [`MASTERPLAN.md`](MASTERPLAN.md); it
 refines §3.1 (roster), §3.2 (runners), §4.2 (model card), §6 (safety) and answers the questions
 the build plan left open: how an agent gets its hands (plugins, CLIs, MCPs, skills), how it knows
-the Jarvis ecosystem, and how the Obsidian wiki becomes the society's shared memory.
+the Nexus ecosystem, and how the Obsidian wiki becomes the society's shared memory.
 
 The reference product is Grok Bot (§1). The whole thing is built in-house (MASTERPLAN §10.7).
 
@@ -52,14 +52,14 @@ card; nothing hidden drives behavior.
   already drives on a plan: Claude Code (Claude Max), Codex (ChatGPT), Grok Build (SuperGrok),
   Antigravity (Google), OpenCode, Kimi, GLM, Cursor. `resolve_runner(provider, "society")`
   decides per box: a seat's CLI when installed (`claude-api` is dual — Claude Code when
-  present, else the Anthropic API), Jarvis' brain runner for API rows.
+  present, else the Anthropic API), Nexus' brain runner for API rows.
 - **On a seat the CLI runs AS the agent**: its briefing (§3.3) is the identity the CLI is handed
-  (`jarvis_harness.identity_prompt(prompt_override=…)`, Jarvis' own layers stay out), Jarvis'
-  tools reach it over MCP (`mcp__jarvis__*`), and it brings its own hands (Claude Code's shell,
+  (`nexus_harness.identity_prompt(prompt_override=…)`, Nexus' own layers stay out), Nexus'
+  tools reach it over MCP (`mcp__nexus__*`), and it brings its own hands (Claude Code's shell,
   editor, browser). The society-only tools (`society_message_agent`, `society_wiki_note`,
   `society_shell`, `society_browser`, `society_run_skill`) are available on the brain runner
   today and are NOT yet offered over MCP to a seated CLI (tracked gap).
-- `account_id` — which stored subscription of that CLI the agent uses (`jarvis.agent_accounts`;
+- `account_id` — which stored subscription of that CLI the agent uses (`nexus.agent_accounts`;
   empty = the platform's active account). Pinned per turn through
   `runner_cli.ACCOUNT_OVERRIDE`, so two agents can sit on two Claude Max logins.
 - **Switching later**: `POST /api/society/agents/{id}/model` (or PATCH) changes provider /
@@ -113,7 +113,7 @@ card; nothing hidden drives behavior.
 
 ---
 
-## 3. Hands: how an agent gets tools from the Jarvis ecosystem
+## 3. Hands: how an agent gets tools from the Nexus ecosystem
 
 ### 3.1 One capability catalog
 
@@ -123,7 +123,7 @@ seats. Native turns obtain it from the society surface; subscription seats obtai
 the same gated tool through the session-bound MCP catalog. It never enters the
 global worker catalog or enables general app control or society/mission spawning.
 
-The lead's typed Jarvis chat can use the same controller under its own session
+The lead's typed Nexus chat can use the same controller under its own session
 identity. The card composer's `@` picker and add menu expose a separate
 "Message coding agent" group from the live IDE CLI catalog. Selecting a CLI
 prepares a draft; it neither opens a terminal nor sends work immediately.
@@ -180,25 +180,25 @@ turns and one day are the default limits; repeated unanswered updates pause
 with a durable notice instead of creating an endless model loop. Pending
 initial deliveries are never automatically replayed after interruption.
 
-Everything a Jarvis brain can call already exists in four registries. The society adds ONE
-read-only view over them — `jarvis/society/capabilities.py` — that returns typed rows
+Everything a Nexus brain can call already exists in four registries. The society adds ONE
+read-only view over them — `nexus/society/capabilities.py` — that returns typed rows
 `CapabilityRow(id, kind, label, one_liner, risk_tier, connected: bool, source)`:
 
 | kind | id form | comes from | connected means |
 |---|---|---|---|
-| `plugin` | `plugin:<entry-point name>` (`plugin:gmail`, `plugin:google-calendar`, `plugin:spotify`) | `jarvis.tool` entry points (`jarvis/core/registry.py`), marketplace-installed plugins included | its credential probe is green (`brain/app_control.is_credential_present`) |
-| `cli` | `cli:<name>` (`cli:gcloud`, `cli:gh`) | `jarvis.clis` registry — the `cli_<name>` tools the CLI Test Hub already drives | binary found + connected in the CLIs section |
-| `mcp` | `mcp:<server>` (whole server) and `mcp:<server>/<tool>` | `jarvis/mcp/adapter.py` (`MCPToolAdapter` rows in the tool registry) | server verified (`mcp/bootstrap.verify_server`) |
-| `skill` | `skill:<slug>` | `jarvis/skills/registry.py`, `active` lifecycle only | always (skills are text) |
+| `plugin` | `plugin:<entry-point name>` (`plugin:gmail`, `plugin:google-calendar`, `plugin:spotify`) | `nexus.tool` entry points (`nexus/core/registry.py`), marketplace-installed plugins included | its credential probe is green (`brain/app_control.is_credential_present`) |
+| `cli` | `cli:<name>` (`cli:gcloud`, `cli:gh`) | `nexus.clis` registry — the `cli_<name>` tools the CLI Test Hub already drives | binary found + connected in the CLIs section |
+| `mcp` | `mcp:<server>` (whole server) and `mcp:<server>/<tool>` | `nexus/mcp/adapter.py` (`MCPToolAdapter` rows in the tool registry) | server verified (`mcp/bootstrap.verify_server`) |
+| `skill` | `skill:<slug>` | `nexus/skills/registry.py`, `active` lifecycle only | always (skills are text) |
 | `core` | `core:<tool>` (`core:search-web`, `core:wiki-recall`, `core:run-shell`, `core:computer-use`, `core:read/write/edit` folder tools) | the built-in tool set minus the router-only dispatch tools | always |
 
-**The agent's own hands (built 2026-09-02, all in `jarvis/society/`):**
+**The agent's own hands (built 2026-09-02, all in `nexus/society/`):**
 
 | tool | what | gate |
 |---|---|---|
 | `society_shell` | commands in the agent's OWN workspace folder (`data/society/<id>/workspace`), path containment, output cap, timeout — local by decision (Hermes' default backend is local, OpenClaw's sandbox is off by default); `ShellBackend` is the seam for a later Docker backend | destructive class → `ask`; `approvals.decide` on `core:shell` |
 | `Read/Write/Edit/Ls/Glob/Grep` | the chat's folder tools, wrapped so every path stays inside the workspace | folder tiers |
-| `society_browser` | one browser-use run in the agent's persistent Chromium profile (or its attached Chrome), out of process in a managed venv (`jarvis/society/browser/`), capped steps and time, results and cost on the board | send/buy/delete/publish wording → `ask`; `approvals.decide` on `core:browser`; `browser_allowed_domains` |
+| `society_browser` | one browser-use run in the agent's persistent Chromium profile (or its attached Chrome), out of process in a managed venv (`nexus/society/browser/`), capped steps and time, results and cost on the board | send/buy/delete/publish wording → `ask`; `approvals.decide` on `core:browser`; `browser_allowed_domains` |
 | `society_run_skill` | loads one of the agent's learned skills as instructions | monitor |
 | `society_message_agent`, `society_wiki_note` | see §4 and §5 | monitor |
 
@@ -211,7 +211,7 @@ line on the agent's wiki page; a notice in its chat.
 Never in any society tool set, structurally (AP-5/AP-14): `spawn-worker`, `spawn-subagents`,
 `multi-spawn`, `dispatch-*`, `create-artifact`, `navigate`, `switch-provider`,
 `manage-mcp-server`, `app-command`. Dispatch is the scheduler's privilege; app control stays
-with Jarvis.
+with Nexus.
 
 The catalog is what the model card's "Tools" tab lists (grouped by kind, connected first, with
 the same brand marks the Plugins / CLIs / MCPs sections use), what the Create dialog's Advanced
@@ -222,7 +222,7 @@ change.
 
 Per turn, the society surface kit builds the agent's tool dict in this order:
 
-1. **Start** from the full brain tool set the global safety tiers allow (what the `jarvis`
+1. **Start** from the full brain tool set the global safety tiers allow (what the `nexus`
    surface gets today) — that is `grant_mode = all`. With `allowlist`, keep only `grants`.
 2. **Remove** `denies`, everything unconnected (a disconnected plugin is not offered — no
    "tool not available" refusals), every dispatch tool, and every skill not in `skills`.
@@ -232,7 +232,7 @@ Per turn, the society surface kit builds the agent's tool dict in this order:
    their one-liners, then a compact "Also available" line of names by kind.
 
 `focus` is derived ONCE at creation (and on every description edit) by
-`jarvis/society/focus.py`: deterministic keyword matching of the `title` + `description`
+`nexus/society/focus.py`: deterministic keyword matching of the `title` + `description`
 against catalog labels, one-liners and plugin aliases ("Gmail", "mail", "inbox" → `plugin:gmail`;
 "calendar", "Termin" → `plugin:google-calendar` <!-- i18n-allow: alias example -->; "GitHub", "PR" → `cli:gh` / `mcp:github`).
 No LLM call for this — it must work with any single key and cost nothing. The card shows the
@@ -249,12 +249,12 @@ The society kit's `system_extra` is assembled per turn from cached, byte-stable 
 cache friendly, prefix-stable), in this order:
 
 1. **Society persona frame** (constant): you are `<name>`, `<title>`, tier `<tier>`, in a team
-   led by Jarvis; how to hand off (§4.3); what you never do (dispatch, secrets, outbound at
+   led by Nexus; how to hand off (§4.3); what you never do (dispatch, secrets, outbound at
    scale).
 2. **The agent's `description`** verbatim (its standing instructions).
 3. **Capability brief** (§3.2) — focus tools with one-liners; "also available" line; the
    capability epoch fingerprint.
-4. **Ecosystem card** (constant, generated from code, ~40 lines): what Jarvis is (voice lead,
+4. **Ecosystem card** (constant, generated from code, ~40 lines): what Nexus is (voice lead,
    sections, Automations, wiki, missions, artifacts), which of those the agent reaches how
    (routines via the scheduler tag; wiki via `wiki-recall` / `wiki-page-read` / `wiki-ingest`;
    files via its workspace; other agents via `message_agent`), and the house rules (turn
@@ -283,13 +283,13 @@ it.
 The anti-harm blacklist class (mass outbound, credential probing, repeated actions against
 non-consenting endpoints) is seeded at tier `block` and is not overridable by any agent field.
 
-### 3.5 The lead's team card — how Jarvis knows the society
+### 3.5 The lead's team card — how Nexus knows the society
 
-Jarvis is the harness itself and the one lead; it never runs on the society surface, so §3.3
+Nexus is the harness itself and the one lead; it never runs on the society surface, so §3.3
 gives it nothing. Until 2026-09-03 its router prompt still described the retired sub-agent
 (mission worker) system and listed the word "Agent" as the trigger for `spawn_worker` —
-asked "which agents do you have?", Jarvis answered from that system while a freshly created
-Gmail agent stood on the island. The team card (`jarvis/society/lead_card.py`) is the fix:
+asked "which agents do you have?", Nexus answered from that system while a freshly created
+Gmail agent stood on the island. The team card (`nexus/society/lead_card.py`) is the fix:
 
 - **What it is.** A deterministic, byte-stable block rendered from the roster snapshot and the
   capability catalog — no model call, no database read on the hot path. A rule block (what
@@ -324,18 +324,18 @@ Gmail agent stood on the island. The team card (`jarvis/society/lead_card.py`) i
 
 ---
 
-## 4. Talking: agents, Jarvis and the user
+## 4. Talking: agents, Nexus and the user
 
 ### 4.1 Surfaces
 - **User ↔ agent:** the canonical chat (card's right column), `society:<agent_id>` session on
   the agent_chat store; the composer's `/` lists the agent's enabled skills, `@` the roster.
-- **Jarvis ↔ agent (voice):** the `delegate-to-agent` router tool (M4): ACK < 5 s, work goes
+- **Nexus ↔ agent (voice):** the `delegate-to-agent` router tool (M4): ACK < 5 s, work goes
   through the scheduler as `ASSIGN`, completion returns through the floor-aware voice
-  result queue and a chat notice. Jarvis stays available while the assignment runs.
+  result queue and a chat notice. Nexus stays available while the assignment runs.
 - **Agent ↔ agent:** exactly one tool, `message_agent(target, text, kind)` → one `SAY` /
   `QUERY` / `PROPOSE` envelope to ONE teammate; the scheduler wakes the target's chat.
   `@name` in a canonical chat by the USER also produces a `SAY` from the user's identity.
-- **Group:** a room (`ROOM_OPEN → SAY* → ROOM_SETTLE`), opened by Jarvis or an orchestrator,
+- **Group:** a room (`ROOM_OPEN → SAY* → ROOM_SETTLE`), opened by Nexus or an orchestrator,
   rendered as one thread in the society feed and as the meeting pavilion in the world.
 
 ### 4.2 Envelope payload (typed, compact)
@@ -432,7 +432,7 @@ vault cannot: taint state, curation cursors, FTS over agent notes — derived, r
 | "Default connected to all plugins, but knows it is the Gmail agent" | `grant_mode=all` + `focus` derived from the description (§3.2) |
 | Explicit "use only X" | `grant_mode=allowlist` + `denies` (§2, §3.2) |
 | Skills / MCPs / CLIs / CLI Test Hub tools reachable | one capability catalog over the four registries (§3.1) |
-| Agent knows the whole Jarvis ecosystem | ecosystem card + roster line in the prompt (§3.3) |
+| Agent knows the whole Nexus ecosystem | ecosystem card + roster line in the prompt (§3.3) |
 | Wiki as shared memory | §5, namespaced writes, reviewed promotion |
 | Context exchange between agents | `refs` in envelopes, `RESULT` handoff record (§4.2–4.3) |
 | Per-agent approval rules like Grok | `approval_rules` under the ceiling (§3.4) |
@@ -447,9 +447,9 @@ Maps onto [`build-plan-m1-m2.md`](build-plan-m1-m2.md); new items are marked **+
 | Wave | Adds from this document |
 |---|---|
 | 2 | roster schema with §2 fields (`title`, `description`, `grant_mode`, `grants`, `focus`, `denies`, `skills`, `approval_rules`, `workspace_dir`, `wiki_namespace`, `knowledge_scope`, `max_concurrent_runs`) + five-layer parity for the new enums |
-| **2b +** | `jarvis/society/capabilities.py` (catalog over plugins / CLIs / MCPs / skills / core) + `focus.py` (deterministic derivation) + tests with fakes for every registry |
+| **2b +** | `nexus/society/capabilities.py` (catalog over plugins / CLIs / MCPs / skills / core) + `focus.py` (deterministic derivation) + tests with fakes for every registry |
 | 4 | scheduler enforces §4.3 `RESULT` schema and §4.4 rules; per-trace cap |
-| 5 | REST: `GET /api/society/capabilities`, `POST /agents` derives focus, `PATCH` re-derives on description change; CLI `jarvis society capabilities` |
+| 5 | REST: `GET /api/society/capabilities`, `POST /agents` derives focus, `PATCH` re-derives on description change; CLI `nexus society capabilities` |
 | 6 | society surface kit implements §3.2 tool dict + §3.3 prompt assembly; `message_agent` with `refs`; wiki tools namespaced (§5 write path) |
 | **6b +** | ecosystem card generator (from code, cached, byte-stable) + `capability_epoch` wiring |
 | 7 | card "Tools" tab reads the catalog with brand marks; focus chips; approval-rules editor |

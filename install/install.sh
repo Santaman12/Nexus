@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Personal Jarvis — macOS / Linux quick-install bootstrap (Stage 1)
+# Personal Nexus — macOS / Linux quick-install bootstrap (Stage 1)
 #
 # Usage (from any POSIX shell):
 #   curl -fsSL https://raw.githubusercontent.com/PersonalJarvis/PersonalJarvis/main/install/install.sh | bash
@@ -8,7 +8,7 @@
 #   1. Verifies Python 3.11+ and git are available.
 #   2. Offers to install either missing prerequisite, then re-checks in place.
 #   3. Checks for Node.js 18+ (optional - a missing Node never blocks the install).
-#   4. Clones (or updates) personal-jarvis into ~/.personal-jarvis.
+#   4. Clones (or updates) personal-nexus into ~/.personal-nexus.
 #   5. Creates a Python venv, installs `rich` + `packaging`.
 #   6. Hands control to install/installer.py (the Stage 2 orchestrator).
 #
@@ -17,19 +17,19 @@
 
 set -euo pipefail
 
-# Standalone bootstrap projections of jarvis/core/branding.py. The branding
+# Standalone bootstrap projections of nexus/core/branding.py. The branding
 # contract test rejects drift because this script runs before Python is installed.
-OFFICIAL_REPO_SLUG="${JARVIS_OFFICIAL_REPO_SLUG:-PersonalJarvis/PersonalJarvis}"
+OFFICIAL_REPO_SLUG="${NEXUS_OFFICIAL_REPO_SLUG:-PersonalJarvis/PersonalJarvis}"
 if [[ ! "$OFFICIAL_REPO_SLUG" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-    printf 'JARVIS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug\n' >&2
+    printf 'NEXUS_OFFICIAL_REPO_SLUG must be an exact owner/repository slug\n' >&2
     exit 2
 fi
-REPO_URL="${JARVIS_INSTALL_REPO:-https://github.com/${OFFICIAL_REPO_SLUG}.git}"
-CONFIG_FILE_NAME="jarvis.toml"
-MACOS_AUTOSTART_LABEL="com.personal-jarvis.autostart"
-BRANCH="${JARVIS_INSTALL_REF:-main}"
-INSTALL_DIR="${JARVIS_INSTALL_DIR:-$HOME/.personal-jarvis}"
-PREREQUISITE_MODE="${JARVIS_INSTALL_PREREQS:-ask}"
+REPO_URL="${NEXUS_INSTALL_REPO:-https://github.com/${OFFICIAL_REPO_SLUG}.git}"
+CONFIG_FILE_NAME="nexus.toml"
+MACOS_AUTOSTART_LABEL="com.personal-nexus.autostart"
+BRANCH="${NEXUS_INSTALL_REF:-main}"
+INSTALL_DIR="${NEXUS_INSTALL_DIR:-$HOME/.personal-nexus}"
+PREREQUISITE_MODE="${NEXUS_INSTALL_PREREQS:-ask}"
 
 # Brand palette (docs/BRAND.md): Signal Yellow on matte black, with the
 # forged-gold wordmark gradient #FFE552 → #FFD60A → #B8960A. True 24-bit
@@ -122,7 +122,7 @@ run_spin() {
     return $_spin_rc
 }
 
-# The mascot is the REAL Jarvis logo (the gold-eyed ghost), machine-generated
+# The mascot is the REAL Nexus logo (the gold-eyed ghost), machine-generated
 # as xterm-256 half-block pixel art from the brand PNG (two vertical pixels
 # per cell via U+2580 fg/bg pairs). Regenerate from a new logo file rather
 # than hand-editing the escapes. Color-gated: without color escapes the half
@@ -152,7 +152,7 @@ else
 fi
 
 # Wordmark glyphs are machine-generated (figlet "ANSI Shadow", the full
-# PERSONAL JARVIS — maintainer request 2026-07-16); do not hand-edit — that is
+# PERSONAL NEXUS — maintainer request 2026-07-16); do not hand-edit — that is
 # how the historical "Harvis" typo crept in. The 12 rows are colored as ONE
 # continuous vertical gradient (hi → brand → deep) so both words read as a
 # single forged-gold wordmark.
@@ -173,7 +173,7 @@ ${GOLD_DEEP}            ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═
 
 ${DIM}     talk to your computer · installs the full profile · launches when done${RST}
 
-${DIM}┌${RST}  ${GOLD}Personal Jarvis installer${RST}
+${DIM}┌${RST}  ${GOLD}Personal Nexus installer${RST}
 EOF
 
 # -------------------------------------------------------------- welcome gate
@@ -181,9 +181,9 @@ EOF
 # y / n) choose, Enter confirms — nothing to type. `curl | bash` keeps stdin
 # on the pipe, so the keys are read from /dev/tty; without a tty (CI,
 # headless automation) the install proceeds — running the command was the
-# explicit opt-in there. JARVIS_INSTALL_YES=1 skips the question entirely.
+# explicit opt-in there. NEXUS_INSTALL_YES=1 skips the question entirely.
 ask_welcome() {
-    [ -n "${JARVIS_INSTALL_YES:-}" ] && return 0
+    [ -n "${NEXUS_INSTALL_YES:-}" ] && return 0
     # `test -r/-w` uses access(2) and passes even when the process has no
     # controlling terminal (CI runners): actually try to open it, matching
     # the have_tty probe used later in this script.
@@ -199,10 +199,10 @@ ask_welcome() {
         "$GUT" "$GUT" "$DIM" "$RST" > /dev/tty
     while :; do
         if [ "$_sel" -eq 0 ]; then
-            printf '\r%s◆%s  %sWould you like to install Personal Jarvis?%s   %s%s ▸ Yes %s   %s   No  %s' \
+            printf '\r%s◆%s  %sWould you like to install Personal Nexus?%s   %s%s ▸ Yes %s   %s   No  %s' \
                 "$GOLD" "$RST" "$BOLD" "$RST" "$GOLD" "$REV" "$RST" "$DIM" "$RST" > /dev/tty
         else
-            printf '\r%s◆%s  %sWould you like to install Personal Jarvis?%s   %s   Yes %s   %s%s ▸ No  %s' \
+            printf '\r%s◆%s  %sWould you like to install Personal Nexus?%s   %s   Yes %s   %s%s ▸ No  %s' \
                 "$GOLD" "$RST" "$BOLD" "$RST" "$DIM" "$RST" "$RED" "$REV" "$RST" > /dev/tty
         fi
         IFS= read -rsn1 _key < /dev/tty || return 0
@@ -243,8 +243,8 @@ phase '1/6' 'Prerequisites'
 # "bigger" than 3.11 unless you know Python's version ordering).
 #
 # Escape hatches:
-#   JARVIS_PYTHON              explicit interpreter; authoritative when set
-#   JARVIS_PYTHON_SEARCH_DIRS  colon-separated dirs REPLACING the built-in
+#   NEXUS_PYTHON              explicit interpreter; authoritative when set
+#   NEXUS_PYTHON_SEARCH_DIRS  colon-separated dirs REPLACING the built-in
 #                              off-PATH probe list (used by the tests)
 PY_MIN_MINOR=11
 PYTHON_EXE=""
@@ -271,10 +271,10 @@ _py_try() {
 }
 
 find_python() {
-    if [ -n "${JARVIS_PYTHON:-}" ]; then
+    if [ -n "${NEXUS_PYTHON:-}" ]; then
         # An explicit pin is authoritative: never silently substitute another
         # interpreter for the one the user asked for.
-        _py_try "$JARVIS_PYTHON"
+        _py_try "$NEXUS_PYTHON"
         return $?
     fi
     # 3.13/3.12/3.11 before 3.14 (BUG-059): the local-voice native stack
@@ -289,13 +289,13 @@ find_python() {
     # (Apple Silicon + Intel), including keg-only python@3.x kegs. Unmatched
     # globs stay literal and are filtered by the -x test; on Linux these
     # directories simply don't exist and the loop is a no-op.
-    if [ -n "${JARVIS_PYTHON_SEARCH_DIRS:-}" ]; then
+    if [ -n "${NEXUS_PYTHON_SEARCH_DIRS:-}" ]; then
         # Colon-split without reading stdin, which still carries the piped
         # installer source in the public `curl | bash` path.
         _old_ifs=$IFS
         IFS=':'
         # shellcheck disable=SC2086 -- colon-splitting the override is the point
-        set -- $JARVIS_PYTHON_SEARCH_DIRS
+        set -- $NEXUS_PYTHON_SEARCH_DIRS
         IFS=$_old_ifs
         _probe_dirs=("$@")
     else
@@ -381,7 +381,7 @@ _py_full_support() {
 }
 
 bootstrap_full_support_python() {
-    [ -n "${JARVIS_NO_PYTHON_BOOTSTRAP:-}" ] && return 1
+    [ -n "${NEXUS_NO_PYTHON_BOOTSTRAP:-}" ] && return 1
     [ "$_PY_BOOTSTRAP_TRIED" -eq 1 ] && return 1
     _PY_BOOTSTRAP_TRIED=1
     _uv=$(command -v uv 2>/dev/null || true)
@@ -405,8 +405,8 @@ bootstrap_full_support_python() {
 refresh_prerequisite_state() {
     PYTHON_EXE=""
     if find_python; then PYTHON_READY=1; else PYTHON_READY=0; fi
-    # An explicit JARVIS_PYTHON pin is authoritative — never substituted.
-    if [ "$PYTHON_READY" -eq 1 ] && [ -z "${JARVIS_PYTHON:-}" ] \
+    # An explicit NEXUS_PYTHON pin is authoritative — never substituted.
+    if [ "$PYTHON_READY" -eq 1 ] && [ -z "${NEXUS_PYTHON:-}" ] \
         && ! _py_full_support "$PYTHON_EXE"; then
         if bootstrap_full_support_python; then
             ok "fetched self-contained Python $(_bootstrap_target_version) (local voice fully supported)"
@@ -431,7 +431,7 @@ write_prerequisite_state() {
     elif [ "$_show_missing" -eq 1 ]; then
         err 'Python 3.11+ not found.'
         if [ -n "$FOUND_TOO_OLD" ]; then
-            note "Closest match: $FOUND_TOO_OLD - too old: Jarvis needs 3.11+."
+            note "Closest match: $FOUND_TOO_OLD - too old: Nexus needs 3.11+."
             note 'Python versions count 3.8 < 3.9 < 3.10 < 3.11.'
         fi
     fi
@@ -486,28 +486,28 @@ request_prerequisite_consent() {
     _missing="$1"
     case "$PREREQUISITE_MODE" in
         auto)
-            note 'Automatic prerequisite installation was enabled by JARVIS_INSTALL_PREREQS=auto.'
+            note 'Automatic prerequisite installation was enabled by NEXUS_INSTALL_PREREQS=auto.'
             return 0
             ;;
         never) return 1 ;;
         ask) ;;
         *)
-            err "Invalid JARVIS_INSTALL_PREREQS value '$PREREQUISITE_MODE'. Use ask, auto, or never."
+            err "Invalid NEXUS_INSTALL_PREREQS value '$PREREQUISITE_MODE'. Use ask, auto, or never."
             return 1
             ;;
     esac
     if ! has_install_tty; then
-        note 'This shell cannot ask for consent. Re-run interactively or set JARVIS_INSTALL_PREREQS=auto.'
+        note 'This shell cannot ask for consent. Re-run interactively or set NEXUS_INSTALL_PREREQS=auto.'
         return 1
     fi
 
     note "Missing required software: $_missing."
     if [ -n "$PREREQ_MANAGER" ]; then
-        note "Jarvis can install it with $PREREQ_MANAGER, wait, and continue this same run."
+        note "Nexus can install it with $PREREQ_MANAGER, wait, and continue this same run."
         note 'Continuing authorizes the package manager to accept the relevant package agreements.'
         _prompt='  Install the missing prerequisites now? [Y/n] '
     else
-        note 'No supported package manager was found; Jarvis can keep this run open while you install it.'
+        note 'No supported package manager was found; Nexus can keep this run open while you install it.'
         _prompt='  Show the manual path and keep checking this run? [Y/n] '
     fi
     printf '%s' "$_prompt" >/dev/tty
@@ -531,7 +531,7 @@ run_privileged() {
 install_with_prerequisite_manager() {
     _python_ready="$1"
     _git_ready="$2"
-    _log=$(mktemp "${TMPDIR:-/tmp}/jarvis-prerequisites.XXXXXX") || return 1
+    _log=$(mktemp "${TMPDIR:-/tmp}/nexus-prerequisites.XXXXXX") || return 1
     _result=1
 
     case "$PREREQ_MANAGER" in
@@ -603,7 +603,7 @@ write_manual_prerequisite_help() {
         note 'Python: https://www.python.org/downloads/'
         note 'Linux: install Python 3.11+ plus its venv package from your distribution.'
         note 'Already installed somewhere unusual? Pin it for this run:'
-        note '  curl -fsSL <this url> | JARVIS_PYTHON=/path/to/python3.12 bash'
+        note '  curl -fsSL <this url> | NEXUS_PYTHON=/path/to/python3.12 bash'
     fi
     if [ "$GIT_READY" -eq 0 ]; then
         note 'Git:    https://git-scm.com/downloads'
@@ -636,8 +636,8 @@ ensure_prerequisites() {
     refresh_prerequisite_state
     write_prerequisite_state 1
     if [ "$PREREQUISITES_READY" -eq 1 ]; then return 0; fi
-    if [ -n "${JARVIS_PYTHON:-}" ] && [ "$PYTHON_READY" -eq 0 ]; then
-        note "JARVIS_PYTHON is pinned to '$JARVIS_PYTHON' and is not a compatible interpreter."
+    if [ -n "${NEXUS_PYTHON:-}" ] && [ "$PYTHON_READY" -eq 0 ]; then
+        note "NEXUS_PYTHON is pinned to '$NEXUS_PYTHON' and is not a compatible interpreter."
         note 'Update or unset that pin before prerequisite installation.'
         return 1
     fi
@@ -763,7 +763,7 @@ ensure_linux_desktop_tools() {
         *)
             if has_install_tty; then
                 note "Optional desktop tools for window control are missing: $_missing_bins $_missing_gi"
-                note "Without them, asking Jarvis to click / type / switch windows cannot work on X11."
+                note "Without them, asking Nexus to click / type / switch windows cannot work on X11."
                 printf '  Install them now with %s? [Y/n] ' "$PREREQ_MANAGER" >/dev/tty
                 IFS= read -r _answer </dev/tty || _answer='n'
                 case "$_answer" in ''|y|Y|yes|YES|Yes) _consent=1 ;; esac
@@ -778,7 +778,7 @@ ensure_linux_desktop_tools() {
     fi
 
     _pkgs=$(linux_desktop_tool_packages "$_missing_bins" "$_missing_gi")
-    _dt_log=$(mktemp "${TMPDIR:-/tmp}/jarvis-desktop-tools.XXXXXX") || return 0
+    _dt_log=$(mktemp "${TMPDIR:-/tmp}/nexus-desktop-tools.XXXXXX") || return 0
     _dt_ok=1
     if [ -n "$_pkgs" ]; then
         case "$PREREQ_MANAGER" in
@@ -833,9 +833,9 @@ fi
 
 ensure_linux_desktop_tools "$@"
 
-# Node.js 18+ — powers only the OPTIONAL Jarvis-Agent worker CLIs (Claude Code
+# Node.js 18+ — powers only the OPTIONAL Nexus-Agent worker CLIs (Claude Code
 # / Codex) that heavy missions delegate to, plus the Node-based marketplace
-# integrations. Everything else in Jarvis runs without it, so a missing Node
+# integrations. Everything else in Nexus runs without it, so a missing Node
 # must NEVER turn a new user away at the door: we note it and continue — the
 # worker CLI can be added later in-app once Node is installed. Skipped
 # entirely on the headless / tiny-VPS path (--headless): a cloud-only base
@@ -864,7 +864,7 @@ else
     if [ "$node_ok" -eq 1 ]; then
         ok "Node.js $(node --version)"
     else
-        note 'Node.js 18+ not found - continuing, Jarvis runs fine without it.'
+        note 'Node.js 18+ not found - continuing, Nexus runs fine without it.'
         note 'It only powers the optional coding-agent worker (Claude Code / Codex).'
         note 'Install it any time ("brew install node" / https://nodejs.org/) and'
         note 'add the worker later in-app.'
@@ -872,7 +872,7 @@ else
 fi
 
 # -------------------------------------------------------------- clone / update
-phase '2/6' 'Fetching Personal Jarvis'
+phase '2/6' 'Fetching Personal Nexus'
 note "$INSTALL_DIR"
 
 # On a terminal, git paints its own "Receiving objects: NN%" progress so a
@@ -975,14 +975,14 @@ tarball_fallback() {
     esac
     _repo_path="${REPO_URL#*github.com/}"
     _repo_path="${_repo_path%.git}"
-    _asset_url="https://github.com/$_repo_path/releases/latest/download/personal-jarvis-src.tar.gz"
+    _asset_url="https://github.com/$_repo_path/releases/latest/download/personal-nexus-src.tar.gz"
     _snapshot_url="https://codeload.github.com/$_repo_path/tar.gz/refs/heads/$BRANCH"
-    if [ -n "${JARVIS_PAYLOAD_COMMIT:-}" ]; then
+    if [ -n "${NEXUS_PAYLOAD_COMMIT:-}" ]; then
         # A verified install is pinned to ONE signed commit; the "latest"
         # release asset cannot honor that pin, so go straight to the
         # commit-addressed snapshot - the URL itself names the exact tree.
         _asset_url=''
-        _snapshot_url="https://codeload.github.com/$_repo_path/tar.gz/$JARVIS_PAYLOAD_COMMIT"
+        _snapshot_url="https://codeload.github.com/$_repo_path/tar.gz/$NEXUS_PAYLOAD_COMMIT"
     fi
     _tmp="${INSTALL_DIR%/}.payload.tar.gz"
     note 'git transfer keeps stalling on this network - switching to a resumable archive download'
@@ -1032,7 +1032,7 @@ fetch_payload() {
 # Self-heal a broken install dir (leftover non-git folder from an earlier or
 # aborted install, or a checkout whose git state no longer updates): keep the
 # old tree as a timestamped sibling backup — never delete — clone fresh, then
-# carry the user's local state (data/, jarvis.toml, .env) into the new
+# carry the user's local state (data/, nexus.toml, .env) into the new
 # checkout. A stale folder must never require manual cleanup to install.
 salvage_reclone() {
     local stale_backup
@@ -1094,41 +1094,41 @@ fi
 
 # WAVE 5 — payload-commit pin (axis E, Wave-5 audit Finding 2).
 #
-# install-verify.sh exports JARVIS_PAYLOAD_COMMIT containing the signed
+# install-verify.sh exports NEXUS_PAYLOAD_COMMIT containing the signed
 # payload commit SHA (Wave 1+2+4-authenticated). If set, we bind the
 # cloned tree to that exact commit so an attacker who flips `main` post-
 # release cannot influence what we install. The signed SHA may be 40-char
 # (git SHA-1) or 64-char (git SHA-256 repos).
-if [ -n "${JARVIS_PAYLOAD_COMMIT:-}" ]; then
-    if ! printf '%s' "$JARVIS_PAYLOAD_COMMIT" | grep -Eq '^[0-9a-f]{40}([0-9a-f]{24})?$'; then
-        err "JARVIS_PAYLOAD_COMMIT is not a well-formed git SHA: '$JARVIS_PAYLOAD_COMMIT' — refusing."
+if [ -n "${NEXUS_PAYLOAD_COMMIT:-}" ]; then
+    if ! printf '%s' "$NEXUS_PAYLOAD_COMMIT" | grep -Eq '^[0-9a-f]{40}([0-9a-f]{24})?$'; then
+        err "NEXUS_PAYLOAD_COMMIT is not a well-formed git SHA: '$NEXUS_PAYLOAD_COMMIT' — refusing."
         exit 1
     fi
     if [ ! -d "$INSTALL_DIR/.git" ]; then
         # Tarball-fallback install: the tree was fetched from the commit-
         # addressed archive URL, so the pin is embedded in the download
         # itself; there are no git objects to re-verify against.
-        ok "pinned via commit-addressed archive (${JARVIS_PAYLOAD_COMMIT%"${JARVIS_PAYLOAD_COMMIT#????????????}"}…)"
+        ok "pinned via commit-addressed archive (${NEXUS_PAYLOAD_COMMIT%"${NEXUS_PAYLOAD_COMMIT#????????????}"}…)"
     else
     # Shallow clones don't carry the full history; deepen to retrieve the
     # target SHA explicitly. `fetch <sha>` succeeds on most modern
     # github.com hosts (allowReachableSHA1InWant + uploadpack.allowAnySHA1InWant
     # are server defaults). Falls back to unshallow if direct-SHA fetch fails.
-    if ! git -C "$INSTALL_DIR" fetch --quiet --depth 1 origin "$JARVIS_PAYLOAD_COMMIT" 2>/dev/null; then
+    if ! git -C "$INSTALL_DIR" fetch --quiet --depth 1 origin "$NEXUS_PAYLOAD_COMMIT" 2>/dev/null; then
         git -C "$INSTALL_DIR" fetch --quiet --unshallow origin || git -C "$INSTALL_DIR" fetch --quiet origin
     fi
-    if ! git -C "$INSTALL_DIR" checkout --quiet --detach "$JARVIS_PAYLOAD_COMMIT"; then
-        err "failed to checkout payload-commit ${JARVIS_PAYLOAD_COMMIT} — refusing."
+    if ! git -C "$INSTALL_DIR" checkout --quiet --detach "$NEXUS_PAYLOAD_COMMIT"; then
+        err "failed to checkout payload-commit ${NEXUS_PAYLOAD_COMMIT} — refusing."
         note 'the cloned tree does not contain the signed commit; release may be inconsistent.'
         exit 1
     fi
     # Defensive verify: assert HEAD is exactly the signed SHA byte-for-byte.
     ACTUAL_HEAD=$(git -C "$INSTALL_DIR" rev-parse HEAD)
-    if [ "$ACTUAL_HEAD" != "$JARVIS_PAYLOAD_COMMIT" ]; then
-        err "HEAD drift detected: pinned=${JARVIS_PAYLOAD_COMMIT}, actual=${ACTUAL_HEAD} — refusing."
+    if [ "$ACTUAL_HEAD" != "$NEXUS_PAYLOAD_COMMIT" ]; then
+        err "HEAD drift detected: pinned=${NEXUS_PAYLOAD_COMMIT}, actual=${ACTUAL_HEAD} — refusing."
         exit 1
     fi
-        ok "pinned to signed commit ${JARVIS_PAYLOAD_COMMIT:0:12}…"
+        ok "pinned to signed commit ${NEXUS_PAYLOAD_COMMIT:0:12}…"
     fi
 fi
 
@@ -1138,14 +1138,14 @@ phase '3/6' 'Python environment'
 VENV_PATH="$INSTALL_DIR/.venv"
 VENV_PYTHON="$VENV_PATH/bin/python"
 
-# Update runs: stop any Jarvis still running out of THIS install before we
+# Update runs: stop any Nexus still running out of THIS install before we
 # touch its environment. A live app (often revived by the login autostart)
 # keeps serving stale, half-updated features while pip rewrites the venv
 # under it — the "app is already open but nothing works yet" field report
 # (2026-07-14). The installer relaunches a fresh instance as its last step.
 if [ -x "$VENV_PYTHON" ]; then
     if pkill -f "$VENV_PATH" 2>/dev/null; then
-        note 'stopped the running Jarvis app for the update'
+        note 'stopped the running Nexus app for the update'
     fi
     if [ "$(uname -s 2>/dev/null)" = "Darwin" ]; then
         launchctl unload "$HOME/Library/LaunchAgents/${MACOS_AUTOSTART_LABEL}.plist" >/dev/null 2>&1 || true

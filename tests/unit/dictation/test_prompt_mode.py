@@ -34,11 +34,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import DictationConfig
-from jarvis.core.config_writer import DICTATION_SETTING_KEYS
-from jarvis.dictation import polish, prompt_mode
-from jarvis.dictation.polish import POLISH_STATUSES
-from jarvis.dictation.prompt_mode import (
+from nexus.core.config import DictationConfig
+from nexus.core.config_writer import DICTATION_SETTING_KEYS
+from nexus.dictation import polish, prompt_mode
+from nexus.dictation.polish import POLISH_STATUSES
+from nexus.dictation.prompt_mode import (
     STATUS_PROMPTED,
     asks_for_a_prompt,
     build_prompt_mode_prompt,
@@ -57,7 +57,7 @@ from jarvis.dictation.prompt_mode import (
     timeout_budget_s,
     transcript_literals,
 )
-from jarvis.ui.web.dictation_routes import SettingsBody
+from nexus.ui.web.dictation_routes import SettingsBody
 
 RAW = (
     "okay so um the login page is broken again when you type a wrong password "
@@ -343,7 +343,7 @@ def test_a_real_brief_is_never_measured_for_inflation() -> None:
 
 
 def test_protected_terms_are_listed_in_the_shared_block() -> None:
-    system = build_prompt_mode_prompt(["Jarvis", "AuthHandler", "", "jarvis"])
+    system = build_prompt_mode_prompt(["Nexus", "AuthHandler", "", "nexus"])
     assert "<protected terms" in system
     assert "AuthHandler" in system
 
@@ -786,7 +786,7 @@ def test_ships_off_with_a_twelve_second_ceiling() -> None:
     [(10, 4_000), (999_999, 20_000), ("nonsense", 12_000), (None, 12_000)],
 )
 def test_the_ceiling_is_clamped_never_rejected(value: Any, expected_ms: int) -> None:
-    """AP-16: a typo in jarvis.toml must never cost a boot."""
+    """AP-16: a typo in nexus.toml must never cost a boot."""
     cfg = DictationConfig(prompt_mode_timeout_ms=value)
     assert cfg.prompt_mode_timeout_ms == expected_ms
     assert timeout_budget_s(cfg) == expected_ms / 1000
@@ -809,9 +809,9 @@ def test_prompted_is_part_of_the_shared_status_vocabulary() -> None:
 
 
 def test_non_breaking_hyphens_inside_words_become_hyphen_minus() -> None:
-    """Measured live 2026-08-27: "Jarvis‑Bar" and "Self‑Hosted" came back with
+    """Measured live 2026-08-27: "Nexus‑Bar" and "Self‑Hosted" came back with
     U+2011, which no grep for the spoken spelling ever matches."""
-    assert normalize_prompt_text("Jarvis‑Bar and Self‑Hosted") == "Jarvis-Bar and Self-Hosted"
+    assert normalize_prompt_text("Nexus‑Bar and Self‑Hosted") == "Nexus-Bar and Self-Hosted"
     assert normalize_prompt_text("Prompt‐Modus") == "Prompt-Modus"
     assert normalize_prompt_text("Prompt–Modus") == "Prompt-Modus"
 

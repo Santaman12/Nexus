@@ -110,7 +110,7 @@ jobs:
           CONFLICT_RESOLVER_CMD: ${{ steps.resolver.outputs.cmd }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          git config user.name "jarvis-merge-train[bot]"
+          git config user.name "nexus-merge-train[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           args=(--repo "$GITHUB_REPOSITORY")
           [ "$DRY_RUN" = "true" ] && args+=(--dry-run)

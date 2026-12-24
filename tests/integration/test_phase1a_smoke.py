@@ -12,7 +12,7 @@ import pytest
 # not a crash — so this test stays green until agents 1-6 are done.
 def _try_import_webserver():
     try:
-        from jarvis.ui.web.server import WebServer  # type: ignore
+        from nexus.ui.web.server import WebServer  # type: ignore
         return WebServer
     except Exception as exc:
         pytest.skip(f"WebServer not available yet: {exc!r}")
@@ -20,10 +20,10 @@ def _try_import_webserver():
 
 def _try_import_config():
     try:
-        from jarvis.core.config import JarvisConfig  # type: ignore
-        return JarvisConfig
+        from nexus.core.config import NexusConfig  # type: ignore
+        return NexusConfig
     except Exception as exc:
-        pytest.skip(f"JarvisConfig cannot be loaded: {exc!r}")
+        pytest.skip(f"NexusConfig cannot be loaded: {exc!r}")
 
 
 def _try_import_testclient():
@@ -36,11 +36,11 @@ def _try_import_testclient():
 
 @pytest.fixture
 def test_config():
-    JarvisConfig = _try_import_config()
+    NexusConfig = _try_import_config()
     try:
-        return JarvisConfig()
+        return NexusConfig()
     except Exception as exc:
-        pytest.skip(f"JarvisConfig() cannot be instantiated: {exc!r}")
+        pytest.skip(f"NexusConfig() cannot be instantiated: {exc!r}")
 
 
 @pytest.mark.integration
@@ -48,7 +48,7 @@ def test_config():
 async def test_webserver_starts_and_stops(test_config):
     WebServer = _try_import_webserver()
     srv = WebServer(test_config)
-    # Bind an ephemeral port so a running Jarvis instance cannot collide with
+    # Bind an ephemeral port so a running Nexus instance cannot collide with
     # the smoke test on the configured admin API port.
     await srv.start(port=0)
     try:
@@ -82,8 +82,8 @@ def test_rest_api_plugins(test_config):
         r = client.get("/api/plugins")
         assert r.status_code == 200
         data = r.json()
-        assert "jarvis.brain" in data
-        assert "jarvis.channel" in data
+        assert "nexus.brain" in data
+        assert "nexus.channel" in data
 
 
 def test_websocket_event_echo(test_config):

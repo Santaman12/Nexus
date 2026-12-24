@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.docs.loader import (
+from nexus.docs.loader import (
     _slugify,
     _split_frontmatter,
     discover_docs,
     parse_doc,
 )
-from jarvis.docs.schema import DocDiataxis, DocStatus
+from nexus.docs.schema import DocDiataxis, DocStatus
 
 
 VALID_DOC_MD = """---
@@ -27,11 +27,11 @@ tags: [brain, routing]
 
 # Concept: Router-Discipline
 
-Hauptjarvis ist Pure Dispatcher.
+Hauptnexus ist Pure Dispatcher.
 
 ## Wann triggern
 
-- Direkt-Aktion via Sub-Jarvis-Spawn
+- Direkt-Aktion via Sub-Nexus-Spawn
 
 ## Hard Rules
 
@@ -86,7 +86,7 @@ def test_split_frontmatter_present() -> None:
     meta, body = _split_frontmatter(VALID_DOC_MD)
     assert meta["title"] == "Concept: Router-Discipline"
     assert meta["slug"] == "router-discipline"
-    assert "Hauptjarvis ist Pure Dispatcher" in body
+    assert "Hauptnexus ist Pure Dispatcher" in body
 
 
 def test_split_frontmatter_absent() -> None:
@@ -172,7 +172,7 @@ def test_parse_doc_unreadable_returns_error(tmp_path: Path) -> None:
 
 @pytest.fixture
 def doc_tree(tmp_path: Path) -> Path:
-    """Builds a typical Jarvis doc tree with a mix of modern/legacy."""
+    """Builds a typical Nexus doc tree with a mix of modern/legacy."""
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "adr").mkdir()
     (tmp_path / "Latenz").mkdir()

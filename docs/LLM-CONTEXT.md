@@ -1,22 +1,22 @@
-# Personal Jarvis — LLM Context Drop
+# Personal Nexus — LLM Context Drop
 
 > **What this file is.** A dense, self-contained engineering snapshot of the whole
 > project. Paste it into a fresh chat (Gemini, Claude, ChatGPT, Cursor) and the model
-> gets enough context to reason about Personal Jarvis without paging through 30+ files.
+> gets enough context to reason about Personal Nexus without paging through 30+ files.
 > It is intentionally exhaustive — anti-pattern tables, bug classes, phase status with
 > `file:line` references, enum-drift defenses, testing buckets, the full script inventory.
 >
 > **Looking for the human-facing overview?** See [`../README.md`](../README.md).
 > **Binding source-of-truth:** [`../AGENTS.md`](../AGENTS.md) + the docs linked at the bottom.
 
-**Personal Jarvis** is a voice-driven **Supervisor-Agent meta-orchestrator** — not a classical voice assistant. The core pattern is a fast **Router-Brain** that dispatches work to interchangeable executors: router-tier tools, a computer-use harness, and — for heavy work — isolated mission workers (`ClaudeDirectWorker`, `CodexDirectWorker`, `GoogleCliWorker`, in-process `ApiAgentWorker`). NB: only two `jarvis.harness` entry points are registered, `python-script` and `screenshot` (`pyproject.toml`); `open_interpreter.py` is a stub that returns `exit_code=1` and `mcp_remote.py` is unregistered — `tests/contract/test_harness_protocol.py` asserts both are unavailable. MCP reaches the brain as *tools* via the `mcp-tools` loader, not as a harness. The voice layer is just the I/O surface; the soul is the dispatcher discipline that keeps the Router-Brain lean and delegates heavy reasoning to specialized Jarvis-Agents under critic-loop + worktree-isolation guard rails. The project is **provider-agnostic by mandate** — assume the downloader has exactly one credential, from any vendor, and never assume it is an Anthropic API key (subscription OAuth is used only inside workers) — and **self-modifying** via an atomic config-writer with a 10-step validate-backup-tempfile-replace-rollback-audit pipeline.
+**Personal Nexus** is a voice-driven **Supervisor-Agent meta-orchestrator** — not a classical voice assistant. The core pattern is a fast **Router-Brain** that dispatches work to interchangeable executors: router-tier tools, a computer-use harness, and — for heavy work — isolated mission workers (`ClaudeDirectWorker`, `CodexDirectWorker`, `GoogleCliWorker`, in-process `ApiAgentWorker`). NB: only two `nexus.harness` entry points are registered, `python-script` and `screenshot` (`pyproject.toml`); `open_interpreter.py` is a stub that returns `exit_code=1` and `mcp_remote.py` is unregistered — `tests/contract/test_harness_protocol.py` asserts both are unavailable. MCP reaches the brain as *tools* via the `mcp-tools` loader, not as a harness. The voice layer is just the I/O surface; the soul is the dispatcher discipline that keeps the Router-Brain lean and delegates heavy reasoning to specialized Nexus-Agents under critic-loop + worktree-isolation guard rails. The project is **provider-agnostic by mandate** — assume the downloader has exactly one credential, from any vendor, and never assume it is an Anthropic API key (subscription OAuth is used only inside workers) — and **self-modifying** via an atomic config-writer with a 10-step validate-backup-tempfile-replace-rollback-audit pipeline.
 
 > ### Cloud-First — Read This Before The Install Section
 > **Target runtime is any €5 / month VPS or low-spec laptop** with a modern browser. **The maintainer's RTX 5070 Ti / Windows 11 Pro workstation is not a requirement** — it represents fewer than 0.1 % of the install base this project is being designed for. All Brain / STT / TTS / Vision / Wake providers default to cloud APIs; no GPU, no local models, no Windows APIs, no microphone are required in the base install. Windows-desktop features (tray app, Orb overlay, global hotkey wake, local Whisper, Silero-VAD-in-process, Computer-Use harness, PowerShell drift-guard daemon) are **opt-in `[desktop]` extras**, not requirements. **Binding doctrine: [`AGENTS.md`](AGENTS.md)**. On conflict between this README and `PHILOSOPHY.md`, the doctrine wins.
 
 - **Base runtime:** Linux / macOS / Windows with Python 3.11+ and a network connection. Headless VPS + browser UI is a first-class deployment target.
 - **Maintainer's reference machine** (the project is developed on, but **does not require**, this hardware): RTX 5070 Ti, 32 GB RAM, CUDA 12.8, Windows 11 Pro — unlocks the optional `[desktop]` extras.
-- **Repo root** (maintainer's workstation; not relevant to consumers): `<USER_HOME>\Desktop\Personal Jarvis`
+- **Repo root** (maintainer's workstation; not relevant to consumers): `<USER_HOME>\Desktop\Personal Nexus`
 - **Binding plan:** `~/.claude/plans/also-er-muss-auch-lexical-pond.md` (plan wins on plan-vs-code conflict).  <!-- i18n-allow -->
 - **Binding doctrine:** [`AGENTS.md`](AGENTS.md) (cloud-first; wins over the binding plan when the two disagree on hardware assumptions).
 
@@ -24,13 +24,13 @@
 
 ## Hardware — what you actually need
 
-Personal Jarvis ships in two very different shapes with **very different hardware needs**. The cloud-first base install is tiny; only the full desktop power-user profile with local voice models needs real hardware. Find your row below.
+Personal Nexus ships in two very different shapes with **very different hardware needs**. The cloud-first base install is tiny; only the full desktop power-user profile with local voice models needs real hardware. Find your row below.
 
 **Measured footprint** — maintainer's Windows 11 workstation, full voice + UI mode, cloud Brain/STT/TTS, local openWakeWord, measured 2026-05-29:
 
 | Component | Resident (Working Set) | Committed |
 |---|---|---|
-| Backend (`pythonw -m jarvis.ui.web.launcher` — FastAPI + voice pipeline) | 0.95 GB | 2.2 GB |
+| Backend (`pythonw -m nexus.ui.web.launcher` — FastAPI + voice pipeline) | 0.95 GB | 2.2 GB |
 | Desktop UI (pywebview / WebView2 Chromium child processes) | 0.41 GB | — |
 | **Full desktop process tree** | **≈ 1.4 GB** | **≈ 2.6 GB** |
 
@@ -70,7 +70,7 @@ A **Hetzner CX22 at ≈ €4 / month** is the canonical €5-VPS this whole proj
 
 ### What runs where (platform capability matrix)
 
-The base + cloud-voice experience is fully cross-platform. The six desktop power-user features that were historically Windows-only are now **cross-platform behind a `jarvis/platform/` seam** (`detect_platform()` + `Capabilities` factories) — each carries an honest per-feature verification badge (see [Verification status](#verification-status) below).
+The base + cloud-voice experience is fully cross-platform. The six desktop power-user features that were historically Windows-only are now **cross-platform behind a `nexus/platform/` seam** (`detect_platform()` + `Capabilities` factories) — each carries an honest per-feature verification badge (see [Verification status](#verification-status) below).
 
 **Badge legend:** ✅ CI-configured = the `ci.yml` matrix is configured to prove this on the ubuntu/macos runners (first green run pending the initial push). 🟡 unverified-on-real-desktop = a live GUI/permission behavior that needs a real macOS/Linux device — not yet signed off (this repo's maintainer has Windows only). ⚙ degrade-by-design = the documented graceful fallback on that OS.
 
@@ -88,7 +88,7 @@ The base + cloud-voice experience is fully cross-platform. The six desktop power
 | Orb overlay | 🟡 unverified-on-real-desktop (best-effort; ⚙ tray fallback) | 🟡 unverified-on-real-desktop (Tk `-transparentcolor`) | ✅ |
 | Admin-helper / elevation | 🟡 unverified-on-real-desktop (pkexec/sudo; ⚙ NullElevator) | 🟡 unverified-on-real-desktop (Authorization Services) | ✅ UAC |
 
-> macOS / Linux get the full Router-Brain → Worker-Critic → Mission-Manager experience — including voice, local Whisper, and the **screenshot → click → type** Computer-Use loop: the vision model picks pixel targets, and `mss` (screen capture) + `pyautogui` (click / type / scroll) are cross-platform **base** dependencies, not Windows-only. The six former Windows-only desktop features — the built-in terminal, launch-app-by-name, click-by-UI-element-name (UIA / AX / AT-SPI accessibility trees), global-hotkey wake, the Orb overlay, and the admin-helper / elevation — are now **cross-platform behind the `jarvis/platform/` seam** (one per-OS implementation per feature, selected by a `detect_platform()` factory, each degrading to a logged English no-op when its capability is absent). They remain **opt-in `[desktop]` / `[desktop-macos]` extras** (the headless €5-VPS base install ships none of them). Terminal and launch-by-name are fully CI-provable on the ubuntu/macos runners; UI-element-click, global-hotkey capture, the Orb transparency, and the elevation prompt are live GUI/permission behaviors that need a one-time sign-off on a real device (AD-3) — see the per-feature verdicts in [Verification status](#verification-status). See the `[desktop]` extras in [`pyproject.toml`](pyproject.toml), the cloud-first doctrine in [`AGENTS.md`](AGENTS.md), and ADR-0020 (cross-platform elevation, supersedes ADR-0001).
+> macOS / Linux get the full Router-Brain → Worker-Critic → Mission-Manager experience — including voice, local Whisper, and the **screenshot → click → type** Computer-Use loop: the vision model picks pixel targets, and `mss` (screen capture) + `pyautogui` (click / type / scroll) are cross-platform **base** dependencies, not Windows-only. The six former Windows-only desktop features — the built-in terminal, launch-app-by-name, click-by-UI-element-name (UIA / AX / AT-SPI accessibility trees), global-hotkey wake, the Orb overlay, and the admin-helper / elevation — are now **cross-platform behind the `nexus/platform/` seam** (one per-OS implementation per feature, selected by a `detect_platform()` factory, each degrading to a logged English no-op when its capability is absent). They remain **opt-in `[desktop]` / `[desktop-macos]` extras** (the headless €5-VPS base install ships none of them). Terminal and launch-by-name are fully CI-provable on the ubuntu/macos runners; UI-element-click, global-hotkey capture, the Orb transparency, and the elevation prompt are live GUI/permission behaviors that need a one-time sign-off on a real device (AD-3) — see the per-feature verdicts in [Verification status](#verification-status). See the `[desktop]` extras in [`pyproject.toml`](pyproject.toml), the cloud-first doctrine in [`AGENTS.md`](AGENTS.md), and ADR-0020 (cross-platform elevation, supersedes ADR-0001).
 
 #### Verification status
 
@@ -98,7 +98,7 @@ device-attributed verdict log lives in
 with the operator checklist in
 [`LIVE-SIGNOFF-CHECKLIST.md`](docs/plans/cross-platform-mac-linux/LIVE-SIGNOFF-CHECKLIST.md)
 and the 20-scenario benchmark results in
-[`JARVIS-20-RESULTS.md`](docs/plans/cross-platform-mac-linux/JARVIS-20-RESULTS.md).
+[`NEXUS-20-RESULTS.md`](docs/plans/cross-platform-mac-linux/NEXUS-20-RESULTS.md).
 As of this writing the maintainer has only a Windows machine and nothing has been
 pushed, so every macOS/Linux **live** GUI/permission row is honestly labelled
 `unverified-on-real-desktop` and the CI matrix is `CI-configured` (its first green
@@ -156,29 +156,29 @@ on a real macOS box and a real Linux desktop to convert each row to a dated
 **Manual install (works everywhere):**
 
 ```bash
-git clone https://github.com/PersonalJarvis/PersonalJarvis ~/.personal-jarvis
-cd ~/.personal-jarvis
+git clone https://github.com/PersonalJarvis/PersonalNexus ~/.personal-nexus
+cd ~/.personal-nexus
 python -m venv .venv
 source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
 pip install -e . --no-deps          # activates entry_points (BUG-006/014 recovery)
 pip install -r requirements.txt     # full runtime deps
 pip install -e ".[dev]"             # optional: pytest, ruff, mypy, pyinstaller
 
-python -m jarvis --wizard           # 7-step Setup-Wizard
+python -m nexus --wizard           # 7-step Setup-Wizard
 ```
 
-Wizard (`jarvis/setup/wizard.py`) is idempotent: hardware analysis → API keys (written to Windows Credential Manager) → mic check → hotkey → external CLI deps (auto-installs `claude` CLI via npm; `node`/`npm` manual) → mascot install → profile.
+Wizard (`nexus/setup/wizard.py`) is idempotent: hardware analysis → API keys (written to Windows Credential Manager) → mic check → hotkey → external CLI deps (auto-installs `claude` CLI via npm; `node`/`npm` manual) → mascot install → profile.
 
 **Console scripts** (from `[project.scripts]`):
 
 | Script | Purpose |
 |---|---|
-| `jarvis` | Tray app or first-run wizard |
-| `jarvis-ask` | One-shot prompt CLI |
-| `jarvis-review-gc` | Phase 8.5 review-pipeline GC |
-| `jarvis-review-eval` | Phase 8.6 eval harness (`--quick`/`--real`/`--bucket`) |
+| `nexus` | Tray app or first-run wizard |
+| `nexus-ask` | One-shot prompt CLI |
+| `nexus-review-gc` | Phase 8.5 review-pipeline GC |
+| `nexus-review-eval` | Phase 8.6 eval harness (`--quick`/`--real`/`--bucket`) |
 
-**Top-level `python -m jarvis` flags** (argparse in `jarvis/__main__.py`): `--version`, `--wizard`, `--check`, `--plugins`, `--debug`, `--phase5-doctor`, `--install-admin-helper`.
+**Top-level `python -m nexus` flags** (argparse in `nexus/__main__.py`): `--version`, `--wizard`, `--check`, `--plugins`, `--debug`, `--phase5-doctor`, `--install-admin-helper`.
 
 ### Headless / VPS first-run (no interactive TTY)
 
@@ -197,7 +197,7 @@ cp .env.example .env
 ```
 
 The full set of recognised ENV variable names is in `.env.example`.  Each name
-mirrors the `env_fallback` field in the `SECRETS` list in `jarvis/setup/wizard.py`
+mirrors the `env_fallback` field in the `SECRETS` list in `nexus/setup/wizard.py`
 (e.g. `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`,
 `GROK_API_KEY`, `DEEPGRAM_API_KEY`, `CARTESIA_API_KEY`, `ELEVENLABS_API_KEY`, …).
 
@@ -205,7 +205,7 @@ mirrors the `env_fallback` field in the `SECRETS` list in `jarvis/setup/wizard.p
 
 ```bash
 # Preferred: API + WebSocket only, no GUI deps, no audio required.
-python -m jarvis.ui.web.launcher --headless
+python -m nexus.ui.web.launcher --headless
 ```
 
 On first run the wizard fires, detects the missing TTY, skips prompts, writes the
@@ -213,7 +213,7 @@ On first run the wizard fires, detects the missing TTY, skips prompts, writes th
 You can also force non-interactive mode explicitly:
 
 ```bash
-JARVIS_NONINTERACTIVE=1 python -m jarvis.ui.web.launcher --headless
+NEXUS_NONINTERACTIVE=1 python -m nexus.ui.web.launcher --headless
 ```
 
 **Step 3 — Open the browser UI.** Navigate to `http://<your-vps-ip>:47821`.
@@ -232,7 +232,7 @@ skipped in non-interactive mode together with `step_api_keys()`.  A future
 hardening pass could run the TTY-free steps (hardware check, dep check) even
 in non-interactive mode and only gate on the `input()` calls.  This is safe
 as-is: all skipped steps are idempotent and can be re-run via
-`python -m jarvis --wizard` from an interactive shell.
+`python -m nexus --wizard` from an interactive shell.
 
 ---
 
@@ -243,11 +243,11 @@ as-is: all skipped steps are idempotent and can be re-run via
 | Command | Effect |
 |---|---|
 | `run.bat` | `pythonw` + FastAPI + pywebview window + voice + Orb (default; hidden console) |
-| `run.bat --debug` | Console visible, `JARVIS_DEBUG=1`, verbose logging |
-| `run.bat --dev` | Frontend from Vite dev server `:5173`, hot reload (`JARVIS_DEV=1`) |
+| `run.bat --debug` | Console visible, `NEXUS_DEBUG=1`, verbose logging |
+| `run.bat --dev` | Frontend from Vite dev server `:5173`, hot reload (`NEXUS_DEV=1`) |
 | `run.bat --headless` | API + WebSocket only, no window, Mock-Brain wiring for E2E |
 
-Direct launcher: `python -m jarvis.ui.web.launcher [--headless|--dev|--port N|--no-lock]`. `--no-lock` disables the `filelock` single-instance guard for parallel dev sessions. Voice opt-out: `set JARVIS_VOICE=0`.
+Direct launcher: `python -m nexus.ui.web.launcher [--headless|--dev|--port N|--no-lock]`. `--no-lock` disables the `filelock` single-instance guard for parallel dev sessions. Voice opt-out: `set NEXUS_VOICE=0`.
 
 ---
 
@@ -264,21 +264,21 @@ L1 Audio I/O       WASAPI via sounddevice, Device-Routing, Chime-Feedback
 L0 OS/Hardware     Win32, CUDA, Mic/Speakers, global-hotkeys
 ```
 
-**Dependency rule (strict):** higher layers reach lower layers **only via Protocols** (`jarvis/core/protocols.py:161-541` — all `runtime_checkable`, structural typing). Lateral communication is **only** via typed events on `EventBus` (`jarvis/core/bus.py`) with `frozen=True` dataclasses carrying `trace_id: UUID` + `timestamp_ns: int`. Subscriber exceptions are swallowed in `_safe_dispatch` (`bus.py:65-76`) and logged — never propagated (AP-18).
+**Dependency rule (strict):** higher layers reach lower layers **only via Protocols** (`nexus/core/protocols.py:161-541` — all `runtime_checkable`, structural typing). Lateral communication is **only** via typed events on `EventBus` (`nexus/core/bus.py`) with `frozen=True` dataclasses carrying `trace_id: UUID` + `timestamp_ns: int`. Subscriber exceptions are swallowed in `_safe_dispatch` (`bus.py:65-76`) and logged — never propagated (AP-18).
 
 ---
 
 ## 4. Plugin system
 
-Seven groups frozen as `PLUGIN_GROUPS` in `jarvis/core/protocols.py:363-371`: `jarvis.wakeword`, `jarvis.stt`, `jarvis.tts`, `jarvis.brain`, `jarvis.harness`, `jarvis.tool`, `jarvis.channel` (plus `jarvis.turn` for end-of-turn detection, declared in `pyproject.toml:104`).
+Seven groups frozen as `PLUGIN_GROUPS` in `nexus/core/protocols.py:363-371`: `nexus.wakeword`, `nexus.stt`, `nexus.tts`, `nexus.brain`, `nexus.harness`, `nexus.tool`, `nexus.channel` (plus `nexus.turn` for end-of-turn detection, declared in `pyproject.toml:104`).
 
-Plugins live under `jarvis/plugins/<group>/<name>.py`, register via `pyproject.toml` `[project.entry-points."jarvis.<group>"]`, and **must not import from `jarvis.*`** — only structural Protocol compatibility (registry at `jarvis/core/registry.py`). After editing entry-points: **`pip install -e . --no-deps`** is mandatory to activate them (this is the fourth layer of BUG-006/014).
+Plugins live under `nexus/plugins/<group>/<name>.py`, register via `pyproject.toml` `[project.entry-points."nexus.<group>"]`, and **must not import from `nexus.*`** — only structural Protocol compatibility (registry at `nexus/core/registry.py`). After editing entry-points: **`pip install -e . --no-deps`** is mandatory to activate them (this is the fourth layer of BUG-006/014).
 
 ---
 
 ## 5. EventBus + streaming contract
 
-- Events are `frozen=True` slotted dataclasses inheriting from `Event` (`jarvis/core/events.py:29`), with auto-generated `trace_id` + `timestamp_ns`. 100+ subclasses.
+- Events are `frozen=True` slotted dataclasses inheriting from `Event` (`nexus/core/events.py:29`), with auto-generated `trace_id` + `timestamp_ns`. 100+ subclasses.
 - Immutability enables flight-recorder replay; `bus.subscribe_all(handler)` makes the recorder a wildcard subscriber.
 - **All Brain/STT/TTS/Harness provider methods return `AsyncIterator[...]`** — non-streaming providers yield exactly one element. Consumers always write `async for chunk in provider.xxx()`.
 - `EventBus.publish` (`bus.py:44-62`) parallel-dispatches via `asyncio.gather(..., return_exceptions=True)` and routes each handler through `_safe_dispatch`. **A broken subscriber must never kill the pipeline (AP-18).**
@@ -287,38 +287,38 @@ Plugins live under `jarvis/plugins/<group>/<name>.py`, register via `pyproject.t
 
 ## 6. Brain providers + Ack-Brain
 
-Six brain plugins (`pyproject.toml:130-137`): `claude-api`, `openrouter`, `openai`, `gemini`, `grok`, `codex`. Multi-provider is mandatory — **never hardcode** Anthropic/Claude. `cfg.brain.primary` is the master selector; `BrainManager` (`jarvis/brain/manager.py`) owns a smart fallback chain (rate-limit aware, frontier aware) and a `(provider_name, model) → Brain` cache. Voice aliases in `manager.py:100-113` accept `claude/opus/haiku/sonnet/gpt/chatgpt/flash/pro/grok`.
+Six brain plugins (`pyproject.toml:130-137`): `claude-api`, `openrouter`, `openai`, `gemini`, `grok`, `codex`. Multi-provider is mandatory — **never hardcode** Anthropic/Claude. `cfg.brain.primary` is the master selector; `BrainManager` (`nexus/brain/manager.py`) owns a smart fallback chain (rate-limit aware, frontier aware) and a `(provider_name, model) → Brain` cache. Voice aliases in `manager.py:100-113` accept `claude/opus/haiku/sonnet/gpt/chatgpt/flash/pro/grok`.
 
-**Ack-Brain** (`jarvis/brain/ack_brain/generator.py`) emits a sub-second butler-style preamble before the deep brain replies. Provider plugins: Gemini, Grok, OpenAI, Ollama. Suppress-if-fast gate at `[ack_brain].suppress_if_brain_faster_than_ms = 2000` (ADR-0014 Flash-Brain). `AckGenerator.run()` is failure-safe across F1–F10 modes and never raises.
+**Ack-Brain** (`nexus/brain/ack_brain/generator.py`) emits a sub-second butler-style preamble before the deep brain replies. Provider plugins: Gemini, Grok, OpenAI, Ollama. Suppress-if-fast gate at `[ack_brain].suppress_if_brain_faster_than_ms = 2000` (ADR-0014 Flash-Brain). `AckGenerator.run()` is failure-safe across F1–F10 modes and never raises.
 
-User context: **No Anthropic API account** (AP-6). Workers use Claude Sonnet via **Claude Max OAuth** through the `claude-cli` backend (`@anthropic-ai/claude-code`, npm-installed by the wizard). Personal Jarvis Brain stays on Gemini by default.
+User context: **No Anthropic API account** (AP-6). Workers use Claude Sonnet via **Claude Max OAuth** through the `claude-cli` backend (`@anthropic-ai/claude-code`, npm-installed by the wizard). Personal Nexus Brain stays on Gemini by default.
 
 ---
 
 ## 7. Risk-Tier + Router discipline
 
-Four levels: `RiskTier = Literal["safe", "monitor", "ask", "block"]` (`protocols.py:108`). `RiskTierEvaluator.evaluate()` (`jarvis/safety/risk_tier.py:64-100`) applies **blacklist > whitelist > tool default** — blacklist match raises `ActionBlocked`; whitelist match downgrades to `safe` with `approved_by="whitelist"` (the anti-confirmation-fatigue contract). Glob matching via `fnmatch` on `"<tool_name> <serialized_args>"`. **`ToolExecutor.execute()` is the only authorized call path; AP-3 forbids direct `Tool.execute()`.**
+Four levels: `RiskTier = Literal["safe", "monitor", "ask", "block"]` (`protocols.py:108`). `RiskTierEvaluator.evaluate()` (`nexus/safety/risk_tier.py:64-100`) applies **blacklist > whitelist > tool default** — blacklist match raises `ActionBlocked`; whitelist match downgrades to `safe` with `approved_by="whitelist"` (the anti-confirmation-fatigue contract). Glob matching via `fnmatch` on `"<tool_name> <serialized_args>"`. **`ToolExecutor.execute()` is the only authorized call path; AP-3 forbids direct `Tool.execute()`.**
 
-**Router discipline (ADR-0011 amended):** the Router Brain uses the curated `ROUTER_TOOLS` frozenset in `jarvis/brain/factory.py`. Heavy work has exactly one model-visible delegation action: `spawn-worker`. The legacy `dispatch-to-harness`, `multi-spawn`, and `dispatch-with-review` entry points are not in that set. Flat CLI, MCP, marketplace, and app-command loaders expose only capability-gated actions; the Mission Manager owns worker execution and Critic review.
+**Router discipline (ADR-0011 amended):** the Router Brain uses the curated `ROUTER_TOOLS` frozenset in `nexus/brain/factory.py`. Heavy work has exactly one model-visible delegation action: `spawn-worker`. The legacy `dispatch-to-harness`, `multi-spawn`, and `dispatch-with-review` entry points are not in that set. Flat CLI, MCP, marketplace, and app-command loaders expose only capability-gated actions; the Mission Manager owns worker execution and Critic review.
 
 Force-spawn heuristic in `BrainManager._should_force_spawn`:
 - Smalltalk allowlist wins → never spawn.
 - Action verb (`lies/baue/installiere/öffne/mach/zeig` + repair words) → spawn. <!-- i18n-allow -->
 - External-system marker (PR/Repo/GitHub/Issue) → spawn.
 
-**The Jarvis-Agent tier was deleted in Wave 4** — only `"router"` remains. Resurrecting `SUB_TOOLS` or adding any supervisor-spawn action to a worker set breaks the D9 recursion guard (AP-14).
+**The Nexus-Agent tier was deleted in Wave 4** — only `"router"` remains. Resurrecting `SUB_TOOLS` or adding any supervisor-spawn action to a worker set breaks the D9 recursion guard (AP-14).
 
 ---
 
 ## 8. Output filter (voice path)
 
-`scrub_for_voice` in `jarvis/brain/output_filter.py` is **regex-only, no LLM calls** (latency mandate, AP-11). Order: stacktrace → fallback phrase early-return → markdown strip → tool-JSON removal (3 forms) → self-reference → echo paraphrase (only `OPENER_BUDGET = 60` chars) → filler-opener → engineering jargon (with hyphen-compound whitelist — `Browser-Provider` stays) → whitespace normalize.
+`scrub_for_voice` in `nexus/brain/output_filter.py` is **regex-only, no LLM calls** (latency mandate, AP-11). Order: stacktrace → fallback phrase early-return → markdown strip → tool-JSON removal (3 forms) → self-reference → echo paraphrase (only `OPENER_BUDGET = 60` chars) → filler-opener → engineering jargon (with hyphen-compound whitelist — `Browser-Provider` stays) → whitespace normalize.
 
 **Sacred whitelist** (`output_filter.py:39-42`): `Datei, Email, Browser, Terminal, Notiz, Termin, Kalender`. Jargon list: `Harness, MCP, Subprocess, Provider`; compound jargon: `Sub-Agent, Supervisor-Agent, Subagent`.
 
 Wired into TTS at two sites:
 - `pipeline.py:1330` — `_handle_utterance` → `_speak()` → `tts.synthesize`
-- `pipeline.py:647` — `_on_announcement` (skill/Jarvis-Agent announcements, Jarvis-Agents `summary_de` readback)
+- `pipeline.py:647` — `_on_announcement` (skill/Nexus-Agent announcements, Nexus-Agents `summary_de` readback)
 
 40-case test suite at `tests/unit/brain/test_output_filter.py`. ADR-0010 (Output-Filter Pattern-Based).
 
@@ -326,35 +326,35 @@ Wired into TTS at two sites:
 
 ## 9. Configuration & secrets
 
-**Secret access** — `jarvis.core.config.get_secret(key, env_fallback)` is the only authorized path. Hierarchy:
+**Secret access** — `nexus.core.config.get_secret(key, env_fallback)` is the only authorized path. Hierarchy:
 
-1. Windows Credential Manager (service `personal-jarvis`) ← wizard writes here
+1. Windows Credential Manager (service `personal-nexus`) ← wizard writes here
 2. ENV variable
 3. `.env` (dev fallback)
-4. **NEVER** `jarvis.toml`, code, commits, or `.claude/` files (AP-12)
+4. **NEVER** `nexus.toml`, code, commits, or `.claude/` files (AP-12)
 
 Voice/chat must never accept secrets (AP-2: STT log leak vector).
 
 **Config drift triple-defense (BUG-010 — parallel Claude sessions silently rolling back provider switches):**
 
-- **ENV overrides** at user scope (e.g. `JARVIS__TTS__PROVIDER=grok-voice`)
-- `jarvis.toml` set OS read-only after edits
-- `scripts/drift-guard-daemon.ps1` — Userland daemon, 5-min cron via `shell:startup` shortcut (UAC-free; Task Scheduler + ScheduledJob both elevated-only). Checks `jarvis.toml` + ENV against `scripts/config-soll.json`, fixes drift, re-locks TOML. Lock file: `logs/drift-guard-daemon.lock`. BOM-safe writes via `UTF8Encoding($false)` (BUG-018 fix).  <!-- i18n-allow -->
+- **ENV overrides** at user scope (e.g. `NEXUS__TTS__PROVIDER=grok-voice`)
+- `nexus.toml` set OS read-only after edits
+- `scripts/drift-guard-daemon.ps1` — Userland daemon, 5-min cron via `shell:startup` shortcut (UAC-free; Task Scheduler + ScheduledJob both elevated-only). Checks `nexus.toml` + ENV against `scripts/config-soll.json`, fixes drift, re-locks TOML. Lock file: `logs/drift-guard-daemon.lock`. BOM-safe writes via `UTF8Encoding($false)` (BUG-018 fix).  <!-- i18n-allow -->
 
 ---
 
 ## 10. Atomic config writes & Self-Mod pipeline
 
-`jarvis/core/config_writer.py` uses `tomlkit` (preserves comments), `_WRITE_LOCK = threading.Lock()`, BOM-aware read/write, tempfile + `os.replace`.
+`nexus/core/config_writer.py` uses `tomlkit` (preserves comments), `_WRITE_LOCK = threading.Lock()`, BOM-aware read/write, tempfile + `os.replace`.
 
-**Phase-7 Self-Mod 10-step pipeline** in `jarvis/core/self_mod/writer.py` is non-negotiable:
+**Phase-7 Self-Mod 10-step pipeline** in `nexus/core/self_mod/writer.py` is non-negotiable:
 
 1. Allowlist via `SelfModRegistry.require_spec`
 2. `tomlkit` load
 3. Read old value via dotted path
 4. In-memory mutate
-5. **Pre-validate** via `JarvisConfig.model_validate(doc.unwrap())`
-6. Backup to `JARVIS_DATA_DIR/backups/self_mod/`, or the platform user-data
+5. **Pre-validate** via `NexusConfig.model_validate(doc.unwrap())`
+6. Backup to `NEXUS_DATA_DIR/backups/self_mod/`, or the platform user-data
    fallback (**outside watchdog scope, AP-13**). The former
    `<config>.parent/.backups/` location remains read-only upgrade compatibility.
 7. Tempfile + `os.replace` atomic swap
@@ -362,15 +362,15 @@ Voice/chat must never accept secrets (AP-2: STT log leak vector).
 9. `ConfigReloaded` bus event
 10. Backup GC (FIFO cap + age floor) → audit via `SelfModAudit`
 
-Locking is `ClassVar threading.Lock`. Three router-tier Self-Mod tools: `list_mutable_settings`, `get_config_value`, `set_config_value` (`jarvis/brain/tools/self_mod_tools.py`).
+Locking is `ClassVar threading.Lock`. Three router-tier Self-Mod tools: `list_mutable_settings`, `get_config_value`, `set_config_value` (`nexus/brain/tools/self_mod_tools.py`).
 
 ---
 
 ## 11. Phase-6 isolation invariants
 
-- Every worker runs in a fresh `git worktree add -b agent/<task-slug>` under `<repo_parent>/sub-agents-outputs/` via `WorktreeManager` (`jarvis/missions/isolation/worktree.py`). ≤200-char path cap. No writes to user's working tree.
-- Every worker subprocess is contained for kill-on-crash: Windows via a **Job Object** with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (a kernel guarantee — no zombies even on a hard orchestrator kill); macOS/Linux via a POSIX process-group reaper (`start_new_session` + `os.killpg`-on-close, `jarvis/missions/isolation/job_object.py`) that reaps the whole worker tree on a clean shutdown / cancel / timeout / exception. Being userspace, the POSIX path cannot match the kernel guarantee on a hard `kill -9` of the orchestrator itself (the group reparents to init/launchd and survives) — `PR_SET_PDEATHSIG` is the Linux follow-up; macOS has no equivalent.
-- `MAX_CRITIC_LOOPS: Final[int] = 3` is **hardcoded** at `jarvis/missions/critic/runner.py:50-51` ("Hardcoded per ADR-0009. Not configurable without a new decision record."). Used by `Orchestrator.run_mission` at `jarvis/missions/kontrollierer/orchestrator.py:388`.
+- Every worker runs in a fresh `git worktree add -b agent/<task-slug>` under `<repo_parent>/sub-agents-outputs/` via `WorktreeManager` (`nexus/missions/isolation/worktree.py`). ≤200-char path cap. No writes to user's working tree.
+- Every worker subprocess is contained for kill-on-crash: Windows via a **Job Object** with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (a kernel guarantee — no zombies even on a hard orchestrator kill); macOS/Linux via a POSIX process-group reaper (`start_new_session` + `os.killpg`-on-close, `nexus/missions/isolation/job_object.py`) that reaps the whole worker tree on a clean shutdown / cancel / timeout / exception. Being userspace, the POSIX path cannot match the kernel guarantee on a hard `kill -9` of the orchestrator itself (the group reparents to init/launchd and survives) — `PR_SET_PDEATHSIG` is the Linux follow-up; macOS has no equivalent.
+- `MAX_CRITIC_LOOPS: Final[int] = 3` is **hardcoded** at `nexus/missions/critic/runner.py:50-51` ("Hardcoded per ADR-0009. Not configurable without a new decision record."). Used by `Orchestrator.run_mission` at `nexus/missions/kontrollierer/orchestrator.py:388`.
 - **Action/Observation invariant (ADR-0009):** the LLM never authors its own Observation. Voice readback reads only the Kontrollierer-signed `MissionApproved.summary_de`, never `correction_instruction` from the Critic-LLM.
 - **Persist-vor-Publish discipline** (`manager.py:8-11`): `upsert_mission(PENDING)` happens before `append_and_publish(MissionDispatched)` — the event log is authoritative.
 
@@ -383,18 +383,18 @@ Verified against the actual file tree (not just AGENTS.md claims):
 | Phase | Status | Evidence |
 |---|---|---|
 | 0–4 Foundations | live | Protocols, plugin system, FastAPI/React, speech pipeline, skill system, tool-use loop, harness dispatch, core memory |
-| 5 Vision/Action/Admin/Async/Control + Tiered Routing | live | `jarvis/{vision,admin,tasks,control,telemetry}/`, `ROUTER_TOOLS` frozenset, ADR-0001..0011 |
-| 6 Self-Healing Worker-Critic | live | `jarvis/missions/{manager,kontrollierer,critic,workers,isolation,worker_runtime,voice,safety}/`. 458 mission tests. Wired via `bootstrap_missions` |
-| 7 Self-Mod (foundation + writer + tools) | live | `jarvis/core/self_mod/` (audit, errors, pending, registry, schema, writer). `spawn-skill-author` is **NOT** reachable from the brain — see §25; the brain-reachable authoring path is the `create-skill` router tool (2026-08-18) over the same `SkillCreatorService` as `POST /api/skills/creator/*` and `jarvis skills create` |
+| 5 Vision/Action/Admin/Async/Control + Tiered Routing | live | `nexus/{vision,admin,tasks,control,telemetry}/`, `ROUTER_TOOLS` frozenset, ADR-0001..0011 |
+| 6 Self-Healing Worker-Critic | live | `nexus/missions/{manager,kontrollierer,critic,workers,isolation,worker_runtime,voice,safety}/`. 458 mission tests. Wired via `bootstrap_missions` |
+| 7 Self-Mod (foundation + writer + tools) | live | `nexus/core/self_mod/` (audit, errors, pending, registry, schema, writer). `spawn-skill-author` is **NOT** reachable from the brain — see §25; the brain-reachable authoring path is the `create-skill` router tool (2026-08-18) over the same `SkillCreatorService` as `POST /api/skills/creator/*` and `nexus skills create` |
 | Awareness A0–A5 | removed 2026-09-30 | Package and both router tools deleted (token cost, no longer wanted). ADR-0011 amendment "Awareness tools retired" |
-| Wiki B0/B1/B2/B3/B5/B7/B8/B9 | live | `jarvis/memory/wiki/` (curator, atomic_writer, page, integration, scheduler, session_rollup, voice_bridge, telemetry, vault_index, watcher, search). 3 router tools |
+| Wiki B0/B1/B2/B3/B5/B7/B8/B9 | live | `nexus/memory/wiki/` (curator, atomic_writer, page, integration, scheduler, session_rollup, voice_bridge, telemetry, vault_index, watcher, search). 3 router tools |
 | Wiki B4 (legacy Curator) | soft-disabled | `factory.py:736-757` gates on `cfg.memory.legacy_curator.enabled` (default `false` since 2026-05-17). `data/workspace/` snapshot stays on disk for 35 reader sites |
 | Wiki B6 | not started | — |
-| Jarvis-Agents bridge Welle 1+4 | done | `jarvis/missions/worker_runtime/{provider_map,workspace}.py` (harness plugin removed in Welle-4, ~92% hang; see docs/BUGS.md) |
-| Jarvis-Agents bridge Welle 2 (live default) | open | Mock-Mode in plugin file; live subprocess factory pending |
-| Jarvis-Agents bridge Welle 3 (full live mode) | open | — |
-| Ack-Brain (pre-thinking) | live | `jarvis/brain/ack_brain/` + factory hook (`factory.py:1034`) |
-| CLI catalog + terminal view | live | `jarvis/clis/` (catalog, installer, loader, prober, registry, risk_integration, usage_log) + `jarvis/terminal/` (ConPTY via `pywinpty`). Tools `cli-tools` + `spawn-cli-worker` |
+| Nexus-Agents bridge Welle 1+4 | done | `nexus/missions/worker_runtime/{provider_map,workspace}.py` (harness plugin removed in Welle-4, ~92% hang; see docs/BUGS.md) |
+| Nexus-Agents bridge Welle 2 (live default) | open | Mock-Mode in plugin file; live subprocess factory pending |
+| Nexus-Agents bridge Welle 3 (full live mode) | open | — |
+| Ack-Brain (pre-thinking) | live | `nexus/brain/ack_brain/` + factory hook (`factory.py:1034`) |
+| CLI catalog + terminal view | live | `nexus/clis/` (catalog, installer, loader, prober, registry, risk_integration, usage_log) + `nexus/terminal/` (ConPTY via `pywinpty`). Tools `cli-tools` + `spawn-cli-worker` |
 
 Status drift moves fast. Verify with `git log -- <module>` rather than trusting this table.
 
@@ -408,12 +408,12 @@ Documented in [`docs/anti-drift-three-layer.md`](docs/anti-drift-three-layer.md)
 
 | Layer | File | Role |
 |---|---|---|
-| L0 source of truth | `jarvis/sessions/constants.py` | `HANGUP_REASONS` tuple + symbolic constants (`HANGUP_TURN_COMPLETE`, …) |
-| L1 producers | `jarvis/speech/pipeline.py`, `jarvis/sessions/init.py` | Import symbols — never raw strings |
-| L2 schema | `jarvis/sessions/schema.sql` | Doc-comment listing allowed values |
-| L3 Pydantic | `jarvis/sessions/models.py` | `HangupReason = Literal[...]` + **import-time `RuntimeError`** asserting `get_args(HangupReason) == HANGUP_REASONS` |
-| L4 TS | `jarvis/ui/web/frontend/src/components/sessions/types.ts` | Union type |
-| L5 UI | `jarvis/ui/web/frontend/src/components/sessions/SessionList.tsx` | `hangupLabel(reason)` switch |
+| L0 source of truth | `nexus/sessions/constants.py` | `HANGUP_REASONS` tuple + symbolic constants (`HANGUP_TURN_COMPLETE`, …) |
+| L1 producers | `nexus/speech/pipeline.py`, `nexus/sessions/init.py` | Import symbols — never raw strings |
+| L2 schema | `nexus/sessions/schema.sql` | Doc-comment listing allowed values |
+| L3 Pydantic | `nexus/sessions/models.py` | `HangupReason = Literal[...]` + **import-time `RuntimeError`** asserting `get_args(HangupReason) == HANGUP_REASONS` |
+| L4 TS | `nexus/ui/web/frontend/src/components/sessions/types.ts` | Union type |
+| L5 UI | `nexus/ui/web/frontend/src/components/sessions/SessionList.tsx` | `hangupLabel(reason)` switch |
 
 **Five defenses (D1–D5):** symbolic constants → import-time assertion → parity test (`tests/unit/sessions/test_hangup_reason_parity.py` regex-extracts all 5 layers and asserts equality) → DB compatibility test (`tests/integration/test_sessions_db_compatibility.py`) → self-defending list endpoint (`SessionStore.list_sessions` wraps per-row Pydantic in `try/except ValidationError`, returns partial list with `hangup_reason_drift_skipped` warning).
 
@@ -433,17 +433,17 @@ The single most important table for an LLM joining cold:
 | AP-4 | Add a new `hangup_reason`/mission-status string in one site only | BUG-008 recurrence: HTTP 500, empty UI |
 | AP-5 | Put `spawn-openclaw`/`dispatch-with-review`/`run-skill` in a worker tool set | D9 recursion: worker spawns supervisor, infinite loop |
 | AP-6 | Hardcode `Claude`/`Anthropic` API client | Most downloaders have no Anthropic key; breaks `cfg.brain.primary` |
-| AP-7 | Write `jarvis.toml` without `_WRITE_LOCK` + tempfile + BOM handling | BUG-018: BOM-corrupted TOML, backend won't boot |
+| AP-7 | Write `nexus.toml` without `_WRITE_LOCK` + tempfile + BOM handling | BUG-018: BOM-corrupted TOML, backend won't boot |
 | AP-8 | Skip `scripts/preflight.ps1` in a new worktree | BUG-006/014: edits go to a worktree the live Python doesn't import from |
 | AP-9 | Run new awareness/wiki code in the voice critical path | Latency regression — awareness is read-only, off the hot path |
 | AP-10 | Write a worker without `git worktree` + Job Object | Race conditions + zombie processes on crash |
 | AP-11 | Add an LLM call inside `scrub_for_voice` | TTS latency tank |
-| AP-12 | Encode API keys in `jarvis.toml` or commit `.env` | Credential leak; bypasses `keyring` audit trail |
+| AP-12 | Encode API keys in `nexus.toml` or commit `.env` | Credential leak; bypasses `keyring` audit trail |
 | AP-13 | Block on watchdog reload for atomic-write verification | Race: file half-applied, no sync rollback |
-| AP-14 | Re-add a Jarvis-Agent tier or `SUB_TOOLS` set | Welle 4 deleted it; resurrection breaks the Jarvis-Agents bridge contract |
+| AP-14 | Re-add a Nexus-Agent tier or `SUB_TOOLS` set | Welle 4 deleted it; resurrection breaks the Nexus-Agents bridge contract |
 | AP-15 | Auto-activate generated skills (`state` ≠ `draft`) | Lateral-movement vector; skills run without review |
 | AP-16 | Add `[phase6.*]`/`[memory.wiki.*]` keys without `ConfigDict(extra="allow")` | Pre-validate rejects → boot fails after self-mod |
-| AP-17 | Run Jarvis as a Windows Service | SYSTEM has no mic/headset access |
+| AP-17 | Run Nexus as a Windows Service | SYSTEM has no mic/headset access |
 | AP-18 | Propagate a subscriber exception from `EventBus._safe_dispatch` | One handler kills the pipeline |
 
 ---
@@ -452,13 +452,13 @@ The single most important table for an LLM joining cold:
 
 Detail in [`docs/BUGS.md`](docs/BUGS.md) (26-entry register). Five classes recur — recognize the signal, apply the defense.
 
-**1. Four-layer restore trap** (BUG-006 → -014 → -015). Signal: fix "works in tests" but Jarvis behavior unchanged after restart. Four layers: stale worktree + outdated frontend `dist/` build + RAM-resident pywebview + **editable-install pin to a deleted clone**. Defense: `pwsh scripts/preflight.ps1` + `python -c "import jarvis; print(jarvis.__file__)"` + frontend rebuild + `taskkill /F /IM pythonw.exe`.
+**1. Four-layer restore trap** (BUG-006 → -014 → -015). Signal: fix "works in tests" but Nexus behavior unchanged after restart. Four layers: stale worktree + outdated frontend `dist/` build + RAM-resident pywebview + **editable-install pin to a deleted clone**. Defense: `pwsh scripts/preflight.ps1` + `python -c "import nexus; print(nexus.__file__)"` + frontend rebuild + `taskkill /F /IM pythonw.exe`.
 
 **2. Multi-layer enum drift** (BUG-008, four episodes). Signal: empty UI list while DB has rows, HTTP 500, `literal_error` in Pydantic. Defense: the five-layer pattern from §13 — symbolic constants, import-time assertion, parity test, DB-compat test, self-defending endpoint.
 
-**3. Config drift** (BUG-010 triple-defense). Signal: provider switches silently rolled back, parallel Claude sessions rewriting `jarvis.toml`. Defense: `scripts/drift-guard-daemon.ps1` (5-min) + ENV overrides + OS-read-only TOML + BOM-safe writer.
+**3. Config drift** (BUG-010 triple-defense). Signal: provider switches silently rolled back, parallel Claude sessions rewriting `nexus.toml`. Defense: `scripts/drift-guard-daemon.ps1` (5-min) + ENV overrides + OS-read-only TOML + BOM-safe writer.
 
-**4. Subprocess console flicker** (BUG-012). Signal: black/flickering windows under `pythonw.exe`, mascot restart storm. Cause: missing `NO_WINDOW_CREATIONFLAGS` (16 call sites fixed). Defense: every new subprocess call imports from `jarvis.core.process_utils`.
+**4. Subprocess console flicker** (BUG-012). Signal: black/flickering windows under `pythonw.exe`, mascot restart storm. Cause: missing `NO_WINDOW_CREATIONFLAGS` (16 call sites fixed). Defense: every new subprocess call imports from `nexus.core.process_utils`.
 
 **5. Audio host-API blocking-write trap** (BUG-014). Signal: TTS silent, PortAudio `PaErrorCode -9999`. Cause: auto-resolver picks WDM-KS which PortAudio's blocking write doesn't support. Defense: `_FORBIDDEN_OUTPUT_HOSTAPIS` filter + shortest-unique-token device matching (`"PRO X"`, not full Razer marketing name).
 
@@ -466,10 +466,10 @@ Detail in [`docs/BUGS.md`](docs/BUGS.md) (26-entry register). Five classes recur
 
 ## 16. Desktop App (UI)
 
-- **Backend:** FastAPI on `localhost:47821` (admin_api_port). Single-instance lock via `filelock`. 25 route modules under `jarvis/ui/web/*_routes.py`: `board`, `cli`, `docs`, `federation_proxy`, `friends`, `frontier`, `marketplace`, `mcp`, `missions`, `missions_pty`, `missions_ws`, `outputs`, `preview`, `profile`, `provider`, `review`, `self_mod`, `sessions`, `setup`, `skills`, `sub_agents`, `tasks`, `tools`, `wiki`, `workflows`. WebSocket events serialized via `EventBus` (`subscribe_all` wildcard for flight recorder).
-- **Frontend:** React 18 + Vite 5 + TypeScript 5 + Tailwind + Radix UI + `@xterm/xterm` (ConPTY terminal view) + `react-force-graph-2d` (wiki graph) + `@xyflow/react` (workflow canvas) + Zustand + TanStack Query. Build output → `jarvis/ui/web/dist/`.
+- **Backend:** FastAPI on `localhost:47821` (admin_api_port). Single-instance lock via `filelock`. 25 route modules under `nexus/ui/web/*_routes.py`: `board`, `cli`, `docs`, `federation_proxy`, `friends`, `frontier`, `marketplace`, `mcp`, `missions`, `missions_pty`, `missions_ws`, `outputs`, `preview`, `profile`, `provider`, `review`, `self_mod`, `sessions`, `setup`, `skills`, `sub_agents`, `tasks`, `tools`, `wiki`, `workflows`. WebSocket events serialized via `EventBus` (`subscribe_all` wildcard for flight recorder).
+- **Frontend:** React 18 + Vite 5 + TypeScript 5 + Tailwind + Radix UI + `@xterm/xterm` (ConPTY terminal view) + `react-force-graph-2d` (wiki graph) + `@xyflow/react` (workflow canvas) + Zustand + TanStack Query. Build output → `nexus/ui/web/dist/`.
 - **Shell:** `pywebview` loads `dist/index.html` (production) or `http://localhost:5173` (`--dev`).
-- **Orb overlay:** separate `pythonw` subprocess (`jarvis/overlay/`), bus-bridged so mascot-originated events (e.g. mute on double-click) republish to the EventBus.
+- **Orb overlay:** separate `pythonw` subprocess (`nexus/overlay/`), bus-bridged so mascot-originated events (e.g. mute on double-click) republish to the EventBus.
 
 ---
 
@@ -508,11 +508,11 @@ pytest tests/unit/sessions/test_hangup_reason_parity.py   # BUG-008 drift guard
 ## 18. Linting & type checking
 
 ```bash
-ruff check jarvis/         # rules E,F,I,UP,B,ASYNC,S,A; ignores S101/S603/S607
-ruff format jarvis/
-mypy jarvis/
+ruff check nexus/         # rules E,F,I,UP,B,ASYNC,S,A; ignores S101/S603/S607
+ruff format nexus/
+mypy nexus/
 
-# Frontend (jarvis/ui/web/frontend/)
+# Frontend (nexus/ui/web/frontend/)
 npm install
 npm run dev       # http://localhost:5173
 npm run build     # tsc -b && vite build --outDir ../dist --emptyOutDir
@@ -526,16 +526,16 @@ Line length 100. Target `py311`.
 ## 19. Scripts inventory (`scripts/`)
 
 **Cron daemons (production):**
-- `auto-push-eod.ps1` — nightly tag+push crash-backup only; the coding-agent harness owns ordinary Git (`AGENTS.md` §4). Skips worktrees with active Jarvis-Agent session (`<30 min` modify time).
+- `auto-push-eod.ps1` — nightly tag+push crash-backup only; the coding-agent harness owns ordinary Git (`AGENTS.md` §4). Skips worktrees with active Nexus-Agent session (`<30 min` modify time).
 - `install-auto-push-task.ps1 -Time "22:00"` — register Task Scheduler job.
 - `drift-guard-daemon.ps1` — 5-min config drift defense. Singleton-locked, hidden, started via `shell:startup` shortcut.
 - `install-config-drift-guard-task.ps1` — install variant.
-- `jarvis-config-drift-guard.ps1` — actual drift-check pass (called by daemon).
+- `nexus-config-drift-guard.ps1` — actual drift-check pass (called by daemon).
 - `check-working-tree.ps1` — pre-boot restore of any tracked file missing from working tree. Always exits 0; rotating log `data/working-tree-check.log` (10 runs).
 - `cleanup-stale-agent-branches.ps1` — prunes leftover `agent/*` branches after `git worktree remove`.
 
 **One-shot guards / install:**
-- `preflight.ps1` — 5-check worktree health (git worktree assertion, editable-install re-pin, `import jarvis` path, `__editable__*.pth` stale scan, summary). **Mandatory before any new worktree code.**
+- `preflight.ps1` — 5-check worktree health (git worktree assertion, editable-install re-pin, `import nexus` path, `__editable__*.pth` stale scan, summary). **Mandatory before any new worktree code.**
 - `install_shortcuts.py`, `stop_watchdog.ps1`, `uninstall-auto-push-task.ps1`.
 
 **Smoke / probe (manual):**
@@ -558,9 +558,9 @@ Line length 100. Target `py311`.
 - **Claude-API** plugin exists but **user has NO Anthropic API account** (AP-6). Workers use Claude Sonnet via Claude Max OAuth through the `claude-cli` backend (`@anthropic-ai/claude-code`), auto-installed by wizard via npm.
 - **OpenRouter** universal gateway, **OpenAI** GPT, **Codex** API-key mode.
 
-**STT** — 4 registered `jarvis.stt` entry points (`pyproject.toml`): `groq-api`, `openrouter-stt`, `openai-api`, `gemini-api`. Plus the key-free local `faster-whisper`, which is NOT an entry point: it is the hard-wired universal fallback built by `_build_local_fallback` (`jarvis/plugins/stt/__init__.py:316`) and selectable as `provider = "faster-whisper"`. The `deepgram*` names were REMOVED (`jarvis/plugins/stt/__init__.py:52`) so the cross-family resolver can never cross to a non-existent provider; no Google Cloud STT plugin exists.
+**STT** — 4 registered `nexus.stt` entry points (`pyproject.toml`): `groq-api`, `openrouter-stt`, `openai-api`, `gemini-api`. Plus the key-free local `faster-whisper`, which is NOT an entry point: it is the hard-wired universal fallback built by `_build_local_fallback` (`nexus/plugins/stt/__init__.py:316`) and selectable as `provider = "faster-whisper"`. The `deepgram*` names were REMOVED (`nexus/plugins/stt/__init__.py:52`) so the cross-family resolver can never cross to a non-existent provider; no Google Cloud STT plugin exists.
 
-**TTS** — 6 registered `jarvis.tts` entry points (`pyproject.toml`): `inworld`, `elevenlabs`, `gemini-flash-tts`, `grok-voice` (5 voices, `leo`), `cartesia`, `openrouter-tts`. The names `elevenlabs-flash`, `google-neural2`, `openai-tts` and `piper-local` are NOT registered and have no plugin module.
+**TTS** — 6 registered `nexus.tts` entry points (`pyproject.toml`): `inworld`, `elevenlabs`, `gemini-flash-tts`, `grok-voice` (5 voices, `leo`), `cartesia`, `openrouter-tts`. The names `elevenlabs-flash`, `google-neural2`, `openai-tts` and `piper-local` are NOT registered and have no plugin module.
 
 **Wake** (2): `porcupine` (Picovoice access key), `openwakeword` (local, threshold tuned to 0.10 — BUG-009 lesson).
 
@@ -614,7 +614,7 @@ Self-mod writeup: [`docs/self_mod.md`](docs/self_mod.md) — 8 mutable settings 
 
 - **`run.bat` pre-boot:** `scripts/check-working-tree.ps1` auto-invoked. Always exits 0; surfaces any restored file via banner + rotating log.
 - **Drift-guard daemon:** every 5 min via `shell:startup` shortcut, Userland (no UAC). Singleton-locked.
-- **Auto-push-EOD:** Task Scheduler 22:00 default. Tags `safety/eod-*` per branch, skips active Jarvis-Agent worktrees (modified within last 30 min).
+- **Auto-push-EOD:** Task Scheduler 22:00 default. Tags `safety/eod-*` per branch, skips active Nexus-Agent worktrees (modified within last 30 min).
 - **Wiki triggers** (ADR-0014 contract — all classified silent vs loud):
   - `WikiContextInjector` (silent) — runs before every brain turn
   - `VoiceFactBridge` ack path (loud) — `ResponseGenerated` with ack keyword, async via `asyncio.create_task`; the automatic per-turn review and the end-of-call sweep were removed 2026-09-30
@@ -626,10 +626,10 @@ Self-mod writeup: [`docs/self_mod.md`](docs/self_mod.md) — 8 mutable settings 
 ## 23. Repo hygiene & contribution
 
 - **Output Language Policy (highest priority):** every artifact in the repo is **English** — code, comments, docstrings, Markdown, commit messages, PR titles/bodies, tests, CLI help, REST descriptions, error responses, audit logs, telemetry, UI i18n source. German stays only for the assistant's user-facing chat reply, TTS at runtime, and already-committed German content.
-- **Plan vs. code:** on conflict, plan wins. Master plan binds: `~/.claude/plans/also-er-muss-auch-lexical-pond.md`. Architecture contracts: [`docs/jarvis-agents-bridge.md`](docs/jarvis-agents-bridge.md), [`docs/anti-drift-three-layer.md`](docs/anti-drift-three-layer.md).  <!-- i18n-allow -->
+- **Plan vs. code:** on conflict, plan wins. Master plan binds: `~/.claude/plans/also-er-muss-auch-lexical-pond.md`. Architecture contracts: [`docs/nexus-agents-bridge.md`](docs/nexus-agents-bridge.md), [`docs/anti-drift-three-layer.md`](docs/anti-drift-three-layer.md).  <!-- i18n-allow -->
 - **Worktree activation checklist:** **`pwsh scripts/preflight.ps1`** before code in any new worktree. If exit non-zero, fix before proceeding (BUG-006/014, AD-UF23).
 - **Before larger edits:** read [`docs/BUGS.md`](docs/BUGS.md) — every recurring bug class catalogued there.
-- **Plugin contract:** plugin modules MUST NOT import from `jarvis.*` — structural compatibility with Protocol only. After edit: `pip install -e . --no-deps`.
+- **Plugin contract:** plugin modules MUST NOT import from `nexus.*` — structural compatibility with Protocol only. After edit: `pip install -e . --no-deps`.
 - **Streaming first:** all Brain/STT/TTS/Harness methods return `AsyncIterator[...]`.
 - **Events:** `frozen=True` dataclasses with `trace_id: UUID` + `timestamp_ns`. Subscriber exceptions never propagate (AP-18).
 - **Worker isolation invariants:** every worker = fresh `git worktree` + Windows Job Object kill-on-close. `MAX_CRITIC_LOOPS=3` hardcoded; changes require new ADR via `/skill phase6-adr-update`.
@@ -640,30 +640,30 @@ Self-mod writeup: [`docs/self_mod.md`](docs/self_mod.md) — 8 mutable settings 
 
 | File | Purpose |
 |---|---|
-| `jarvis/core/protocols.py:161` | All plugin Protocols (`WakeWordProvider`, `STTProvider`, `TTSProvider`, `Brain`, `Harness`, `Tool`, `MemoryStore`, `ChannelAdapter`, `TurnDetector`, `VisionSource`, `CancelToken`, `CostMeter`, `IntentClassifier`). Frozen dataclasses for all wire types. |
-| `jarvis/core/bus.py:23` | `EventBus` — async pub/sub with `_safe_dispatch` exception isolation, wildcard `subscribe_all` for flight recorder. |
-| `jarvis/core/events.py:29` | `Event` base + 100+ subclasses, all `frozen=True` with `trace_id` + `timestamp_ns`. |
-| `jarvis/core/config.py` | `JarvisConfig` Pydantic model + loader + `get_secret(key, env_fallback)`. |
-| `jarvis/core/config_writer.py` | `tomlkit`-based atomic patch with `_WRITE_LOCK`, BOM-aware. |
-| `jarvis/core/self_mod/writer.py` | `AtomicConfigWriter` — 10-step validate/backup/rollback pipeline. |
-| `jarvis/core/process_utils.py:33` | `NO_WINDOW_CREATIONFLAGS` — mandatory for every subprocess call (AP-1). |
-| `jarvis/brain/factory.py:40` | `ROUTER_TOOLS` frozenset + `_phase2_full_brain` builder. |
-| `jarvis/brain/manager.py` | `BrainManager` — provider cache, fallback chain, force-spawn heuristic. |
-| `jarvis/brain/output_filter.py` | `scrub_for_voice` — regex-only TTS scrubber, 40-case test suite. |
-| `jarvis/brain/ack_brain/generator.py` | `AckGenerator` — 11-step pipeline, F1–F10 coverage, never raises. |
-| `jarvis/safety/risk_tier.py:64` | `RiskTierEvaluator` — blacklist>whitelist>tool, fnmatch glob, `ActionBlocked`. |
-| `jarvis/safety/tool_executor.py` | `ToolExecutor` — only authorized call path for `Tool.execute()`. |
-| `jarvis/missions/manager.py:48` | `MissionManager` — SQLite event store, state machine, persist-vor-publish discipline. |
-| `jarvis/missions/kontrollierer/orchestrator.py` | Phase-6 heart — TaskGroup + Semaphore wiring of MissionDecomposer→Worker→Critic→ReflectionMemory→BudgetTracker. |
-| `jarvis/missions/critic/runner.py:50` | `MAX_CRITIC_LOOPS = 3` hardcoded. |
-| `jarvis/missions/workers/{base,claude_direct_worker,codex_worker,gemini_worker,subjarvis_worker,supervisor}.py` | Worker variants — `WorkerProtocol` structural contract. |
-| `jarvis/missions/isolation/{worktree,job_object,env}.py` | Git-worktree manager + Windows Job Object kill-on-close. |
-| `jarvis/harness/screenshot_only_loop.py` | Screenshot-only POAV loop — the sole `computer_use` engine (vision picks pixel targets; cross-platform `mss` + `pyautogui`). |
-| `jarvis/memory/wiki/integration.py` | `bootstrap_wiki_integration` — wires SessionRollupWorker (B7) + WikiCurator (B1). |
-| `jarvis/sessions/constants.py` | `HANGUP_REASONS` single source of truth — canonical 5-layer enum example. |
-| `jarvis/speech/pipeline.py` | Voice pipeline — wake→VAD→STT→Brain→TTS, scrub_for_voice at lines 647 and 1330. |
-| `jarvis/ui/web/server.py` | FastAPI app, mission stack bootstrap (`_init_mission_stack`). |
-| `jarvis/clis/loader.py` | Virtual-loader expanding `cli-tools` entry-point into N `cli_<name>` Tool instances. |
+| `nexus/core/protocols.py:161` | All plugin Protocols (`WakeWordProvider`, `STTProvider`, `TTSProvider`, `Brain`, `Harness`, `Tool`, `MemoryStore`, `ChannelAdapter`, `TurnDetector`, `VisionSource`, `CancelToken`, `CostMeter`, `IntentClassifier`). Frozen dataclasses for all wire types. |
+| `nexus/core/bus.py:23` | `EventBus` — async pub/sub with `_safe_dispatch` exception isolation, wildcard `subscribe_all` for flight recorder. |
+| `nexus/core/events.py:29` | `Event` base + 100+ subclasses, all `frozen=True` with `trace_id` + `timestamp_ns`. |
+| `nexus/core/config.py` | `NexusConfig` Pydantic model + loader + `get_secret(key, env_fallback)`. |
+| `nexus/core/config_writer.py` | `tomlkit`-based atomic patch with `_WRITE_LOCK`, BOM-aware. |
+| `nexus/core/self_mod/writer.py` | `AtomicConfigWriter` — 10-step validate/backup/rollback pipeline. |
+| `nexus/core/process_utils.py:33` | `NO_WINDOW_CREATIONFLAGS` — mandatory for every subprocess call (AP-1). |
+| `nexus/brain/factory.py:40` | `ROUTER_TOOLS` frozenset + `_phase2_full_brain` builder. |
+| `nexus/brain/manager.py` | `BrainManager` — provider cache, fallback chain, force-spawn heuristic. |
+| `nexus/brain/output_filter.py` | `scrub_for_voice` — regex-only TTS scrubber, 40-case test suite. |
+| `nexus/brain/ack_brain/generator.py` | `AckGenerator` — 11-step pipeline, F1–F10 coverage, never raises. |
+| `nexus/safety/risk_tier.py:64` | `RiskTierEvaluator` — blacklist>whitelist>tool, fnmatch glob, `ActionBlocked`. |
+| `nexus/safety/tool_executor.py` | `ToolExecutor` — only authorized call path for `Tool.execute()`. |
+| `nexus/missions/manager.py:48` | `MissionManager` — SQLite event store, state machine, persist-vor-publish discipline. |
+| `nexus/missions/kontrollierer/orchestrator.py` | Phase-6 heart — TaskGroup + Semaphore wiring of MissionDecomposer→Worker→Critic→ReflectionMemory→BudgetTracker. |
+| `nexus/missions/critic/runner.py:50` | `MAX_CRITIC_LOOPS = 3` hardcoded. |
+| `nexus/missions/workers/{base,claude_direct_worker,codex_worker,gemini_worker,subnexus_worker,supervisor}.py` | Worker variants — `WorkerProtocol` structural contract. |
+| `nexus/missions/isolation/{worktree,job_object,env}.py` | Git-worktree manager + Windows Job Object kill-on-close. |
+| `nexus/harness/screenshot_only_loop.py` | Screenshot-only POAV loop — the sole `computer_use` engine (vision picks pixel targets; cross-platform `mss` + `pyautogui`). |
+| `nexus/memory/wiki/integration.py` | `bootstrap_wiki_integration` — wires SessionRollupWorker (B7) + WikiCurator (B1). |
+| `nexus/sessions/constants.py` | `HANGUP_REASONS` single source of truth — canonical 5-layer enum example. |
+| `nexus/speech/pipeline.py` | Voice pipeline — wake→VAD→STT→Brain→TTS, scrub_for_voice at lines 647 and 1330. |
+| `nexus/ui/web/server.py` | FastAPI app, mission stack bootstrap (`_init_mission_stack`). |
+| `nexus/clis/loader.py` | Virtual-loader expanding `cli-tools` entry-point into N `cli_<name>` Tool instances. |
 
 ---
 
@@ -671,11 +671,11 @@ Self-mod writeup: [`docs/self_mod.md`](docs/self_mod.md) — 8 mutable settings 
 
 Two drifts surfaced during the agent audit; flag them before quoting AGENTS.md to a fresh chat:
 
-1. **`spawn-skill-author` is NOT wired** (corrected 2026-07-25). It carried a `pyproject.toml` entry point, and this document previously concluded from that registration that the tool was live — it was not, and that claim misled every agent session reading this file. The tool is absent from `ROUTER_TOOLS` (the only allow-set, so `factory.py` filters it out), AND its `__init__` requires a `runner=` argument the entry-point loader cannot supply — so adding it to `ROUTER_TOOLS` raises `TypeError` at tool load rather than fixing anything. The entry point has been removed. **Since 2026-08-18 the brain CAN author skills** — through the `create-skill` router tool (`jarvis/plugins/tool/create_skill.py`, in `ROUTER_TOOLS`, loader-constructible), which calls the same `SkillCreatorService.author()` as `POST /api/skills/creator/author` and `jarvis skills create`; every path lands the skill as `state: draft` (AP-15) because `commit` forces it. A spoken "erstell mir einen neuen Skill …" is recognised deterministically by `jarvis/skills/authoring_request.py` BEFORE any brand trigger, so a service named inside the request can no longer capture the turn. Guarded by `tests/unit/brain/test_router_tool_entrypoint_parity.py`, `tests/unit/plugins/test_create_skill_tool.py`, `tests/unit/brain/test_skill_authoring_turn.py`.
+1. **`spawn-skill-author` is NOT wired** (corrected 2026-07-25). It carried a `pyproject.toml` entry point, and this document previously concluded from that registration that the tool was live — it was not, and that claim misled every agent session reading this file. The tool is absent from `ROUTER_TOOLS` (the only allow-set, so `factory.py` filters it out), AND its `__init__` requires a `runner=` argument the entry-point loader cannot supply — so adding it to `ROUTER_TOOLS` raises `TypeError` at tool load rather than fixing anything. The entry point has been removed. **Since 2026-08-18 the brain CAN author skills** — through the `create-skill` router tool (`nexus/plugins/tool/create_skill.py`, in `ROUTER_TOOLS`, loader-constructible), which calls the same `SkillCreatorService.author()` as `POST /api/skills/creator/author` and `nexus skills create`; every path lands the skill as `state: draft` (AP-15) because `commit` forces it. A spoken "erstell mir einen neuen Skill …" is recognised deterministically by `nexus/skills/authoring_request.py` BEFORE any brand trigger, so a service named inside the request can no longer capture the turn. Guarded by `tests/unit/brain/test_router_tool_entrypoint_parity.py`, `tests/unit/plugins/test_create_skill_tool.py`, `tests/unit/brain/test_skill_authoring_turn.py`.
 
-2. **`jarvis/sub_jarvis/` directory still exists** as an **empty placeholder** (no `__init__.py`, no files) despite AGENTS.md and `docs/jarvis-agents-bridge.md §11` declaring it deleted in Welle 4. Cleanup is structurally complete (no code references), but the empty dir itself is leftover.
+2. **`nexus/sub_nexus/` directory still exists** as an **empty placeholder** (no `__init__.py`, no files) despite AGENTS.md and `docs/nexus-agents-bridge.md §11` declaring it deleted in Welle 4. Cleanup is structurally complete (no code references), but the empty dir itself is leftover.
 
-Neither blocks anything — but a fresh chat parroting AGENTS.md verbatim will be wrong on point 1, and confused by `ls jarvis/` on point 2.
+Neither blocks anything — but a fresh chat parroting AGENTS.md verbatim will be wrong on point 1, and confused by `ls nexus/` on point 2.
 
 ---
 
@@ -683,7 +683,7 @@ Neither blocks anything — but a fresh chat parroting AGENTS.md verbatim will b
 
 - [`AGENTS.md`](AGENTS.md) — project guidance (highest priority for any agent working in this repo)
 - [`docs/BUGS.md`](docs/BUGS.md) — 26-entry bug register with regression-test pointers
-- [`docs/jarvis-agents-bridge.md`](docs/jarvis-agents-bridge.md) — AD-1..AD-21 Jarvis-Agents harness contract
+- [`docs/nexus-agents-bridge.md`](docs/nexus-agents-bridge.md) — AD-1..AD-21 Nexus-Agents harness contract
 - [`docs/anti-drift-three-layer.md`](docs/anti-drift-three-layer.md) — five-layer enum pattern (mandatory for any new wire-format string)
 - [`docs/self_mod.md`](docs/self_mod.md) — Phase 7 self-mod user guide
 - [`docs/obsidian-setup.md`](docs/obsidian-setup.md) — Wiki vault registration walkthrough
@@ -694,24 +694,24 @@ Neither blocks anything — but a fresh chat parroting AGENTS.md verbatim will b
 
 ## 27. Legal
 
-**License — Apache 2.0.** Personal Jarvis is released under the Apache License, Version 2.0. The full license text lives in [`LICENSE`](LICENSE) at the repository root, the attribution notice in [`NOTICE`](NOTICE), and the SPDX identifier is declared in `pyproject.toml` (`license = "Apache-2.0"`). In short: you are free to use, copy, modify, distribute, sublicense, and sell copies of the software, including for commercial purposes, and you receive an explicit patent license from every contributor (§3) — provided you comply with the **Attribution & provenance** clause below. The software is provided "as is", without warranty of any kind (§7) and with liability limited by §8. Releases up to and including 1.6.0 were published under the MIT License and remain MIT; [`docs/licensing.md`](licensing.md) has the detail.
+**License — Apache 2.0.** Personal Nexus is released under the Apache License, Version 2.0. The full license text lives in [`LICENSE`](LICENSE) at the repository root, the attribution notice in [`NOTICE`](NOTICE), and the SPDX identifier is declared in `pyproject.toml` (`license = "Apache-2.0"`). In short: you are free to use, copy, modify, distribute, sublicense, and sell copies of the software, including for commercial purposes, and you receive an explicit patent license from every contributor (§3) — provided you comply with the **Attribution & provenance** clause below. The software is provided "as is", without warranty of any kind (§7) and with liability limited by §8. Releases up to and including 1.6.0 were published under the MIT License and remain MIT; [`docs/licensing.md`](licensing.md) has the detail.
 
-**Copyright.** © 2026 Personal Jarvis Maintainers. All contributors retain copyright on their respective contributions; opening a pull request against this repository is taken as agreement that the contribution is licensed under the Apache License 2.0 above, per §5 of the License.
+**Copyright.** © 2026 Personal Nexus Maintainers. All contributors retain copyright on their respective contributions; opening a pull request against this repository is taken as agreement that the contribution is licensed under the Apache License 2.0 above, per §5 of the License.
 
-**Canonical source.** This repository — **[`github.com/PersonalJarvis/PersonalJarvis`](https://github.com/PersonalJarvis/PersonalJarvis)** — is the authoritative upstream of Personal Jarvis. Forks, mirrors, vendored copies, and derivative works are welcome under Apache 2.0, but the **original authors are the Personal Jarvis Maintainers**, not whoever is hosting the copy you happened to find. If you encounter Personal Jarvis code outside this URL, you can verify provenance by comparing the git history against the canonical repository.
+**Canonical source.** This repository — **[`github.com/PersonalJarvis/PersonalNexus`](https://github.com/PersonalJarvis/PersonalNexus)** — is the authoritative upstream of Personal Nexus. Forks, mirrors, vendored copies, and derivative works are welcome under Apache 2.0, but the **original authors are the Personal Nexus Maintainers**, not whoever is hosting the copy you happened to find. If you encounter Personal Nexus code outside this URL, you can verify provenance by comparing the git history against the canonical repository.
 
-**Attribution & provenance (mandatory).** Section 4 of the Apache License is **not decorative** — redistributing this work, in source or binary form, requires that you (a) hand recipients a copy of the License, (b) mark every file you changed as modified, (c) keep all copyright, patent, trademark, and attribution notices from the source form, and (d) pass on the contents of the `NOTICE` file in any notice you distribute. In plain English: anyone who uses substantial portions of this code in their own project, fork, distribution, product, or training corpus **must retain the `Copyright 2026 Personal Jarvis Maintainers` line, the full Apache 2.0 license text, and the `NOTICE` contents in a place where downstream users can find them** (typical conventions: a `LICENSE` / `NOTICE` / `THIRD_PARTY_NOTICES` file at the root of the derivative work, or an "Open Source Licenses" screen reachable from a product's UI). Stripping the notices and republishing the code is **not** a licensing question — it is **copyright infringement**, actionable under copyright law in the 179 Berne-Convention signatory states. We additionally request — though we cannot legally compel beyond the License — that derivative works include a visible link back to the canonical repository above so users can find the upstream project.
+**Attribution & provenance (mandatory).** Section 4 of the Apache License is **not decorative** — redistributing this work, in source or binary form, requires that you (a) hand recipients a copy of the License, (b) mark every file you changed as modified, (c) keep all copyright, patent, trademark, and attribution notices from the source form, and (d) pass on the contents of the `NOTICE` file in any notice you distribute. In plain English: anyone who uses substantial portions of this code in their own project, fork, distribution, product, or training corpus **must retain the `Copyright 2026 Personal Nexus Maintainers` line, the full Apache 2.0 license text, and the `NOTICE` contents in a place where downstream users can find them** (typical conventions: a `LICENSE` / `NOTICE` / `THIRD_PARTY_NOTICES` file at the root of the derivative work, or an "Open Source Licenses" screen reachable from a product's UI). Stripping the notices and republishing the code is **not** a licensing question — it is **copyright infringement**, actionable under copyright law in the 179 Berne-Convention signatory states. We additionally request — though we cannot legally compel beyond the License — that derivative works include a visible link back to the canonical repository above so users can find the upstream project.
 
 **No misrepresentation of authorship.** The Apache License grants broad freedom to modify and redistribute, but it does **not** grant the right to claim original authorship of unmodified portions of this work. Re-uploading substantial parts of this codebase to another repository, package registry, model card, or product page while presenting yourself as the original author — by removing the copyright notice, by removing references to the canonical source, or by adding statements that imply you wrote what you in fact copied — misrepresents the provenance of the work. This is treated as **both a license violation (because the attribution requirements of §4 were not honored) and as deceptive attribution under most jurisdictions' consumer-protection and unfair-competition law**, independent of the license. If you fork and significantly modify the code, please describe your modifications clearly so users can tell your work apart from the upstream — that is good citizenship, not a legal requirement, but it is how the open-source ecosystem stays trustworthy.
 
-**Reporting violations.** If you encounter a project that has copied substantial portions of this codebase without preserving the copyright notice, or that misrepresents authorship of the original Personal Jarvis work, please file a copyright-violation report with the hosting platform — for GitHub, the [DMCA Takedown Policy](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy) is the standard route — or open an issue on the canonical repository. The Personal Jarvis Maintainers reserve all rights granted by copyright law.
+**Reporting violations.** If you encounter a project that has copied substantial portions of this codebase without preserving the copyright notice, or that misrepresents authorship of the original Personal Nexus work, please file a copyright-violation report with the hosting platform — for GitHub, the [DMCA Takedown Policy](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy) is the standard route — or open an issue on the canonical repository. The Personal Nexus Maintainers reserve all rights granted by copyright law.
 
-**Third-party software.** This project bundles, imports, or vendors a number of open-source dependencies, each governed by its own license — notably MIT (React, Vite, Zustand, TanStack Query, `pywebview`, `tomlkit`, `keyring`, `croniter`, the bundled `silero-vad` model), Apache 2.0 (`faster-whisper`, `onnxruntime`, the OpenAI / Gemini / Grok / Anthropic SDKs), BSD-3-Clause (`numpy`, `sounddevice`, `mss`), and Picovoice's commercial-with-free-tier terms for `pvporcupine`. **No third-party dependency is relicensed by inclusion in this repository**, and the attribution requirement above applies to Personal Jarvis's own code, not to the upstream licenses of bundled dependencies (which carry their own attribution clauses you must also honor).
+**Third-party software.** This project bundles, imports, or vendors a number of open-source dependencies, each governed by its own license — notably MIT (React, Vite, Zustand, TanStack Query, `pywebview`, `tomlkit`, `keyring`, `croniter`, the bundled `silero-vad` model), Apache 2.0 (`faster-whisper`, `onnxruntime`, the OpenAI / Gemini / Grok / Anthropic SDKs), BSD-3-Clause (`numpy`, `sounddevice`, `mss`), and Picovoice's commercial-with-free-tier terms for `pvporcupine`. **No third-party dependency is relicensed by inclusion in this repository**, and the attribution requirement above applies to Personal Nexus's own code, not to the upstream licenses of bundled dependencies (which carry their own attribution clauses you must also honor).
 
 **Trademarks.** "Claude", "Anthropic", "OpenAI", "Gemini", "Grok", "Picovoice", "Porcupine", "Obsidian", "GitHub", "Windows", and any other product or company names referenced in this repository are trademarks of their respective owners and are used here for identification purposes only. Their use does not imply endorsement of this project by, or affiliation with, the trademark holder.
 
-**Audio, voice, and screen-capture privacy disclosure.** When the `[desktop]` extras are installed, Personal Jarvis can capture microphone audio (STT), play synthesized speech (TTS), take screenshots and read UI element trees (Vision / Computer-Use), and read text from the active window. All of these capabilities are opt-in at install time and run only in the user's session. STT, TTS, and Brain calls are routed through the providers the user configures (Gemini, Grok, OpenAI, Deepgram, ElevenLabs, Google Cloud, etc.) — please review each provider's privacy policy before sending production data through them. The headless VPS base install captures no local audio and no screen content.
+**Audio, voice, and screen-capture privacy disclosure.** When the `[desktop]` extras are installed, Personal Nexus can capture microphone audio (STT), play synthesized speech (TTS), take screenshots and read UI element trees (Vision / Computer-Use), and read text from the active window. All of these capabilities are opt-in at install time and run only in the user's session. STT, TTS, and Brain calls are routed through the providers the user configures (Gemini, Grok, OpenAI, Deepgram, ElevenLabs, Google Cloud, etc.) — please review each provider's privacy policy before sending production data through them. The headless VPS base install captures no local audio and no screen content.
 
-**No warranty for self-modifying behaviour.** The Phase-7 self-mod tools (`set_config_value`, `spawn-skill-author`) and the Phase-6 Worker-Critic loop can write to `jarvis.toml`, generate skills (created with `state="draft"`, never auto-activated — AP-15), and create isolated `git worktree` branches under `<repo_parent>/sub-agents-outputs/`. The 10-step atomic-write pipeline (allowlist → pre-validate → backup → tempfile → synchronous reload → rollback → audit) is designed to be safe and reversible, but the Apache 2.0 "as is" disclaimer (§7) and limitation of liability (§8) apply in full: the maintainers are not liable for any state the system writes on your behalf, on your filesystem or against the third-party APIs you have configured.
+**No warranty for self-modifying behaviour.** The Phase-7 self-mod tools (`set_config_value`, `spawn-skill-author`) and the Phase-6 Worker-Critic loop can write to `nexus.toml`, generate skills (created with `state="draft"`, never auto-activated — AP-15), and create isolated `git worktree` branches under `<repo_parent>/sub-agents-outputs/`. The 10-step atomic-write pipeline (allowlist → pre-validate → backup → tempfile → synchronous reload → rollback → audit) is designed to be safe and reversible, but the Apache 2.0 "as is" disclaimer (§7) and limitation of liability (§8) apply in full: the maintainers are not liable for any state the system writes on your behalf, on your filesystem or against the third-party APIs you have configured.
 
 **Contributing.** Pull requests are welcome. By contributing you agree that your contribution is licensed under the Apache License 2.0 above. See [`AGENTS.md`](../AGENTS.md) for the binding output-language policy (English-only artifacts) and the cloud-first design doctrine. The repository's bug register lives at [`docs/BUGS.md`](docs/BUGS.md); architecture decisions are recorded under [`docs/adr/`](docs/adr/).

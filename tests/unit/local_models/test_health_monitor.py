@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.core import config as cfg_mod
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.local_models import health_monitor as hm
+from nexus.core import config as cfg_mod
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.local_models import health_monitor as hm
 
 
 @pytest.fixture(autouse=True)
@@ -21,8 +21,8 @@ def _data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def _cfg(chat: str = "", hours: float | None = None, primary: str = "ollama") -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg(chat: str = "", hours: float | None = None, primary: str = "ollama") -> NexusConfig:
+    cfg = NexusConfig()
     # Local models SELECTED unless a test says otherwise — the only state in
     # which the check may load a model (see test_unused_picks_are_never_loaded).
     cfg.brain.primary = primary
@@ -134,7 +134,7 @@ def test_interval_reads_the_one_config_field() -> None:
     assert hm.interval_hours(_cfg()) == 6.0
     assert hm.interval_hours(_cfg(hours=1.5)) == 1.5
     assert hm.interval_hours(_cfg(hours=0)) == 6.0
-    assert hm.interval_hours(JarvisConfig()) == 6.0
+    assert hm.interval_hours(NexusConfig()) == 6.0
 
 
 async def test_skips_when_the_server_is_down_and_nothing_is_configured(tmp_path: Path) -> None:

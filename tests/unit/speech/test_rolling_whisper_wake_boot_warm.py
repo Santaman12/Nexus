@@ -1,6 +1,6 @@
 """The wake poll loop must not poke the STT model while it is still loading.
 
-TTU forensic 2026-07-02 (data/jarvis_desktop.log, boot 08:20): the poll loop's
+TTU forensic 2026-07-02 (data/nexus_desktop.log, boot 08:20): the poll loop's
 first ``transcribe_pcm`` triggered the LAZY model load, hit the 8 s per-call
 timeout while the load was still running, the next poll hit TranscribeBusy,
 two failures tripped the self-heal ``recover()`` which threw the half-loaded
@@ -17,8 +17,8 @@ import re
 
 import numpy as np
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.core.protocols import AudioChunk
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
 
 
 def _loud_chunk(marker: int, n: int = 1600) -> AudioChunk:

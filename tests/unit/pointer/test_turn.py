@@ -8,10 +8,10 @@ the cursor AND an element is resolved — otherwise ("", None), so unrelated tur
 
 from __future__ import annotations
 
-from jarvis.core.protocols import ImageBlock
-from jarvis.pointer.context import PointerContext
-from jarvis.pointer.turn import resolve_turn_pointer
-from jarvis.vision.pointer_types import PointerElement
+from nexus.core.protocols import ImageBlock
+from nexus.pointer.context import PointerContext
+from nexus.pointer.turn import resolve_turn_pointer
+from nexus.vision.pointer_types import PointerElement
 
 
 def _ctx(available=True, **kw):
@@ -82,8 +82,8 @@ async def test_resolver_error_is_swallowed() -> None:
 
 
 async def test_headless_host_fast_skips_before_thread_dispatch(monkeypatch) -> None:
-    import jarvis.platform.capabilities as caps_mod
-    import jarvis.pointer.turn as turn_mod
+    import nexus.platform.capabilities as caps_mod
+    import nexus.pointer.turn as turn_mod
     from tests.fakes.fake_capabilities import fake_headless_capabilities
 
     called = {"resolver": False}
@@ -103,7 +103,7 @@ async def test_headless_host_fast_skips_before_thread_dispatch(monkeypatch) -> N
 
 
 async def test_crop_radius_forwarded_to_default_resolver(monkeypatch) -> None:
-    import jarvis.pointer.turn as turn_mod
+    import nexus.pointer.turn as turn_mod
 
     seen: dict[str, object] = {}
 

@@ -1,7 +1,7 @@
 """A smalltalk turn hides the SPAWN vehicles and nothing else.
 
 The 2026-05-01 incident was one tool class: the user said "es geht ab", the
-allowlist missed it, and the LLM hallucinated a Jarvis-Agent spawn — Jarvis then
+allowlist missed it, and the LLM hallucinated a Nexus-Agent spawn — Nexus then
 claimed to have started tests it never started. That protection is pinned below.
 
 Hiding the whole surface was the bug on the other side (2026-08-17 review):
@@ -12,7 +12,7 @@ oben links steht", where the brain could only stall.
 """  # i18n-allow: verbatim quotes of the live German utterances
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
+from nexus.brain.manager import BrainManager
 
 
 def _mgr(tools: dict, *, required: str = "", skill_match: object = None) -> BrainManager:

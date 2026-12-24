@@ -1,6 +1,6 @@
 """Robust cross-platform primary-monitor resolution (audit G8a).
 
-``resolve_primary_monitor`` picks which physical monitor is "the main one" Jarvis
+``resolve_primary_monitor`` picks which physical monitor is "the main one" Nexus
 works on. Default is the OS primary (identified robustly, NOT by assuming origin
 (0,0)); ``largest`` and an explicit id/index are config overrides. The native
 primary origin is a best-effort hint (Win MONITORINFOF_PRIMARY etc.); the pure
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.platform import monitors as mon
+from nexus.platform import monitors as mon
 
 # mss-style: monitors[0] = virtual bounding box, [1:] = physical screens.
 _VIRTUAL = {"left": -2560, "top": 0, "width": 6400, "height": 2160}

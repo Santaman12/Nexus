@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.factory import _register_runtime_manager
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.core.protocols import ToolResult
+from nexus.brain.factory import _register_runtime_manager
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.core.protocols import ToolResult
 
 
 class _Tool:
@@ -73,7 +73,7 @@ def test_catalog_carries_the_per_args_impact_hook() -> None:
     hook survives the trip through the live catalog, which is where the
     2026-08-20 15:35 refusal happened.
     """
-    from jarvis.plugins.tool.run_shell import RunShellTool
+    from nexus.plugins.tool.run_shell import RunShellTool
 
     gateway = BrainSupervisorToolGateway(
         SimpleNamespace(_tools={"run_shell": RunShellTool()}, _tool_executor=None)

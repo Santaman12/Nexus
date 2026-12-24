@@ -2,7 +2,7 @@
 
 Live bug (voice session 2026-07-29 17:04, coding mode ON, BUG-121): the user
 asked terminal T7 to investigate why the workspace resume feature only works for
-Claude Code sessions. Jarvis opened the *Sessions* sidebar section and answered
+Claude Code sessions. Nexus opened the *Sessions* sidebar section and answered
 the turn. T7 was never briefed — and the live model, which is never told any of
 this, narrated a briefing that had not happened. The user had to repeat himself
 twice; the third attempt only worked because the live model happened to call the
@@ -35,15 +35,15 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.agentic_ide import prompt_composer
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.prompt_composer import ComposedPrompt
-from jarvis.agentic_ide.session import Registry
-from jarvis.brain import navigation_intent
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.navigation_intent import match_navigation_intent
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.agentic_ide import prompt_composer
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.prompt_composer import ComposedPrompt
+from nexus.agentic_ide.session import Registry
+from nexus.brain import navigation_intent
+from nexus.brain.manager import BrainManager
+from nexus.brain.navigation_intent import match_navigation_intent
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 # The live transcript, verbatim off the flight recorder. ``{a}`` stands where
@@ -84,7 +84,7 @@ def _isolated_recents(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Never rewrite the developer's real recent-workspace list from a test."""
-    from jarvis.agentic_ide import recents
+    from nexus.agentic_ide import recents
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)
@@ -99,7 +99,7 @@ def _fake_composer(monkeypatch: pytest.MonkeyPatch) -> None:
         instruction = kwargs.get("instruction") or utterance
         return ComposedPrompt(
             text=f"## Task for {name}\n{instruction}",
-            files=["jarvis/core/bus.py"],
+            files=["nexus/core/bus.py"],
             composed_by="llm",
         )
 
@@ -121,7 +121,7 @@ def spy() -> _SpyExecutor:
 
 @pytest.fixture
 def manager(spy: _SpyExecutor) -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     # A real navigate tool is not needed — the fast path only forwards it to the
     # executor — but SOMETHING must be registered, or the gate returns None for

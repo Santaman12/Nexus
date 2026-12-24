@@ -2,7 +2,7 @@
 
 Verifiziert die deterministische Force-Spawn-Heuristik im BrainManager:
 
-- 5 Smalltalk-Inputs duerfen NIE einen Sub-Jarvis-Spawn ausloesen.
+- 5 Smalltalk-Inputs duerfen NIE einen Sub-Nexus-Spawn ausloesen.
 - 5 Spawn-Inputs MUESSEN genau einen Spawn-Call mit User-Utterance verbatim
   ausloesen (kein Paraphrasieren, kein Summarize).
 
@@ -21,12 +21,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import ResponseGenerated
-from jarvis.core.protocols import ToolResult
-from jarvis.ui.web.mission_inject import MISSION_INJECT_SOURCE_LAYER
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import ResponseGenerated
+from nexus.core.protocols import ToolResult
+from nexus.ui.web.mission_inject import MISSION_INJECT_SOURCE_LAYER
 
 
 @pytest.fixture(autouse=True)
@@ -36,13 +36,13 @@ def _hermetic_capability_registry():
     ``_should_force_spawn`` consults ``get_registry().resolve_intent`` (the
     connected-CLI/skill stand-down), so a capability another test file leaves
     registered flips this module's routing verdicts — in the full suite the
-    'Wie viele PRs sind in jarvis-repo offen?' spawn params  # i18n-allow: quoted fixture utterance
+    'Wie viele PRs sind in nexus-repo offen?' spawn params  # i18n-allow: quoted fixture utterance
     failed while every file-scoped run stayed green. These tests pin the
     heuristic on an UNSEEDED registry; tests that need a capability register
     it themselves (see the snapshot pattern further down).
     """
-    from jarvis.core.capabilities import get_registry
-    from jarvis.skills.skill_context import (
+    from nexus.core.capabilities import get_registry
+    from nexus.skills.skill_context import (
         set_skill_context,
         try_get_skill_context,
     )
@@ -142,7 +142,7 @@ def _manager_with_spawn(
     ``test_router_tools_is_pure_dispatcher_set``).
     """
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = force_spawn_mode
     manager = BrainManager(
         config=config,
@@ -156,7 +156,7 @@ def _manager_with_spawn(
 def _manager_with_spawn_and_computer_use() -> tuple[BrainManager, _RecordingExecutor]:
     executor = _RecordingExecutor()
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={
             "spawn_worker": _FakeTool(),
@@ -177,7 +177,7 @@ def _manager_with_local_actions(
     ``"Bau eine Landingpage"`` exercise the legacy verb heuristic.
     """
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = force_spawn_mode
     manager = BrainManager(
         config=config,
@@ -200,7 +200,7 @@ def _manager_with_local_actions_and_bus(
 ) -> tuple[BrainManager, _RecordingExecutor]:
     executor = _RecordingExecutor()
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=bus,
         tools={"spawn_worker": _FakeTool()},
         local_action_tools={
@@ -251,7 +251,7 @@ async def test_smalltalk_dispatches_zero_spawn_calls(utterance: str) -> None:
 
 # ---------------------------------------------------------------------------
 # Greeting-prefixed command bug (live forensic 2026-06-07,
-# data/jarvis_desktop.log 18:19:07): the user said "Hallo, öffne ihn für mich".
+# data/nexus_desktop.log 18:19:07): the user said "Hallo, öffne ihn für mich".
 # The smalltalk allowlist substring-matched the leading "Hallo", so the whole
 # turn was classified as smalltalk. That hid the action/dispatch tools from the
 # LLM, which then hit the anti-silence fallback and spoke
@@ -262,8 +262,8 @@ async def test_smalltalk_dispatches_zero_spawn_calls(utterance: str) -> None:
 GREETING_PREFIXED_COMMANDS = [
     "Hallo, öffne ihn für mich",
     "Hallo, öffne ihn für mich.",
-    "Hey Jarvis, baue eine Landingpage",
-    "Hi, lies die Datei jarvis.toml",
+    "Hey Nexus, baue eine Landingpage",
+    "Hi, lies die Datei nexus.toml",
     "Moin, mach einen Screenshot",
     "Danke, öffne mir Chrome",
     "Okay, zeig mir die Logs",
@@ -294,7 +294,7 @@ PURE_SMALLTALK_INCL_GREETING = [
 
 # ---------------------------------------------------------------------------
 # Greeting-prefixed QUESTION bug (live forensic 2026-06-10 23:13,
-# data/jarvis_desktop.log): "Hey, what's the weather like today?" matched the
+# data/nexus_desktop.log): "Hey, what's the weather like today?" matched the
 # smalltalk allowlist via the leading "hey"; the greeting-prefix guard only
 # rescued action COMMANDS, so this information question stayed smalltalk, all
 # tools (incl. search_web) were hidden, and the brain hit the anti-silence
@@ -340,8 +340,8 @@ def test_pure_smalltalk_still_smalltalk(utterance: str) -> None:
         # force-spawn (see test_open_app_intent_does_not_force_spawn_*). These
         # are genuine heavy-worker commands that must survive the greeting prefix.
         "Hallo, schreib mir einen Bericht über die Logs",
-        "Hey Jarvis, baue eine Landingpage",
-        "Moin, lies die Datei jarvis.toml",
+        "Hey Nexus, baue eine Landingpage",
+        "Moin, lies die Datei nexus.toml",
     ],
 )
 def test_greeting_prefixed_command_force_spawns_permissive(utterance: str) -> None:
@@ -382,10 +382,10 @@ def test_pointing_intent_never_force_spawns(utterance: str) -> None:
 # ---------------------------------------------------------------------------
 
 SPAWN_INPUTS = [
-    "Lies die Datei jarvis.toml",
+    "Lies die Datei nexus.toml",
     "Installier Notepad++",
     "Bau eine Landingpage",
-    "Wie viele PRs sind in jarvis-repo offen?",
+    "Wie viele PRs sind in nexus-repo offen?",
     "Mach einen Screenshot und sag mir was du siehst",
     # Regression from a reported voice session:
     # "Kannst du bitte einen Subagenten spawnen, welcher..." fiel ohne
@@ -469,7 +469,7 @@ async def test_force_spawn_honours_reply_language_pin() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Live-TOML-Drift-Guard — die echte jarvis.toml ueberschreibt die Code-Defaults
+# Live-TOML-Drift-Guard — die echte nexus.toml ueberschreibt die Code-Defaults
 # der Force-Spawn-Listen. Wenn die TOML-Liste hinter den Code-Defaults zurueck-
 # faellt (Drift), bricht die Heuristik fuer Live-Saetze ein. Bug-Report
 # Voice-Session 2026-05-11 17:22: TOML-Liste hatte kein "spawn"/"subagent" →
@@ -478,25 +478,25 @@ async def test_force_spawn_honours_reply_language_pin() -> None:
 
 
 def _live_manager_with_toml() -> tuple[BrainManager, _RecordingExecutor]:
-    """BrainManager, gebaut aus der echten Production-jarvis.toml.
+    """BrainManager, gebaut aus der echten Production-nexus.toml.
 
-    Bestehende Tests nutzen ``JarvisConfig()`` (Code-Defaults). Damit ist der
+    Bestehende Tests nutzen ``NexusConfig()`` (Code-Defaults). Damit ist der
     TOML-vs-Code-Drift unsichtbar. Dieser Helper laedt die echte Config-Datei
     und macht den Drift sichtbar.
     """
     from pathlib import Path
 
-    from jarvis.core.config import load_config
+    from nexus.core.config import load_config
 
     repo_root = Path(__file__).resolve().parents[3]
-    cfg_path = repo_root / "jarvis.toml"
+    cfg_path = repo_root / "nexus.toml"
     cfg = load_config(cfg_path)
     # Pin a worker-viable provider so the force-spawn viability guard
     # (_heavy_worker_provider_viable) never pre-empts the regex matcher this test
     # exercises. Since 2026-06-07 that guard follows the WORKER
-    # ([brain.sub_jarvis].provider), not brain.primary — the live jarvis.toml
+    # ([brain.sub_nexus].provider), not brain.primary — the live nexus.toml
     # configures a claude-api worker, so this pin is belt-and-suspenders for runs
-    # against a toml without a [brain.sub_jarvis] block.
+    # against a toml without a [brain.sub_nexus] block.
     cfg.brain.primary = "gemini"
 
     executor = _RecordingExecutor()
@@ -519,7 +519,7 @@ def _live_manager_with_toml() -> tuple[BrainManager, _RecordingExecutor]:
     ],
 )
 def test_live_toml_force_spawn_for_subagent_phrases(utterance: str) -> None:
-    """Production-jarvis.toml MUSS Spawn-Imperative + Subagent-Marker matchen.
+    """Production-nexus.toml MUSS Spawn-Imperative + Subagent-Marker matchen.
 
     Regression fuer Voice-Session 2026-05-11 17:22:09. Vorher fehlten
     "spawn"/"starte"/"delegier" als Verben und "subagent" als Marker in
@@ -529,7 +529,7 @@ def test_live_toml_force_spawn_for_subagent_phrases(utterance: str) -> None:
     manager, _executor = _live_manager_with_toml()
     assert manager._should_force_spawn(utterance), (
         f"Live-TOML-Heuristik triggert NICHT auf {utterance!r}. "
-        f"jarvis.toml [brain.routing] hat Drift gegenueber Code-Defaults."
+        f"nexus.toml [brain.routing] hat Drift gegenueber Code-Defaults."
     )
 
 
@@ -537,8 +537,8 @@ def test_live_toml_force_spawn_for_subagent_phrases(utterance: str) -> None:
 # Provider-coupling time bomb (manager.py BUG-017 workaround 2026-05-13): the
 # force-spawn guard returned False whenever brain.primary was not in
 # {claude-api, gemini}. But the heavy worker is selected from
-# [brain.sub_jarvis].provider and runs INDEPENDENTLY of brain.primary
-# (jarvis/missions/init.py::_select_subagent_worker_kind). Coupling force-spawn
+# [brain.sub_nexus].provider and runs INDEPENDENTLY of brain.primary
+# (nexus/missions/init.py::_select_subagent_worker_kind). Coupling force-spawn
 # to the TALKER provider silenced every action request the moment the user
 # switched brain.primary to grok / openai / codex — re-introducing the
 # "Das kann ich nicht ausführen" refusal via the LLM fallback path.
@@ -553,10 +553,10 @@ def _manager_with_worker_provider(
 ) -> tuple[BrainManager, _RecordingExecutor]:
     """Manager with the talker (brain.primary) and the heavy-worker
     ([brain.worker].provider) providers set independently."""
-    from jarvis.core.config import BrainTierConfig
+    from nexus.core.config import BrainTierConfig
 
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = brain_primary
     config.brain.routing.force_spawn_mode = force_spawn_mode
     config.brain.worker = (
@@ -602,7 +602,7 @@ def test_force_spawn_blocked_when_no_worker_and_nonviable_talker(
     brain_primary: str,
 ) -> None:
     """Regression guard for the legacy no-worker-configured path: with NO
-    [brain.sub_jarvis].provider set, the factory may fall back to the Gemini API
+    [brain.sub_nexus].provider set, the factory may fall back to the Gemini API
     worker, so the conservative talker check still blocks a non-viable talker."""
     manager, _executor = _manager_with_worker_provider(
         brain_primary=brain_primary, worker_provider=None,
@@ -612,7 +612,7 @@ def test_force_spawn_blocked_when_no_worker_and_nonviable_talker(
 
 # ---------------------------------------------------------------------------
 # Open-app intent must route to computer-use, NEVER a sub-agent force-spawn
-# (live bug 2026-06-08, data/jarvis_desktop.log 17:37): the conversational
+# (live bug 2026-06-08, data/nexus_desktop.log 17:37): the conversational
 # "Ich möchte, dass du mir Hamis Agent öffnest, also …" force-spawned a worker
 # because the registry's resolve_intent matches verbs strictly (\boeffne\b — only
 # the base form) while has_action_intent matches conjugations (\boeffne\w*\b),
@@ -635,8 +635,8 @@ def test_open_app_intent_does_not_force_spawn_with_seeded_registry(
 ) -> None:
     """Defense-in-depth: even with a seeded registry (where a conjugated open
     verb resolves no capability), an open-app command must NOT force-spawn."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -671,8 +671,8 @@ def test_mcp_covered_request_does_not_force_spawn(utterance: str) -> None:
     verbs were extracted from the English tool description only, while the
     generic CLI verb "gucken" tripped ``has_action_intent`` — together the
     exact ``_is_generic_subagent_work`` spawn predicate."""
-    from jarvis.core.capabilities import Capability, get_registry
-    from jarvis.mcp.adapter import _objects_from_tool_name, _verbs_from_description
+    from nexus.core.capabilities import Capability, get_registry
+    from nexus.mcp.adapter import _objects_from_tool_name, _verbs_from_description
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -718,7 +718,7 @@ def test_cli_tools_in_router_tools() -> None:
     filters entry-points against ROUTER_TOOLS. Without this line the brain
     never sees any ``cli_<name>`` tool (the original root cause).
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "cli-tools" in ROUTER_TOOLS
 
@@ -733,7 +733,7 @@ def test_computer_use_in_router_tools() -> None:
     indirection was never described as desktop control, so the model refused or
     invented a tool for "öffne ein Terminal".
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "computer-use" in ROUTER_TOOLS
 
@@ -743,7 +743,7 @@ def test_gmail_and_vercel_native_tools_in_router_tools() -> None:
     router-visible directly — neither has a usable MCP server, so without this
     a connected Gmail/Vercel is not callable by voice/chat (the original bug
     this whole pairing effort fixed). Read-only/ask-gated, never a spawn."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "gmail" in ROUTER_TOOLS
     assert "vercel" in ROUTER_TOOLS
@@ -759,24 +759,24 @@ def test_navigate_in_router_tools() -> None:
     safe-gated action, never a spawn, so it never enters a worker tool-set
     (AP-5/AP-14). See ADR-0011 amendment "Navigate tool".
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "navigate" in ROUTER_TOOLS
 
 
 def test_plugin_tools_in_router_set():
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
     assert "plugin-tools" in ROUTER_TOOLS
 
 
 def test_plugin_tools_is_router_only_not_a_spawn():
     """plugin-tools is a direct safe-gated loader; it must never become a
     spawn-style tool in a worker set (AP-5/AP-14, D9 recursion guard)."""
-    import jarvis.brain.factory as factory_mod
-    from jarvis.brain.factory import ROUTER_TOOLS
+    import nexus.brain.factory as factory_mod
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "plugin-tools" in ROUTER_TOOLS
-    # Welle 4 deleted the Sub-Jarvis tier; no worker tool-set may resurrect.
+    # Welle 4 deleted the Sub-Nexus tier; no worker tool-set may resurrect.
     assert not hasattr(factory_mod, "SUB_TOOLS")
 
 
@@ -790,7 +790,7 @@ def test_mcp_tools_in_router_tools() -> None:
     safe/risk-gated action, **never a spawn**, so it never enters a worker
     tool-set (AP-5/AP-14). See ADR-0011 amendment "MCP-Tools Virtual Loader".
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "mcp-tools" in ROUTER_TOOLS
 
@@ -798,11 +798,11 @@ def test_mcp_tools_in_router_tools() -> None:
 def test_mcp_tools_is_router_only_not_a_spawn() -> None:
     """mcp-tools is a direct safe-gated loader; it must never become a
     spawn-style tool in a worker set (AP-5/AP-14, D9 recursion guard)."""
-    import jarvis.brain.factory as factory_mod
-    from jarvis.brain.factory import ROUTER_TOOLS
+    import nexus.brain.factory as factory_mod
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "mcp-tools" in ROUTER_TOOLS
-    # Welle 4 deleted the Sub-Jarvis tier; no worker tool-set may resurrect.
+    # Welle 4 deleted the Sub-Nexus tier; no worker tool-set may resurrect.
     assert not hasattr(factory_mod, "SUB_TOOLS")
 
 
@@ -817,7 +817,7 @@ def test_factory_wires_mcp_tool_into_router_set() -> None:
     brain. A missing entry-point, a missing ROUTER_TOOLS membership, or a broken
     loader would silently drop the tool here.
     """
-    from jarvis.core import capabilities, runtime_refs
+    from nexus.core import capabilities, runtime_refs
 
     class _FakeSpec:
         name = "notebooklm-mcp"
@@ -834,7 +834,7 @@ def test_factory_wires_mcp_tool_into_router_set() -> None:
 
     runtime_refs.set_mcp_registry(_FakeRegistry())
     try:
-        from jarvis.brain.factory import _load_tools_for_tier
+        from nexus.brain.factory import _load_tools_for_tier
 
         tools = _load_tools_for_tier(
             "router",
@@ -843,7 +843,7 @@ def test_factory_wires_mcp_tool_into_router_set() -> None:
             harness_manager=None,
             user_profile=None,
             people=None,
-            config=JarvisConfig(),
+            config=NexusConfig(),
         )
 
         assert "notebooklm-mcp/notebook_list" in tools
@@ -856,7 +856,7 @@ def test_factory_wires_mcp_tool_into_router_set() -> None:
 
 
 def test_router_prompt_mentions_plugin_inline_reads():
-    from jarvis.brain.router import SYSTEM_PROMPT
+    from nexus.brain.router import SYSTEM_PROMPT
 
     low = SYSTEM_PROMPT.lower()
     assert "plugin" in low
@@ -902,7 +902,7 @@ def test_factory_wires_computer_use_tool_into_router_set() -> None:
     branch in ``_load_tools_for_tier`` (either would silently drop the tool from
     the router schema and re-introduce the refusal bug).
     """
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -911,7 +911,7 @@ def test_factory_wires_computer_use_tool_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert "computer_use" in tools
@@ -920,7 +920,7 @@ def test_factory_wires_computer_use_tool_into_router_set() -> None:
 
 def test_inspect_pointer_in_router_tools() -> None:
     """``inspect-pointer`` (AI Pointer pull path) must live in ROUTER_TOOLS."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "inspect-pointer" in ROUTER_TOOLS
 
@@ -931,7 +931,7 @@ def test_factory_wires_inspect_pointer_into_router_set() -> None:
     A missing entry-point or a stray construction branch would silently drop the
     AI-Pointer tool from the router schema.
     """
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -940,7 +940,7 @@ def test_factory_wires_inspect_pointer_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert "inspect-pointer" in tools
@@ -952,7 +952,7 @@ def test_factory_wires_navigate_into_router_set() -> None:
     """End-to-end wiring for the navigate tool: entry-point + ROUTER_TOOLS +
     bus construction. A missing entry-point or construction branch would
     silently drop UI navigation from the router schema."""
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -961,7 +961,7 @@ def test_factory_wires_navigate_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert "navigate" in tools
@@ -976,8 +976,8 @@ def test_factory_wires_registry_command_tools_into_router_set() -> None:
     tool failed live — the LLM called `provider-test` as a tool name). A
     missing entry-point line or a failing registry import would silently drop
     every command from the router schema."""
-    from jarvis.brain.factory import _load_tools_for_tier
-    from jarvis.commands.registry import get_registry
+    from nexus.brain.factory import _load_tools_for_tier
+    from nexus.commands.registry import get_registry
 
     tools = _load_tools_for_tier(
         "router",
@@ -986,7 +986,7 @@ def test_factory_wires_registry_command_tools_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     # The loader itself never reaches the LLM tool set — only its expansion.
@@ -1004,9 +1004,9 @@ def test_factory_native_tool_wins_registry_name_collision_in_any_entrypoint_orde
     """Native tools deterministically outrank same-named virtual commands."""
     import importlib.metadata
 
-    from jarvis.brain.factory import _load_tools_for_tier
-    from jarvis.plugins.tool.app_command import AppCommandTool
-    from jarvis.plugins.tool.wiki_ingest import WikiIngestTool
+    from nexus.brain.factory import _load_tools_for_tier
+    from nexus.plugins.tool.app_command import AppCommandTool
+    from nexus.plugins.tool.wiki_ingest import WikiIngestTool
 
     class FakeEntryPoint:
         def __init__(self, name, target):
@@ -1035,7 +1035,7 @@ def test_factory_native_tool_wins_registry_name_collision_in_any_entrypoint_orde
             harness_manager=None,
             user_profile=None,
             people=None,
-            config=JarvisConfig(),
+            config=NexusConfig(),
         )
 
         assert type(tools["wiki-ingest"]) is WikiIngestTool
@@ -1044,12 +1044,12 @@ def test_factory_native_tool_wins_registry_name_collision_in_any_entrypoint_orde
 
 def test_inspect_pointer_is_not_a_spawn_in_local_action_set() -> None:
     """The AI-Pointer tool is a router-tier read, never in the worker fast-path."""
-    from jarvis.brain.factory import _load_local_action_tools
+    from nexus.brain.factory import _load_local_action_tools
 
     local_tools = _load_local_action_tools(
         bus=EventBus(),
         harness_manager=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
     assert "inspect-pointer" not in local_tools
     assert "inspect_pointer" not in local_tools
@@ -1062,12 +1062,12 @@ def test_computer_use_tool_is_not_a_spawn_in_local_action_set() -> None:
     deterministic, LLM-invisible path. computer-use is router-tier only; placing
     a router dispatch tool in the worker set risks D9 recursion (AP-5/AP-14).
     """
-    from jarvis.brain.factory import _load_local_action_tools
+    from nexus.brain.factory import _load_local_action_tools
 
     local_tools = _load_local_action_tools(
         bus=EventBus(),
         harness_manager=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
     assert "computer_use" not in local_tools
     assert "computer-use" not in local_tools
@@ -1075,7 +1075,7 @@ def test_computer_use_tool_is_not_a_spawn_in_local_action_set() -> None:
 
 def test_router_tools_stays_frozenset() -> None:
     """ROUTER_TOOLS must remain a frozenset (latency/immutability contract)."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert isinstance(ROUTER_TOOLS, frozenset)
 
@@ -1090,7 +1090,7 @@ def test_dispatch_to_harness_not_in_router_tools() -> None:
     work is ``computer-use``. The tool class still exists for the INTERNAL
     local-action fast path, but it must never be router-selectable again.
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "dispatch-to-harness" not in ROUTER_TOOLS
 
@@ -1122,16 +1122,16 @@ async def test_subagent_request_forces_spawn_worker() -> None:
 def test_no_spawn_tool_leaked_into_worker_set() -> None:
     """No spawn/dispatch/run-skill tool may appear in a worker tool-set.
 
-    The Sub-Jarvis tier (and ``SUB_TOOLS``) was deleted in Welle 4. The only
+    The Sub-Nexus tier (and ``SUB_TOOLS``) was deleted in Welle 4. The only
     other tool-set the brain loads is the deterministic local-action fast-path
     (``_load_local_action_tools``). A spawn-tool there would let a worker /
     fast-path re-enter the supervisor (D9 recursion, AP-5/AP-14). The CLI
     loader (``cli-tools``) is a router-only virtual loader and must likewise
     never appear there.
     """
-    from jarvis.brain.factory import _load_local_action_tools
+    from nexus.brain.factory import _load_local_action_tools
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     local_tools = _load_local_action_tools(
         bus=EventBus(),
         harness_manager=None,
@@ -1161,26 +1161,26 @@ def test_spawn_worker_in_router_tools() -> None:
 
     Welle-4-Migration: vorher pruefte der Test zusaetzlich dass das alte
     Tool NICHT in ``SUB_TOOLS`` landet (D9-Recursion-Schutz). ``SUB_TOOLS``
-    ist nach der Jarvis-Agent-Bridge-Migration geloescht (siehe
-    docs/jarvis-agents-bridge.md §11) — Recursion-Schutz wird jetzt auf
+    ist nach der Nexus-Agent-Bridge-Migration geloescht (siehe
+    docs/nexus-agents-bridge.md §11) — Recursion-Schutz wird jetzt auf
     Mission-Manager-Ebene durchgesetzt (Worker hat keinen Spawn-Tool-
     Zugriff).
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "spawn-worker" in ROUTER_TOOLS
 
 
 def test_multi_spawn_not_in_router_tools() -> None:
     """The dead legacy fan-out tool must not compete with spawn-worker."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "multi-spawn" not in ROUTER_TOOLS
 
 
 def test_dispatch_with_review_not_in_router_tools() -> None:
     """Review belongs to the canonical Mission Manager lifecycle."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "dispatch-with-review" not in ROUTER_TOOLS
 
@@ -1239,7 +1239,7 @@ def test_instructional_questions_do_not_force_spawn(utterance: str) -> None:
         # Live bug 2026-07-16 (voice session 11:49): adjectives between the
         # article and "Frage" blinded the opener guard, the noun tripped
         # has_action_intent, and a one-search knowledge question dispatched a
-        # full Opus mission ("Da kümmert sich gerade ein Jarvis Agent drum").
+        # full Opus mission ("Da kümmert sich gerade ein Nexus Agent drum").
         "Du, ich hab mal eine ganz generelle Frage, wie viel Geld ähm hat "
         "eigentlich Elon Musk gerade aktuell?",
     ],
@@ -1250,8 +1250,8 @@ def test_opinion_advice_questions_do_not_force_spawn(utterance: str) -> None:
     verb (live bug 2026-06-19, emigration turn). Reproduces the real strict-mode
     path with a seeded registry, where has_action_intent fires and
     _is_generic_subagent_work would otherwise force-spawn."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1291,7 +1291,7 @@ def test_opinion_advice_questions_do_not_force_spawn(utterance: str) -> None:
 )
 def test_opinion_advice_predicate_recognises_questions(utterance: str) -> None:
     """The predicate flags opinion/advice/decision questions across de/en/es."""
-    from jarvis.brain.manager import _is_opinion_advice_question
+    from nexus.brain.manager import _is_opinion_advice_question
 
     assert _is_opinion_advice_question(utterance) is True, (
         f"opinion/advice question {utterance!r} not recognised"
@@ -1303,14 +1303,14 @@ def test_opinion_advice_predicate_recognises_questions(utterance: str) -> None:
     [
         "Bau mir eine Landingpage.",
         "öffne Chrome.",
-        "Lies die Datei jarvis.toml.",
+        "Lies die Datei nexus.toml.",
         "Installier Notepad++.",
         "Mach einen Screenshot.",
     ],
 )
 def test_opinion_advice_predicate_ignores_commands(utterance: str) -> None:
     """Genuine action commands are NOT opinion questions — they still spawn."""
-    from jarvis.brain.manager import _is_opinion_advice_question
+    from nexus.brain.manager import _is_opinion_advice_question
 
     assert _is_opinion_advice_question(utterance) is False, (
         f"action command {utterance!r} wrongly matched the opinion-question guard"
@@ -1334,8 +1334,8 @@ def test_question_form_never_reaches_generic_work_spawn(utterance: str) -> None:
     bug 2026-07-16, voice session 11:49: a plain knowledge question dispatched
     a full worker). Explicit triggers and artifact builds are checked before
     this stand-down and still spawn."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1359,8 +1359,8 @@ def test_declarative_info_request_never_force_spawns() -> None:
     generic-work path spawned. Maintainer mandate from the same day: agents
     start ONLY on an explicit ask. Strict mode is now explicit-only, so this
     turn must stay inline; adding an explicit trigger must still spawn."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1391,8 +1391,8 @@ def test_declarative_info_request_never_force_spawns() -> None:
 def test_explicit_trigger_question_still_spawns() -> None:
     """Naming the vehicle stays unambiguous even in question form — the AD-S9
     hoist runs BEFORE the question-form stand-down (user mandate 2026-06-15)."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1423,8 +1423,8 @@ def test_filler_particle_halt_does_not_force_spawn(utterance: str) -> None:
     pure statement carrying it (and no real action verb) must NOT force-spawn a
     worker. Live bug 2026-06-19: 'halt' tripped has_action_intent ->
     _is_generic_subagent_work in the strict-mode force-spawn gate."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1477,7 +1477,7 @@ def test_filler_particle_halt_does_not_force_spawn(utterance: str) -> None:
 def test_spawn_decline_predicate_recognises_declines(utterance: str) -> None:
     """The predicate flags explicit 'do not spawn / talk to me directly' across
     de/en/es so the negation-blind trigger hoist cannot override the user."""
-    from jarvis.brain.manager import _is_spawn_decline
+    from nexus.brain.manager import _is_spawn_decline
 
     assert _is_spawn_decline(utterance) is True, (
         f"spawn decline {utterance!r} not recognised"
@@ -1504,7 +1504,7 @@ def test_spawn_decline_predicate_recognises_declines(utterance: str) -> None:
 def test_spawn_decline_predicate_ignores_requests(utterance: str) -> None:
     """A genuine spawn request (or a plain command) is NOT a decline — it must
     still be allowed to spawn."""
-    from jarvis.brain.manager import _is_spawn_decline
+    from nexus.brain.manager import _is_spawn_decline
 
     assert _is_spawn_decline(utterance) is False, (
         f"spawn request {utterance!r} wrongly matched the decline guard"
@@ -1524,8 +1524,8 @@ def test_spawn_decline_overrides_explicit_trigger_hoist(utterance: str) -> None:
     """A turn that NAMES the vehicle ('Subagent'/'spawn') but NEGATES it must
     NOT force-spawn — the decline guard overrides the explicit-trigger hoist.
     Reproduces the live strict-mode path with a seeded registry."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1545,9 +1545,9 @@ def test_explicit_trigger_with_coaching_framing_still_spawns() -> None:
     NAMES the vehicle ('Spawne einen Subagenten') AND carries a coaching framing
     still force-spawns as asked — the user's explicit request wins. Pins the
     ordering invariant (review MINOR-3)."""
-    from jarvis.brain.manager import _is_spawn_decline
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.brain.manager import _is_spawn_decline
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     utterance = "Spawne einen Subagenten, der mir hilft, besser zu fragen."
     assert _is_spawn_decline(utterance) is False, (
@@ -1569,7 +1569,7 @@ def test_explicit_trigger_with_coaching_framing_still_spawns() -> None:
 
 # ---------------------------------------------------------------------------
 # Conversational coaching — "help me [get better at a soft / cognitive /
-# conversational skill]" is CONVERSATION, answered inline (Jarvis asks the
+# conversational skill]" is CONVERSATION, answered inline (Nexus asks the
 # user smart questions), NEVER a heavy-worker spawn. It trips the action-verb
 # catalogue when the coaching object is itself a verb ("intelligent zu fragen"
 # -> "frag"/"frage"). Live bug 2026-06-19 (voice session 18:41, Turn 1):
@@ -1602,7 +1602,7 @@ def test_explicit_trigger_with_coaching_framing_still_spawns() -> None:
 def test_conversational_coaching_predicate_recognises(utterance: str) -> None:
     """The predicate flags 'help me get better at a conversational / cognitive
     skill' coaching requests across de/en."""
-    from jarvis.brain.manager import _is_conversational_coaching
+    from nexus.brain.manager import _is_conversational_coaching
 
     assert _is_conversational_coaching(utterance) is True, (
         f"coaching request {utterance!r} not recognised"
@@ -1622,7 +1622,7 @@ def test_conversational_coaching_predicate_recognises(utterance: str) -> None:
 def test_conversational_coaching_predicate_ignores_real_work(utterance: str) -> None:
     """A 'help me' request whose object is a concrete artifact / action is real
     work — it must NOT match the coaching guard."""
-    from jarvis.brain.manager import _is_conversational_coaching
+    from nexus.brain.manager import _is_conversational_coaching
 
     assert _is_conversational_coaching(utterance) is False, (
         f"real-work request {utterance!r} wrongly matched the coaching guard"
@@ -1642,8 +1642,8 @@ def test_conversational_coaching_does_not_force_spawn(utterance: str) -> None:
     """Conversational coaching is talk, not work — answered inline even when the
     coaching object collides with an action verb ('fragen' -> 'frag'/'frage').
     Reproduces the real strict-mode path with a seeded registry."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     snapshot = dict(reg._caps)  # noqa: SLF001 — test fixture state restore
@@ -1668,14 +1668,14 @@ async def test_local_direct_open_app_fast_path_uses_hidden_tool_once() -> None:
 
     manager._get_brain = _provider_should_not_run  # type: ignore[method-assign]
 
-    result = await manager.generate("Hey Jarvis, kannst du Spotify aufmachen?")
+    result = await manager.generate("Hey Nexus, kannst du Spotify aufmachen?")
 
     assert result == "ok"
     assert len(executor.calls) == 1
     tool, args, user_utterance = executor.calls[0]
     assert tool.name == "open_app"
     assert args == {"app_name": "spotify"}
-    assert user_utterance == "Hey Jarvis, kannst du Spotify aufmachen?"
+    assert user_utterance == "Hey Nexus, kannst du Spotify aufmachen?"
 
 
 @pytest.mark.asyncio
@@ -1782,9 +1782,9 @@ async def test_local_computer_use_respects_cost_cooldown(wired_computer_use) -> 
 
 def test_factory_local_action_tools_include_scripted_primitives() -> None:
     """Factory must load every tool name emitted by scripted local plans."""
-    from jarvis.brain.factory import _load_local_action_tools
+    from nexus.brain.factory import _load_local_action_tools
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     tools = _load_local_action_tools(
         bus=EventBus(),
         harness_manager=None,
@@ -1832,7 +1832,7 @@ def test_router_tools_is_pure_dispatcher_set() -> None:
     spawn action. Every extension requires an ADR-0011 amendment plus updates
     to this exact-set guard and ``test_recursive_tools_only_in_router``.
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     expected = frozenset(
         {
@@ -1953,7 +1953,7 @@ def test_router_tools_is_pure_dispatcher_set() -> None:
             # chars of a stored key, never the full value. monitor-tier, narrow
             # safe exception to AP-2. See ADR-0011 amendment "App-Control Tools".
             "reveal-key-preview",
-            # Chunk B jarvis-contacts (2026-06-02): the three contact-action
+            # Chunk B nexus-contacts (2026-06-02): the three contact-action
             # tools. contact-lookup (safe, read) resolves a name -> e-mail/
             # phone/address; contact-upsert (monitor, deterministic write) saves
             # a contact by voice; call-contact (ask, echo-confirm) places a real
@@ -1987,7 +1987,7 @@ def test_router_tools_is_pure_dispatcher_set() -> None:
             # ambient. The tool is removed from the surface on every turn whose
             # utterance does not explicitly ask for an artifact
             # (BrainManager._hide_artifact_tool_without_request over
-            # jarvis/brain/artifact_gate.py), because the mandate is that an
+            # nexus/brain/artifact_gate.py), because the mandate is that an
             # artifact is asked for, never volunteered.
             "create-artifact",
             # Agent society voice tools (2026-09-02): ONE typed ASSIGN to a
@@ -2011,7 +2011,7 @@ def test_router_tools_is_pure_dispatcher_set() -> None:
         f"{sorted(expected)}. Persona-Mandat Phase 3 + Master-Plan §22 + "
         "ADR-0011 (inkl. Phase-7/8/Awareness-Erweiterungen + Welle-4-Migration). "
         "Direkt-Aktionen wie open_app/type_text/whoami DUERFEN NICHT "
-        "hinzu — die gehoeren an die Jarvis-Agent-Bridge. Sanktionierte Ausnahmen "
+        "hinzu — die gehoeren an die Nexus-Agent-Bridge. Sanktionierte Ausnahmen "
         "sind deterministische Tools mit eigenem ADR-0011-Eintrag "
         "(wiki-ingest, update-profile, search-web)."
     )
@@ -2021,7 +2021,7 @@ def test_society_voice_tools_in_router_tools() -> None:
     """``delegate-to-agent`` and ``society-status`` must live in ROUTER_TOOLS
     (2026-09-02): the router reaches the agent society only through these
     two names. Neither spawns - the society scheduler owns dispatch."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "delegate-to-agent" in ROUTER_TOOLS
     assert "society-status" in ROUTER_TOOLS
@@ -2037,7 +2037,7 @@ def test_search_web_in_router_tools() -> None:
     over-spawning the user reported. See ADR-0011 amendment "Inline web
     search".
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "search-web" in ROUTER_TOOLS
 
@@ -2052,7 +2052,7 @@ def test_update_profile_in_router_tools() -> None:
     entry-point in the frozenset the loader drops the tool and the brain has no
     way to persist a stated personal fact (the matrix re-freezes).
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "update-profile" in ROUTER_TOOLS
 
@@ -2065,14 +2065,14 @@ def test_gmail_marketplace_tool_in_router_tools() -> None:
     active voice brain drops the tool while the Plugins UI shows Gmail
     connected.
     """
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "gmail" in ROUTER_TOOLS
 
 
 def test_factory_wires_gmail_tool_into_router_set() -> None:
     """End-to-end wiring: entry-point + ROUTER_TOOLS expose ``gmail``."""
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -2081,7 +2081,7 @@ def test_factory_wires_gmail_tool_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert "gmail" in tools
@@ -2096,7 +2096,7 @@ def test_factory_wires_update_profile_tool_into_router_set() -> None:
     missing construction branch in ``_load_tools_for_tier`` — either would
     silently drop the tool and re-introduce the frozen-matrix bug.
     """
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -2105,7 +2105,7 @@ def test_factory_wires_update_profile_tool_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert "update_profile" in tools
@@ -2237,7 +2237,7 @@ def test_whisper_fp_buckets_are_disjoint() -> None:
     """Compile-time invariant: every seed lives in exactly one bucket.
     The module-level assert catches duplicates at import; this test
     locks it for the test runner."""
-    from jarvis.brain.manager import (
+    from nexus.brain.manager import (
         _WHISPER_FP_EXACT_ONLY,
         _WHISPER_FP_PREFIX_OK,
     )
@@ -2250,7 +2250,7 @@ def test_whisper_fp_combined_union_matches_legacy_alias() -> None:
     """The legacy `_WHISPER_FALSE_POSITIVE_SEEDS` alias must equal the
     union of both buckets so external introspection (telemetry, eval)
     sees the complete catalogue."""
-    from jarvis.brain.manager import (
+    from nexus.brain.manager import (
         _WHISPER_FALSE_POSITIVE_SEEDS,
         _WHISPER_FP_EXACT_ONLY,
         _WHISPER_FP_PREFIX_OK,
@@ -2277,7 +2277,7 @@ def test_check_unsupported_intent_returns_none_when_module_absent(monkeypatch) -
     real_import = builtins.__import__
 
     def fake_import(name, *args, **kwargs):
-        if name == "jarvis.core.capabilities" or name.startswith("jarvis.core.capabilities."):
+        if name == "nexus.core.capabilities" or name.startswith("nexus.core.capabilities."):
             raise ImportError("simulated: capabilities module not deployed")
         return real_import(name, *args, **kwargs)
 
@@ -2307,11 +2307,11 @@ def test_check_unsupported_intent_returns_none_for_smalltalk() -> None:
         resolve_intent=lambda _t: None,
         render_for_prompt=lambda lang="de": "",
     )
-    mock_module = types.ModuleType("jarvis.core.capabilities")
+    mock_module = types.ModuleType("nexus.core.capabilities")
     mock_module.get_registry = lambda: mock_reg  # type: ignore[attr-defined]
 
-    original = sys.modules.get("jarvis.core.capabilities")
-    sys.modules["jarvis.core.capabilities"] = mock_module
+    original = sys.modules.get("nexus.core.capabilities")
+    sys.modules["nexus.core.capabilities"] = mock_module
     try:
         manager, _executor = _manager_with_spawn()
         # These are clearly smalltalk — must not trigger refusal.
@@ -2322,9 +2322,9 @@ def test_check_unsupported_intent_returns_none_for_smalltalk() -> None:
             )
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 def test_check_unsupported_intent_fires_for_unregistered_action() -> None:
@@ -2342,9 +2342,9 @@ def test_check_unsupported_intent_fires_for_unregistered_action() -> None:
         resolve_intent=lambda _t: None,
         render_for_prompt=lambda lang="de": "",
     )
-    original = sys.modules.get("jarvis.core.capabilities")
+    original = sys.modules.get("nexus.core.capabilities")
     # Delegating mock, not a bare ModuleType — see _capabilities_mock_module.
-    sys.modules["jarvis.core.capabilities"] = _capabilities_mock_module(mock_reg)
+    sys.modules["nexus.core.capabilities"] = _capabilities_mock_module(mock_reg)
     try:
         manager, _executor = _manager_with_spawn()
         result = manager._check_unsupported_intent(
@@ -2360,9 +2360,9 @@ def test_check_unsupported_intent_fires_for_unregistered_action() -> None:
         )
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 def test_check_unsupported_intent_passes_through_when_capability_resolves() -> None:
@@ -2378,20 +2378,20 @@ def test_check_unsupported_intent_passes_through_when_capability_resolves() -> N
         resolve_intent=lambda _t: fake_capability,
         render_for_prompt=lambda lang="de": "- tool.open-app: opens an application",
     )
-    mock_module = types.ModuleType("jarvis.core.capabilities")
+    mock_module = types.ModuleType("nexus.core.capabilities")
     mock_module.get_registry = lambda: mock_reg  # type: ignore[attr-defined]
 
-    original = sys.modules.get("jarvis.core.capabilities")
-    sys.modules["jarvis.core.capabilities"] = mock_module
+    original = sys.modules.get("nexus.core.capabilities")
+    sys.modules["nexus.core.capabilities"] = mock_module
     try:
         manager, _executor = _manager_with_spawn()
         result = manager._check_unsupported_intent("Öffne Chrome")
         assert result is None, "_check_unsupported_intent must return None when capability resolves"
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 def test_check_unsupported_intent_returns_none_when_registry_empty() -> None:
@@ -2418,11 +2418,11 @@ def test_check_unsupported_intent_returns_none_when_registry_empty() -> None:
         resolve_intent=lambda _t: None,
         render_for_prompt=lambda lang="de": "",
     )
-    mock_module = types.ModuleType("jarvis.core.capabilities")
+    mock_module = types.ModuleType("nexus.core.capabilities")
     mock_module.get_registry = lambda: mock_reg  # type: ignore[attr-defined]
 
-    original = sys.modules.get("jarvis.core.capabilities")
-    sys.modules["jarvis.core.capabilities"] = mock_module
+    original = sys.modules.get("nexus.core.capabilities")
+    sys.modules["nexus.core.capabilities"] = mock_module
     try:
         manager, _executor = _manager_with_spawn()
         result = manager._check_unsupported_intent(
@@ -2434,9 +2434,9 @@ def test_check_unsupported_intent_returns_none_when_registry_empty() -> None:
         )
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 # ---------------------------------------------------------------------------
@@ -2454,13 +2454,13 @@ def test_check_unsupported_intent_returns_none_when_registry_empty() -> None:
 
 
 def _capabilities_mock_module(mock_reg):
-    """A ``jarvis.core.capabilities`` stand-in that overrides ONLY
+    """A ``nexus.core.capabilities`` stand-in that overrides ONLY
     ``get_registry`` and delegates every other attribute to the real module.
 
     A bare ``ModuleType`` shadows the real module completely, so the first
     LAZY importer of anything else from it fails inside the code under test:
-    ``_check_unsupported_intent`` imports ``jarvis.brain.evidence_gate``, whose
-    module body does ``from jarvis.core.capabilities import _normalize``. Under
+    ``_check_unsupported_intent`` imports ``nexus.brain.evidence_gate``, whose
+    module body does ``from nexus.core.capabilities import _normalize``. Under
     a bare mock that raises ImportError, which the method's broad ``except``
     turns into ``return None`` — every refusal silently became "supported" and
     the guard tests failed with no visible reason. Whether it fired at all
@@ -2470,8 +2470,8 @@ def _capabilities_mock_module(mock_reg):
     import importlib
     import types
 
-    real = importlib.import_module("jarvis.core.capabilities")
-    module = types.ModuleType("jarvis.core.capabilities")
+    real = importlib.import_module("nexus.core.capabilities")
+    module = types.ModuleType("nexus.core.capabilities")
     module.get_registry = lambda: mock_reg  # type: ignore[attr-defined]
     # PEP 562: only consulted for attributes the mock does not define itself.
     module.__getattr__ = lambda name: getattr(real, name)  # type: ignore[attr-defined]
@@ -2496,7 +2496,7 @@ def _strict_manager_with_mock_registry(
         resolve_intent=lambda _t: (object() if resolves else None),
         render_for_prompt=lambda lang="de": "",
     )
-    sys.modules["jarvis.core.capabilities"] = _capabilities_mock_module(mock_reg)
+    sys.modules["nexus.core.capabilities"] = _capabilities_mock_module(mock_reg)
     manager, _executor = _manager_with_spawn(force_spawn_mode="strict")
     return manager
 
@@ -2505,11 +2505,11 @@ def test_generic_work_stays_inline_in_strict_mode() -> None:
     """A generic work task (build/analyse/fix) WITHOUT an explicit delegation
     trigger must NOT force-spawn in STRICT mode (maintainer mandate 2026-07-21:
     agents start only on an explicit ask — the router LLM answers inline or
-    OFFERS delegation via jarvis.brain.spawn_gate). Reverses the 2026-06-01
+    OFFERS delegation via nexus.brain.spawn_gate). Reverses the 2026-06-01
     native-spawn contract; note "analysier"/"fix"/"implementier" still spawn
     the moment the user adds a vehicle/trigger word ("spawn", "Subagent",
     "deep dive", the depth markers, …)."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry()
         for utterance in (
@@ -2523,15 +2523,15 @@ def test_generic_work_stays_inline_in_strict_mode() -> None:
             )
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 def test_generic_work_not_refused_as_unsupported() -> None:
     """The same generic work task must NOT be refused with 'kann ich noch
     nicht' — the sub-agent is its universal capability."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry()
         result = manager._check_unsupported_intent(
@@ -2542,16 +2542,16 @@ def test_generic_work_not_refused_as_unsupported() -> None:
         )
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 def test_external_integration_without_capability_stays_unsupported() -> None:
     """A SPECIFIC external integration (email/calendar/spotify) with no
     registered capability must STILL be refused and must NOT spawn — a generic
     worker cannot fulfil it. Preserves the anti-hallucination contract."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry()
         for utterance in (
@@ -2567,9 +2567,9 @@ def test_external_integration_without_capability_stays_unsupported() -> None:
             )
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 def test_coding_task_mentioning_integration_is_not_refused() -> None:
@@ -2580,7 +2580,7 @@ def test_coding_task_mentioning_integration_is_not_refused() -> None:
     (code-review MAJOR, 2026-06-01). Since 2026-07-21 it no longer FORCE-spawns
     either (strict mode is explicit-only) — the router LLM handles it inline or
     offers delegation."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry()
         for utterance in (
@@ -2598,16 +2598,16 @@ def test_coding_task_mentioning_integration_is_not_refused() -> None:
             )
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 def test_is_generic_subagent_work_false_on_empty_registry() -> None:
     """An empty/unseeded registry must NOT let _is_generic_subagent_work spawn —
     otherwise a boot before seed_registry() would spawn-storm (mirrors the
     _check_unsupported_intent empty-registry guard)."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry(populated=False)
         assert not manager._is_generic_subagent_work("baue mir ein Skript"), (
@@ -2615,9 +2615,9 @@ def test_is_generic_subagent_work_false_on_empty_registry() -> None:
         )
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 def test_github_work_is_not_treated_as_external_integration() -> None:
@@ -2625,7 +2625,7 @@ def test_github_work_is_not_treated_as_external_integration() -> None:
     'commit and push' / 'open a PR' task must never be refused. Since
     2026-07-21 it no longer FORCE-spawns without an explicit delegation trigger
     (strict mode is explicit-only)."""
-    original = __import__("sys").modules.get("jarvis.core.capabilities")
+    original = __import__("sys").modules.get("nexus.core.capabilities")
     try:
         manager = _strict_manager_with_mock_registry()
         utterance = "committe die Aenderungen und mach einen GitHub Pull Request"
@@ -2633,9 +2633,9 @@ def test_github_work_is_not_treated_as_external_integration() -> None:
         assert not manager._should_force_spawn(utterance)
     finally:
         if original is not None:
-            __import__("sys").modules["jarvis.core.capabilities"] = original
+            __import__("sys").modules["nexus.core.capabilities"] = original
         else:
-            __import__("sys").modules.pop("jarvis.core.capabilities", None)
+            __import__("sys").modules.pop("nexus.core.capabilities", None)
 
 
 class _FakeProfileForPrompt:
@@ -2659,7 +2659,7 @@ def test_system_prompt_includes_profile_write_directive_when_tool_wired() -> Non
     actively calls update_profile — which it will not do reliably unless told.
     """
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"update_profile": _FakeUpdateProfileTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -2674,7 +2674,7 @@ def test_system_prompt_omits_profile_directive_when_tool_absent() -> None:
     """No update_profile tool → no directive (never instruct a tool that is not
     wired; that would contradict the hard 'do not invent tools' rule)."""
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -2718,7 +2718,7 @@ class _NamedFakeTool:
 
 def _manager_with_named_tools(*names: str) -> BrainManager:
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={n: _NamedFakeTool(n) for n in names},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -2778,7 +2778,7 @@ def test_system_prompt_tool_block_hides_local_action_tools() -> None:
 def test_system_prompt_tool_block_omitted_without_tools() -> None:
     """No tools attached → no completeness claim at all (the lie in reverse)."""
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -2792,8 +2792,8 @@ def test_system_prompt_always_contains_tool_routing_rules() -> None:
     registry on every brain build), so they never shipped. They are
     unconditional now — including with a fully populated registry.
     """
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     seed_registry(get_registry())
     manager, _executor = _manager_with_spawn()
@@ -2809,7 +2809,7 @@ def test_delegated_voice_budget_survives_a_multi_step_task() -> None:
     The bounds stay ceilings — this pins that they are large enough for a
     genuinely progressing turn and small enough to still end a runaway one.
     """
-    from jarvis.brain.manager import _DELEGATE_DEADLINE_S, _DELEGATE_MAX_TURNS
+    from nexus.brain.manager import _DELEGATE_DEADLINE_S, _DELEGATE_MAX_TURNS
 
     assert _DELEGATE_MAX_TURNS >= 12
     assert 30.0 <= _DELEGATE_DEADLINE_S <= 60.0
@@ -2830,7 +2830,7 @@ def test_ack_brain_persona_de_forbids_action_promise_phrases(
 ) -> None:
     """PERSONA_PROMPT_DE must explicitly list each action-promise phrase as
     forbidden so the ack-brain cannot emit fake confirmations."""
-    from jarvis.brain.ack_brain.persona_prompt import PERSONA_PROMPT_DE
+    from nexus.brain.ack_brain.persona_prompt import PERSONA_PROMPT_DE
 
     assert forbidden_phrase in PERSONA_PROMPT_DE, (
         f"PERSONA_PROMPT_DE must list forbidden action-promise phrase: {forbidden_phrase!r}"
@@ -2851,7 +2851,7 @@ def test_ack_brain_persona_en_forbids_action_promise_phrases(
 ) -> None:
     """PERSONA_PROMPT_EN must explicitly list each action-promise phrase as
     forbidden so the ack-brain cannot emit fake confirmations."""
-    from jarvis.brain.ack_brain.persona_prompt import PERSONA_PROMPT_EN
+    from nexus.brain.ack_brain.persona_prompt import PERSONA_PROMPT_EN
 
     assert forbidden_phrase in PERSONA_PROMPT_EN, (
         f"PERSONA_PROMPT_EN must list forbidden action-promise phrase: {forbidden_phrase!r}"
@@ -2859,7 +2859,7 @@ def test_ack_brain_persona_en_forbids_action_promise_phrases(
 
 
 # ---------------------------------------------------------------------------
-# Chunk B (jarvis-contacts) — contact tool registration + routing discipline.
+# Chunk B (nexus-contacts) — contact tool registration + routing discipline.
 #
 # Three new router-tier tools: contact-lookup (safe), contact-upsert (monitor),
 # call-contact (ask). All append-only on the shared seams (ROUTER_TOOLS,
@@ -2874,7 +2874,7 @@ def test_contact_tools_in_router_tools() -> None:
     """The three contact tools must live in ROUTER_TOOLS — the loader filters
     entry-points against this frozenset, so a missing entry silently drops the
     tool from the router schema."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "contact-lookup" in ROUTER_TOOLS
     assert "contact-upsert" in ROUTER_TOOLS
@@ -2885,12 +2885,12 @@ def test_contact_tools_not_in_local_action_set() -> None:
     """Contact tools are router-tier reads/writes/actions, never in the
     deterministic local-action worker fast-path (D9 recursion guard,
     AP-5/AP-14)."""
-    from jarvis.brain.factory import _load_local_action_tools
+    from nexus.brain.factory import _load_local_action_tools
 
     local_tools = _load_local_action_tools(
         bus=EventBus(),
         harness_manager=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
     for name in ("contact-lookup", "contact-upsert", "call-contact"):
         assert name not in local_tools
@@ -2901,7 +2901,7 @@ def test_factory_wires_contact_tools_into_router_set() -> None:
     branch connect, with the contracted risk tiers. A missing entry-point
     registration (pip install -e .) or construction branch would silently drop
     the tool from the router schema."""
-    from jarvis.brain.factory import _load_tools_for_tier
+    from nexus.brain.factory import _load_tools_for_tier
 
     tools = _load_tools_for_tier(
         "router",
@@ -2910,7 +2910,7 @@ def test_factory_wires_contact_tools_into_router_set() -> None:
         harness_manager=None,
         user_profile=None,
         people=None,
-        config=JarvisConfig(),
+        config=NexusConfig(),
     )
 
     assert tools["contact-lookup"].name == "contact-lookup"
@@ -2925,8 +2925,8 @@ def test_capability_seed_registers_contact_capabilities() -> None:
     """The contact tools must be registered as capabilities so the gate routes
     a named-person action to them instead of refusing/spawning. resolve_intent
     must map a call/mail/save-by-name utterance to the contact surface."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     seed_registry(reg)
@@ -2942,8 +2942,8 @@ def test_contact_capabilities_do_not_resolve_external_hard_negatives() -> None:
     """Adding contact capabilities must NOT make the canonical hard-negatives
     resolve — they must stay UNSUPPORTED (resolve_intent None) so the
     anti-hallucination contract (test_capability_coupling_e2e) is preserved."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     seed_registry(reg)
@@ -2970,8 +2970,8 @@ def test_contact_capabilities_do_not_resolve_external_hard_negatives() -> None:
 def _strict_manager_with_seeded_registry() -> BrainManager:
     """A strict-mode manager (production default) over the REAL seeded
     registry — exactly the production gate path for these utterances."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     seed_registry(get_registry())
     manager, _executor = _manager_with_spawn(force_spawn_mode="strict")
@@ -3027,8 +3027,8 @@ def test_call_by_name_resolves_to_call_contact_capability(utterance: str) -> Non
     """The call-by-name surface resolves to the call-contact capability (not a
     generic worker), which is exactly what flips _is_generic_subagent_work from
     spawn to no-spawn."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     reg = get_registry()
     seed_registry(reg)
@@ -3084,7 +3084,7 @@ def test_is_heavy_research_stays_inline(utterance: str) -> None:
 # ---------------------------------------------------------------------------
 # User mandate (2026-06-15): "When I say subagent, it HAS to spawn a subagent."
 #
-# An EXPLICIT heavy-work trigger ("subagent", "spawn", "jarvis-agent",
+# An EXPLICIT heavy-work trigger ("subagent", "spawn", "nexus-agent",
 # "openclaw" legacy alias, "delegate", …) names the execution vehicle — it is
 # an UNAMBIGUOUS spawn request and must outrank the disambiguation guards
 # that exist only to suppress AMBIGUOUS, implicit spawns: the
@@ -3125,12 +3125,12 @@ def _seeded_strict_manager_with_local_actions() -> tuple[BrainManager, _Recordin
     """Strict-mode manager over the REAL seeded registry, with spawn_worker AND
     the local-action tools wired — the exact production gate path for the
     end-to-end ``generate()`` mandate tests."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     seed_registry(get_registry())
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "strict"
     manager = BrainManager(
         config=config,
@@ -3182,12 +3182,12 @@ async def test_explicit_subagent_outranks_navigation_fast_path() -> None:
     subagent trigger ('Spawne einen Subagenten UND zeig mir die Socials') must
     dispatch spawn_worker — the deterministic navigation fast-path must stand
     down for an explicit trigger (mirrors AD-S9: the named vehicle wins)."""
-    from jarvis.core.capabilities import get_registry
-    from jarvis.core.capabilities_seed import seed_registry
+    from nexus.core.capabilities import get_registry
+    from nexus.core.capabilities_seed import seed_registry
 
     seed_registry(get_registry())
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "strict"
     manager = BrainManager(
         config=config,
@@ -3232,7 +3232,7 @@ def test_heavy_research_never_force_spawns_without_explicit_trigger() -> None:
     markers, …). Supersedes Option A (2026-06-15), which offloaded
     artifact-building research implicitly. The classifiers themselves stay
     intact (pinned here) — the router LLM uses the inline path or OFFERS
-    delegation via jarvis.brain.spawn_gate."""
+    delegation via nexus.brain.spawn_gate."""
     manager, _ = _manager_with_spawn(force_spawn_mode="strict")
     # Answer-only heavy research -> INLINE (unchanged since Option A).
     answer_only = _HEAVY_RESEARCH_SHOULD_SPAWN[0]
@@ -3305,7 +3305,7 @@ def test_research_question_answer_deliverable_routes_inline_not_spawned() -> Non
 # inline, NEVER re-dispatched as a new mission.
 #
 # Live doom-loop 2026-06-16 (missions.db 019ed04e / 019ed051): the user dragged
-# a finished/failed mission card onto the JarvisDock to get a recap. The recap
+# a finished/failed mission card onto the NexusDock to get a recap. The recap
 # directive embeds the dropped card's OWN text verbatim, so a title that
 # contains a spawn trigger ("sub-agent") or an action verb ("Write …") leaks
 # that trigger back into the directive -> the router force-spawned a NEW mission
@@ -3325,7 +3325,7 @@ MISSION_INJECT_SOURCE = MISSION_INJECT_SOURCE_LAYER
 def test_mission_inject_source_layer_parity() -> None:
     """Anti-drift: the producer's source_layer must be in the router's exempt
     set, else a recap silently force-spawns again (multi-layer string drift)."""
-    from jarvis.brain.manager import _NON_SPAWN_SOURCE_LAYERS
+    from nexus.brain.manager import _NON_SPAWN_SOURCE_LAYERS
 
     assert MISSION_INJECT_SOURCE_LAYER in _NON_SPAWN_SOURCE_LAYERS
 
@@ -3334,8 +3334,8 @@ def test_drop_source_layer_parity() -> None:
     """Anti-drift: a dropped file/content directive (ui.drop) must be exempt
     from force-spawn — it is reacted to inline, never auto-dispatched as a
     worker (parity with mission_inject; AP-5/AP-14, anti-doom-loop)."""
-    from jarvis.brain.drop_context import DROP_SOURCE_LAYER
-    from jarvis.brain.manager import _NON_SPAWN_SOURCE_LAYERS
+    from nexus.brain.drop_context import DROP_SOURCE_LAYER
+    from nexus.brain.manager import _NON_SPAWN_SOURCE_LAYERS
 
     assert DROP_SOURCE_LAYER in _NON_SPAWN_SOURCE_LAYERS
 
@@ -3343,7 +3343,7 @@ def test_drop_source_layer_parity() -> None:
 def test_dropped_file_directive_is_never_force_spawned() -> None:
     """A drop directive carrying an action verb must still be discussed inline
     when stamped with the ui.drop source marker."""
-    from jarvis.brain.drop_context import DROP_SOURCE_LAYER
+    from nexus.brain.drop_context import DROP_SOURCE_LAYER
 
     manager, _ = _manager_with_spawn(force_spawn_mode="permissive")
     directive = "Open this file and fix the bug you find in it."
@@ -3358,7 +3358,7 @@ def test_dropped_file_directive_is_never_force_spawned() -> None:
 
 def test_dropped_mission_recap_is_never_force_spawned() -> None:
     """A mission.inject recap directive must not trip the force-spawn heuristic."""
-    from jarvis.ui.web.mission_inject import compose_mission_inject_text
+    from nexus.ui.web.mission_inject import compose_mission_inject_text
 
     manager, _ = _manager_with_spawn()
     # A dropped card whose own text carries a spawn trigger — the verbatim title
@@ -3385,7 +3385,7 @@ def test_dropped_mission_recap_is_never_force_spawned() -> None:
 @pytest.mark.asyncio
 async def test_force_spawn_worker_skips_dropped_mission_recap() -> None:
     """The deterministic dispatch path must not spawn a worker for a recap."""
-    from jarvis.ui.web.mission_inject import compose_mission_inject_text
+    from nexus.ui.web.mission_inject import compose_mission_inject_text
 
     manager, executor = _manager_with_spawn()
     recap = compose_mission_inject_text(
@@ -3422,7 +3422,7 @@ class _FakeSearchTool:
 def _manager_with_spawn_and_search() -> BrainManager:
     executor = _RecordingExecutor()
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeTool(), "search_web": _FakeSearchTool()},
         tool_executor=executor,  # type: ignore[arg-type]
@@ -3501,7 +3501,7 @@ class _FakeCuTool:
 def _manager_with_cu_spawn_search() -> BrainManager:
     executor = _RecordingExecutor()
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={
             "computer_use": _FakeCuTool(),
@@ -3595,7 +3595,7 @@ class _FakeRunSkillTool:
 def _manager_with_cu_runskill_search() -> BrainManager:
     executor = _RecordingExecutor()
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={
             "computer_use": _FakeCuTool(),
@@ -3612,7 +3612,7 @@ PC_CONTROL_TURNS_THAT_MUST_NOT_REACH_RUN_SKILL = [
     (
         # i18n-allow: live incident transcript under test
         "Kannst du bitte für mich mal für mich ein Terminal öffnen, Cloud-Code "
-        "öffnen, in den Jarvis-Vorordnern, in das Jarvis-Directly-Renavigieren "
+        "öffnen, in den Nexus-Vorordnern, in das Nexus-Directly-Renavigieren "
         "und für mich ein Prompt geben, und zwar, dass er mal einen kompletten "
         "Deep-Dive machen soll und gucken, ob es irgendwelche Bugs gibt. Er soll "
         "nur ein Report schreiben und keine einzige Datei verändern oder löschen "
@@ -3677,7 +3677,7 @@ def test_run_skill_stays_when_computer_use_absent() -> None:
     run-skill there would leave the desktop request with NO handler at all."""
     executor = _RecordingExecutor()
     manager = BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"run-skill": _FakeRunSkillTool(), "search_web": _FakeSearchTool()},
         tool_executor=executor,  # type: ignore[arg-type]
@@ -3729,7 +3729,7 @@ def _manager_with_ide_tools() -> BrainManager:
     }
     tools["search_web"] = _FakeSearchTool()
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools=tools,
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -3737,7 +3737,7 @@ def _manager_with_ide_tools() -> BrainManager:
 
 
 def test_no_workspace_hides_pane_tools_keeps_status_and_resume(monkeypatch) -> None:
-    import jarvis.agentic_ide.session as ide_session
+    import nexus.agentic_ide.session as ide_session
 
     class _NoWorkspaceRegistry:
         session = None
@@ -3754,7 +3754,7 @@ def test_no_workspace_hides_pane_tools_keeps_status_and_resume(monkeypatch) -> N
 
 
 def test_open_workspace_keeps_every_pane_tool(monkeypatch) -> None:
-    import jarvis.agentic_ide.session as ide_session
+    import nexus.agentic_ide.session as ide_session
 
     class _OpenWorkspaceRegistry:
         session = object()
@@ -3800,7 +3800,7 @@ def _unresolving_registry_module():
         resolve_intent=lambda _t: None,
         render_for_prompt=lambda lang="de": "",
     )
-    module = types.ModuleType("jarvis.core.capabilities")
+    module = types.ModuleType("nexus.core.capabilities")
     module.get_registry = lambda: mock_reg  # type: ignore[attr-defined]
     return module
 
@@ -3809,8 +3809,8 @@ def test_unsupported_refusal_fires_when_no_tool_covers_the_request() -> None:
     """Nothing on the surface serves mail — the honest refusal is correct."""
     import sys
 
-    original = sys.modules.get("jarvis.core.capabilities")
-    sys.modules["jarvis.core.capabilities"] = _unresolving_registry_module()
+    original = sys.modules.get("nexus.core.capabilities")
+    sys.modules["nexus.core.capabilities"] = _unresolving_registry_module()
     try:
         manager, _executor = _manager_with_spawn()
         result = manager._check_unsupported_intent(
@@ -3819,9 +3819,9 @@ def test_unsupported_refusal_fires_when_no_tool_covers_the_request() -> None:
         assert result is not None and "kann ich noch nicht" in result
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 def test_unsupported_refusal_stands_down_for_a_freshly_connected_tool() -> None:
@@ -3834,8 +3834,8 @@ def test_unsupported_refusal_stands_down_for_a_freshly_connected_tool() -> None:
     """
     import sys
 
-    original = sys.modules.get("jarvis.core.capabilities")
-    sys.modules["jarvis.core.capabilities"] = _unresolving_registry_module()
+    original = sys.modules.get("nexus.core.capabilities")
+    sys.modules["nexus.core.capabilities"] = _unresolving_registry_module()
     try:
         manager, _executor = _manager_with_spawn()
         utterance = "Schick bitte eine E-Mail an Beispielkontakt"
@@ -3849,9 +3849,9 @@ def test_unsupported_refusal_stands_down_for_a_freshly_connected_tool() -> None:
         )
     finally:
         if original is not None:
-            sys.modules["jarvis.core.capabilities"] = original
+            sys.modules["nexus.core.capabilities"] = original
         else:
-            sys.modules.pop("jarvis.core.capabilities", None)
+            sys.modules.pop("nexus.core.capabilities", None)
 
 
 def test_live_tool_names_reads_both_surfaces_fresh() -> None:
@@ -3868,8 +3868,8 @@ def test_live_tool_names_reads_both_surfaces_fresh() -> None:
 
 
 def test_internal_message_tool_is_router_only():
-    from jarvis.brain.factory import ROUTER_TOOLS
-    from jarvis.society.capabilities import NEVER_GRANTED
+    from nexus.brain.factory import ROUTER_TOOLS
+    from nexus.society.capabilities import NEVER_GRANTED
 
     assert "message-agent" in ROUTER_TOOLS
     assert "message_agent" in NEVER_GRANTED

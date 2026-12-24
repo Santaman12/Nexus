@@ -1,10 +1,10 @@
-"""Unit tests for the shared hang-up intent module (jarvis/speech/hangup.py)."""
+"""Unit tests for the shared hang-up intent module (nexus/speech/hangup.py)."""
 
 from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.hangup import (
+from nexus.speech.hangup import (
     END_CALL_SIGNAL,
     HANGUP_RE,
     contains_end_signal,
@@ -33,7 +33,7 @@ from jarvis.speech.hangup import (
         "auf wiedersehen",
         "bis später",  # i18n-allow
         "gute nacht",
-        "jarvis aus",
+        "nexus aus",
         "schluss jetzt",
         # English explicit commands
         "hang up",
@@ -43,7 +43,7 @@ from jarvis.speech.hangup import (
         "good night",
         "goodnight",
         "bye bye",
-        "stop jarvis",
+        "stop nexus",
         "exit",
         "quit",
         "ciao",
@@ -84,9 +84,9 @@ def test_hangup_re_matches_auflegen_mishearings(phrase: str) -> None:
         # Ambiguous-polite phrases are delegated to the brain (stay-on bias),
         # so the INSTANT regex must NOT fire on them.
         "vielen dank",
-        "danke jarvis",
+        "danke nexus",
         "danke schön",  # i18n-allow
-        "thanks jarvis",
+        "thanks nexus",
         "das war's",
         # Normal speech must never match.
         "wie geht es dir",
@@ -175,7 +175,7 @@ def test_task_completion_and_quoted_closings_are_not_session_closure(text: str) 
 
 
 @pytest.mark.parametrize("text", [
-    "Leg auf", "auflegen bitte", "Tschüss Jarvis", "hang up", "Goodbye",  # i18n-allow
+    "Leg auf", "auflegen bitte", "Tschüss Nexus", "hang up", "Goodbye",  # i18n-allow
     "Danke, das war alles", "That's it for today", "Cuelga", "Adiós",  # i18n-allow
 ])
 def test_end_call_gate_accepts_the_users_own_closing(text: str) -> None:

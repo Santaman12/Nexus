@@ -1,7 +1,7 @@
 """The tool directive is ONE stable role plus ONE turn-scoped line (RT-08).
 
 The role used to be shipped again per turn with a different order glued to its
-end — "CALL jarvis_action for EVERY turn that needs the user's world", then
+end — "CALL nexus_action for EVERY turn that needs the user's world", then
 "answer directly now, call no function", then "do not answer at all". On the
 append-only steering channel all three stood side by side with nothing
 retracted, and the model became inconsistent on borderline turns.
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.realtime.session as session_mod
+import nexus.realtime.session as session_mod
 from tests.unit.realtime.test_gemini_live import (
     _drive,
     _steering_session,

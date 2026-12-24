@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from jarvis.core.loop_watchdog import EventLoopWatchdog
+from nexus.core.loop_watchdog import EventLoopWatchdog
 
 
 class _Recorder:
@@ -195,7 +195,7 @@ def _fake_psutil(monkeypatch, *, available_gb: float, total_gb: float = 32.0) ->
 def test_a_stall_on_a_machine_out_of_memory_says_so(monkeypatch):
     """2026-09-30: three stalls, three unrelated stacks, 1.5 GB of 32 GB free.
     The report must point at the paging, not only at the random stack."""
-    from jarvis.core.loop_watchdog import _memory_pressure_note
+    from nexus.core.loop_watchdog import _memory_pressure_note
 
     _fake_psutil(monkeypatch, available_gb=1.5)
 
@@ -206,7 +206,7 @@ def test_a_stall_on_a_machine_out_of_memory_says_so(monkeypatch):
 
 
 def test_a_stall_with_memory_to_spare_blames_only_the_stack(monkeypatch):
-    from jarvis.core.loop_watchdog import _memory_pressure_note
+    from nexus.core.loop_watchdog import _memory_pressure_note
 
     _fake_psutil(monkeypatch, available_gb=12.0)
 

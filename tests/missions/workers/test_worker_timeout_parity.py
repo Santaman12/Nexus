@@ -22,17 +22,17 @@ from typing import Any
 
 import pytest
 
-import jarvis.core.config as config_module
-import jarvis.missions.workers.api_agent_worker as api_module
-import jarvis.missions.workers.gemini_worker as gemini_module
-import jarvis.missions.workers.google_cli_worker as google_module
-from jarvis.google_cli.pty_runner import PtyRunResult
-from jarvis.google_cli.resolver import GoogleCli
-from jarvis.missions.workers.api_agent_worker import ApiAgentWorker
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.codex_direct_worker import CodexDirectWorker
-from jarvis.missions.workers.gemini_worker import GeminiWorker
-from jarvis.missions.workers.google_cli_worker import (
+import nexus.core.config as config_module
+import nexus.missions.workers.api_agent_worker as api_module
+import nexus.missions.workers.gemini_worker as gemini_module
+import nexus.missions.workers.google_cli_worker as google_module
+from nexus.google_cli.pty_runner import PtyRunResult
+from nexus.google_cli.resolver import GoogleCli
+from nexus.missions.workers.api_agent_worker import ApiAgentWorker
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.codex_direct_worker import CodexDirectWorker
+from nexus.missions.workers.gemini_worker import GeminiWorker
+from nexus.missions.workers.google_cli_worker import (
     GoogleCliWorker,
     _build_agy_worker_argv,
 )
@@ -265,7 +265,7 @@ async def test_api_agent_worker_enforces_timeout_s(monkeypatch, tmp_path) -> Non
             yield  # pragma: no cover — makes this an async generator
 
     monkeypatch.setattr(api_module, "_build_brain", lambda *_a, **_k: _NeverCalledBrain())
-    monkeypatch.setattr(config_module, "get_jarvis_agent_secret", lambda *_a, **_k: "key")
+    monkeypatch.setattr(config_module, "get_nexus_agent_secret", lambda *_a, **_k: "key")
     inventory = _RecordingInventory()
     worker = ApiAgentWorker("openai", capability_inventory=inventory)  # type: ignore[arg-type]
     events = [

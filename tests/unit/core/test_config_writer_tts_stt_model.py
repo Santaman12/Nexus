@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 def _toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         "[tts]\nprovider = \"gemini-flash-tts\"\nvoice_de = \"Charon\"\nvoice_en = \"Charon\"\n\n"
         "[stt]\nprovider = \"groq-api\"\nmodel = \"distil-large-v3\"\n",
@@ -41,7 +41,7 @@ def test_set_tts_model_writes_model(tmp_path: Path) -> None:
 def test_set_stt_model_writes_all_three_layers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The STT model picker writes TOML + config-soll + the JARVIS__STT__MODEL ENV  # i18n-allow: "config-soll" is the real config_writer identifier/filename, not prose
+    """The STT model picker writes TOML + config-soll + the NEXUS__STT__MODEL ENV  # i18n-allow: "config-soll" is the real config_writer identifier/filename, not prose
     var — a stale single-word ENV override otherwise masks the TOML at boot (the
     "model is hardcoded, I can't change it" trap, forensic 2026-06-28)."""
     p = _toml(tmp_path)
@@ -62,7 +62,7 @@ def test_set_stt_model_writes_all_three_layers(
 
     assert json.loads(soll.read_text(encoding="utf-8"))["stt"]["model"] == "large-v3-turbo"  # i18n-allow: "soll" is the real config_writer variable name
     # Layer 3: the User-scope ENV var that overrides TOML at boot.
-    assert env_calls == [("JARVIS__STT__MODEL", "large-v3-turbo")]
+    assert env_calls == [("NEXUS__STT__MODEL", "large-v3-turbo")]
 
 
 def test_set_tts_cartesia_model_writes_subtable(tmp_path: Path) -> None:

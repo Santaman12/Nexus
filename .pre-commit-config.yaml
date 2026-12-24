@@ -1,4 +1,4 @@
-# Pre-commit hooks for Personal Jarvis.
+# Pre-commit hooks for Personal Nexus.
 #
 # Setup (run once after clone):
 #   pip install pre-commit
@@ -33,9 +33,9 @@ repos:
       # subset is narrow and needs to tolerate a small sampling bias.
       - id: review-eval-quick
         name: review-pipeline eval (quick subset, mock)
-        entry: jarvis-review-eval --quick --mock --threshold 0.6
+        entry: nexus-review-eval --quick --mock --threshold 0.6
         language: system
         pass_filenames: false
         always_run: false
         # Only triggers when review-relevant files are touched.
-        files: ^(jarvis/core/review/|jarvis/plugins/tool/dispatch_with_review\.py|tests/eval/review_quality/queries\.json)
+        files: ^(nexus/core/review/|nexus/plugins/tool/dispatch_with_review\.py|tests/eval/review_quality/queries\.json)

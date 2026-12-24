@@ -55,7 +55,7 @@
     {
       "id": "cgc-002",
       "bucket": "code_gen_complex",
-      "task": "Refactor `jarvis/core/config.py` so dass die ProfileConfig-Klasse in eine eigene Datei `jarvis/core/profile_config.py` wandert, mit Re-Export im Original. Tests müssen weiter durchlaufen.",
+      "task": "Refactor `nexus/core/config.py` so dass die ProfileConfig-Klasse in eine eigene Datei `nexus/core/profile_config.py` wandert, mit Re-Export im Original. Tests müssen weiter durchlaufen.",
       "rubric_id": "code_generation",
       "expected_status": "pass",
       "expected_max_iterations": 3,
@@ -85,7 +85,7 @@
     {
       "id": "ska-001",
       "bucket": "skill_authoring",
-      "task": "Erstelle einen Jarvis-Skill der 'Spotify pausieren' triggert wenn ich sage 'Jarvis, ich rede gerade' oder 'Jarvis, halt mal'. Skill-Type: voice trigger. Action: pulse_audio_pause oder spotify-CLI.",
+      "task": "Erstelle einen Nexus-Skill der 'Spotify pausieren' triggert wenn ich sage 'Nexus, ich rede gerade' oder 'Nexus, halt mal'. Skill-Type: voice trigger. Action: pulse_audio_pause oder spotify-CLI.",
       "rubric_id": "skill_authoring",
       "expected_status": "pass",
       "expected_max_iterations": 3,

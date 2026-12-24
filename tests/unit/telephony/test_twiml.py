@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from jarvis.telephony.twiml import build_connect_stream_twiml, build_reject_twiml
+from nexus.telephony.twiml import build_connect_stream_twiml, build_reject_twiml
 
 
 def test_connect_stream_twiml_is_well_formed_and_has_stream():
     xml = build_connect_stream_twiml(
-        wss_url="wss://jarvis.example.com/api/telephony/media",
+        wss_url="wss://nexus.example.com/api/telephony/media",
         secret="s3cr3t",
         call_sid="CA123",
         language_code="de-DE",
@@ -20,7 +20,7 @@ def test_connect_stream_twiml_is_well_formed_and_has_stream():
     assert connect is not None
     stream = connect.find("Stream")
     assert stream is not None
-    assert stream.get("url") == "wss://jarvis.example.com/api/telephony/media"
+    assert stream.get("url") == "wss://nexus.example.com/api/telephony/media"
 
 
 def test_connect_stream_embeds_secret_parameter():

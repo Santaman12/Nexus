@@ -13,14 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui import desktop_app
+from nexus.ui import desktop_app
 
 
 @pytest.fixture
 def lock_paths(tmp_path: Path) -> tuple[Path, Path]:
     """Isolated lock and meta paths per test, avoids interference with
-    a real Jarvis installation on the same machine."""
-    return tmp_path / "jarvis.lock", tmp_path / ".jarvis-running"
+    a real Nexus installation on the same machine."""
+    return tmp_path / "nexus.lock", tmp_path / ".nexus-running"
 
 
 def test_first_acquire_succeeds(lock_paths: tuple[Path, Path]) -> None:
@@ -154,7 +154,7 @@ def test_stale_lock_with_contention_cleans_sidecar(
 
     # Sidecar with a *different* dead PID (not proc.pid!) — otherwise
     # _pid_alive(proc.pid) would return True as long as the subprocess
-    # runs, and we'd be on the "Jarvis is already running" path instead
+    # runs, and we'd be on the "Nexus is already running" path instead
     # of the stale path.
     meta_p.parent.mkdir(parents=True, exist_ok=True)
     meta_p.write_text(

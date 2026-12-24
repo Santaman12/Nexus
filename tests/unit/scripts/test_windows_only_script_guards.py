@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # (script path, first Windows-only token the guard must precede)
 SCRIPTS = [
     (REPO_ROOT / "scripts" / "smoke_poav_5terminals.py", "import win32"),
-    (REPO_ROOT / "scripts" / "jarvisbar_live_probe.py", "ctypes.windll"),
+    (REPO_ROOT / "scripts" / "nexusbar_live_probe.py", "ctypes.windll"),
 ]
 
 GUARD_LINE = 'if sys.platform != "win32":'

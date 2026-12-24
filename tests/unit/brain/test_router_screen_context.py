@@ -6,7 +6,7 @@ ones where the two screen paths meet:
 * an explicit look-request must be served by Screen Context (cursor monitor,
   redacted, non-persistent) rather than by permanent vision (foreground window,
   unfiltered, written to the blob store);
-* an ambiguous turn must ask AND leave permanent vision shut, or Jarvis attaches
+* an ambiguous turn must ask AND leave permanent vision shut, or Nexus attaches
   an image while asking whether it may look at one;
 * a privacy refusal must leave permanent vision shut, or the fallback
   photographs the exact window the rule protects;
@@ -21,18 +21,18 @@ from uuid import UUID
 
 import pytest
 
-from jarvis.brain.router import RouterBrain
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, BrainTierConfig, JarvisConfig
-from jarvis.core.protocols import (
+from nexus.brain.router import RouterBrain
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, BrainTierConfig, NexusConfig
+from nexus.core.protocols import (
     BrainDelta,
     BrainRequest,
     ImageBlock,
     Observation,
     ToolResult,
 )
-from jarvis.screen_context.turn import TurnScreenContext
+from nexus.screen_context.turn import TurnScreenContext
 
 
 class _FakeBrain:
@@ -98,8 +98,8 @@ class _FakeVisionProvider:
         raise RuntimeError("permanent vision must not be reached in these cases")
 
 
-def _build_router_config() -> JarvisConfig:
-    cfg = JarvisConfig()
+def _build_router_config() -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.providers["fake"] = BrainProviderConfig(
         model="fake-model", deep_model="fake-model"
     )
@@ -140,7 +140,7 @@ def _patch_screen(monkeypatch: pytest.MonkeyPatch, result: TurnScreenContext) ->
     async def _fake(*_args: Any, **_kwargs: Any) -> TurnScreenContext:
         return result
 
-    monkeypatch.setattr("jarvis.screen_context.turn.screen_context_for_turn", _fake)
+    monkeypatch.setattr("nexus.screen_context.turn.screen_context_for_turn", _fake)
 
 
 async def test_captured_context_is_attached_with_its_note(

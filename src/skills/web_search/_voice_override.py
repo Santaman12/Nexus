@@ -58,7 +58,7 @@ def scrub_for_speech(summary: str) -> str:
     """Strip Markdown noise and bare URLs so a TTS pass speaks cleanly.
 
     Pure regex / string ops — no LLM call (latency mandate inherited from
-    the Jarvis ``scrub_for_voice`` discipline; see ADR-0010 in the parent
+    the Nexus ``scrub_for_voice`` discipline; see ADR-0010 in the parent
     repo for the equivalent contract on the voice path).
     """
     cleaned = summary

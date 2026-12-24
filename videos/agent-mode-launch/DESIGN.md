@@ -1,4 +1,4 @@
-# Personal Jarvis — Agent Mode
+# Personal Nexus — Agent Mode
 
 ## Style Prompt
 

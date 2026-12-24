@@ -1,7 +1,7 @@
 """Tests for the deterministic user-skill authoring service.
 
 ``SkillAuthoringService`` backs ``POST /api/skills`` — the "New skill" form in
-the desktop app. Unlike the Jarvis-Agent-author *mission* pipeline
+the desktop app. Unlike the Nexus-Agent-author *mission* pipeline
 (``SkillAuthoringRunner``), this path takes a structured request (name,
 description, body, triggers) and writes a SKILL.md deterministically, with NO
 brain involved, so it works on a headless €5 VPS.
@@ -21,14 +21,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from jarvis.skills import prefs
-from jarvis.skills.authoring import (
+from nexus.skills import prefs
+from nexus.skills.authoring import (
     SkillAuthoringError,
     SkillAuthoringService,
     SkillCreateRequest,
 )
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.schema import SkillLifecycleState
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.schema import SkillLifecycleState
 
 
 @pytest.fixture
@@ -146,7 +146,7 @@ async def test_create_rejects_duplicate_name(
 async def test_create_rejects_builtin_name(
     registry: SkillRegistry, skills_root: Path
 ) -> None:
-    from jarvis.skills.builtin import BUILTIN_SKILL_NAMES
+    from nexus.skills.builtin import BUILTIN_SKILL_NAMES
 
     builtin = sorted(BUILTIN_SKILL_NAMES)[0]
     svc = _service(registry, skills_root)

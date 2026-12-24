@@ -15,9 +15,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.board.aggregator import BoardAggregator
-from jarvis.board.store import BoardStore
-from jarvis.ui.web.board_routes import router as board_router
+from nexus.board.aggregator import BoardAggregator
+from nexus.board.store import BoardStore
+from nexus.ui.web.board_routes import router as board_router
 
 
 def _ns(moment: datetime) -> int:
@@ -54,7 +54,7 @@ def wired_client(tmp_path: Path) -> TestClient:
         },
         {
             "ts_ns": _ns(today + timedelta(seconds=10)),
-            "trace_id": "c" * 32, "event": "JarvisAgentTaskCompleted", "layer": "agents",
+            "trace_id": "c" * 32, "event": "NexusAgentTaskCompleted", "layer": "agents",
             "payload": {"success": True, "duration_s": 600.0, "summary": "<redacted>"},
         },
     ]

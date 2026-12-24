@@ -6,8 +6,8 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from jarvis.speech import wake_model_fetch as wmf
-from jarvis.speech.wake_constants import resolve_vosk_model_path
+from nexus.speech import wake_model_fetch as wmf
+from nexus.speech.wake_constants import resolve_vosk_model_path
 
 
 def _fake_model_zip() -> bytes:
@@ -30,7 +30,7 @@ def test_lang_normalization():
 
 
 def test_ensure_downloads_extracts_and_resolves(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     data = _fake_model_zip()
     # Pin the fake zip's hash so the fetch's fail-closed check passes here.
     monkeypatch.setitem(
@@ -48,7 +48,7 @@ def test_ensure_downloads_extracts_and_resolves(tmp_path, monkeypatch):
     out = wmf.ensure_vosk_model("de", data_dir=str(tmp_path), http_get=fake_get)
     assert out is not None
     # The layout must be exactly what the resolver accepts.
-    resolved = resolve_vosk_model_path("de")  # honors JARVIS__MEMORY__DATA_DIR
+    resolved = resolve_vosk_model_path("de")  # honors NEXUS__MEMORY__DATA_DIR
     assert resolved is not None
     assert Path(resolved).name.startswith("vosk-model-small-de")
 

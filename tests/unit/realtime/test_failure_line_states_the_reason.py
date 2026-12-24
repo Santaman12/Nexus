@@ -1,7 +1,7 @@
 """A realtime failure the user hears must name its CAUSE, never a stock line.
 
 Live forensic 2026-08-20 13:25:35 (session 5095df0a, vertex-live): the user
-asked Jarvis to look into the mail inboxes. The live model called the ``gmail``
+asked Nexus to look into the mail inboxes. The live model called the ``gmail``
 tool, which failed in 77 ms with the perfectly speakable
 ``"Gmail is not connected — connect it in the Plugins view."`` on
 ``ToolResult.error``. The provider rendered no speech, so the session fell back
@@ -27,14 +27,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.realtime.session as session_module
-from jarvis.realtime.session import (
+import nexus.realtime.session as session_module
+from nexus.realtime.session import (
     _FAILURE_REASON_MAX_CHARS,
     RealtimeVoiceSession,
     _DelegateTurnState,
     _speakable_failure_reason,
 )
-from jarvis.voice.action_phrases import action_phrase
+from nexus.voice.action_phrases import action_phrase
 
 GMAIL_REASON = "Gmail is not connected — connect it in the Plugins view."
 

@@ -19,8 +19,8 @@ from PIL import Image, ImageGrab  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from jarvis.ui.whisperbar import interaction, renderer  # noqa: E402
-from jarvis.ui.whisperbar.overlay import WhisperBarOverlay  # noqa: E402
+from nexus.ui.whisperbar import interaction, renderer  # noqa: E402
+from nexus.ui.whisperbar.overlay import WhisperBarOverlay  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "screenshots"
 

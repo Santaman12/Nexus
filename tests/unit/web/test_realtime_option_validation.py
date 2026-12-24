@@ -6,16 +6,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core import config as cfg_mod
-from jarvis.core import config_writer
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.ui.web.provider_routes import router
+from nexus.core import config as cfg_mod
+from nexus.core import config_writer
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.ui.web.provider_routes import router
 
 
 def _app() -> FastAPI:
     app = FastAPI()
     app.include_router(router)
-    app.state.config = JarvisConfig()
+    app.state.config = NexusConfig()
     return app
 
 

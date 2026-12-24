@@ -40,8 +40,8 @@ STALE_MODELS = {
 
 
 def check_toml() -> int:
-    """Reads jarvis.toml and checks that all [brain.providers.*] are frontier."""
-    from jarvis.core.config import load_config
+    """Reads nexus.toml and checks that all [brain.providers.*] are frontier."""
+    from nexus.core.config import load_config
 
     cfg = load_config()
     issues = []
@@ -51,29 +51,29 @@ def check_toml() -> int:
         if p.deep_model and p.deep_model in STALE_MODELS:
             issues.append(f"  {name}.deep_model = {p.deep_model!r}  (STALE)")
 
-    sub = cfg.brain.sub_jarvis
+    sub = cfg.brain.sub_nexus
     if sub:
         if sub.model and sub.model in STALE_MODELS:
-            issues.append(f"  sub_jarvis.model = {sub.model!r}  (STALE)")
+            issues.append(f"  sub_nexus.model = {sub.model!r}  (STALE)")
         if sub.fallback_model and sub.fallback_model in STALE_MODELS:
-            issues.append(f"  sub_jarvis.fallback_model = {sub.fallback_model!r}  (STALE)")
+            issues.append(f"  sub_nexus.fallback_model = {sub.fallback_model!r}  (STALE)")
         if sub.fallback_model_2 and sub.fallback_model_2 in STALE_MODELS:
-            issues.append(f"  sub_jarvis.fallback_model_2 = {sub.fallback_model_2!r}  (STALE)")
+            issues.append(f"  sub_nexus.fallback_model_2 = {sub.fallback_model_2!r}  (STALE)")
 
     if issues:
-        print("FAIL: STALE models in jarvis.toml:")
+        print("FAIL: STALE models in nexus.toml:")
         for i in issues:
             print(i)
         return 1
 
-    print("OK: jarvis.toml is frontier-compliant.")
+    print("OK: nexus.toml is frontier-compliant.")
     print(f"  primary={cfg.brain.primary}")
     for name in ("claude-api", "gemini", "grok", "openai"):
         p = cfg.brain.providers.get(name)
         if p:
             print(f"  {name}: {p.model} / {p.deep_model}")
-    if cfg.brain.sub_jarvis:
-        print(f"  sub_jarvis: {cfg.brain.sub_jarvis.provider}/{cfg.brain.sub_jarvis.model}")
+    if cfg.brain.sub_nexus:
+        print(f"  sub_nexus: {cfg.brain.sub_nexus.provider}/{cfg.brain.sub_nexus.model}")
     return 0
 
 
@@ -81,7 +81,7 @@ def check_db(post_restart_only: bool = True) -> int:
     """Checks data/sessions.db: STALE models in the last N voice_turns.
 
     When ``post_restart_only=True`` (default): only turns after the backend
-    restart marker (ENV ``JARVIS_RESTART_TS_MS`` or cache-file mtime).
+    restart marker (ENV ``NEXUS_RESTART_TS_MS`` or cache-file mtime).
     Historical turns from before the backend restart are ignored (they are
     pre-fix data and not an indicator of the current state).
     """
@@ -136,18 +136,18 @@ def check_db(post_restart_only: bool = True) -> int:
 def check_brain_module_imports() -> int:
     """Imports laufen ohne ModuleNotFoundError."""
     try:
-        from jarvis.brain import (  # noqa: F401
+        from nexus.brain import (  # noqa: F401
             cost,
             factory,
             frontier_autoswitch,
             frontier_resolver,
             manager,
         )
-        from jarvis.core.events import (  # noqa: F401
+        from nexus.core.events import (  # noqa: F401
             BrainTurnCompleted,
             BrainTurnStarted,
         )
-        from jarvis.sessions import recorder, store  # noqa: F401
+        from nexus.sessions import recorder, store  # noqa: F401
     except ImportError as exc:
         print(f"FAIL: Import-Error: {exc}")
         return 1

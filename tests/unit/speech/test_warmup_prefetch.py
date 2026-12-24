@@ -6,14 +6,14 @@ Pins the contract:
 * a missing openWakeWord (headless VPS base install) is a swallowed no-op, NOT
   an exception that breaks boot;
 * the starter spawns a daemon thread when voice is enabled;
-* the starter is a no-op when ``JARVIS_VOICE`` disables voice.
+* the starter is a no-op when ``NEXUS_VOICE`` disables voice.
 """
 
 from __future__ import annotations
 
 import threading
 
-from jarvis.speech.warmup_prefetch import (
+from nexus.speech.warmup_prefetch import (
     prefetch_anthropic_imports,
     prefetch_wake_imports,
     start_anthropic_import_prefetch,
@@ -36,7 +36,7 @@ def test_prefetch_swallows_import_error_and_returns_false() -> None:
 
 
 def test_start_spawns_daemon_thread_when_voice_enabled(monkeypatch) -> None:
-    monkeypatch.delenv("JARVIS_VOICE", raising=False)
+    monkeypatch.delenv("NEXUS_VOICE", raising=False)
     done = threading.Event()
 
     thread = start_wake_import_prefetch(importer=done.set)
@@ -48,7 +48,7 @@ def test_start_spawns_daemon_thread_when_voice_enabled(monkeypatch) -> None:
 
 
 def test_start_is_noop_when_voice_disabled(monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_VOICE", "0")
+    monkeypatch.setenv("NEXUS_VOICE", "0")
     called: list[int] = []
 
     thread = start_wake_import_prefetch(importer=lambda: called.append(1))
@@ -59,7 +59,7 @@ def test_start_is_noop_when_voice_disabled(monkeypatch) -> None:
 
 def test_start_noop_for_off_and_false_tokens(monkeypatch) -> None:
     for token in ("off", "FALSE", " 0 "):
-        monkeypatch.setenv("JARVIS_VOICE", token)
+        monkeypatch.setenv("NEXUS_VOICE", token)
         assert start_wake_import_prefetch(importer=lambda: None) is None
 
 
@@ -77,7 +77,7 @@ def test_anthropic_prefetch_swallows_import_error() -> None:
 
 
 def test_anthropic_prefetch_is_not_gated_on_voice(monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_VOICE", "0")
+    monkeypatch.setenv("NEXUS_VOICE", "0")
     done = threading.Event()
     thread = start_anthropic_import_prefetch(importer=done.set)
     assert thread is not None

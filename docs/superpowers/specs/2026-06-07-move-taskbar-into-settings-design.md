@@ -29,19 +29,19 @@ existing voice command ("geh zur Taskleiste") working by routing it to Settings.
 
 ## Current state (verified)
 
-- `jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx:67` — standalone
+- `nexus/ui/web/frontend/src/components/layout/Sidebar.tsx:67` — standalone
   `{ id: "taskbar", labelKey: "nav.taskbar", icon: PanelBottom }` NAV item.
   `Settings` NAV item is at line 63.
-- `jarvis/ui/web/frontend/src/components/layout/MainView.tsx:19,85-86` — imports
+- `nexus/ui/web/frontend/src/components/layout/MainView.tsx:19,85-86` — imports
   `TaskbarView` and routes `case "taskbar": return <TaskbarView />`.
-- `jarvis/ui/web/frontend/src/views/taskbar/TaskbarView.tsx` — holds the three
+- `nexus/ui/web/frontend/src/views/taskbar/TaskbarView.tsx` — holds the three
   panels to move: `OverlayStylePanel`, `BarPersistentRow`, `MuteMusicRow`, plus
   a local `ToggleRow` helper and `StylePreview`/`BarPreview`/`NonePreview` SVG
   helpers used only by `OverlayStylePanel`.
-- `jarvis/ui/web/frontend/src/views/SettingsView.tsx` — target. Already a flat
+- `nexus/ui/web/frontend/src/views/SettingsView.tsx` — target. Already a flat
   scroll page of panels (AssistantName, Autostart, WakeWord, Keybinds, generic
   rows, BackendConnection, Codex, Safety).
-- `jarvis/plugins/tool/navigate.py:107-108` — aliases `"task bar"` and
+- `nexus/plugins/tool/navigate.py:107-108` — aliases `"task bar"` and
   `"taskleiste"` already map to the canonical id `"taskbar"`.
 - `tests/unit/plugins/tool/test_navigate.py:106` — parity guard asserts
   `NavigateTool.known_sections() == SECTION_IDS` (exact set equality). This test

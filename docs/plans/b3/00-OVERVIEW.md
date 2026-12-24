@@ -1,6 +1,6 @@
 # B3 — Desktop Wiki View: Overview
 
-**Goal.** Make the existing on-disk Obsidian vault (`wiki/obsidian-vault/`) visible inside the Jarvis Desktop App. Replace the legacy "Notizen" sidebar tab (`MemoryView.tsx`, backed by the obsolete `data/core_memory.json` flat store) with a hybrid Wiki view: graph-first landing, file tree, rendered Markdown pages with clickable `[[wikilinks]]`, FTS5 search, plus a per-page "Open in Obsidian" button that hands editing off to the real Obsidian app via the `obsidian://` URL scheme. Read-only — writes still happen exclusively through the `WikiCurator` (B1) or the user's manual edits in Obsidian.
+**Goal.** Make the existing on-disk Obsidian vault (`wiki/obsidian-vault/`) visible inside the Nexus Desktop App. Replace the legacy "Notizen" sidebar tab (`MemoryView.tsx`, backed by the obsolete `data/core_memory.json` flat store) with a hybrid Wiki view: graph-first landing, file tree, rendered Markdown pages with clickable `[[wikilinks]]`, FTS5 search, plus a per-page "Open in Obsidian" button that hands editing off to the real Obsidian app via the `obsidian://` URL scheme. Read-only — writes still happen exclusively through the `WikiCurator` (B1) or the user's manual edits in Obsidian.
 
 **This document is the single source of truth for B3.** All four parallel coding agents read this first, then their own `AGENT-X-*.md` briefing.
 
@@ -12,7 +12,7 @@ Mockup reference (visual contract for the final UI): `<USER_HOME>\Desktop\b3-wik
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│  Jarvis Desktop App  (pywebview + FastAPI + React)                  │
+│  Nexus Desktop App  (pywebview + FastAPI + React)                  │
 │                                                                     │
 │  ┌──────────────────────────────┐                                   │
 │  │ React: WikiView.tsx          │ ← Agent B                         │
@@ -55,10 +55,10 @@ B3 is a **pure view layer**. It does not author wiki content. It does not write 
 
 | Code | Name | Owns | One-sentence mission |
 |------|------|------|----------------------|
-| **A** | `backend-api` | `jarvis/ui/web/wiki_routes.py` (new), `jarvis/ui/web/server.py` registration | Expose the on-disk vault as a JSON API: tree, page, graph, backlinks, search. Wraps existing `PageRepository` + `VaultIndex` + `VaultSearch`. No business logic. |
-| **B** | `react-tab` | `jarvis/ui/web/frontend/src/views/WikiView.tsx` (new), `Sidebar.tsx` label change, `MemoryView.tsx` deletion | Build the React tab that replaces "Notizen". Tree + Page-render + frontmatter pills + crumb + backlinks panel. No graph, no search, no live-reload — those come from C and D. |
-| **C** | `graph-and-search` | `jarvis/ui/web/frontend/src/components/wiki/WikiGraph.tsx` (new), `WikiSearch.tsx` (new) | Force-graph visualisation of `[[wikilinks]]` + Ctrl-K full-text search bar. Plugs into Agent B's tab as a default landing view. |
-| **D** | `live-reload-and-obsidian` | `jarvis/memory/wiki/watcher.py` (new), `jarvis/ui/web/frontend/src/hooks/useWikiLive.ts` (new), per-page "Open in Obsidian" button wiring | Watchdog on `wiki/obsidian-vault/`, WebSocket push on file change, React Query invalidation hook. Plus `obsidian://` URL-scheme button with graceful fallback when Obsidian is not installed. |
+| **A** | `backend-api` | `nexus/ui/web/wiki_routes.py` (new), `nexus/ui/web/server.py` registration | Expose the on-disk vault as a JSON API: tree, page, graph, backlinks, search. Wraps existing `PageRepository` + `VaultIndex` + `VaultSearch`. No business logic. |
+| **B** | `react-tab` | `nexus/ui/web/frontend/src/views/WikiView.tsx` (new), `Sidebar.tsx` label change, `MemoryView.tsx` deletion | Build the React tab that replaces "Notizen". Tree + Page-render + frontmatter pills + crumb + backlinks panel. No graph, no search, no live-reload — those come from C and D. |
+| **C** | `graph-and-search` | `nexus/ui/web/frontend/src/components/wiki/WikiGraph.tsx` (new), `WikiSearch.tsx` (new) | Force-graph visualisation of `[[wikilinks]]` + Ctrl-K full-text search bar. Plugs into Agent B's tab as a default landing view. |
+| **D** | `live-reload-and-obsidian` | `nexus/memory/wiki/watcher.py` (new), `nexus/ui/web/frontend/src/hooks/useWikiLive.ts` (new), per-page "Open in Obsidian" button wiring | Watchdog on `wiki/obsidian-vault/`, WebSocket push on file change, React Query invalidation hook. Plus `obsidian://` URL-scheme button with graceful fallback when Obsidian is not installed. |
 
 Agents work in **parallel** from `impl/b3-base`. The Wave-2 merge step is owned by the review agent (orchestrator), not by the four agents.
 
@@ -228,17 +228,17 @@ export function useWikiLive(): { connected: boolean; lastEventAt: number | null 
 Each agent works in **its own git worktree**, branched off `impl/b3-base`:
 
 ```
-<USER_HOME>\Desktop\jarvis-b3-agent-A\
-<USER_HOME>\Desktop\jarvis-b3-agent-B\
-<USER_HOME>\Desktop\jarvis-b3-agent-C\
-<USER_HOME>\Desktop\jarvis-b3-agent-D\
+<USER_HOME>\Desktop\nexus-b3-agent-A\
+<USER_HOME>\Desktop\nexus-b3-agent-B\
+<USER_HOME>\Desktop\nexus-b3-agent-C\
+<USER_HOME>\Desktop\nexus-b3-agent-D\
 ```
 
 Worktree branch names: `impl/b3-agent-A`, `…B`, `…C`, `…D`.
 
 The agent **must** run `pip install -e . --no-deps` in its worktree before any other action (editable-install pin trap — see BUG-006, BUG-014 episode 2).
 
-For frontend agents (B, C, D-frontend): `cd jarvis/ui/web/frontend && npm install` before `npm run build` so the package-lock matches.
+For frontend agents (B, C, D-frontend): `cd nexus/ui/web/frontend && npm install` before `npm run build` so the package-lock matches.
 
 ### 5.2 Commits
 
@@ -271,7 +271,7 @@ If `post-flight.log` shows new failures that are not in `pre-flight.log`, the ag
 Frontend agents additionally run:
 
 ```powershell
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm run build           # must succeed
 npx tsc --noEmit -p .   # zero TypeScript errors
 ```
@@ -314,17 +314,17 @@ After all four agents commit and report, the review agent:
 5. Runs the integration smoke test:
    ```powershell
    python -m pytest tests/integration/ui/wiki/ -q
-   cd jarvis/ui/web/frontend && npm run build && npx tsc --noEmit -p .
+   cd nexus/ui/web/frontend && npm run build && npx tsc --noEmit -p .
    ```
 6. Runs the live walk-through:
-   - Launch desktop app: `Start-Process pythonw -ArgumentList "-m","jarvis.ui.web.launcher"`
+   - Launch desktop app: `Start-Process pythonw -ArgumentList "-m","nexus.ui.web.launcher"`
    - Click sidebar tab where "Notizen" used to be — sees the new Wiki view.
    - Lands on the graph view, sees 3 nodes (sam, alex, pixel-art-editor).
    - Clicks the `sam` node → page loads, frontmatter pills visible, body rendered.
    - Clicks the `[[alex]]` wikilink in the body → navigates to alex.md.
    - Clicks "In Obsidian öffnen" — either Obsidian launches the file (if installed) or a toast says "Obsidian nicht verfügbar — Datei: entities/alex.md". <!-- i18n-allow -->
    - Triggers a live test: manually adds a file `entities/test-live.md` via the terminal. Within ~1 s the tree updates, the new file appears, the graph re-fetches.
-   - Voice command: "Hey Jarvis, schreib in dein Wiki: meine Lieblingsfarbe ist Blau" — wait ~10 s — the Wiki tab auto-refreshes, alex.md shows the new fact.
+   - Voice command: "Hey Nexus, schreib in dein Wiki: meine Lieblingsfarbe ist Blau" — wait ~10 s — the Wiki tab auto-refreshes, alex.md shows the new fact.
 
 If the walk-through passes, B3 is done.
 
@@ -334,7 +334,7 @@ If the walk-through passes, B3 is done.
 
 - All four agent branches merged into `impl/b3-base` without breaking the §6 pre-flight test set.
 - New integration tests under `tests/integration/ui/wiki/` are green.
-- The §7 walk-through succeeds end-to-end on a live Jarvis instance.
+- The §7 walk-through succeeds end-to-end on a live Nexus instance.
 - `MemoryView.tsx` is deleted; the sidebar slot points to `WikiView.tsx`.
 - `docs/plans/b3/00-OVERVIEW.md` (this file) gets a final section `## Outcome` appended.
-- The dashboard `jarvis-status-dashboard.html` gets B3 flipped to "done" and B6 marked "next".
+- The dashboard `nexus-status-dashboard.html` gets B3 flipped to "done" and B6 marked "next".

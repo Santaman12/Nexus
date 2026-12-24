@@ -8,10 +8,10 @@ import json
 
 import pytest
 
-from jarvis.agent_chat import media
-from jarvis.agent_chat.runner_cli import _content_text
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
+from nexus.agent_chat import media
+from nexus.agent_chat.runner_cli import _content_text
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
 
 PNG = b"\x89PNG\r\n\x1a\nexample image bytes"
 
@@ -79,7 +79,7 @@ def test_binary_receipt_shapes_become_small_durable_links(tmp_path, shape):
 def test_extensionless_urls_keep_their_media_hint(tmp_path, shape):
     result = normalize(tmp_path, shape)
     assert len(result) == 2
-    assert "#jarvis-media=" in result[1]["payload"]["text"]
+    assert "#nexus-media=" in result[1]["payload"]["text"]
     assert "?id=1" in result[1]["payload"]["text"]
 
 
@@ -189,7 +189,7 @@ def test_backend_and_renderer_recognize_the_same_media_extensions():
 
     source = (
         Path(__file__).resolve().parents[3]
-        / "jarvis/ui/web/frontend/src/components/agentchat/ChatMarkdown.tsx"
+        / "nexus/ui/web/frontend/src/components/agentchat/ChatMarkdown.tsx"
     ).read_text(encoding="utf-8")
     block = source.split("const EXTENSIONS:", 1)[1].split("};", 1)[0]
     frontend = dict(re.findall(r'(\w+): "(image|video|audio)"', block))
@@ -200,7 +200,7 @@ def test_archived_video_supports_byte_ranges_for_seeking(tmp_path):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from jarvis.ui.web.outputs_routes import router
+    from nexus.ui.web.outputs_routes import router
 
     cwd = tmp_path / "work"
     cwd.mkdir()
@@ -291,7 +291,7 @@ def test_claude_shaped_content_does_not_discard_non_text_media():
 
 @pytest.mark.parametrize("provider", ["openai", "google", "openai-codex", "arbitrary-cli"])
 def test_service_persists_and_streams_media_for_any_provider(tmp_path, monkeypatch, provider):
-    monkeypatch.setenv("JARVIS_ISOLATION_ROOT", str(tmp_path / "archive"))
+    monkeypatch.setenv("NEXUS_ISOLATION_ROOT", str(tmp_path / "archive"))
     store = AgentChatStore(tmp_path / "chat.db")
     session = store.create_session(provider=provider, model="", effort="", cwd=str(tmp_path))
     service = AgentChatService(store)

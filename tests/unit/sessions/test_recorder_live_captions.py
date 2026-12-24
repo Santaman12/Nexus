@@ -10,16 +10,16 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     VoiceSessionEnded,
     VoiceSessionStarted,
     VoiceTranscriptUpdated,
     VoiceTurnCompleted,
     VoiceTurnStarted,
 )
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 async def _start_call(bus: EventBus, session_id: str, turn_id: str) -> None:
@@ -65,7 +65,7 @@ async def test_running_call_is_the_latest_turn_not_the_previous_call(tmp_path) -
                 session_id="old-call",
                 turn_id="old-turn",
                 user_text="Send the macOS task.",
-                jarvis_text="Sent.",
+                nexus_text="Sent.",
             )
         )
         await bus.publish(VoiceSessionEnded(source_layer="test", session_id="old-call"))
@@ -83,7 +83,7 @@ async def test_running_call_is_the_latest_turn_not_the_previous_call(tmp_path) -
         assert latest.user_text == "Create a Trendfinder agent"
         assert latest.ended_ms is None
         scoped = store.get_latest_user_turn(session_id="new-call")
-        assert scoped is not None and scoped.jarvis_text == "On it."
+        assert scoped is not None and scoped.nexus_text == "On it."
     finally:
         store.close()
 
@@ -113,7 +113,7 @@ async def test_call_sealed_before_its_archive_keeps_its_words(tmp_path) -> None:
 
         (turn,) = store.get_turns("call")
         assert turn.user_text == "Hello and more"
-        assert turn.jarvis_text == "Hi."
+        assert turn.nexus_text == "Hi."
         assert turn.ended_ms is not None
     finally:
         store.close()

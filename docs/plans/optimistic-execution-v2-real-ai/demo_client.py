@@ -85,13 +85,13 @@ async def main() -> None:
         r = await client.post("/api/utterance", json={"text": prompt, "session_id": session_id})
         dt_ms = (time.perf_counter() - t0) * 1000.0
         print(f"\n[you]    {prompt}")
-        print(f"[jarvis] (instant HTTP ack, {dt_ms:.1f} ms)  {r.json()['ack']}\n")
+        print(f"[nexus] (instant HTTP ack, {dt_ms:.1f} ms)  {r.json()['ack']}\n")
 
         if args.oops:
             await asyncio.sleep(1.5)  # let the worker discover the missing info
             resp = (await client.post("/api/vad/speech_ended", json={"session_id": session_id})).json()
             for c in resp.get("corrections", []):
-                print(f"[jarvis] (organic correction @ turn-boundary)  {c}")
+                print(f"[nexus] (organic correction @ turn-boundary)  {c}")
             reader.cancel()
         else:
             try:

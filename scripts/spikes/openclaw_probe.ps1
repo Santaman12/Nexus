@@ -11,7 +11,7 @@
       2. OpenClaw installiert, `openclaw --version` antwortet.
          (a) `npm i -g openclaw` ODER
          (b) git clone + `pnpm install` + `pnpm link --global` aus dem Repo.
-      3. Provider-API-Key aus dem Personal-Jarvis Credential Manager als ENV
+      3. Provider-API-Key aus dem Personal-Nexus Credential Manager als ENV
          gesetzt. Skript leitet aus -Model den passenden Provider-Slug und
          ENV-Var-Namen ab (siehe Resolve-ProviderEnv unten).
 
@@ -20,16 +20,16 @@
 
 .PARAMETER Model
     Modell fuer den Test-Run. Default: "google/gemini-3.1-pro-preview"
-    (matcht jarvis.toml [brain.providers.gemini].deep_model — das Frontier-
+    (matcht nexus.toml [brain.providers.gemini].deep_model — das Frontier-
     Premium-Modell). Andere getestete Pfade: "google/gemini-3-flash-preview"
     (cheap-Path), "anthropic/claude-opus-4-7", "openai/gpt-5.5".
 
-    Provider->ENV-Mapping (aus jarvis.toml + OpenClaw-Slugs):
+    Provider->ENV-Mapping (aus nexus.toml + OpenClaw-Slugs):
       google/*        -> GEMINI_API_KEY (oder GOOGLE_API_KEY als Fallback)
       anthropic/*     -> ANTHROPIC_API_KEY
       openai/*        -> OPENAI_API_KEY
       openrouter/*    -> OPENROUTER_API_KEY
-      xai/*           -> XAI_API_KEY (Personal-Jarvis: 'grok'-Slug)
+      xai/*           -> XAI_API_KEY (Personal-Nexus: 'grok'-Slug)
       groq/*          -> GROQ_API_KEY
 
 .PARAMETER LogDir

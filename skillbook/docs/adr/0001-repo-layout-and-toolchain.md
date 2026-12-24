@@ -5,7 +5,7 @@
 
 ## Context
 
-The goal requires Python 3.12, `uv` for dependency management, a `pyproject.toml`, and `.venv/` in the skillbook root. The codebase will host five modules (ace-core, symcon-bridge, memory-layer, guardrails, p2p-sync) that must not pollute the parent Personal-Jarvis package.
+The goal requires Python 3.12, `uv` for dependency management, a `pyproject.toml`, and `.venv/` in the skillbook root. The codebase will host five modules (ace-core, symcon-bridge, memory-layer, guardrails, p2p-sync) that must not pollute the parent Personal-Nexus package.
 
 ## Decision
 
@@ -22,5 +22,5 @@ The goal requires Python 3.12, `uv` for dependency management, a `pyproject.toml
 
 ## Alternatives considered
 
-- **Flat-package layout** (`skillbook/{module}/`): rejected because parent dir already has many sub-packages and import collisions are a known recurring class of bug in Personal Jarvis (see parent BUG-006 four-layer restore trap).
+- **Flat-package layout** (`skillbook/{module}/`): rejected because parent dir already has many sub-packages and import collisions are a known recurring class of bug in Personal Nexus (see parent BUG-006 four-layer restore trap).
 - **Editable install only, no `sys.path` fallback**: rejected because the verification command should work even before `uv pip install -e .` runs, to keep the smoke loop trivial.

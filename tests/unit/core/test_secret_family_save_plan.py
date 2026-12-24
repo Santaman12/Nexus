@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core import config as cfg
+from nexus.core import config as cfg
 
 
 @pytest.fixture
@@ -37,8 +37,8 @@ def test_primary_slots_are_family_primaries() -> None:
         ("realtime_gemini_api_key", "gemini"),
         ("realtime_openai_api_key", "openai"),
         ("realtime_vertex_api_key", "vertex"),
-        ("jarvis_agent_gemini_api_key", "gemini"),
-        ("jarvis_agent_anthropic_api_key", "claude-api"),
+        ("nexus_agent_gemini_api_key", "gemini"),
+        ("nexus_agent_anthropic_api_key", "claude-api"),
         ("codex_openai_api_key", "openai"),
     ],
 )
@@ -56,11 +56,11 @@ def test_legacy_aliases_and_foreign_slots_have_no_scope() -> None:
 def test_family_scoped_slots_enumerate_every_surface() -> None:
     assert set(cfg.secret_family_scoped_slots("gemini")) == {
         "realtime_gemini_api_key",
-        "jarvis_agent_gemini_api_key",
+        "nexus_agent_gemini_api_key",
     }
     assert set(cfg.secret_family_scoped_slots("openai")) == {
         "realtime_openai_api_key",
-        "jarvis_agent_openai_api_key",
+        "nexus_agent_openai_api_key",
         "codex_openai_api_key",
     }
 
@@ -94,7 +94,7 @@ def test_unscoped_slot_is_written_verbatim(store: dict[str, str]) -> None:
 
 def test_different_key_on_scoped_surface_requires_a_choice(store: dict[str, str]) -> None:
     store["gemini_api_key"] = "AIza-one"
-    plan = cfg.plan_secret_save("jarvis_agent_gemini_api_key", "AIza-two")
+    plan = cfg.plan_secret_save("nexus_agent_gemini_api_key", "AIza-two")
     assert plan.choice_required
     assert plan.writes == () and plan.deletes == ()
     assert plan.choice_kind == "dedicated_vs_family"
@@ -103,15 +103,15 @@ def test_different_key_on_scoped_surface_requires_a_choice(store: dict[str, str]
 
 def test_scope_here_keeps_the_second_key_local(store: dict[str, str]) -> None:
     store["gemini_api_key"] = "AIza-one"
-    plan = cfg.plan_secret_save("jarvis_agent_gemini_api_key", "AIza-two", "here")
-    assert plan.writes == ("jarvis_agent_gemini_api_key",)
+    plan = cfg.plan_secret_save("nexus_agent_gemini_api_key", "AIza-two", "here")
+    assert plan.writes == ("nexus_agent_gemini_api_key",)
     assert plan.deletes == ()
 
 
 def test_scope_everywhere_replaces_family_and_drops_old_mirrors(store: dict[str, str]) -> None:
     store["gemini_api_key"] = "AIza-one"
     store["realtime_gemini_api_key"] = "AIza-one"  # mirror of the old key
-    store["jarvis_agent_gemini_api_key"] = "AIza-third"  # deliberate own key
+    store["nexus_agent_gemini_api_key"] = "AIza-third"  # deliberate own key
     plan = cfg.plan_secret_save("realtime_gemini_api_key", "AIza-two", "everywhere")
     assert plan.writes == ("gemini_api_key",)
     # The realtime copy of the OLD key goes; the agent's third key is a choice

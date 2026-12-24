@@ -4,7 +4,7 @@
 
 ## Context
 
-Personal Jarvis can — and routinely does — confirm actions it is not capable of
+Personal Nexus can — and routinely does — confirm actions it is not capable of
 performing. Classic example from production: a user says "Send an email to
 Sam" and the Ack-Brain replies "wird erledigt" while no email capability <!-- i18n-allow -->
 exists anywhere in the running process. The TTS happily reads the phantom
@@ -13,14 +13,14 @@ success; the mail is never sent; the user is deceived.
 This is not a hallucination of the LLM in isolation — it is a *structural
 coupling failure*. The brain layer and the critic layer both run against a model
 of the world that is independent of the actual executable surface. There is no
-authoritative list of what the running Jarvis instance can do, so nothing can
+authoritative list of what the running Nexus instance can do, so nothing can
 enforce the gap between "what the LLM says it will do" and "what a registered
 tool can actually execute".
 
 Three existing architectural decisions make the problem worse:
 
-**AD-9 (jarvis-agents-bridge.md):** The Critic currently ratifies empty diffs for
-non-file tasks. A Jarvis-Agent mission can complete with no file changes, no
+**AD-9 (nexus-agents-bridge.md):** The Critic currently ratifies empty diffs for
+non-file tasks. A Nexus-Agent mission can complete with no file changes, no
 tool-call evidence, and a positive `success=True` from the Critic if the worker
 text *says* the task is done. For `requires_evidence=True` capabilities this is
 a silent lie.
@@ -38,7 +38,7 @@ a result. This is exactly the hallucination class this ADR addresses.
 The pre-existing anti-drift pattern (`docs/anti-drift-three-layer.md`) already
 solves *string-enum drift* by treating a vocabulary as a versioned contract.
 This ADR applies the same philosophy one layer higher: the *capability
-vocabulary* — what Jarvis can do — must be a versioned, registered contract, and
+vocabulary* — what Nexus can do — must be a versioned, registered contract, and
 every layer that references that vocabulary (brain, gate, critic) must read from
 the same source of truth.
 
@@ -46,7 +46,7 @@ the same source of truth.
 
 ### 1. Single Source of Truth: `CapabilityRegistry`
 
-A new module `jarvis/core/capabilities.py` defines `Capability` (frozen
+A new module `nexus/core/capabilities.py` defines `Capability` (frozen
 dataclass) and `CapabilityRegistry` (runtime singleton). Every tool, MCP
 server, harness adapter, and local-action pattern that is reachable via the
 voice path **must** be registered in the `CapabilityRegistry` at boot. No
@@ -68,18 +68,18 @@ class Capability:
 
 Seeding at boot (`bootstrap`):
 1. `ROUTER_TOOLS` frozenset → one `Capability` per tool, verbs and objects from
-   a static seed map in `jarvis/core/capabilities_seed.py`.
+   a static seed map in `nexus/core/capabilities_seed.py`.
 2. `MCPRegistry.load` → `CapabilityRegistry.register(...)` for every namespaced
    MCP tool, verbs derived best-effort from schema descriptions plus optional
-   user overrides in `[capabilities.mcp.<server>.<tool>]` in `jarvis.toml`.
-3. Harness adapters (`jarvis_agent`, `mcp-remote`, `python-script`) → register their
+   user overrides in `[capabilities.mcp.<server>.<tool>]` in `nexus.toml`.
+3. Harness adapters (`nexus_agent`, `mcp-remote`, `python-script`) → register their
    action surface.
 4. Local-action-gate patterns → register `open_app`, `type_text`, `hotkey`,
    `reset_orb_position`, `terminal_count`.
 
 ### 2. Pre-Generation Gate (two insertion points, regex-only)
 
-**(a) `jarvis/brain/local_action_gate.py`** — after `_normalize()`, before
+**(a) `nexus/brain/local_action_gate.py`** — after `_normalize()`, before
 pattern checks, add:
 
 ```python
@@ -94,10 +94,10 @@ if registry.has_action_intent(normalized) and \
 New `LocalActionMode.UNSUPPORTED` routes directly to TTS; the brain is never
 called. This is intentionally AP-11 compliant — no LLM, regex-only.
 
-**(b) `jarvis/brain/manager.py`** — sibling check `_capability_resolves(text)`
+**(b) `nexus/brain/manager.py`** — sibling check `_capability_resolves(text)`
 alongside the existing `_should_force_spawn` heuristic. If
 `has_action_intent AND NOT _capability_resolves AND NOT _is_smalltalk`:
-skip brain dispatch and Jarvis-Agent spawn; emit the deterministic UNSUPPORTED
+skip brain dispatch and Nexus-Agent spawn; emit the deterministic UNSUPPORTED
 response via the same TTS path as a short reply.
 
 Deterministic response phrasing (no LLM, constant strings):
@@ -118,7 +118,7 @@ A hard rule is appended:
 > user asks for one, respond with: "Das kann ich noch nicht — mir fehlt das  <!-- i18n-allow -->
 > passende Werkzeug." Do not invent tools.
 
-**3b. Ack-Brain forbidden vocabulary** (`jarvis/brain/ack_brain/persona_prompt.py`)
+**3b. Ack-Brain forbidden vocabulary** (`nexus/brain/ack_brain/persona_prompt.py`)
 — extend the forbidden vocabulary with action-promise patterns:
 `"mache ich"`, `"wird erledigt"`, `"ist gesendet"`, `"ist eingetragen"`,  <!-- i18n-allow -->
 `"kümmere mich"`, `"I'll do that"`, `"will be sent"`, `"will be scheduled"`,  <!-- i18n-allow -->
@@ -130,9 +130,9 @@ tool-call evidence. If the mission's resolved `Capability` has
 `requires_evidence=True` and no tool-call evidence is present, `CriticVerdict`
 is `success=False` with `reason="capability_not_executed"`. `summary_de` is
 derived from tool-call evidence via `summarise_from_tool_calls(calls)` in
-`jarvis/missions/critic/summary.py`, not from the worker's text claim.
+`nexus/missions/critic/summary.py`, not from the worker's text claim.
 
-For Jarvis-Agent missions in the current Welle-2 mock state (no tool-call telemetry
+For Nexus-Agent missions in the current Welle-2 mock state (no tool-call telemetry
 streaming), the Critic **defaults to `success=False`** for
 `requires_evidence=True` capabilities. This conservative default is intentional
 and will be relaxed in Welle 3 when proper tool-call telemetry lands.
@@ -141,11 +141,11 @@ and will be relaxed in Welle 3 when proper tool-call telemetry lands.
 
 Adding a new capability (e.g. a Gmail MCP server) requires:
 
-1. Register the server via `mcp.json` or `jarvis.mcp` entry-point group.
+1. Register the server via `mcp.json` or `nexus.mcp` entry-point group.
 2. `MCPRegistry.load` automatically calls `CapabilityRegistry.register(...)` for
    each namespaced tool — **zero edits** to brain, gate, filter, or critic.
 3. Optional: override verbs/objects via `[capabilities.mcp.gmail.send_mail]` in
-   `jarvis.toml`.
+   `nexus.toml`.
 
 See `docs/plans/capability-coupling/EXTENSIBILITY.md` for the step-by-step
 contributor guide.
@@ -180,11 +180,11 @@ contributor guide.
   (Section 4) is designed to make this cost negligible when the adapter already
   exists.
 - The Critic will conservatively fail `requires_evidence=True` missions that use
-  the Welle-2 mock Jarvis-Agents path (no tool-call telemetry). This is the correct
+  the Welle-2 mock Nexus-Agents path (no tool-call telemetry). This is the correct
   default — accepting unverifiable success claims is the bug this ADR fixes.
   Welle-3 tool-call telemetry resolves this at the Critic layer; the gate and
   prompt layers are unaffected.
-- The output filter (`jarvis/brain/output_filter.py`) is **not touched**. This
+- The output filter (`nexus/brain/output_filter.py`) is **not touched**. This
   is intentional (AP-11 preservation). Post-generation scrubbing is the wrong
   layer for capability enforcement; the gate is pre-generation.
 
@@ -213,7 +213,7 @@ When an action-intent has no matching capability, present the user with an
 approval prompt asking them to confirm before attempting. Rejected because this
 is the anti-confirmation-fatigue contract violation documented in the memory
 entry `feedback_no_nagging.md` and the global ADR-0011 alternative analysis.
-The correct UX is a clear "I cannot do that yet" with a path to teach Jarvis,
+The correct UX is a clear "I cannot do that yet" with a path to teach Nexus,
 not a confirmation loop for phantom capability.
 
 ## Cross-References
@@ -221,13 +221,13 @@ not a confirmation loop for phantom capability.
 - Spec: `docs/plans/capability-coupling/SPEC.md`
 - Extensibility guide: `docs/plans/capability-coupling/EXTENSIBILITY.md`
 - Implementation:
-  - `jarvis/core/capabilities.py` (new — Agent A)
-  - `jarvis/core/capabilities_seed.py` (new — Agent A)
-  - `jarvis/brain/local_action_gate.py` (extended — Agent B)
-  - `jarvis/brain/manager.py` (prompt + gate — Agent C)
-  - `jarvis/brain/ack_brain/persona_prompt.py` (forbidden vocab — Agent C)
-  - `jarvis/missions/critic/runner.py` (honesty gate — Agent D)
-  - `jarvis/missions/critic/summary.py` (new — Agent D)
+  - `nexus/core/capabilities.py` (new — Agent A)
+  - `nexus/core/capabilities_seed.py` (new — Agent A)
+  - `nexus/brain/local_action_gate.py` (extended — Agent B)
+  - `nexus/brain/manager.py` (prompt + gate — Agent C)
+  - `nexus/brain/ack_brain/persona_prompt.py` (forbidden vocab — Agent C)
+  - `nexus/missions/critic/runner.py` (honesty gate — Agent D)
+  - `nexus/missions/critic/summary.py` (new — Agent D)
 - Tests:
   - `tests/unit/core/test_capabilities.py` (Agent A)
   - `tests/unit/brain/test_local_action_gate.py` (Agent B)
@@ -236,5 +236,5 @@ not a confirmation loop for phantom capability.
   - `tests/integration/test_capability_coupling_e2e.py` (this ADR — Agent E)
 - Bug register: `docs/BUGS.md` — BUG-028 Capability Hallucination
 - Sibling pattern: `docs/anti-drift-three-layer.md`
-- Jarvis-Agents bridge: `docs/jarvis-agents-bridge.md` AD-9 (Critic + risk-tier)
-- Welle-3 telemetry: Jarvis-Agents bridge contract AP-OC7
+- Nexus-Agents bridge: `docs/nexus-agents-bridge.md` AD-9 (Critic + risk-tier)
+- Welle-3 telemetry: Nexus-Agents bridge contract AP-OC7

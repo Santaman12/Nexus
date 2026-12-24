@@ -1,7 +1,7 @@
 """``POST /api/skills/import-local`` — the bridge for externally-authored skills.
 
 Live forensic 2026-08-12: every skill the maintainer "built" lived in a coding
-agent's folder (``.claude/skills/<name>/``) that the Jarvis registry never
+agent's folder (``.claude/skills/<name>/``) that the Nexus registry never
 scans, so the brain could not know them. This route copies such a folder into
 the user skills directory — the documented manual install path, automated.
 
@@ -17,8 +17,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from jarvis.skills.registry import SkillRegistry
-from jarvis.ui.web import skills_routes as routes
+from nexus.skills.registry import SkillRegistry
+from nexus.ui.web import skills_routes as routes
 
 _CLAUDE_CODE_STYLE = (
     "---\n"

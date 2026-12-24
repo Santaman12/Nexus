@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.mcp.agents import tokens as tk
+from nexus.mcp.agents import tokens as tk
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def store(tmp_path: Path) -> tk.TokenStore:
 def test_a_token_is_returned_once_and_stored_only_as_a_hash(store: tk.TokenStore) -> None:
     token, secret = store.issue(name="Claude Desktop - MacBook", scope="work")
 
-    assert secret.startswith("jarvis_mcp_")
+    assert secret.startswith("nexus_mcp_")
     assert token.token_id in secret
     assert secret not in json.dumps(json.loads(store.path.read_text(encoding="utf-8")))
     # The public view is what a UI or a log may show.
@@ -40,7 +40,7 @@ def test_verify_accepts_the_real_secret_and_nothing_else(store: tk.TokenStore) -
     assert store.verify(secret) is not None
     assert store.verify(secret).token_id == token.token_id
     assert store.verify(secret + "x") is None
-    assert store.verify(f"jarvis_mcp_{token.token_id}_wrong") is None
+    assert store.verify(f"nexus_mcp_{token.token_id}_wrong") is None
     assert store.verify("some-control-key") is None
     assert store.verify(None) is None
     assert store.verify("") is None
@@ -122,7 +122,7 @@ def test_full_scope_is_everything() -> None:
 
 def test_every_dangerous_tool_is_classified() -> None:
     """No tool may be dangerous and yet fall outside all three scopes."""
-    from jarvis.mcp.agents import TOOLS
+    from nexus.mcp.agents import TOOLS
 
     for tool in TOOLS:
         reachable = [s for s in tk.SCOPES if tk.allows(s, tool.name, dangerous=tool.dangerous)]

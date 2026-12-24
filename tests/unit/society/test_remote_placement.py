@@ -2,7 +2,7 @@
 
 Runs against the real in-process SSH server (``tests/fakes/fake_ssh_server``):
 the roster stores and validates ``computer_id``, the agent's shell commands
-run inside ``~/jarvis-agents/<agent>`` on that machine, and a CLI turn is
+run inside ``~/nexus-agents/<agent>`` on that machine, and a CLI turn is
 started there with a rewritten argv and read back line by line.
 """
 
@@ -18,16 +18,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat import remote_cli
-from jarvis.computers import identity, service
-from jarvis.computers.service import ComputerService
-from jarvis.computers.store import ComputerStore
-from jarvis.society import remote
-from jarvis.society.failure_reasons import FailureReason
-from jarvis.society.roster import Roster, RosterError
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.store import SocietyStore
-from jarvis.ui.web.society_routes import router
+from nexus.agent_chat import remote_cli
+from nexus.computers import identity, service
+from nexus.computers.service import ComputerService
+from nexus.computers.store import ComputerStore
+from nexus.society import remote
+from nexus.society.failure_reasons import FailureReason
+from nexus.society.roster import Roster, RosterError
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.store import SocietyStore
+from nexus.ui.web.society_routes import router
 from tests.fakes.fake_ssh_server import TEST_PASSWORD, FakeSshServer
 
 
@@ -57,7 +57,7 @@ def computers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ComputerServic
         if hasattr(module, "delete_secret"):
             monkeypatch.setattr(module, "delete_secret", box.delete)
     path = tmp_path / "computers.json"
-    monkeypatch.setattr("jarvis.computers.store.default_path", lambda: path)
+    monkeypatch.setattr("nexus.computers.store.default_path", lambda: path)
     svc = ComputerService(ComputerStore(path))
     monkeypatch.setattr(service, "_SERVICE", svc)
     return svc
@@ -115,7 +115,7 @@ async def test_unknown_computer_is_refused(roster: Roster, computers) -> None:  
 
 async def test_the_lead_always_stays_here(roster: Roster, vps) -> None:  # noqa: ANN001
     await roster.list()  # seeds nothing, but the lead can be created explicitly
-    lead, _ = await roster.create(name="Jarvis", tier="lead")
+    lead, _ = await roster.create(name="Nexus", tier="lead")
     with pytest.raises(RosterError):
         await roster.update(lead.agent_id, {"computer_id": vps.id})
 
@@ -174,7 +174,7 @@ async def test_shell_runs_inside_the_remote_workspace(
     # The login shell's PATH comes first, then each step stops on its own failure:
     # `cd x; ls` can no longer run its second half in the home folder.
     assert sent.startswith("PATH=/usr/local/bin:/usr/bin:/bin:")
-    assert 'cd "$HOME"/jarvis-agents/scout/sub || exit 97' in sent
+    assert 'cd "$HOME"/nexus-agents/scout/sub || exit 97' in sent
     assert sent.rstrip().endswith("ls -la")
     assert backend.where == "VPS (Linux, bash)"
 
@@ -209,7 +209,7 @@ def test_argv_is_rewritten_for_the_remote_machine() -> None:
         "--cd",
         r"C:\data\society\scout\workspace",
         "-c",
-        'mcp_servers.jarvis.url="http://127.0.0.1:47821"',
+        'mcp_servers.nexus.url="http://127.0.0.1:47821"',
         "-c",
         'sandbox_mode="workspace-write"',
     ]
@@ -217,7 +217,7 @@ def test_argv_is_rewritten_for_the_remote_machine() -> None:
         argv,
         binary="claude",
         local_cwd=r"C:\data\society\scout\workspace",
-        remote_cwd="/root/jarvis-agents/scout",
+        remote_cwd="/root/nexus-agents/scout",
         system_prompt_files={r"C:\tmp\identity.md": "You are Scout."},
     )
     assert out == [
@@ -227,7 +227,7 @@ def test_argv_is_rewritten_for_the_remote_machine() -> None:
         "You are Scout.",
         "exec",
         "--cd",
-        "/root/jarvis-agents/scout",
+        "/root/nexus-agents/scout",
         "-c",
         'sandbox_mode="workspace-write"',
     ]
@@ -243,7 +243,7 @@ def test_remote_env_carries_no_local_secrets() -> None:
 async def test_cli_turn_streams_from_the_remote_process(vps, ssh_server: FakeSshServer) -> None:  # noqa: ANN001
     async def handler(command: str, process: Any) -> bool:
         if "command -v" in command:
-            process.stdout.write("/root/jarvis-agents/scout\nfound\n")
+            process.stdout.write("/root/nexus-agents/scout\nfound\n")
             process.exit(0)
             return True
         if "exec claude" in command:
@@ -285,16 +285,16 @@ async def test_cli_turn_streams_from_the_remote_process(vps, ssh_server: FakeSsh
     # Started by an uploaded launcher: the login shell never reads the turn.
     launched = ssh_server.state.commands[-1]
     assert launched.startswith("PATH=/usr/local/bin:/usr/bin:/bin:")
-    assert '. "$HOME/.config/jarvis/agent.env"' in launched
-    assert "cd -- /root/jarvis-agents/scout || exit 97" in launched
+    assert '. "$HOME/.config/nexus/agent.env"' in launched
+    assert "cd -- /root/nexus-agents/scout || exit 97" in launched
     assert "export CI=1" in launched and "export NO_COLOR=1" in launched
-    prompt_file = "/home/test/jarvis-agents/.launch/scout-prompt-0.md"
+    prompt_file = "/home/test/nexus-agents/.launch/scout-prompt-0.md"
     assert (
         "exec claude --print --output-format stream-json "
         f"--append-system-prompt-file {prompt_file}" in launched
     )
     assert "secret-path" not in launched
-    uploaded = (ssh_server.sftp_root / "jarvis-agents/.launch/scout-prompt-0.md").read_text()
+    uploaded = (ssh_server.sftp_root / "nexus-agents/.launch/scout-prompt-0.md").read_text()
     assert uploaded.startswith("You are Scout.") and '"VPS"' in uploaded
 
 
@@ -304,7 +304,7 @@ async def test_a_cancelled_turn_ends_its_process_group(vps, ssh_server: FakeSshS
 
     async def handler(command: str, process: Any) -> bool:
         if "command -v" in command:
-            process.stdout.write("/root/jarvis-agents/scout\nfound\n")
+            process.stdout.write("/root/nexus-agents/scout\nfound\n")
             process.exit(0)
             return True
         if "exec claude" in command:
@@ -329,12 +329,12 @@ async def test_a_cancelled_turn_ends_its_process_group(vps, ssh_server: FakeSshS
     )
     launcher = next(c for c in ssh_server.state.commands if "exec claude" in c)
     assert "ps -o pgid= -p $$" in launcher
-    assert 'echo "${g:-$$}" > "$HOME"/jarvis-agents/.launch/scout.pid' in launcher
+    assert 'echo "${g:-$$}" > "$HOME"/nexus-agents/.launch/scout.pid' in launcher
 
     proc.kill()
     assert await asyncio.wait_for(proc.wait(), timeout=30) == 143
     stop = next(c for c in ssh_server.state.commands if "kill -TERM" in c)
-    assert 'kill -TERM -- "-$p"' in stop and "jarvis-agents/.launch/scout.pid" in stop
+    assert 'kill -TERM -- "-$p"' in stop and "nexus-agents/.launch/scout.pid" in stop
 
 
 async def test_missing_cli_on_the_remote_is_a_clear_sentence(
@@ -342,7 +342,7 @@ async def test_missing_cli_on_the_remote_is_a_clear_sentence(
 ) -> None:  # noqa: ANN001
     async def handler(command: str, process: Any) -> bool:
         if "command -v" in command:
-            process.stdout.write("/root/jarvis-agents/scout\nmissing\n")
+            process.stdout.write("/root/nexus-agents/scout\nmissing\n")
             process.exit(0)
             return True
         return False
@@ -371,7 +371,7 @@ async def test_placement_follows_the_society_roster(monkeypatch: pytest.MonkeyPa
         return agents.get(agent_id)
 
     fake_runtime = SimpleNamespace(roster=SimpleNamespace(get=get))
-    monkeypatch.setattr("jarvis.society.runtime.current_runtime", lambda: fake_runtime)
+    monkeypatch.setattr("nexus.society.runtime.current_runtime", lambda: fake_runtime)
 
     def chat(surface: str, sid: str) -> SimpleNamespace:
         return SimpleNamespace(surface=surface, session_id=sid)
@@ -381,4 +381,4 @@ async def test_placement_follows_the_society_roster(monkeypatch: pytest.MonkeyPa
         chat("society", "society:scout:routine:task1:run1")
     ) == ("c_1", "scout")
     assert await remote.placement_for_session(chat("society", "society:here")) is None
-    assert await remote.placement_for_session(chat("jarvis", "society:scout")) is None
+    assert await remote.placement_for_session(chat("nexus", "society:scout")) is None

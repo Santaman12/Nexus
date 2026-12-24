@@ -145,13 +145,13 @@ def main() -> None:
     svg = render(elements)
     html_wrapper = (
         '<!doctype html><html><head><meta charset="utf-8">'
-        '<title>Personal Jarvis — Person <-> Jarvis Flow</title>'
+        '<title>Personal Nexus — Person <-> Nexus Flow</title>'
         '<style>html,body{margin:0;padding:0;background:#fafafa;height:100%;}'
         'svg{width:100vw;height:100vh;display:block;}'
         '.frame{position:fixed;top:8px;left:8px;background:rgba(255,255,255,.85);'
         'padding:6px 12px;border-radius:6px;font-family:system-ui;font-size:13px;color:#444;}'
         '</style></head><body>'
-        '<div class="frame">Personal Jarvis — Person &lt;-&gt; Jarvis end-to-end loop  ·  scroll &amp; pinch to zoom</div>'
+        '<div class="frame">Personal Nexus — Person &lt;-&gt; Nexus end-to-end loop  ·  scroll &amp; pinch to zoom</div>'
         + svg
         + '</body></html>'
     )

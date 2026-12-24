@@ -1,31 +1,31 @@
-# Personal Jarvis — Single Source of Truth
+# Personal Nexus — Single Source of Truth
 
-> **Purpose.** One self-contained, authoritative narrative of the entire Personal Jarvis
+> **Purpose.** One self-contained, authoritative narrative of the entire Personal Nexus
 > project — vision, philosophy, architecture, subsystems, and the hard-won engineering
 > lessons. Written to be read end-to-end (by a human or by an AI generating a summary,
 > presentation, or explainer). Synthesized from `AGENTS.md`, the cloud-first charter, the
 > architecture contracts, and the bug register.
 >
-> **Status:** Phases 0–7 live, plus Awareness (A0–A5), Knowledge Wiki, Jarvis-Agents bridge
+> **Status:** Phases 0–7 live, plus Awareness (A0–A5), Knowledge Wiki, Nexus-Agents bridge
 > (waves 1+4), Ack-Brain, and the CLI catalog. Cross-platform (Linux/macOS/Windows)
 > migration in progress.
 
 ---
 
-## 1. What Personal Jarvis Is
+## 1. What Personal Nexus Is
 
-Personal Jarvis is a **voice-driven meta-orchestrator**. It is *not* a classical voice
+Personal Nexus is a **voice-driven meta-orchestrator**. It is *not* a classical voice
 assistant that answers questions from a fixed skill list. The core pattern is a
 **Supervisor–Agent architecture**: a lightweight, fast "Talker" brain holds the
 conversation, and the moment real work appears, it dispatches that work to interchangeable
-**harnesses** — a Jarvis-Agents subprocess, a Codex CLI, Open Interpreter, a Python script, or
+**harnesses** — a Nexus-Agents subprocess, a Codex CLI, Open Interpreter, a Python script, or
 a remote MCP server — which execute in the background.
 
 The voice layer is just the interface. The intelligence is in the orchestration: deciding
 *what* needs doing, *who* should do it, *whether the result is correct*, and *how to
 recover* when it is not — all without breaking the flow of a single spoken conversation.
 
-**The defining UX contract:** one uninterrupted spoken conversation. The user talks; Jarvis
+**The defining UX contract:** one uninterrupted spoken conversation. The user talks; Nexus
 acknowledges instantly ("Geht klar"); work happens off the transcript; results are spoken
 back at the next natural turn boundary. The user never waits on a spinner.
 
@@ -50,7 +50,7 @@ Consequences that shape the whole codebase:
 - **Compute-device selection is CPU-first (ADR-0024).** The default device is always
   `cpu`; a GPU is used only when a component is *explicitly* asked for one via config
   **and** a capability verdict confirms it is usable. One central policy —
-  `jarvis/core/device.py::resolve_device` — expresses this: `auto`/empty/unknown resolve
+  `nexus/core/device.py::resolve_device` — expresses this: `auto`/empty/unknown resolve
   to CPU, an explicit `device = "cuda"` is the honored opt-in, and a known-bad GPU
   degrades to CPU with a logged warning. The capability verdict is *injected*, so the
   always-on wake path keeps its strict out-of-process inference gate (AP-25) while the
@@ -88,8 +88,8 @@ L0 OS/Hardware     Win32, CUDA, Mic/Speakers, global-hotkeys
 ```
 
 **The strict dependency rule.** Higher layers reach lower layers **only through protocols**
-(`jarvis/core/protocols.py`). Lateral communication happens **only** via typed events on the
-`EventBus` (`jarvis/core/bus.py`). This keeps the layers swappable and testable in isolation,
+(`nexus/core/protocols.py`). Lateral communication happens **only** via typed events on the
+`EventBus` (`nexus/core/bus.py`). This keeps the layers swappable and testable in isolation,
 and it is what lets the same orchestration core run on a Windows desktop or a headless VPS —
 only the bottom layers (L0–L2) change.
 
@@ -113,14 +113,14 @@ the first sentence while the rest is still being generated.
 
 ## 4. The Plugin System
 
-Plugins live under `jarvis/plugins/<group>/<name>.py` and register via `pyproject.toml`
-entry-points (`[project.entry-points."jarvis.<group>"]`). The system is **structural, not
+Plugins live under `nexus/plugins/<group>/<name>.py` and register via `pyproject.toml`
+entry-points (`[project.entry-points."nexus.<group>"]`). The system is **structural, not
 nominal**: a plugin must satisfy the *shape* of a protocol, but **must not import from
-`jarvis.*`** inside the plugin module. This keeps plugins decoupled and independently
+`nexus.*`** inside the plugin module. This keeps plugins decoupled and independently
 distributable.
 
-The seven frozen plugin groups: `jarvis.wakeword`, `jarvis.stt`, `jarvis.tts`,
-`jarvis.brain`, `jarvis.harness`, `jarvis.tool`, `jarvis.channel`.
+The seven frozen plugin groups: `nexus.wakeword`, `nexus.stt`, `nexus.tts`,
+`nexus.brain`, `nexus.harness`, `nexus.tool`, `nexus.channel`.
 
 After editing entry-points, you must re-run `pip install -e . --no-deps` to make the new
 plugin active — a subtle trap that has caused real "my fix doesn't work" incidents.
@@ -132,7 +132,7 @@ plugin active — a subtle trap that has caused real "my fix doesn't work" incid
 **Multi-provider is mandatory — never hardcode Anthropic/Claude.** The maintainer has no
 Anthropic API account; the primary brain is configured via `cfg.brain.primary` (currently
 Gemini), with a smart fallback chain in `BrainManager`. Five providers are wired:
-Claude-API, OpenRouter, OpenAI, Gemini, Grok. Runtime switching by voice ("Jarvis, switch to
+Claude-API, OpenRouter, OpenAI, Gemini, Grok. Runtime switching by voice ("Nexus, switch to
 Gemini") is a plan requirement.
 
 Background **workers** use the `claude-cli` backend via Claude Max OAuth (Sonnet) — this is
@@ -164,7 +164,7 @@ checks. Bypassing it skips all three.
 ## 7. Router Discipline (a pure dispatcher)
 
 The router-tier brain is a **pure dispatcher**, not an actor. Its entire tool surface is the
-`ROUTER_TOOLS` frozenset. Anything outside that set is delegated to Jarvis-Agents via
+`ROUTER_TOOLS` frozenset. Anything outside that set is delegated to Nexus-Agents via
 `spawn-worker`.
 
 A force-spawn heuristic decides when to dispatch heavy work:
@@ -173,7 +173,7 @@ A force-spawn heuristic decides when to dispatch heavy work:
 - **Action verb** (read/build/install/open/do/show + repair words) → spawn.
 - **External-system marker** (PR / repo / GitHub / issue) → spawn.
 
-**The Jarvis-Agent tier was deleted (Wave 4).** Only `"router"` remains. Re-introducing a
+**The Nexus-Agent tier was deleted (Wave 4).** Only `"router"` remains. Re-introducing a
 `SUB_TOOLS` set, or putting any supervisor-spawn action into a *worker* tool set,
 breaks the recursion guard — a worker would be able to
 spawn its own supervisor, causing an infinite loop. This is anti-pattern AP-5/AP-14.
@@ -191,7 +191,7 @@ Termin, Kalender. Hyphenated compounds are preserved (`Browser-Provider` stays i
 
 Two TTS paths are wired through the scrubber: the main utterance path
 (`_handle_utterance → _speak → tts.synthesize`) and the announcement path
-(`_on_announcement` — skill/Jarvis-Agent announcements and the Jarvis-Agents `summary_de` readback).
+(`_on_announcement` — skill/Nexus-Agent announcements and the Nexus-Agents `summary_de` readback).
 
 ---
 
@@ -227,7 +227,7 @@ Latency budgets are SLO-gated and regressions fail CI: p95 wake→ACK < 1.2 s, i
 | **7 Self-Mod** | Live | Config audit/writer/registry + three router tools (`list_mutable_settings`, `get_config_value`, `set_config_value`). Skill-author spawn pending registration. |
 | **Awareness A0–A5** | Live | State, story, salience, working-set, episode, recall-store, watchers, probes. Tools `awareness-snapshot`, `awareness-recall`. Hard rule: never on the voice critical path. |
 | **Knowledge Wiki** | Live | Curator, atomic writer, page repository, session rollup, voice bridge, scheduler. Tools `wiki-recall`, `wiki-page-read`, `wiki-ingest`. Long-term memory tier. |
-| **Jarvis-Agents bridge** | Waves 1+4 | Harness contract (AD-1..21). Live-bridge-as-default (Welle 2) + full live mode (Welle 3) open. |
+| **Nexus-Agents bridge** | Waves 1+4 | Harness contract (AD-1..21). Live-bridge-as-default (Welle 2) + full live mode (Welle 3) open. |
 | **Ack-Brain** | Live | Sub-second butler ACK before the deep brain replies. |
 | **CLI catalog + terminal** | Live | CLI discovery/install/probe + ConPTY terminal view. Tools `cli-tools`, `spawn-cli-worker`. |
 
@@ -247,7 +247,7 @@ Latency budgets are SLO-gated and regressions fail CI: p95 wake→ACK < 1.2 s, i
 ## 11. Cross-Platform Desktop Features (the six ports)
 
 Six features that were historically Windows-only are now cross-platform behind a shared
-capability seam (`jarvis/platform/`): a `detect_platform()` probe plus a cached frozen
+capability seam (`nexus/platform/`): a `detect_platform()` probe plus a cached frozen
 `Capabilities` snapshot. Each feature = one Protocol + one per-OS implementation + a
 `sys.platform` factory + a graceful logged null-fallback.
 
@@ -275,7 +275,7 @@ the *defense* is core project knowledge.
 1. **Four-layer restore trap** (BUG-006 → -014 → -015). A fix "works in tests" but the live
    app behaves unchanged after restart, because the change landed in a worktree / stale
    frontend build / RAM bundle / an editable-install pinned to a deleted clone.
-   *Defense:* `pwsh scripts/preflight.ps1` + `python -c "import jarvis; print(jarvis.__file__)"`.
+   *Defense:* `pwsh scripts/preflight.ps1` + `python -c "import nexus; print(nexus.__file__)"`.
 
 2. **Multi-layer enum drift** (BUG-008, four episodes). A vocabulary string (e.g. a mission
    status or hangup reason) added in only one of its five layers (Python ↔ SQL ↔ Pydantic ↔
@@ -283,13 +283,13 @@ the *defense* is core project knowledge.
    *Defense:* the five-layer pattern with a single source-of-truth constants file + a parity
    test, applied *preemptively* for any new wire-format enum.
 
-3. **Config drift** (BUG-010, triple-defense). Parallel sessions rewriting `jarvis.toml`
+3. **Config drift** (BUG-010, triple-defense). Parallel sessions rewriting `nexus.toml`
    silently roll back each other's provider switches. *Defense:* a 5-minute drift-guard cron
    + ENV overrides + read-only TOML + a BOM-safe writer.
 
 4. **Subprocess console flicker** (BUG-012). A `subprocess` call missing
    `NO_WINDOW_CREATIONFLAGS` causes a flicker storm under `pythonw.exe`. *Defense:* every new
-   subprocess call imports the flag from `jarvis.core.process_utils`.
+   subprocess call imports the flag from `nexus.core.process_utils`.
 
 5. **Audio host-API blocking-write trap** (BUG-014). The auto-resolver picks WDM-KS, whose
    blocking write API crashes PortAudio, producing silent TTS. *Defense:* a forbidden-host-API
@@ -307,11 +307,11 @@ A condensed selection of the codified "if you do X you get bug Y" rules:
 - **Add a wire-format enum value in one site only** → multi-layer drift (AP-4).
 - **Put a spawn tool in a worker tool set** → infinite recursion (AP-5).
 - **Hardcode a Claude/Anthropic client** → breaks `cfg.brain.primary` (AP-6).
-- **Write `jarvis.toml` without lock + tempfile + BOM handling** → corrupted TOML, boot fails (AP-7).
+- **Write `nexus.toml` without lock + tempfile + BOM handling** → corrupted TOML, boot fails (AP-7).
 - **Add an LLM call inside `scrub_for_voice`** → TTS latency tank (AP-11).
-- **Re-add a Jarvis-Agent tier** → breaks the Jarvis-Agents-bridge contract (AP-14).
+- **Re-add a Nexus-Agent tier** → breaks the Nexus-Agents-bridge contract (AP-14).
 - **Auto-activate generated skills** → lateral-movement vector; skills must stay `draft` (AP-15).
-- **Run Jarvis as a Windows Service** → the SYSTEM user has no mic/headset access (AP-17).
+- **Run Nexus as a Windows Service** → the SYSTEM user has no mic/headset access (AP-17).
 - **Propagate a subscriber exception from the EventBus** → one handler kills the pipeline (AP-18).
 
 ---
@@ -319,11 +319,11 @@ A condensed selection of the codified "if you do X you get bug Y" rules:
 ## 14. Secrets & Configuration Hygiene
 
 Secrets are accessed only via `get_secret(key, env_fallback)`. The hierarchy is: Windows
-Credential Manager (service `personal-jarvis`) → ENV → `.env` (dev fallback only). API keys
-**never** appear in code, `jarvis.toml`, commits, or `.claude/` files. The voice/chat path
+Credential Manager (service `personal-nexus`) → ENV → `.env` (dev fallback only). API keys
+**never** appear in code, `nexus.toml`, commits, or `.claude/` files. The voice/chat path
 must never accept a secret (it would be logged by STT).
 
-All mutations of `jarvis.toml` go through `config_writer.py` only — `tomlkit`-based (preserves
+All mutations of `nexus.toml` go through `config_writer.py` only — `tomlkit`-based (preserves
 comments), guarded by a write-lock mutex, BOM-aware, written via tempfile + atomic
 `os.replace`. For Phase-7 self-mod the pipeline is non-negotiable: Allowlist → Read → Apply →
 Pre-Validate → Backup → Tempfile+replace → synchronous reload-test → Rollback-on-fail →
@@ -344,7 +344,7 @@ Pre-Validate → Backup → Tempfile+replace → synchronous reload-test → Rol
 
 ## 16. The One-Paragraph Summary
 
-Personal Jarvis is a cloud-first, cross-platform voice meta-orchestrator built around a
+Personal Nexus is a cloud-first, cross-platform voice meta-orchestrator built around a
 Supervisor–Agent pattern: a fast Talker brain holds an uninterrupted spoken conversation and
 optimistically acknowledges work, while self-healing background workers — each isolated in a
 git worktree and a kill-on-close job object, graded by a Critic loop and signed by a

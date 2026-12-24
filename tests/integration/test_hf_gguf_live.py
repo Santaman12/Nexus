@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.brain.hf_gguf as hf
+import nexus.brain.hf_gguf as hf
 
 pytestmark = pytest.mark.integration
 

@@ -1,6 +1,6 @@
 # Voice Latency Collapse — Root-Cause Fix Implementation Plan
 
-> **STATUS 2026-06-08: ALL 4 WAVES IMPLEMENTED + TESTED (TDD).** Wave 1 (audio playback watchdog), Wave 2 (router-vision decoupled from Computer-Use + OFF by default, live `jarvis.toml` flipped), Wave 3 (vision-collect + backup-provider timeouts), Wave 4 (Computer-Use offloaded off the voice turn). 20 new tests + full audio/speech/brain unit suites green; net −1 ruff across 9 changed files. Restart required to take effect (Python-only changes; no frontend rebuild). 3 pre-existing unrelated failures (parallel-session drift) left untouched.
+> **STATUS 2026-06-08: ALL 4 WAVES IMPLEMENTED + TESTED (TDD).** Wave 1 (audio playback watchdog), Wave 2 (router-vision decoupled from Computer-Use + OFF by default, live `nexus.toml` flipped), Wave 3 (vision-collect + backup-provider timeouts), Wave 4 (Computer-Use offloaded off the voice turn). 20 new tests + full audio/speech/brain unit suites green; net −1 ruff across 9 changed files. Restart required to take effect (Python-only changes; no frontend rebuild). 3 pre-existing unrelated failures (parallel-session drift) left untouched.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -24,7 +24,7 @@ Two read-only deep-dive agents (code-path tracer + runtime forensics on the live
 
 **Root cause #3 — latent landmines (not currently firing):** `_collect_vision_images` is awaited with **no timeout** (`manager.py:2682`); `openai`/`grok`/`openrouter` clients use the SDK default **600 s** read timeout (`openai.py:31`, `grok.py:39`, `openrouter.py:36`) — a hung backup provider could hold a turn for up to 90 s (stall ceiling) today and far longer if the stall guard were ever bypassed.
 
-**Root cause #4 — structural (aligns with user intent):** Computer-Use is awaited INLINE on the voice path for up to 31 s (`manager.py:2086`, `harness_timeout_s + 1.0`). The user's stated design is "complex → Jarvis-Agents / Computer-Use in the background." It should ACK + offload, never block the spoken turn.
+**Root cause #4 — structural (aligns with user intent):** Computer-Use is awaited INLINE on the voice path for up to 31 s (`manager.py:2086`, `harness_timeout_s + 1.0`). The user's stated design is "complex → Nexus-Agents / Computer-Use in the background." It should ACK + offload, never block the spoken turn.
 
 ---
 
@@ -32,12 +32,12 @@ Two read-only deep-dive agents (code-path tracer + runtime forensics on the live
 
 | File | Responsibility | Waves |
 |---|---|---|
-| `jarvis/audio/player.py` | Add write-progress counter + `abort_active()` recovery hook | 1 |
-| `jarvis/speech/pipeline.py` | Replace flat 120 s ceiling with progress-based playback watchdog; lower hard backstop | 1 |
-| `jarvis/core/config.py` | `router.vision.enabled` default → `false`; new `playback_stall_s` knob | 1, 2 |
-| `jarvis/brain/manager.py` | Per-turn router-vision relevance gate; `asyncio.wait_for` around vision collection; CU offload | 2, 3, 4 |
-| `jarvis/plugins/brain/{openai,grok,openrouter}.py` | Explicit 30 s read timeout on the SDK client | 3 |
-| `jarvis.toml.example` | Document the new defaults | 1, 2 |
+| `nexus/audio/player.py` | Add write-progress counter + `abort_active()` recovery hook | 1 |
+| `nexus/speech/pipeline.py` | Replace flat 120 s ceiling with progress-based playback watchdog; lower hard backstop | 1 |
+| `nexus/core/config.py` | `router.vision.enabled` default → `false`; new `playback_stall_s` knob | 1, 2 |
+| `nexus/brain/manager.py` | Per-turn router-vision relevance gate; `asyncio.wait_for` around vision collection; CU offload | 2, 3, 4 |
+| `nexus/plugins/brain/{openai,grok,openrouter}.py` | Explicit 30 s read timeout on the SDK client | 3 |
+| `nexus.toml.example` | Document the new defaults | 1, 2 |
 | `tests/unit/audio/test_player_stall_recovery.py` | Wave 1 unit tests | 1 |
 | `tests/unit/speech/test_playback_watchdog.py` | Wave 1 pipeline watchdog tests | 1 |
 | `tests/unit/brain/test_router_vision_gate.py` | Wave 2 gate tests | 2 |
@@ -53,7 +53,7 @@ Two read-only deep-dive agents (code-path tracer + runtime forensics on the live
 ### Task 1.1: Player write-progress counter
 
 **Files:**
-- Modify: `jarvis/audio/player.py` (`__init__`, `_write_samples:525-535`, add `abort_active`)
+- Modify: `nexus/audio/player.py` (`__init__`, `_write_samples:525-535`, add `abort_active`)
 - Test: `tests/unit/audio/test_player_stall_recovery.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -63,7 +63,7 @@ Two read-only deep-dive agents (code-path tracer + runtime forensics on the live
 import time
 import numpy as np
 import pytest
-from jarvis.audio.player import AudioPlayer
+from nexus.audio.player import AudioPlayer
 
 
 class _FakeStream:
@@ -168,14 +168,14 @@ Expected: PASS (both tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/audio/player.py tests/unit/audio/test_player_stall_recovery.py
+git add nexus/audio/player.py tests/unit/audio/test_player_stall_recovery.py
 git commit -m "feat(audio): write-progress counter + abort_active recovery hook"
 ```
 
 ### Task 1.2: Pipeline playback watchdog (replace flat 120 s ceiling)
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py:187` (constant), `:4505-4564` (`_speak_streaming` wait), `:4854-4885` (`_speak` wait)
+- Modify: `nexus/speech/pipeline.py:187` (constant), `:4505-4564` (`_speak_streaming` wait), `:4854-4885` (`_speak` wait)
 - Test: `tests/unit/speech/test_playback_watchdog.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -185,7 +185,7 @@ git commit -m "feat(audio): write-progress counter + abort_active recovery hook"
 import asyncio
 import time
 import pytest
-from jarvis.speech.pipeline import _playback_progress_stalled
+from nexus.speech.pipeline import _playback_progress_stalled
 
 
 def test_progress_stalled_true_when_no_writes():
@@ -316,13 +316,13 @@ Run: `py -3.11 -m pytest tests/unit/speech/ -q`
 Expected: no new failures.
 
 ```bash
-git add jarvis/speech/pipeline.py tests/unit/speech/test_playback_watchdog.py
+git add nexus/speech/pipeline.py tests/unit/speech/test_playback_watchdog.py
 git commit -m "fix(voice): progress-based playback watchdog — device wedge recovers in ~5s not 120s"
 ```
 
 ### Task 1.3: Manual live verification
 
-- [ ] Restart Jarvis (`run.bat`), issue an "open app" voice command, and confirm: ACK plays, and if the device wedges the turn unwinds within ~5 s (log shows `TTS playback stalled … device wedge recovery`) and "Hey Jarvis" still works afterward. Capture the log lines.
+- [ ] Restart Nexus (`run.bat`), issue an "open app" voice command, and confirm: ACK plays, and if the device wedges the turn unwinds within ~5 s (log shows `TTS playback stalled … device wedge recovery`) and "Hey Nexus" still works afterward. Capture the log lines.
 
 ---
 
@@ -333,33 +333,33 @@ git commit -m "fix(voice): progress-based playback watchdog — device wedge rec
 ### Task 2.1: Default `router.vision.enabled` → false
 
 **Files:**
-- Modify: `jarvis/core/config.py` (the `RouterVision`/`router.vision` model — default `enabled`)
-- Modify: `jarvis.toml.example` (document the new default + when to enable)
+- Modify: `nexus/core/config.py` (the `RouterVision`/`router.vision` model — default `enabled`)
+- Modify: `nexus.toml.example` (document the new default + when to enable)
 - Test: `tests/unit/brain/test_router_vision_gate.py` (create)
 
-- [ ] **Step 1: Read first** — `grep -n "class.*Vision\|router\|enabled" jarvis/core/config.py` to find the exact model and field, and confirm `ConfigDict(extra="allow")` is present (AP-16).
+- [ ] **Step 1: Read first** — `grep -n "class.*Vision\|router\|enabled" nexus/core/config.py` to find the exact model and field, and confirm `ConfigDict(extra="allow")` is present (AP-16).
 
 - [ ] **Step 2: Write the failing test**
 
 ```python
 # tests/unit/brain/test_router_vision_gate.py
-from jarvis.core.config import JarvisConfig
+from nexus.core.config import NexusConfig
 
 def test_router_vision_disabled_by_default():
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     assert cfg.brain.router.vision.enabled is False
 ```
 
 - [ ] **Step 3: Run** `py -3.11 -m pytest tests/unit/brain/test_router_vision_gate.py -v` → FAIL.
 
-- [ ] **Step 4:** Flip the model default to `enabled: bool = False`. Update `jarvis.toml.example` with a comment: "Per-turn screenshot injection. OFF by default (cloud-first; VPS has no screen). Enable only on a desktop where you want spatial/pointing answers."
+- [ ] **Step 4:** Flip the model default to `enabled: bool = False`. Update `nexus.toml.example` with a comment: "Per-turn screenshot injection. OFF by default (cloud-first; VPS has no screen). Enable only on a desktop where you want spatial/pointing answers."
 
 - [ ] **Step 5: Run** → PASS. Commit `feat(brain): router-vision OFF by default (cloud-first; halves per-turn tokens)`.
 
 ### Task 2.2: Per-turn relevance gate (when enabled)
 
 **Files:**
-- Modify: `jarvis/brain/manager.py:2682` + `_collect_vision_images:3030-3110`
+- Modify: `nexus/brain/manager.py:2682` + `_collect_vision_images:3030-3110`
 - Test: extend `tests/unit/brain/test_router_vision_gate.py`
 
 - [ ] **Step 1: Read first** — `manager.py:3030-3110` to see how `vcfg` and `max_image_kb` are read, and find the existing intent helpers (`is_pointing_intent`, spatial/"what's on screen" detection) already imported in this module.
@@ -376,13 +376,13 @@ def test_router_vision_disabled_by_default():
 
 ### Task 3.1: Cap `_collect_vision_images`
 
-**Files:** `jarvis/brain/manager.py:2682`
+**Files:** `nexus/brain/manager.py:2682`
 
 - [ ] Wrap the call: `images = await asyncio.wait_for(self._collect_vision_images(...), timeout=2.5)` inside a `try/except (asyncio.TimeoutError, Exception)` that logs and falls back to `images = ()`. Test with a fake vision provider that sleeps 10 s → turn proceeds in ~2.5 s with no images. Commit `fix(brain): bound vision-image collection at 2.5s (no hot-path hang)`.
 
 ### Task 3.2: Explicit 30 s read timeout on openai/grok/openrouter clients
 
-**Files:** `jarvis/plugins/brain/openai.py:31`, `grok.py:39`, `openrouter.py:36`
+**Files:** `nexus/plugins/brain/openai.py:31`, `grok.py:39`, `openrouter.py:36`
 
 - [ ] Pass `timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=30.0)` (or the SDK's `timeout=30.0`) to each `AsyncOpenAI(...)` so a hung backup provider can't hold 600 s. Add a unit test asserting the constructed client's `.timeout.read == 30.0`. Commit `fix(brain): cap backup-provider SDK read timeout at 30s (was 600s default)`.
 
@@ -394,7 +394,7 @@ def test_router_vision_disabled_by_default():
 
 ### Task 4.1: Make the local Computer-Use harness fire-and-forget like `spawn_worker`
 
-**Files:** `jarvis/brain/manager.py:2054-2110` (the `asyncio.wait_for(self._tool_executor.execute(tool, ...), timeout=harness_timeout_s + 1.0)` block)
+**Files:** `nexus/brain/manager.py:2054-2110` (the `asyncio.wait_for(self._tool_executor.execute(tool, ...), timeout=harness_timeout_s + 1.0)` block)
 
 - [ ] **Step 1: Read first** — `manager.py:2054-2110` and compare with the `spawn_worker` fire-and-forget pattern (`spawn_worker.py:479-484`) and the `WorkerCorrectionNeeded`/announcement readback path (`pipeline.py:_on_announcement`).
 - [ ] **Step 2:** Replace the inline `await asyncio.wait_for(...)` with: emit the optimistic ACK, dispatch the harness via `asyncio.create_task`, and route its completion through the existing announcement bus so the result is spoken at the next Silero turn-boundary through `scrub_for_voice` (AD-OE5). The voice turn returns in < 1 s.
@@ -412,7 +412,7 @@ def test_router_vision_disabled_by_default():
 
 ## Definition of Done
 
-1. An "open app" voice command never produces > ~8 s of silence; a device wedge recovers in ~5 s and "Hey Jarvis" still works after (Wave 1, live-verified).
+1. An "open app" voice command never produces > ~8 s of silence; a device wedge recovers in ~5 s and "Hey Nexus" still works after (Wave 1, live-verified).
 2. Ordinary turn `tokens_in` back to ~25 k; think-time roughly halved (Wave 2).
 3. No hot-path await can exceed its bound (Waves 1 + 3).
 4. Full suite green: `py -3.11 -m pytest tests/unit/audio tests/unit/speech tests/unit/brain -q`.

@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-30
 **Status:** Implemented
-**Goal:** Make the personalized profile section work end-to-end — Jarvis
+**Goal:** Make the personalized profile section work end-to-end — Nexus
 auto-remembers durable personal facts, loads the profile into its runtime
 context, and the Desktop "Knowledge matrix" reflects it.
 
@@ -34,17 +34,17 @@ extractor, no drift, cloud-first, immediate effect.
 
 ## Implementation
 
-1. **`jarvis/plugins/tool/profile_update.py`** — `UpdateProfileTool` (`name =
+1. **`nexus/plugins/tool/profile_update.py`** — `UpdateProfileTool` (`name =
    "update_profile"`, `risk_tier = "monitor"`). Validates cluster + canonical
    field allow-list; list fields append+dedupe, scalars set, bools coerced;
    do-not-record privacy gate; mutates the live `UserProfile` (`set`/
    `append_list` + `append_observation` + atomic `save`); emits `ProfileUpdated`.
-2. **`jarvis/brain/factory.py`** — `"update-profile"` in `ROUTER_TOOLS` + a
+2. **`nexus/brain/factory.py`** — `"update-profile"` in `ROUTER_TOOLS` + a
    `_load_tools_for_tier` branch injecting `profile_resolver=lambda: user_profile`
    (the same instance the manager renders from) + `bus`.
 3. **`pyproject.toml`** — entry-point `update-profile = …:UpdateProfileTool`
    (requires `pip install -e . --no-deps`).
-4. **`jarvis/brain/manager.py`** — system-prompt directive ("PROFIL-PFLEGE …")
+4. **`nexus/brain/manager.py`** — system-prompt directive ("PROFIL-PFLEGE …")
    added only when the tool is wired (avoids the "do not invent tools" conflict).
 5. **Tests** — `tests/unit/plugins/tool/test_profile_update.py` (9) +
    `tests/unit/brain/test_routing.py` (router membership, factory wiring, exact

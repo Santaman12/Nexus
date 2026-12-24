@@ -5,12 +5,12 @@ fixtures under test (closed-list categories 3+4).
 """
 import pytest
 
-from jarvis.memory.wiki.intent import match_wiki_intent
+from nexus.memory.wiki.intent import match_wiki_intent
 
 
 @pytest.mark.parametrize("text", [
     "Schreib das ins Wiki",                                  # i18n-allow
-    "Jarvis, schreib das bitte ins Wiki.",                   # i18n-allow
+    "Nexus, schreib das bitte ins Wiki.",                   # i18n-allow
     "Merk dir das im Wiki",                                  # i18n-allow
     "Notier das im Wiki",                                    # i18n-allow
     "write that to the wiki",

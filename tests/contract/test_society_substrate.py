@@ -10,8 +10,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web.society_routes import router
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web.society_routes import router
 
 
 class FakeManager:
@@ -127,7 +127,7 @@ def test_two_agents_exchange_typed_messages_headless(tmp_path: Path) -> None:
         assert no["outcome"]["payload"]["reason"] == "tier_not_allowed"
 
         status = c.get("/api/society/status").json()
-        assert status["agents"] == 3  # jarvis + scout + archivist
+        assert status["agents"] == 3  # nexus + scout + archivist
         assert status["kill_switch"] is False
 
 

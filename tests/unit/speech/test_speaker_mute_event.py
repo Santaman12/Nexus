@@ -22,11 +22,11 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core import runtime_refs
-from jarvis.core.bus import EventBus
-from jarvis.core.events import PetVisibilityToggleRequested, VoiceSpeakerMuteChanged
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core import runtime_refs
+from nexus.core.bus import EventBus
+from nexus.core.events import PetVisibilityToggleRequested, VoiceSpeakerMuteChanged
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass

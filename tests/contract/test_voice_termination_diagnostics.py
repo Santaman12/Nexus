@@ -7,12 +7,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import VoiceSessionEnded, VoiceSessionStarted
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
-from jarvis.ui.web.schema import event_to_ws_envelope
-from jarvis.ui.web.sessions_routes import router
+from nexus.core.bus import EventBus
+from nexus.core.events import VoiceSessionEnded, VoiceSessionStarted
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
+from nexus.ui.web.schema import event_to_ws_envelope
+from nexus.ui.web.sessions_routes import router
 
 
 @pytest.mark.parametrize(

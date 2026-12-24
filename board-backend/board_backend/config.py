@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     """Loaded from ENV variables (or ``board-backend/.env``)."""
 
     model_config = SettingsConfigDict(
-        env_prefix="JARVIS_BOARD_",
+        env_prefix="NEXUS_BOARD_",
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     def require_admin_token(self) -> str:
         if not self.admin_token:
             raise RuntimeError(
-                "JARVIS_BOARD_ADMIN_TOKEN is not set — backend startup "
+                "NEXUS_BOARD_ADMIN_TOKEN is not set — backend startup "
                 "refused. Either set it in docker-compose.yml under `environment:` "
                 "or inject it via the settings override in tests.",
             )

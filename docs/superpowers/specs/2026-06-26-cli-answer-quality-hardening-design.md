@@ -3,35 +3,35 @@
 **Date:** 2026-06-26
 **Status:** Approved (brainstorming → spec)
 **Scope:** Make the brain produce natural answers (not "NPC" / raw-dump answers)
-when it drives the `jarvisctl` control CLI natively via the `cli_jarvisctl` tool.
+when it drives the `nexusctl` control CLI natively via the `cli_nexusctl` tool.
 
 ---
 
 ## 1. Problem
 
-When a user talks to Jarvis and the brain invokes a connected CLI tool
-(`cli_*`, e.g. `cli_jarvisctl`), the tool runs `jarvisctl <command>` as a
+When a user talks to Nexus and the brain invokes a connected CLI tool
+(`cli_*`, e.g. `cli_nexusctl`), the tool runs `nexusctl <command>` as a
 subprocess and returns its stdout/stderr to the brain. Two gaps make the spoken
 or written answer come out robotic:
 
-1. **Rich tables instead of JSON.** `jarvisctl` renders a human-friendly Rich
+1. **Rich tables instead of JSON.** `nexusctl` renders a human-friendly Rich
    table (Unicode box-drawing) for any list-of-dicts payload unless the global
    `--json` flag is passed. The brain rarely passes it, so it receives a table
    it has to parse character-by-character and reads back clumsily.
-   (`jarvis/cli_ctl/render.py::emit`, list-of-dicts branch.)
+   (`nexus/cli_ctl/render.py::emit`, list-of-dicts branch.)
 
 2. **No interpretation rule.** The brain is told *when* to use a CLI
-   (`jarvis/clis/prompt_section.py`), but never *how* to read a `cli_*` tool
+   (`nexus/clis/prompt_section.py`), but never *how* to read a `cli_*` tool
    result. The result is the structured dict
    `{success, output:{exit_code, stdout, stderr, duration_ms}, error}`
-   (`jarvis/clis/tool.py`, ToolResult construction). With no guidance, a weaker
+   (`nexus/clis/tool.py`, ToolResult construction). With no guidance, a weaker
    model may read the JSON envelope aloud, narrate `exit 0`, or fail to extract
    the meaningful `stdout`.
 
 **Explicitly NOT a problem (verified in code):**
 
 - The tool-use loop *does* run a second brain turn after a tool call
-  (`jarvis/brain/tool_use_loop.py`, the `while True:` loop), so result
+  (`nexus/brain/tool_use_loop.py`, the `while True:` loop), so result
   interpretation already happens — the issue is its *quality*, not its absence.
 - The Meta-Debug short-circuit only fires for `spawn_worker`
   (`elif tool_name == "spawn_worker" and _is_meta_debug_intent(...)`), never
@@ -44,8 +44,8 @@ or written answer come out robotic:
 **Goals**
 
 - The brain (and any non-interactive consumer: pipes, scripts) receives clean,
-  parsable JSON from `jarvisctl` by default.
-- A human running `jarvisctl` in a real terminal still gets the Rich table.
+  parsable JSON from `nexusctl` by default.
+- A human running `nexusctl` in a real terminal still gets the Rich table.
 - The brain has an explicit, short, language-neutral rule for reading `cli_*`
   results and answering naturally.
 
@@ -62,7 +62,7 @@ or written answer come out robotic:
 
 ### 3.1 Component 1 — JSON when output is not a TTY
 
-**File:** `jarvis/cli_ctl/render.py`
+**File:** `nexus/cli_ctl/render.py`
 
 `emit(payload, *, as_json)` computes an effective flag:
 
@@ -74,7 +74,7 @@ effective_json = as_json or (not sys.stdout.isatty())
   (`json.dumps(..., ensure_ascii=False)`).
 - When false → the existing Rich table / `print_json` / scalar paths, unchanged.
 
-Rationale: the `cli_jarvisctl` tool spawns `jarvisctl` with piped stdout
+Rationale: the `cli_nexusctl` tool spawns `nexusctl` with piped stdout
 (`asyncio.create_subprocess_exec`, `stdout=PIPE`), so `isatty()` is false and
 the brain automatically gets JSON. Pipes and scripts get JSON for free
 (industry-standard behavior: gh, docker, npm). An explicit `--json` still forces
@@ -86,7 +86,7 @@ without a real `isatty` are non-interactive.
 
 ### 3.2 Component 2 — `cli_*` result interpretation rule
 
-**File:** `jarvis/clis/prompt_section.py`
+**File:** `nexus/clis/prompt_section.py`
 
 Extend the existing `_FOOTER` of the CONNECTED CLIS section with a short,
 language-neutral block describing the result shape and the reading rule:
@@ -99,7 +99,7 @@ language-neutral block describing the result shape and the reading rule:
   error dict.
 
 This is a pure prompt addition: no new LLM call, no latency, and
-`scrub_for_voice` (`jarvis/brain/output_filter.py`) remains the regex safety net
+`scrub_for_voice` (`nexus/brain/output_filter.py`) remains the regex safety net
 behind it.
 
 ---
@@ -107,8 +107,8 @@ behind it.
 ## 4. Data Flow (after change)
 
 ```
-user → brain → cli_jarvisctl tool
-                 └─ subprocess: jarvisctl <cmd>   (stdout piped → not a TTY)
+user → brain → cli_nexusctl tool
+                 └─ subprocess: nexusctl <cmd>   (stdout piped → not a TTY)
                        └─ render.emit → JSON (effective_json = true)
                  └─ ToolResult{output:{exit_code, stdout(JSON), stderr}}
            → brain follow-up turn

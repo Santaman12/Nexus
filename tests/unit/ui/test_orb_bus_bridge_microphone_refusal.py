@@ -6,7 +6,7 @@ reason ``microphone_unavailable`` is the microphone permission, so the bridge sh
 a localized sentence instead of the pipeline's generic English one: an undecided
 microphone says "answer the dialog, then press the key again" (there is a dialog), a
 denied one names System Settings > Privacy & Security > Microphone (there is none),
-and a run outside the installed app points at the Jarvis window. A refusal the user
+and a run outside the installed app points at the Nexus window. A refusal the user
 cannot fix at all (restricted, unavailable) keeps the permission layer's own sentence.
 The notice stays up long enough to read. Other reasons, and other operating systems,
 keep the event's own detail.
@@ -34,9 +34,9 @@ except ModuleNotFoundError:  # pragma: no cover
         allow_module_level=True,
     )
 
-from jarvis.core.events import DictationRefused  # noqa: E402
-from jarvis.platform.permission_service import user_detail_for  # noqa: E402
-from jarvis.platform.permissions import PermissionId  # noqa: E402
+from nexus.core.events import DictationRefused  # noqa: E402
+from nexus.platform.permission_service import user_detail_for  # noqa: E402
+from nexus.platform.permissions import PermissionId  # noqa: E402
 
 _PIPELINE_DETAIL = "Microphone access is not ready — check the microphone permission."
 
@@ -92,9 +92,9 @@ def test_every_table_covers_every_interface_language(table: str) -> None:
 @pytest.mark.parametrize(
     ("language", "switch", "place"),
     [
-        ("en", "Personal Jarvis", "Privacy & Security > Microphone"),
-        ("de", "Personal Jarvis", "Datenschutz & Sicherheit > Mikrofon"),  # i18n-allow
-        ("es", "Personal Jarvis", "Privacidad y seguridad > Micrófono"),  # i18n-allow
+        ("en", "Personal Nexus", "Privacy & Security > Microphone"),
+        ("de", "Personal Nexus", "Datenschutz & Sicherheit > Mikrofon"),  # i18n-allow
+        ("es", "Personal Nexus", "Privacidad y seguridad > Micrófono"),  # i18n-allow
     ],
 )
 async def test_a_denied_microphone_names_the_switch_and_the_place(
@@ -134,7 +134,7 @@ async def test_an_undecided_microphone_says_to_answer_the_dialog_and_press_again
 
 @pytest.mark.parametrize("language", ["en", "de", "es"])
 @pytest.mark.parametrize("launched_as_bundle", [True, False])
-async def test_outside_the_installed_app_the_bar_points_at_the_jarvis_window(
+async def test_outside_the_installed_app_the_bar_points_at_the_nexus_window(
     monkeypatch: pytest.MonkeyPatch, language: str, launched_as_bundle: bool
 ) -> None:
     monkeypatch.setattr(sys, "platform", "darwin")

@@ -1,6 +1,6 @@
 """Regression guard: ``SpeechPipeline.__init__`` must never break voice silently.
 
-The 2026-05-28 "Hey Jarvis dead" incident: a ``self._bus.subscribe(EVENT, ...)``
+The 2026-05-28 "Hey Nexus dead" incident: a ``self._bus.subscribe(EVENT, ...)``
 line in ``__init__`` referenced an event name that was not imported
 (a ``NameError`` on an unimported event class). Constructing the pipeline
 therefore raised, the desktop bootstrap swallowed it into a warning, and
@@ -16,16 +16,16 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     AnnouncementRequested,
     AudioOutFirst,
-    JarvisAgentAnnouncement,
-    JarvisAgentBackgroundCompleted,
+    NexusAgentAnnouncement,
+    NexusAgentBackgroundCompleted,
     VoiceMuteToggleRequested,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -62,8 +62,8 @@ def test_init_subscribes_the_known_announcement_and_audio_events() -> None:
 
     for event_type in (
         AnnouncementRequested,
-        JarvisAgentBackgroundCompleted,
-        JarvisAgentAnnouncement,
+        NexusAgentBackgroundCompleted,
+        NexusAgentAnnouncement,
         VoiceMuteToggleRequested,
         AudioOutFirst,
     ):

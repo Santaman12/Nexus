@@ -8,7 +8,7 @@
 
 The assistant currently has two independent identity controls:
 
-- `[trigger.wake_word].phrase` — the spoken trigger ("Hey Jarvis").
+- `[trigger.wake_word].phrase` — the spoken trigger ("Hey Nexus").
 - `[persona].name` — an explicit, separate override for how the assistant refers
   to itself ("Friday"), surfaced as the "Assistant Name" Settings panel and a
   dedicated onboarding step.
@@ -29,7 +29,7 @@ user sets the wake word.
 ## Current architecture (what is coupled to what)
 
 Everything that needs the assistant's name reads the single resolver
-`resolve_assistant_name(config)` in `jarvis/brain/assistant_name.py`. Today it
+`resolve_assistant_name(config)` in `nexus/brain/assistant_name.py`. Today it
 resolves in three stages (first non-empty wins):
 
 1. `[persona].name` explicit override.
@@ -38,9 +38,9 @@ resolves in three stages (first non-empty wins):
 
 Consumers (all unchanged by this work — they keep reading the resolver):
 
-- `jarvis/brain/manager.py::_build_system_prompt` (~L1752) injects a name
+- `nexus/brain/manager.py::_build_system_prompt` (~L1752) injects a name
   override directive into the system prompt when the resolved name ≠ "Assistant".
-- `jarvis/brain/agent_instructions.py::instructions_filename` names the
+- `nexus/brain/agent_instructions.py::instructions_filename` names the
   per-user instructions file `<Name>.md` and auto-migrates it on rename.
 - Frontend bylines: `useAssistantNameSeed` seeds the resolved name into the
   event store; the Sidebar header, `RunTurnCard`, `TurnCard`,
@@ -48,16 +48,16 @@ Consumers (all unchanged by this work — they keep reading the resolver):
 
 Override entry points to be removed:
 
-- Config field: `PersonaConfig.name` (`jarvis/core/config.py` ~L103).
+- Config field: `PersonaConfig.name` (`nexus/core/config.py` ~L103).
 - Writer: `config_writer.set_assistant_name()` (~L190).
 - REST: `PUT`/`DELETE /api/settings/assistant-name`
-  (`jarvis/ui/web/settings_routes.py` ~L639); `GET` is kept read-only.
+  (`nexus/ui/web/settings_routes.py` ~L639); `GET` is kept read-only.
 - Settings UI: `AssistantNamePanel` in
   `frontend/src/views/SettingsView.tsx` (~L306) + the `useAssistantName`
   (save) hook in `frontend/src/hooks/useAssistantName.ts`.
 - Onboarding: the `persona-theme` step — `PersonaThemeStep.tsx` (+ test) and its
   key in both `OnboardingFlow.tsx` `REGISTRY`/`STEP_KEYS` and
-  `jarvis/setup/onboarding_meta.py` `ONBOARDING_STEPS`. (Note: despite its name,
+  `nexus/setup/onboarding_meta.py` `ONBOARDING_STEPS`. (Note: despite its name,
   this step only sets the name; the on-screen theme/overlay is a separate
   `system-style` step and is untouched.)
 
@@ -78,31 +78,31 @@ name are intentionally identical.
 
 ### Backend (Python)
 
-1. **`jarvis/brain/assistant_name.py`** — Drop stage 1 (the `[persona].name`
+1. **`nexus/brain/assistant_name.py`** — Drop stage 1 (the `[persona].name`
    read). Resolve from the wake phrase, else the fallback. Update the module
    docstring to describe the two-stage resolution and the removed override.
 
-2. **`jarvis/core/config.py`** — Remove `PersonaConfig.name`. Verify the config
+2. **`nexus/core/config.py`** — Remove `PersonaConfig.name`. Verify the config
    model tolerates a now-unknown `[persona] name` key in existing TOML files
    (Pydantic v2 defaults to `extra="ignore"`; confirm no model on this path sets
    `extra="forbid"`). If `PersonaConfig` becomes empty and nothing else reads
-   `cfg.persona`, the plan may drop the model and its `JarvisConfig.persona`
+   `cfg.persona`, the plan may drop the model and its `NexusConfig.persona`
    field; if removal carries boot risk, keep the field as a dead, deprecated,
    never-read key instead. Decision deferred to the plan after a
    `grep` for `persona.name` / `.persona\b` readers outside the resolver.
 
-3. **`jarvis/core/config_writer.py`** — Remove `set_assistant_name()`. In
+3. **`nexus/core/config_writer.py`** — Remove `set_assistant_name()`. In
    `set_wake_word()`, also strip a stale `[persona] name` entry from the TOML so
    a previously-set override (e.g. the maintainer's current "Josef") does not
    linger. Keep the existing `_WRITE_LOCK` + tempfile + BOM-safe path (AP-7).
 
-4. **`jarvis/ui/web/settings_routes.py`** — Remove `PUT`/`DELETE
+4. **`nexus/ui/web/settings_routes.py`** — Remove `PUT`/`DELETE
    /api/settings/assistant-name` and the `AssistantNameBody` model. Keep `GET
    /api/settings/assistant-name` but return only `resolved` (and `default`); drop
    the `name`/explicit field from the response. The frontend's
    `useAssistantNameSeed` keeps using this endpoint to seed the byline name.
 
-5. **`jarvis/setup/onboarding_meta.py`** — Remove `"persona-theme"` from
+5. **`nexus/setup/onboarding_meta.py`** — Remove `"persona-theme"` from
    `ONBOARDING_STEPS`.
 
 6. **No changes** to `manager.py::_build_system_prompt` or
@@ -153,7 +153,7 @@ name are intentionally identical.
 
 ## Migration / compatibility
 
-- Existing `jarvis.toml` with `[persona] name = "X"`: the key is ignored after
+- Existing `nexus.toml` with `[persona] name = "X"`: the key is ignored after
   this change, and the next wake-word save removes it. The assistant's name
   becomes whatever the wake word derives to. A user who wants the old name keeps
   it by setting the wake word accordingly ("Hey X"). We do not auto-rewrite the

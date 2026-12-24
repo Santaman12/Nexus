@@ -248,13 +248,13 @@ jobs:
           python scripts/skill_relevance_calibrate.py
       - name: ruff lint (report-only backlog)
         continue-on-error: true
-        run: python -m ruff check jarvis/
+        run: python -m ruff check nexus/
       - name: ruff format (report-only backlog)
         continue-on-error: true
-        run: python -m ruff format --check jarvis/
+        run: python -m ruff format --check nexus/
       - name: mypy (report-only backlog)
         continue-on-error: true
-        run: python -m mypy jarvis/
+        run: python -m mypy nexus/
 
   tests-linux:
     needs: detect
@@ -453,7 +453,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: jarvis/ui/web/frontend
+        working-directory: nexus/ui/web/frontend
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -462,7 +462,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: jarvis/ui/web/frontend/package-lock.json
+          cache-dependency-path: nexus/ui/web/frontend/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -471,7 +471,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 scripts/ci/check_frontend_bundle_budget.py
 
-  jarvisctl:
+  nexusctl:
     needs: detect
     if: needs.detect.outputs.cli == 'true'
     strategy:
@@ -487,16 +487,16 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.11"
-      # --no-deps proves jarvis.cli_ctl imports and renders --help with only its
+      # --no-deps proves nexus.cli_ctl imports and renders --help with only its
       # own light runtime deps: no torch, audio or GUI stack.
       - name: Light install + import/--help smoke
         shell: bash
         run: |
           python -m pip install -e . --no-deps
           python -m pip install typer platformdirs click httpx rich pytest pytest-asyncio pyyaml pydantic loguru python-dotenv packaging
-          python -c "import jarvis.cli_ctl.__main__"
-          python -m jarvis.cli_ctl --help
-      - name: Base install + jarvisctl unit suite
+          python -c "import nexus.cli_ctl.__main__"
+          python -m nexus.cli_ctl --help
+      - name: Base install + nexusctl unit suite
         shell: bash
         run: |
           python -m pip install -e .
@@ -616,7 +616,7 @@ jobs:
   # macos-15-intel adds the x86_64 Mac (the Intel .dmg and its Rosetta probe).
   # The real-OS handover tests build a real .dmg on macOS and, in the 3.12
   # Windows job, compile the real Inno script and upgrade a RUNNING install
-  # with it (JARVIS_INSTALLER_E2E) — the only proof the installer actually
+  # with it (NEXUS_INSTALLER_E2E) — the only proof the installer actually
   # waits for the old app and brings the new one back.
   updater:
     name: updater (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -658,7 +658,7 @@ jobs:
           } else {
             choco install innosetup --no-progress -y
           }
-          "JARVIS_INSTALLER_E2E=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "NEXUS_INSTALLER_E2E=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Updater suite (status, verify, handover, restart, rollback)
         shell: bash
         run: |
@@ -809,7 +809,7 @@ jobs:
       - tests-macos
       - test-report
       - frontend
-      - jarvisctl
+      - nexusctl
       - deps
       - native-crypto-runtime
       - realtime-contract

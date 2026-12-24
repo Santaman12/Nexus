@@ -1,4 +1,4 @@
-"""The focus-mode context block — what Jarvis actually knows while coding mode
+"""The focus-mode context block — what Nexus actually knows while coding mode
 is on, and (just as important) that it knows nothing when the mode is off.
 
 The "off" cases are the guard against a feature that quietly widens every prompt
@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.context import focus_context_block
-from jarvis.agentic_ide.session import Registry, reset_registry
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.context import focus_context_block
+from nexus.agentic_ide.session import Registry, reset_registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -111,7 +111,7 @@ async def test_a_brief_being_written_is_stated_as_not_arrived(
     """
     import asyncio
 
-    from jarvis.agentic_ide import fanout
+    from nexus.agentic_ide import fanout
 
     registry, _ = wired
     await registry.start(str(tmp_path), [{"agent": "claude"}])

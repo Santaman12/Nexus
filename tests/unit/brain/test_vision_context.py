@@ -1,4 +1,4 @@
-"""Tests for ``jarvis.brain.vision_context`` (Phase 5).
+"""Tests for ``nexus.brain.vision_context`` (Phase 5).
 
 Mandate requirements:
   - 3 cases: VS Code foreground / browser foreground / vision-context disabled
@@ -13,12 +13,12 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.vision_context import (
+from nexus.brain.vision_context import (
     get_active_window_hint,
     is_enabled,
 )
-from jarvis.core.config import VisionContextConfig
-from jarvis.core.protocols import Observation
+from nexus.core.config import VisionContextConfig
+from nexus.core.protocols import Observation
 
 
 # ---------------------------------------------------------------------------
@@ -66,24 +66,24 @@ class _FakeEngine:
 
 def test_is_enabled_default_off(monkeypatch: pytest.MonkeyPatch) -> None:
     """Default: no ENV, no config flag -> disabled."""
-    monkeypatch.delenv("JARVIS_VISION_CONTEXT", raising=False)
+    monkeypatch.delenv("NEXUS_VISION_CONTEXT", raising=False)
     assert is_enabled() is False
     assert is_enabled(VisionContextConfig()) is False
 
 
 def test_is_enabled_env_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``JARVIS_VISION_CONTEXT=1`` enables Phase 5 regardless of the config flag."""
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    """``NEXUS_VISION_CONTEXT=1`` enables Phase 5 regardless of the config flag."""
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     assert is_enabled() is True
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "true")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "true")
     assert is_enabled() is True
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "no")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "no")
     assert is_enabled() is False
 
 
 def test_is_enabled_config_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     """``[vision].context_hint_on_spawn = true`` enables Phase 5."""
-    monkeypatch.delenv("JARVIS_VISION_CONTEXT", raising=False)
+    monkeypatch.delenv("NEXUS_VISION_CONTEXT", raising=False)
     cfg = VisionContextConfig(context_hint_on_spawn=True)
     assert is_enabled(cfg) is True
 
@@ -96,14 +96,14 @@ def test_is_enabled_config_flag(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.asyncio
 async def test_vscode_foreground_yields_hint(monkeypatch: pytest.MonkeyPatch) -> None:
     """VS Code foreground + 'Bau ne Landingpage' -> hint contains 'code'/'Visual Studio Code'."""  # i18n-allow: quotes the German test utterance under test
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     engine = _FakeEngine(
         window_title="phase5.py - Visual Studio Code",
         active_pid=4242,
     )
 
     # Mock psutil — we don't want a real psutil lookup on 4242.
-    import jarvis.brain.vision_context as mod
+    import nexus.brain.vision_context as mod
     monkeypatch.setattr(mod, "_process_name_for_pid", lambda pid: "Code.exe")
 
     hint = await get_active_window_hint(engine=engine)
@@ -116,12 +116,12 @@ async def test_vscode_foreground_yields_hint(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.asyncio
 async def test_browser_foreground_yields_hint(monkeypatch: pytest.MonkeyPatch) -> None:
     """Chrome foreground + 'Recherchier X' -> hint contains 'chrome'/'firefox'."""  # i18n-allow: quotes the German test utterance under test
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     engine = _FakeEngine(
         window_title="ChatGPT - Google Chrome",
         active_pid=1234,
     )
-    import jarvis.brain.vision_context as mod
+    import nexus.brain.vision_context as mod
     monkeypatch.setattr(mod, "_process_name_for_pid", lambda pid: "chrome.exe")
 
     hint = await get_active_window_hint(engine=engine)
@@ -139,7 +139,7 @@ async def test_vision_context_disabled_returns_none(
     Backward-compat: without explicit activation, Phase 5 costs no
     latency cycle.
     """
-    monkeypatch.delenv("JARVIS_VISION_CONTEXT", raising=False)
+    monkeypatch.delenv("NEXUS_VISION_CONTEXT", raising=False)
     engine = _FakeEngine(window_title="something", active_pid=1)
     hint = await get_active_window_hint(engine=engine)
     assert hint is None
@@ -154,7 +154,7 @@ async def test_vision_context_disabled_returns_none(
 @pytest.mark.asyncio
 async def test_pywinauto_crash_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """observe() crashes (failure mode 4) -> no hint, no re-raise."""
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     engine = _FakeEngine(crash=RuntimeError("pywinauto: GetForegroundWindow failed"))
 
     hint = await get_active_window_hint(engine=engine)
@@ -169,7 +169,7 @@ async def test_pywinauto_crash_returns_none(monkeypatch: pytest.MonkeyPatch) -> 
 @pytest.mark.asyncio
 async def test_timeout_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """observe() hangs > timeout_s -> None, no hang."""
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     # Fake engine with a 500 ms delay, timeout set to 50 ms.
     engine = _FakeEngine(window_title="Slow App", active_pid=1, delay_s=0.5)
     cfg = VisionContextConfig(context_hint_on_spawn=True, timeout_s=0.05)
@@ -186,7 +186,7 @@ async def test_timeout_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.asyncio
 async def test_no_window_no_pid_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """Observation without window_title and without pid -> None instead of a pseudo-hint."""
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     engine = _FakeEngine(window_title="", active_pid=None)
     hint = await get_active_window_hint(engine=engine)
     assert hint is None
@@ -195,7 +195,7 @@ async def test_no_window_no_pid_returns_none(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.asyncio
 async def test_window_only_no_process(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only window_title available -> hint without a process name."""
-    monkeypatch.setenv("JARVIS_VISION_CONTEXT", "1")
+    monkeypatch.setenv("NEXUS_VISION_CONTEXT", "1")
     engine = _FakeEngine(window_title="Nur Titel", active_pid=None)
     hint = await get_active_window_hint(engine=engine)
     assert hint is not None

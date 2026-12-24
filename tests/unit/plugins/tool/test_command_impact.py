@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.tool.run_shell import RunShellTool
-from jarvis.safety.command_impact import (
+from nexus.plugins.tool.run_shell import RunShellTool
+from nexus.safety.command_impact import (
     DESTRUCTIVE,
     MODIFY,
     READ,

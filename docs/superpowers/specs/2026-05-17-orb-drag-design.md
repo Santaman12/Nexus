@@ -9,7 +9,7 @@
 
 ## 1. Purpose
 
-Today the live Jarvis orb (Tkinter mascot in [`ui/orb/overlay.py`](../../../ui/orb/overlay.py)) is **pinned to the bottom-right Windows-taskbar tray edge** by an auto-anchor that re-fires every 1500 ms. This spec adds a **manual drag-and-pin mode**: left-mouse-button down on the orb, drag across the screen (and across monitors), release — the orb stays at the release point and that position survives Jarvis restarts.
+Today the live Nexus orb (Tkinter mascot in [`ui/orb/overlay.py`](../../../ui/orb/overlay.py)) is **pinned to the bottom-right Windows-taskbar tray edge** by an auto-anchor that re-fires every 1500 ms. This spec adds a **manual drag-and-pin mode**: left-mouse-button down on the orb, drag across the screen (and across monitors), release — the orb stays at the release point and that position survives Nexus restarts.
 
 A **double-click on the orb** reverts to the default tray-edge anchor and re-enables the auto-anchor loop.
 
@@ -19,10 +19,10 @@ A **double-click on the orb** reverts to the default tray-edge anchor and re-ena
 
 | Gesture | Effect |
 |---|---|
-| LMB-press on orb canvas, drag ≥ 5 px, release | Orb moves with cursor; on release stays at release-point. Auto-anchor disabled. Position persisted to `jarvis.toml`. |
+| LMB-press on orb canvas, drag ≥ 5 px, release | Orb moves with cursor; on release stays at release-point. Auto-anchor disabled. Position persisted to `nexus.toml`. |
 | LMB-press on orb canvas, drag < 5 px, release | Treated as a click. No movement, no persistence, no auto-anchor change. (Future use for "open chat" — out of scope here.) |
-| Double-LMB-click on orb canvas | Auto-anchor re-enabled. `[overlay.mascot]` position fields cleared from `jarvis.toml`. On next 1500 ms tick the orb snaps back to the tray-edge. |
-| Restart Jarvis with a manually-pinned orb | Orb appears at the pinned position. If the persisted monitor is gone (laptop undocked, port-swap, monitor unplugged), fall back to default tray-edge anchor and clear the stale `[overlay.mascot]` entry. |
+| Double-LMB-click on orb canvas | Auto-anchor re-enabled. `[overlay.mascot]` position fields cleared from `nexus.toml`. On next 1500 ms tick the orb snaps back to the tray-edge. |
+| Restart Nexus with a manually-pinned orb | Orb appears at the pinned position. If the persisted monitor is gone (laptop undocked, port-swap, monitor unplugged), fall back to default tray-edge anchor and clear the stale `[overlay.mascot]` entry. |
 | Drag orb to a position that would be off-screen (negative coords / past monitor right/bottom edge) | Position is **clamped** into the visible work-area minus a 16 px safety margin. Snap-to-edge is **off** — orb stops exactly where released (within the clamp). |
 | Resolution change / DPI change / taskbar re-size **while manually pinned** | Orb stays put. We only re-clamp into the new work-area if the old position is now invalid; otherwise no movement. |
 
@@ -87,7 +87,7 @@ Two reasons:
 
 ### 3.2 Config schema
 
-In `jarvis.toml`:
+In `nexus.toml`:
 
 ```toml
 [overlay.mascot]
@@ -130,7 +130,7 @@ When the user double-clicks to reset, **all three keys are removed** (not zeroed
 
 State transitions are triggered only by user gestures **or** by boot resolution:
 
-- **Boot:** load `jarvis.toml`. If the three `position_*` keys are present **and** the monitor exists, enter `MANUAL_PINNED`. Otherwise enter `AUTO_ANCHOR`.
+- **Boot:** load `nexus.toml`. If the three `position_*` keys are present **and** the monitor exists, enter `MANUAL_PINNED`. Otherwise enter `AUTO_ANCHOR`.
 
 ---
 
@@ -274,11 +274,11 @@ if persisted and persisted.monitor:
 | User drags orb across monitor boundary onto a second monitor | `_monitor_at()` resolves the monitor containing the orb's center after the drag; we persist with that monitor's device name. |
 | User unplugs the monitor where the orb was pinned | Next boot: `resolve_placement` returns `recovered=True`; we fall back to default tray-edge and call `clear_position_in_toml`. Mid-session: the next recheck tick re-clamps onto the now-primary monitor's work area. |
 | Tk fires `<Button-1>` then `<Double-Button-1>` rapidly | The single-click handler sets `_drag_state` but does no geometry write; the release with `moved=False` is a no-op; the double-click fires and resets. |
-| Boot when `jarvis.toml` doesn't exist | `load_position_from_toml` returns `None` → AUTO_ANCHOR mode, no I/O until the user drags. |
-| `jarvis.toml` exists but `[overlay.mascot]` doesn't | Same as above. `load_position_from_toml` returns `None`. |
+| Boot when `nexus.toml` doesn't exist | `load_position_from_toml` returns `None` → AUTO_ANCHOR mode, no I/O until the user drags. |
+| `nexus.toml` exists but `[overlay.mascot]` doesn't | Same as above. `load_position_from_toml` returns `None`. |
 | `[overlay.mascot]` is present but partially malformed (e.g. non-int x) | `load_position_from_toml` falls back to defaults — caller checks `persisted.monitor` truthiness before trusting it. Spec uses `if persisted and persisted.monitor:` exactly to gate on this. |
 | Drag-Threshold is 5 px but user's hand shakes ±2 px before releasing | `moved` stays `False`; no persistence; no auto-anchor change. Click-vs-drag stays clean. |
-| Two orb instances (paranoid case — `--sticky` preview + production) | Both write to the same `jarvis.toml`. Atomic writer (`os.replace`) guarantees no torn TOML; last write wins. Production preview mode is dev-only — acceptable. |
+| Two orb instances (paranoid case — `--sticky` preview + production) | Both write to the same `nexus.toml`. Atomic writer (`os.replace`) guarantees no torn TOML; last write wins. Production preview mode is dev-only — acceptable. |
 | Position would write outside `[overlay.mascot]` keys | `_replace_or_append_field` regex is scoped to the section header; impossible to spill into other sections. (Already tested in `mascot_position.py` tests.) |
 
 ---
@@ -293,7 +293,7 @@ if persisted and persisted.monitor:
 ### Modified
 
 - `ui/orb/overlay.py`
-  - Add module constants: `DRAG_THRESHOLD_PX = 5`, `TOML_PATH = …` (resolved via existing `jarvis.core.config` helper).
+  - Add module constants: `DRAG_THRESHOLD_PX = 5`, `TOML_PATH = …` (resolved via existing `nexus.core.config` helper).
   - Add `_DragState` dataclass.
   - Add `_manual_pinned: bool = False`, `_drag_state: _DragState|None = None` to `__init__` slots.
   - Hook canvas bindings inside `start()` after `self._canvas.pack(...)`.
@@ -323,14 +323,14 @@ if persisted and persisted.monitor:
 
 ### Manual smoke (golden-path verification, required before claiming "done")
 
-1. Start Jarvis with `run.bat`. Wait for orb to appear bottom-right.
+1. Start Nexus with `run.bat`. Wait for orb to appear bottom-right.
 2. Press-hold LMB on orb → drag to top-left quadrant → release. Orb stays.
-3. Check `jarvis.toml` → `[overlay.mascot]` section now has `position_monitor`, `position_x_relative`, `position_y_relative`.
+3. Check `nexus.toml` → `[overlay.mascot]` section now has `position_monitor`, `position_x_relative`, `position_y_relative`.
 4. Wait 5 s. Orb does NOT snap back. (Auto-anchor disabled.)
-5. Restart Jarvis. Orb reappears at top-left.
+5. Restart Nexus. Orb reappears at top-left.
 6. Double-click orb. Orb returns to bottom-right tray edge.
-7. Check `jarvis.toml` → three position keys are gone.
-8. Restart Jarvis. Orb appears bottom-right. (Default behavior restored.)
+7. Check `nexus.toml` → three position keys are gone.
+8. Restart Nexus. Orb appears bottom-right. (Default behavior restored.)
 
 Capture step-by-step output in the verification log entry (per CLAUDE.md autonomy rule 2: "Verification is a mandatory part — not optional").
 
@@ -349,9 +349,9 @@ Capture step-by-step output in the verification log entry (per CLAUDE.md autonom
 | AP-9 (awareness/wiki on voice path) | Drag handlers run in Tk main loop, completely off voice path. | ✅ |
 | AP-11 (LLM call in scrubber) | No LLM. | ✅ |
 | AP-13 (block on watchdog reload) | Not applicable — `[overlay.mascot]` is not watchdog-reloaded; the orb is the only writer & reader. | ✅ |
-| AP-14 (resurrect Sub-Jarvis) | N/A | ✅ |
+| AP-14 (resurrect Sub-Nexus) | N/A | ✅ |
 | AP-15 (auto-activate skills) | N/A | ✅ |
-| AP-16 (config section without `extra="allow"`) | `[overlay.mascot]` already exists implicitly under `[overlay]`; we add no new top-level section. **Verify:** spec's pre-implementation step 1 is to grep `JarvisConfig` for the overlay model and confirm extra-tolerance. If extra-tolerance is missing, add `model_config = ConfigDict(extra="allow")` to the overlay sub-model in the same change. | ⚙ verify-first |
+| AP-16 (config section without `extra="allow"`) | `[overlay.mascot]` already exists implicitly under `[overlay]`; we add no new top-level section. **Verify:** spec's pre-implementation step 1 is to grep `NexusConfig` for the overlay model and confirm extra-tolerance. If extra-tolerance is missing, add `model_config = ConfigDict(extra="allow")` to the overlay sub-model in the same change. | ⚙ verify-first |
 
 ---
 

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.core import music_service as ms
-from jarvis.core.config import JarvisConfig, MusicConfig
-from jarvis.core.music_constants import (
+from nexus.core import music_service as ms
+from nexus.core.config import NexusConfig, MusicConfig
+from nexus.core.music_constants import (
     MUSIC_PLAYBACK_MODES,
     MUSIC_SERVICES,
 )
@@ -134,7 +134,7 @@ def test_connected_music_services_reads_the_store_and_isolates_faults():
 
 
 def test_music_config_defaults_and_sanitising():
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     assert cfg.music.preferred_service == "auto" and cfg.music.playback == "background"
     assert MusicConfig(preferred_service="Nope", playback="???").preferred_service == "auto"
     assert MusicConfig(playback="Browser").playback == "browser"
@@ -143,7 +143,7 @@ def test_music_config_defaults_and_sanitising():
 
 
 def test_description_hint_reads_the_cached_preference(monkeypatch):
-    import jarvis.core.config as config_mod
+    import nexus.core.config as config_mod
 
     calls = {"n": 0}
 

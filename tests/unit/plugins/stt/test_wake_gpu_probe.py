@@ -22,8 +22,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.plugins.stt as stt_pkg
-from jarvis.plugins.stt import (
+import nexus.plugins.stt as stt_pkg
+from nexus.plugins.stt import (
     _run_wake_gpu_probe_subprocess,
     _wake_gpu_inference_verified,
     _wake_gpu_probe_cache_path,
@@ -34,7 +34,7 @@ from jarvis.plugins.stt import (
 @pytest.fixture(autouse=True)
 def _isolated_cache(tmp_path, monkeypatch):
     """Point the probe cache at a temp dir and clear the in-process memo."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     _wake_gpu_inference_verified.cache_clear()
     yield tmp_path
     _wake_gpu_inference_verified.cache_clear()

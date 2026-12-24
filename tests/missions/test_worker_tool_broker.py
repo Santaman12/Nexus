@@ -11,27 +11,27 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig
-from jarvis.core.events import ActionApprovalRequired, ActionApproved, ActionDenied
-from jarvis.core.protocols import ToolResult
-from jarvis.mcp.client import MCPClient
-from jarvis.mcp.registry import MCPServerSpec
-from jarvis.missions.init import _connected_native_worker_tools
-from jarvis.missions.workers import broker_stdio
-from jarvis.missions.workers.capabilities import WorkerCapabilityInventory
-from jarvis.missions.workers.codex_direct_worker import _build_codex_direct_cmd
-from jarvis.missions.workers.gemini_worker import _build_isolated_gemini_env
-from jarvis.missions.workers.worker_tool_broker import (
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig
+from nexus.core.events import ActionApprovalRequired, ActionApproved, ActionDenied
+from nexus.core.protocols import ToolResult
+from nexus.mcp.client import MCPClient
+from nexus.mcp.registry import MCPServerSpec
+from nexus.missions.init import _connected_native_worker_tools
+from nexus.missions.workers import broker_stdio
+from nexus.missions.workers.capabilities import WorkerCapabilityInventory
+from nexus.missions.workers.codex_direct_worker import _build_codex_direct_cmd
+from nexus.missions.workers.gemini_worker import _build_isolated_gemini_env
+from nexus.missions.workers.worker_tool_broker import (
     _BROKER,
     BROKER_EXECUTION_TIMEOUT_S,
     BROKER_TOKEN_ENV,
     BROKER_URL_ENV,
     worker_tool_name_allowed,
 )
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
 
 def test_broker_timeout_leaves_room_after_the_approval_window() -> None:
@@ -168,8 +168,8 @@ async def test_binding_is_filtered_and_executes_only_through_supervisor() -> Non
         "open_app",
         "type_text",
         "run_shell",
-        "jarvisctl",
-        "cli_jarvis",
+        "nexusctl",
+        "cli_nexus",
         "github/click",
     ),
 )
@@ -342,7 +342,7 @@ async def test_cli_configs_contain_only_adapter_while_token_stays_in_env(tmp_pat
         model=None,
         mcp_servers=server_config,
     )
-    assert "mcp_servers.jarvis_worker_tools.command" in " ".join(codex_cmd)
+    assert "mcp_servers.nexus_worker_tools.command" in " ".join(codex_cmd)
     assert child_env[BROKER_TOKEN_ENV] not in " ".join(codex_cmd)
 
     gemini_env, settings_path, allowed = _build_isolated_gemini_env(
@@ -351,7 +351,7 @@ async def test_cli_configs_contain_only_adapter_while_token_stays_in_env(tmp_pat
         mcp_servers=server_config,
     )
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
-    assert allowed == "jarvis_worker_tools"
+    assert allowed == "nexus_worker_tools"
     assert settings["mcpServers"] == server_config
     assert BROKER_TOKEN_ENV not in settings_path.read_text(encoding="utf-8")
     assert gemini_env[BROKER_TOKEN_ENV] == child_env[BROKER_TOKEN_ENV]
@@ -367,7 +367,7 @@ async def test_frozen_bundle_uses_its_internal_stdio_adapter(
     assert binding is not None
     monkeypatch.setattr(sys, "frozen", True, raising=False)
 
-    config = binding.mcp_server_config()["jarvis_worker_tools"]
+    config = binding.mcp_server_config()["nexus_worker_tools"]
 
     assert config["command"] == sys.executable
     assert config["args"] == ["--worker-tool-broker-stdio"]
@@ -382,13 +382,13 @@ async def test_stdio_mcp_adapter_lists_and_calls_the_scoped_tools() -> None:
     env = binding.apply_environment({})
     client = MCPClient(
         MCPServerSpec(
-            name="jarvis-worker-tools-test",
-            display="Jarvis worker tools",
+            name="nexus-worker-tools-test",
+            display="Nexus worker tools",
             description="Test broker adapter",
             install_command=[
                 sys.executable,
                 "-m",
-                "jarvis.missions.workers.broker_stdio",
+                "nexus.missions.workers.broker_stdio",
             ],
         ),
         env_overrides={
@@ -419,7 +419,7 @@ async def test_missing_supervisor_degrades_to_no_grant() -> None:
 def test_native_connector_discovery_is_relevance_and_credential_aware(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.marketplace import catalog_data, plugin_relevance, token_store
+    from nexus.marketplace import catalog_data, plugin_relevance, token_store
 
     plugins = [
         SimpleNamespace(id="gmail", native_tool="gmail", description="Email"),

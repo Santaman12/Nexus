@@ -17,19 +17,19 @@ foreign-family default (AP-21/AP-22, open-source single-key §3).
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainProviderConfig,
     BrainTierConfig,
-    JarvisConfig,
+    NexusConfig,
 )
 
 _FREE = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
 
 def _build_router_with_openrouter_primary() -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "openrouter"
     config.brain.providers["openrouter"] = BrainProviderConfig(model=_FREE)
     # The router tier points at a DIFFERENT provider — exactly what makes

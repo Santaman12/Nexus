@@ -1,13 +1,13 @@
 """RunLoader must attach the gap-less transcript to each assembled turn."""
-from jarvis.clis.usage_log import UsageLog
-from jarvis.runs.loader import RunLoader
-from jarvis.sessions.store import SessionStore
+from nexus.clis.usage_log import UsageLog
+from nexus.runs.loader import RunLoader
+from nexus.sessions.store import SessionStore
 
 
 def test_loaded_turn_carries_transcript(tmp_path):
     store = SessionStore(tmp_path / "chats.db")
     store.open()
-    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey jarvis")
+    store.upsert_session(session_id="s1", started_ms=1000, wake_keyword="hey nexus")
     store.upsert_turn(turn_id="t1", session_id="s1", idx=0, started_ms=1000)
     store.append_event(session_id="s1", turn_id="t1", ts_ms=1010, kind="TranscriptFinal",
                        payload={"text": "Was geht ab?"})
@@ -17,7 +17,7 @@ def test_loaded_turn_carries_transcript(tmp_path):
                        payload={"text": "Das hat nicht geklappt.", "spoken_kind": "cu_failure",
                                 "detail": "exit 5 - harness reported failure"})
     store.finalize_turn(turn_id="t1", ended_ms=1500, user_text="Was geht ab?", user_lang="de",
-                        jarvis_text="Alles bestens, Boss.", jarvis_lang="de", tier="fast",
+                        nexus_text="Alles bestens, Boss.", nexus_lang="de", tier="fast",
                         provider="gemini", model="flash", tokens_in=1, tokens_out=1,
                         cost_usd=0.0, latency_total_ms=100, tool_calls=[], think_ms=0, speak_ms=0)
     store.finalize_session(session_id="s1", ended_ms=2000, hangup_reason="idle_timeout",
@@ -31,7 +31,7 @@ def test_loaded_turn_carries_transcript(tmp_path):
     transcript = run.turns[0].transcript
     roles = [line.role for line in transcript]
     texts = [line.text for line in transcript]
-    assert "user" in roles and "jarvis" in roles and "system" in roles
+    assert "user" in roles and "nexus" in roles and "system" in roles
     assert "Was geht ab?" in texts          # full user utterance
     assert "Alles bestens, Boss." in texts  # the brain reply
     assert any("exit 5" in t for t in texts)  # the non-spoken system diagnostic

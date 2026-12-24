@@ -5,10 +5,10 @@ RouterBrain. Tests the full vision-capture → provider-cache →
 router-inject → BrainDispatcher.dispatch path.
 
 Wave-4 migration: the formerly "critical" test
-``test_sub_jarvis_isolated_from_vision`` verified that ``SubJarvisManager``
-does not pass along any vision images. The Sub-Jarvis tier was replaced by
-the Jarvis-Agents bridge (see docs/jarvis-agents-bridge.md §11) — the
-Jarvis-Agent worker is an external subprocess with no image channel, so
+``test_sub_nexus_isolated_from_vision`` verified that ``SubNexusManager``
+does not pass along any vision images. The Sub-Nexus tier was replaced by
+the Nexus-Agents bridge (see docs/nexus-agents-bridge.md §11) — the
+Nexus-Agent worker is an external subprocess with no image channel, so
 vision isolation is structurally guaranteed. This test was removed.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.integration
 def _no_screen_context(monkeypatch: pytest.MonkeyPatch):
     """Keep Screen Context out of this file, deterministically.
 
-    ``RouterBrain.handle`` consults ``jarvis.screen_context`` before the
+    ``RouterBrain.handle`` consults ``nexus.screen_context`` before the
     permanent-vision path and takes precedence on an explicit look-request,
     which some utterances here are. Left alone, these tests would pass or fail
     depending on whether the host running them has a screen — captured on a dev
@@ -41,12 +41,12 @@ def _no_screen_context(monkeypatch: pytest.MonkeyPatch):
     These cases pin the permanent-vision path itself; Screen Context precedence
     is covered by ``tests/unit/brain/test_router_screen_context.py``.
     """
-    from jarvis.screen_context.turn import TurnScreenContext
+    from nexus.screen_context.turn import TurnScreenContext
 
     async def _none(*_args: Any, **_kwargs: Any) -> TurnScreenContext:
         return TurnScreenContext(status="none")
 
-    monkeypatch.setattr("jarvis.screen_context.turn.screen_context_for_turn", _none)
+    monkeypatch.setattr("nexus.screen_context.turn.screen_context_for_turn", _none)
     return None
 
 
@@ -89,7 +89,7 @@ class FakeVisionEngine:
         self.calls = 0
 
     async def observe(self, *, mode: str = "screenshot", **_: Any):
-        from jarvis.core.protocols import Observation
+        from nexus.core.protocols import Observation
         self.calls += 1
         if self._raise_once and self.calls == 1:
             raise RuntimeError("engine boom")
@@ -114,22 +114,22 @@ class FakeVisionEngine:
 @pytest.mark.asyncio
 async def test_router_handle_includes_image():
     """Full-Stack: VisionContextProvider + RouterBrain → Brain sieht Image."""
-    from jarvis.brain.router import RouterBrain
-    from jarvis.brain.streaming import StreamingAggregate
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import (
+    from nexus.brain.router import RouterBrain
+    from nexus.brain.streaming import StreamingAggregate
+    from nexus.core.bus import EventBus
+    from nexus.core.config import (
         BrainProviderConfig,
         BrainTierConfig,
-        JarvisConfig,
+        NexusConfig,
     )
-    from jarvis.core.protocols import (
+    from nexus.core.protocols import (
         BrainDelta,
         BrainRequest,
         ExecutionContext,
         ImageBlock,
         ToolResult,
     )
-    from jarvis.vision.context_provider import VisionContextProvider
+    from nexus.vision.context_provider import VisionContextProvider
 
     path, data = _make_png_file(size_kb=2)
     try:
@@ -176,7 +176,7 @@ async def test_router_handle_includes_image():
                 agg.finish_reason = "stop"
                 return agg
 
-        cfg = JarvisConfig()
+        cfg = NexusConfig()
         cfg.brain.providers["fake"] = BrainProviderConfig(model="fake", deep_model="fake")
         cfg.brain.router = BrainTierConfig(
             provider="fake", model="fake",
@@ -214,13 +214,13 @@ async def test_router_handle_includes_image():
 
 
 # ======================================================================
-# Test 2: Jarvis-Agent worker isolation
+# Test 2: Nexus-Agent worker isolation
 #
-# Wave-4 migration: the original ``test_sub_jarvis_isolated_from_vision``
-# test verified that ``SubJarvisManager.run(task)`` does not pass along any
-# vision images. ``SubJarvisManager`` was replaced by the Jarvis-Agents
-# bridge (see docs/jarvis-agents-bridge.md §11). Vision isolation is
-# structurally guaranteed for the Jarvis-Agent worker: it is an external
+# Wave-4 migration: the original ``test_sub_nexus_isolated_from_vision``
+# test verified that ``SubNexusManager.run(task)`` does not pass along any
+# vision images. ``SubNexusManager`` was replaced by the Nexus-Agents
+# bridge (see docs/nexus-agents-bridge.md §11). Vision isolation is
+# structurally guaranteed for the Nexus-Agent worker: it is an external
 # subprocess that only receives a ``--message <prompt>`` string — no image
 # channel. The old test was therefore removed; no dedicated harness
 # subprocess-stream smoke test currently exists in this suite.
@@ -235,13 +235,13 @@ async def test_router_handle_includes_image():
 @pytest.mark.asyncio
 async def test_privacy_pause_drops_image():
     """Provider.pause() → RouterBrain.handle() → images=()."""
-    from jarvis.brain.router import RouterBrain
-    from jarvis.brain.streaming import StreamingAggregate
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import (
-        BrainProviderConfig, BrainTierConfig, JarvisConfig,
+    from nexus.brain.router import RouterBrain
+    from nexus.brain.streaming import StreamingAggregate
+    from nexus.core.bus import EventBus
+    from nexus.core.config import (
+        BrainProviderConfig, BrainTierConfig, NexusConfig,
     )
-    from jarvis.vision.context_provider import VisionContextProvider
+    from nexus.vision.context_provider import VisionContextProvider
 
     path, _ = _make_png_file(size_kb=1)
     try:
@@ -254,7 +254,7 @@ async def test_privacy_pause_drops_image():
             name = "fake"; context_window = 8192
             supports_tools = True; supports_vision = True
             async def complete(self, req):
-                yield __import__("jarvis.core.protocols", fromlist=["BrainDelta"]).BrainDelta(
+                yield __import__("nexus.core.protocols", fromlist=["BrainDelta"]).BrainDelta(
                     content="ok")
 
         class _RecordingDispatcher:
@@ -271,7 +271,7 @@ async def test_privacy_pause_drops_image():
             schema = {"type": "object", "properties": {}}
             async def execute(self, args, ctx): ...
 
-        cfg = JarvisConfig()
+        cfg = NexusConfig()
         cfg.brain.providers["fake"] = BrainProviderConfig(model="fake", deep_model="fake")
         cfg.brain.router = BrainTierConfig(provider="fake", model="fake",
                                            fallback_provider="fake", fallback_model="fake")
@@ -302,7 +302,7 @@ async def test_privacy_pause_drops_image():
 
 def test_idle_state_pauses_provider_loop():
     """Pipeline._maybe_toggle_vision_on_state('IDLE') → provider.pause()."""
-    from jarvis.speech.pipeline import SpeechPipeline
+    from nexus.speech.pipeline import SpeechPipeline
     from types import SimpleNamespace
 
     class _Prov:
@@ -340,7 +340,7 @@ def test_idle_state_pauses_provider_loop():
 @pytest.mark.asyncio
 async def test_provider_recovers_from_engine_error():
     """Engine throws once, next tick succeeds — the loop doesn't die."""
-    from jarvis.vision.context_provider import VisionContextProvider
+    from nexus.vision.context_provider import VisionContextProvider
 
     path, _ = _make_png_file(size_kb=1)
     try:
@@ -371,8 +371,8 @@ async def test_image_block_size_under_budget():
     passes it through — asserts that the raw data stays under budget
     (the ~33% base64 overhead is measured separately).
     """
-    from jarvis.brain.router import _read_observation_png_b64
-    from jarvis.core.protocols import Observation
+    from nexus.brain.router import _read_observation_png_b64
+    from nexus.core.protocols import Observation
 
     path, data = _make_png_file(size_kb=300)
     try:

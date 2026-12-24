@@ -28,20 +28,20 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.events import VoiceSessionEnded, VoiceTurnCompleted
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.background_guard import guard
-from jarvis.memory.wiki.extractor import ConversationFactExtractor
-from jarvis.memory.wiki.journal import CandidateJournal
-from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+from nexus.core.events import VoiceSessionEnded, VoiceTurnCompleted
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.background_guard import guard
+from nexus.memory.wiki.extractor import ConversationFactExtractor
+from nexus.memory.wiki.journal import CandidateJournal
+from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
 FACT_SENTENCE = "Remember that my friend Lena moved to Hamburg last month."
 SHORT_FACT = "Lena lives in Hamburg."
@@ -97,8 +97,8 @@ class FakeRegistry:
         return self._brain
 
 
-def _config() -> JarvisConfig:
-    return JarvisConfig(
+def _config() -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -109,7 +109,7 @@ def _config() -> JarvisConfig:
 
 def _stack(tmp_path: Path, *, providers: set[str] | None = None):
     bus = EventBus()
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     brain = FakeBrain()
     registry = FakeRegistry(brain, providers=providers)
     extractor = ConversationFactExtractor(
@@ -122,7 +122,7 @@ def _stack(tmp_path: Path, *, providers: set[str] | None = None):
 
 def _realtime_turn(
     user_text: str,
-    jarvis_text: str,
+    nexus_text: str,
     *,
     tier: str = "realtime",
     session_id: str = "rt-session",
@@ -132,7 +132,7 @@ def _realtime_turn(
         session_id=session_id,
         turn_id=turn_id,
         user_text=user_text,
-        jarvis_text=jarvis_text,
+        nexus_text=nexus_text,
         tier=tier,
         provider="gemini-live",
         model="gemini-3.1-flash-live-preview",

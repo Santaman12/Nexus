@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Registriert den Personal-Jarvis-EoD-Push Task im Windows Task Scheduler.
+    Registriert den Personal-Nexus-EoD-Push Task im Windows Task Scheduler.
 
 .DESCRIPTION
     Legt einen taeglichen Task an, der scripts/auto-push-eod.ps1 unter dem aktuellen
@@ -12,7 +12,7 @@
     Trigger-Zeit im Format HH:mm. Default: 22:00.
 
 .PARAMETER RepoRoot
-    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Jarvis
+    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Nexus
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-auto-push-task.ps1
@@ -22,12 +22,12 @@
 [CmdletBinding()]
 param(
     [string]$Time     = "22:00",
-    [string]$RepoRoot = "C:\Users\Administrator\Desktop\Personal Jarvis"
+    [string]$RepoRoot = "C:\Users\Administrator\Desktop\Personal Nexus"
 )
 
 $ErrorActionPreference = "Stop"
 
-$taskName    = "Personal-Jarvis-EoD-Push"
+$taskName    = "Personal-Nexus-EoD-Push"
 $scriptPath  = Join-Path $RepoRoot "scripts\auto-push-eod.ps1"
 
 if (-not (Test-Path $scriptPath)) {

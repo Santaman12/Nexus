@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 
-import jarvis.plugins.wake.vosk_kws_provider as vk
+import nexus.plugins.wake.vosk_kws_provider as vk
 
 
 def _reset_latch() -> None:
@@ -28,7 +28,7 @@ def test_valid_json_passes_through() -> None:
 def test_malformed_json_degrades_to_empty_dict_and_logs_payload(caplog) -> None:
     _reset_latch()
     raw = '{\n  "result" : [{\n      "conf" : nan_garbage'
-    with caplog.at_level(logging.WARNING, logger="jarvis.wake.vosk"):
+    with caplog.at_level(logging.WARNING, logger="nexus.wake.vosk"):
         assert vk._parse_recognizer_json(raw, where="grammar_hit.Result") == {}
     joined = " ".join(r.message for r in caplog.records)
     assert "malformed JSON" in joined
@@ -37,7 +37,7 @@ def test_malformed_json_degrades_to_empty_dict_and_logs_payload(caplog) -> None:
 
 def test_malformed_json_warns_only_once(caplog) -> None:
     _reset_latch()
-    with caplog.at_level(logging.WARNING, logger="jarvis.wake.vosk"):
+    with caplog.at_level(logging.WARNING, logger="nexus.wake.vosk"):
         vk._parse_recognizer_json("{broken", where="a")
         vk._parse_recognizer_json("{broken", where="b")
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]

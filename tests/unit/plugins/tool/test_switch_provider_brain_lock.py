@@ -1,7 +1,7 @@
 """The voice/chat ``switch-provider`` tool may NOT switch the brain provider.
 
 The active brain provider is the user's hard choice: it changes only via the
-control CLI or the manual provider switch in the desktop app. Jarvis itself —
+control CLI or the manual provider switch in the desktop app. Nexus itself —
 which is what calls this tool — must refuse a brain switch with an honest
 message and never reach the actual switch path. TTS / STT / subagent switches
 stay fully voice-controllable.
@@ -9,8 +9,8 @@ stay fully voice-controllable.
 
 from __future__ import annotations
 
-import jarvis.brain.app_control as app_control
-from jarvis.plugins.tool.switch_provider import SwitchProviderTool
+import nexus.brain.app_control as app_control
+from nexus.plugins.tool.switch_provider import SwitchProviderTool
 
 
 async def test_brain_switch_is_refused_and_never_applied(monkeypatch) -> None:

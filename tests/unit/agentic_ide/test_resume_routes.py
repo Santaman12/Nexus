@@ -1,4 +1,4 @@
-"""The resume offer, as the UI and the `jarvis` CLI both see it.
+"""The resume offer, as the UI and the `nexus` CLI both see it.
 
 Nothing here may raise. This is the first screen of the Agentic IDE, so a fresh
 install with no history, a deleted folder and a machine without either coding
@@ -13,10 +13,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agentic_ide import resume_store
-from jarvis.agentic_ide import session as ide
-from jarvis.agentic_ide.agent_sessions import ResumeHandle
-from jarvis.ui.web import agentic_ide_routes
+from nexus.agentic_ide import resume_store
+from nexus.agentic_ide import session as ide
+from nexus.agentic_ide.agent_sessions import ResumeHandle
+from nexus.ui.web import agentic_ide_routes
 
 
 # The real probe, kept aside so one test can put it back and prove that IT, and
@@ -127,7 +127,7 @@ def test_a_broken_agent_probe_does_not_take_the_screen_down(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """This is the IDE's first screen — it must render even when a probe fails."""
-    from jarvis.workspace import agents as workspace_agents
+    from nexus.workspace import agents as workspace_agents
 
     async def _explode() -> list[object]:
         raise RuntimeError("the CLI prober fell over")
@@ -211,7 +211,7 @@ def test_discarding_a_restore_point_is_declared_dangerous() -> None:
         if getattr(r, "path", "") == "/api/agentic-ide/resume"
         and "DELETE" in getattr(r, "methods", set())
     )
-    assert route.openapi_extra == {"x-jarvis-dangerous": True}
+    assert route.openapi_extra == {"x-nexus-dangerous": True}
 
 
 def test_resuming_counts_conversations_not_handles(client: TestClient, tmp_path: Path) -> None:

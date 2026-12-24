@@ -1,6 +1,6 @@
-"""Tests for the completeness self-check (``jarvis/diagnostics/doctor.py``).
+"""Tests for the completeness self-check (``nexus/diagnostics/doctor.py``).
 
-The doctor is the generalised defence against the phantom-jarvis-agent class of
+The doctor is the generalised defence against the phantom-nexus-agent class of
 bug (2026-06-28): a name advertised to the brain that resolves to no registered
 backend. These tests pin the two highest-value checks — phantom router tools and
 inert harness config — plus the isolation guarantee that one crashing probe never
@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.diagnostics import doctor
-from jarvis.diagnostics.doctor import (
+from nexus.diagnostics import doctor
+from nexus.diagnostics.doctor import (
     check_brain_provider,
     check_harness_config,
     check_router_tools,
@@ -25,7 +25,7 @@ from jarvis.diagnostics.doctor import (
 @pytest.fixture(autouse=True)
 def _no_live_spotlight(monkeypatch) -> None:
     """The Spotlight check waits on the host's real index; unit tests never do."""
-    from jarvis.setup import macos_search_index
+    from nexus.setup import macos_search_index
 
     monkeypatch.setattr(macos_search_index, "spotlight_volume_issue", lambda _p: None)
     monkeypatch.setattr(macos_search_index, "wait_until_indexed", lambda _b: True)
@@ -44,7 +44,7 @@ def test_router_tools_ok_with_real_registry() -> None:
 
 def test_router_tools_detects_phantom(monkeypatch) -> None:
     """A router tool with no registered entry-point is flagged as a phantom."""
-    # Simulate a registry where jarvis.tool entry-points are empty → every
+    # Simulate a registry where nexus.tool entry-points are empty → every
     # ROUTER_TOOLS name that is not a self-mod tool becomes a phantom.
     monkeypatch.setattr(doctor, "entry_points", lambda *a, **k: [])
     findings = check_router_tools()
@@ -68,7 +68,7 @@ def test_harness_config_flags_unregistered_enabled_adapter() -> None:
     config = SimpleNamespace(
         harness=SimpleNamespace(
             enabled=["python-script", "mcp-remote"],
-            jarvis_agent=None,
+            nexus_agent=None,
         ),
     )
 
@@ -82,7 +82,7 @@ def test_harness_config_flags_unregistered_enabled_adapter() -> None:
 
 def test_harness_config_flags_real_aliased_config() -> None:
     """The real Pydantic alias must not make inert config invisible."""
-    from jarvis.core.config import HarnessConfig
+    from nexus.core.config import HarnessConfig
 
     config = SimpleNamespace(
         harness=HarnessConfig.model_validate({
@@ -124,7 +124,7 @@ def test_brain_provider_info_when_set() -> None:
 
 def test_run_doctor_aggregates_all_categories() -> None:
     config = SimpleNamespace(
-        harness=SimpleNamespace(jarvis_agent=None),
+        harness=SimpleNamespace(nexus_agent=None),
         brain=SimpleNamespace(primary="gemini"),
     )
     findings = run_doctor(config)
@@ -144,7 +144,7 @@ def test_run_doctor_isolates_a_crashing_check(monkeypatch) -> None:
 
     monkeypatch.setattr(doctor, "check_router_tools", boom)
     config = SimpleNamespace(
-        harness=SimpleNamespace(jarvis_agent=None),
+        harness=SimpleNamespace(nexus_agent=None),
         brain=SimpleNamespace(primary="gemini"),
     )
     findings = run_doctor(config)
@@ -174,9 +174,9 @@ def test_cu_prereqs_flags_missing_xdotool_wmctrl_on_x11(monkeypatch) -> None:
     """A clean X11 box without xdotool/wmctrl gets a fail + install hint."""
     monkeypatch.setattr("sys.platform", "linux")
     monkeypatch.setattr(
-        "jarvis.platform.probes.display_present", lambda: True
+        "nexus.platform.probes.display_present", lambda: True
     )
-    monkeypatch.setattr("jarvis.platform.probes.is_wayland", lambda: False)
+    monkeypatch.setattr("nexus.platform.probes.is_wayland", lambda: False)
     monkeypatch.setattr(doctor.shutil, "which", lambda _name: None)
     findings = doctor.check_computer_use_prereqs(_cu_config(enabled=True))
     tool_findings = [f for f in findings if "xdotool" in f.message]
@@ -188,9 +188,9 @@ def test_cu_prereqs_missing_tools_only_warn_when_cu_disabled(monkeypatch) -> Non
     """CU off: the gap is a warn (heads-up), never a hard doctor failure."""
     monkeypatch.setattr("sys.platform", "linux")
     monkeypatch.setattr(
-        "jarvis.platform.probes.display_present", lambda: True
+        "nexus.platform.probes.display_present", lambda: True
     )
-    monkeypatch.setattr("jarvis.platform.probes.is_wayland", lambda: False)
+    monkeypatch.setattr("nexus.platform.probes.is_wayland", lambda: False)
     monkeypatch.setattr(doctor.shutil, "which", lambda _name: None)
     findings = doctor.check_computer_use_prereqs(_cu_config(enabled=False))
     tool_findings = [f for f in findings if "xdotool" in f.message]
@@ -201,7 +201,7 @@ def test_cu_prereqs_wayland_and_headless_are_info_not_failure(monkeypatch) -> No
     """Wayland/headless are outside the support envelope BY DESIGN."""
     monkeypatch.setattr("sys.platform", "linux")
     monkeypatch.setattr(
-        "jarvis.platform.probes.display_present", lambda: False
+        "nexus.platform.probes.display_present", lambda: False
     )
     findings = doctor.check_computer_use_prereqs(_cu_config())
     assert len(findings) == 1
@@ -209,9 +209,9 @@ def test_cu_prereqs_wayland_and_headless_are_info_not_failure(monkeypatch) -> No
     assert "headless" in findings[0].message
 
     monkeypatch.setattr(
-        "jarvis.platform.probes.display_present", lambda: True
+        "nexus.platform.probes.display_present", lambda: True
     )
-    monkeypatch.setattr("jarvis.platform.probes.is_wayland", lambda: True)
+    monkeypatch.setattr("nexus.platform.probes.is_wayland", lambda: True)
     findings = doctor.check_computer_use_prereqs(_cu_config())
     assert len(findings) == 1
     assert findings[0].status == "info"
@@ -222,9 +222,9 @@ def _spotlight_env(monkeypatch, tmp_path, *, issue=None, indexed=None):
     """macOS with an installed bundle and scripted Spotlight probes."""
     import sys
 
-    from jarvis.setup import macos_app_bundle, macos_search_index
+    from nexus.setup import macos_app_bundle, macos_search_index
 
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
     bundle.mkdir()
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(macos_app_bundle, "macos_app_bundle_path", lambda **_kw: bundle)
@@ -234,7 +234,7 @@ def _spotlight_env(monkeypatch, tmp_path, *, issue=None, indexed=None):
 
 
 def test_spotlight_check_names_switched_off_indexing_and_its_repair(monkeypatch, tmp_path) -> None:
-    from jarvis.setup.macos_search_index import SpotlightVolumeIssue
+    from nexus.setup.macos_search_index import SpotlightVolumeIssue
 
     _spotlight_env(
         monkeypatch,

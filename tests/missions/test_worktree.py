@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.isolation.worktree import (
+from nexus.missions.isolation.worktree import (
     SourceCheckoutUnavailableError,
     WorktreeManager,
 )
@@ -308,8 +308,8 @@ def test_lean_create_works_from_sourceless_application_tree(
     # production 200-character Windows workspace cap is not what this test is
     # exercising.
     data_root = tmp_path.parent / "d-lean"
-    monkeypatch.delenv("JARVIS_ISOLATION_ROOT", raising=False)
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(data_root))
+    monkeypatch.delenv("NEXUS_ISOLATION_ROOT", raising=False)
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(data_root))
     manager = WorktreeManager(repo_root=app_root)
 
     def reject_host_git(_cmd: list[str]) -> subprocess.CompletedProcess[str]:
@@ -324,7 +324,7 @@ def test_lean_create_works_from_sourceless_application_tree(
     )
 
     assert workspace.is_relative_to(
-        data_root.resolve() / "jarvis-agent-outputs"
+        data_root.resolve() / "nexus-agent-outputs"
     )
     assert (workspace / ".git").is_dir()
     assert not (workspace / "pyproject.toml").exists()
@@ -337,15 +337,15 @@ def test_source_task_fails_before_scaffolding_without_checkout(
     """Source work must never fall through to a copied application tree."""
     app_root = tmp_path / "read-only-app"
     app_root.mkdir()
-    (app_root / "jarvis").mkdir()
+    (app_root / "nexus").mkdir()
     data_root = tmp_path.parent / "d-source"
-    monkeypatch.delenv("JARVIS_ISOLATION_ROOT", raising=False)
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(data_root))
+    monkeypatch.delenv("NEXUS_ISOLATION_ROOT", raising=False)
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(data_root))
     manager = WorktreeManager(repo_root=app_root)
 
     with pytest.raises(
         SourceCheckoutUnavailableError,
-        match="requires the Personal Jarvis source checkout",
+        match="requires the Personal Nexus source checkout",
     ):
         manager.create(
             mission_slug="source-change",
@@ -353,7 +353,7 @@ def test_source_task_fails_before_scaffolding_without_checkout(
             needs_repo=True,
         )
 
-    assert not (data_root / "jarvis-agent-outputs").exists()
+    assert not (data_root / "nexus-agent-outputs").exists()
 
 
 def test_create_path_layout_matches_spec(manager: WorktreeManager, tmp_path: Path) -> None:
@@ -421,7 +421,7 @@ def test_run_git_uses_utf8_encoding_with_replace_errors(
         return subprocess.CompletedProcess(args[0], 0, stdout="", stderr="")
 
     monkeypatch.setattr(
-        "jarvis.missions.isolation.worktree.subprocess.run", fake_run
+        "nexus.missions.isolation.worktree.subprocess.run", fake_run
     )
 
     manager._run_git(["git", "status"])
@@ -458,7 +458,7 @@ def test_remove_retries_on_transient_permission_denied(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """BUG-LIVE-05 — on Windows the first `git worktree remove` often
-    fails with `Permission denied` because the Jarvis-Agent subprocess
+    fails with `Permission denied` because the Nexus-Agent subprocess
     holds SQLite/trajectory file handles for a few hundred milliseconds
     after exit. The manager retries with 50/100/200 ms back-off; this
     test fakes two transient failures followed by success and asserts
@@ -481,7 +481,7 @@ def test_remove_retries_on_transient_permission_denied(
 
     sleeps: list[float] = []
     monkeypatch.setattr(
-        "jarvis.missions.isolation.worktree.time.sleep", sleeps.append
+        "nexus.missions.isolation.worktree.time.sleep", sleeps.append
     )
     monkeypatch.setattr(manager, "_run_git", flaky_run_git)
 
@@ -514,7 +514,7 @@ def test_remove_falls_back_to_rmtree_after_all_retries_fail(
         # `worktree prune` etc.) but this test only triggers `remove`.
         raise AssertionError(f"unexpected git call: {cmd}")
 
-    monkeypatch.setattr("jarvis.missions.isolation.worktree.time.sleep", lambda _s: None)
+    monkeypatch.setattr("nexus.missions.isolation.worktree.time.sleep", lambda _s: None)
     monkeypatch.setattr(manager, "_run_git", always_fails)
 
     # With force=True the manager must NOT raise — it falls back to rmtree.
@@ -536,7 +536,7 @@ def test_remove_without_force_raises_after_retries(
             raise subprocess.CalledProcessError(1, cmd, stderr="Permission denied")
         raise AssertionError(f"unexpected git call: {cmd}")
 
-    monkeypatch.setattr("jarvis.missions.isolation.worktree.time.sleep", lambda _s: None)
+    monkeypatch.setattr("nexus.missions.isolation.worktree.time.sleep", lambda _s: None)
     monkeypatch.setattr(manager, "_run_git", always_fails)
 
     with pytest.raises(subprocess.CalledProcessError):
@@ -674,7 +674,7 @@ def test_prune_and_sweep_leaked_preserves_mission_archive_dirs(
     archive = manager._outputs_root / "mission_019e70d0-6c19"
     files_dir = archive / "tasks" / "019e70d0-6c1c" / "artifacts" / "files"
     files_dir.mkdir(parents=True, exist_ok=True)
-    deliverable = files_dir / "jarvis-live-proof3.html"
+    deliverable = files_dir / "nexus-live-proof3.html"
     deliverable.write_text("<h1>three</h1>", encoding="utf-8")
     # Backdate well past the cutoff — the old behaviour would delete it.
     very_old = time.time() - 24 * 3600

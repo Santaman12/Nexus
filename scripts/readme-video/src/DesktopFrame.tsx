@@ -10,7 +10,7 @@ export const DesktopFrame = ({ children, status, caption }: { children: ReactNod
       <div style={{ position: "absolute", inset: "16px 18px 66px", border: "1px solid #444", borderRadius: 10, overflow: "hidden", background: "#101010", boxShadow: "0 12px 32px #0008", display: "flex", flexDirection: "column" }}>
         <div style={{ height: 32, flexShrink: 0, display: "flex", alignItems: "center", color: "#a1a1a1" }}>
           {[PanelLeftClose, ArrowLeft, ArrowRight].map((Icon, index) => <span key={index} style={{ width: 32, display: "grid", placeItems: "center" }}><Icon size={16} /></span>)}
-          <span style={{ margin: "auto", fontSize: 10, color: "#737373" }}>Personal Jarvis</span>
+          <span style={{ margin: "auto", fontSize: 10, color: "#737373" }}>Personal Nexus</span>
           {[Sun, AppWindow, RotateCw, Minus, Square, X].map((Icon, index) => <span key={index} style={{ width: 34, display: "grid", placeItems: "center" }}><Icon size={15} /></span>)}
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex" }}>

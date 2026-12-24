@@ -9,14 +9,14 @@ import aiosqlite
 import pytest
 from pydantic import ValidationError
 
-from jarvis.society.mars.models import (
+from nexus.society.mars.models import (
     CommandState,
     ExecutionReceipt,
     StationCommand,
     StationError,
 )
-from jarvis.society.mars.navigation_store import MarsNavigationStore
-from jarvis.society.mars.store import MarsStore
+from nexus.society.mars.navigation_store import MarsNavigationStore
+from nexus.society.mars.store import MarsStore
 
 
 @pytest.fixture

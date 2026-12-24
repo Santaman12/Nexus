@@ -51,7 +51,7 @@ def _seed(data_dir: Path) -> None:
 
 
 def _client(data_dir: Path) -> TestClient:
-    from jarvis.ui.web.costs_routes import router
+    from nexus.ui.web.costs_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -270,7 +270,7 @@ def test_one_page_load_reads_the_stores_once(
     cache could not hit. The section then re-read every store four times per
     page and again on every poll — the section's whole cost, paid four times.
     """
-    from jarvis.ui.web import costs_routes
+    from nexus.ui.web import costs_routes
 
     reads = 0
     real = costs_routes.collect_entries

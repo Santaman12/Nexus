@@ -5,23 +5,23 @@
 
 ## 1. Goal & user intent
 
-The maintainer wants to grab a Jarvis-Agent **mission / output card** (currently
-click-selectable in the Outputs view) and **drag-and-drop it onto the "Jarvis
-bar" / the active display style / the "Jarvis ghost"**. On drop, Jarvis should:
+The maintainer wants to grab a Nexus-Agent **mission / output card** (currently
+click-selectable in the Outputs view) and **drag-and-drop it onto the "Nexus
+bar" / the active display style / the "Nexus ghost"**. On drop, Nexus should:
 
 1. **Speak about the dropped mission** conversationally, and
 2. **Pull the mission into the live conversation context window**, so the user
-   can keep talking about that Jarvis-Agent task ("what did it find?", "continue
+   can keep talking about that Nexus-Agent task ("what did it find?", "continue
    this", "summarise the risks") and the brain has the content in `_history`.
 
-In the maintainer's words: *"bring your Jarvis-Agent task back into the context
+In the maintainer's words: *"bring your Nexus-Agent task back into the context
 window."*
 
 ## 2. Key decision — the drop surface
 
-The on-screen "Jarvis bar" and "Jarvis ghost/mascot" are **separate Tk overlay
-windows** (`jarvis/ui/jarvisbar/overlay.py`, the Orb/mascot surface), driven by
-`[ui].orb_style ∈ {jarvis_bar, mascot, none}`. They are **not** part of the
+The on-screen "Nexus bar" and "Nexus ghost/mascot" are **separate Tk overlay
+windows** (`nexus/ui/nexusbar/overlay.py`, the Orb/mascot surface), driven by
+`[ui].orb_style ∈ {nexus_bar, mascot, none}`. They are **not** part of the
 React DOM and **do not exist on a headless VPS**.
 
 Per the **cloud-first doctrine (CLAUDE.md RULE #1)** the feature must work in any
@@ -29,12 +29,12 @@ browser on any OS, including a headless VPS with no Tk overlay. An HTML5 drag
 from the pywebview browser window onto a separate Tk window is also a
 cross-toolkit OS drag that is Windows-fragile.
 
-**Decision:** the drop target is an **in-app "Jarvis presence dock"** rendered
+**Decision:** the drop target is an **in-app "Nexus presence dock"** rendered
 inside the React tree (mounted globally in `App.tsx`, next to `ToastLayer`, so it
 is visible across *every* view including Outputs). It visually **mirrors the
 active display style**:
 
-- `jarvis_bar` → a slim bar dock
+- `nexus_bar` → a slim bar dock
 - `mascot` (and `none`) → the existing `MascotGigi` ghost component
 
 This is the universal, testable, doctrine-compliant surface and still *feels*
@@ -52,7 +52,7 @@ plumbing, no new context-injection API. A dropped mission becomes a normal
 `MessageSent(role="user")` brain turn.
 
 ```
-[Outputs SessionRow] --HTML5 drag (dataTransfer JSON)--> [JarvisDock onDrop]
+[Outputs SessionRow] --HTML5 drag (dataTransfer JSON)--> [NexusDock onDrop]
         |
         v
 WS command  { type:"command", action:"mission.inject",
@@ -90,7 +90,7 @@ existing _on_user_message  (launcher.py / desktop_app.py)
 
 Human-readable, language-aware (mirror the mission language), e.g.:
 
-> Pull the Jarvis-Agent task "<utterance>" (status: <status>) into our
+> Pull the Nexus-Agent task "<utterance>" (status: <status>) into our
 > conversation. Here is what it produced:
 >
 > <bounded summary / output excerpt>
@@ -102,8 +102,8 @@ Bounded to a hard char cap (~4000) to protect the token budget and the
 
 ## 4. Components & files
 
-### Frontend (`jarvis/ui/web/frontend/src/`)
-- **`components/JarvisDock.tsx` (new)** — the global presence dock. Reads the
+### Frontend (`nexus/ui/web/frontend/src/`)
+- **`components/NexusDock.tsx` (new)** — the global presence dock. Reads the
   active overlay style (`useOverlayStyle`), renders a bar or `MascotGigi`,
   handles `onDragOver` (highlight) + `onDrop` (parse payload → send
   `mission.inject` WS command → brief "added" pulse). Mounted in `App.tsx`.
@@ -119,7 +119,7 @@ Bounded to a hard char cap (~4000) to protect the token budget and the
   polish, out of scope for v1).
 - **i18n** — EN source strings for the dock label, drag affordance, and chip.
 
-### Backend (`jarvis/ui/web/`)
+### Backend (`nexus/ui/web/`)
 - **`schema.py`** — add `"mission.inject"` to the `WSCommand.action` Literal.
 - **`server.py`** — new branch in `_handle_command`: validate payload, fetch
   mission text, compose directive, publish `MessageSent`. Guard: mission not
@@ -167,7 +167,7 @@ double-speak (we do **not** also emit a canned `AnnouncementRequested`).
   publishes a `MessageSent` with the composed directive + marker source_layer;
   mission-not-found → toast, no `MessageSent`; char-cap enforced.
 - **Frontend vitest:** `SessionRow` dragstart writes the expected JSON payload;
-  `JarvisDock` `onDrop` parses payload and sends the `mission.inject` command;
+  `NexusDock` `onDrop` parses payload and sends the `mission.inject` command;
   dragover toggles the highlight; chip rendering for the marker source_layer.
 - **Practical live test (mandatory — maintainer asked for it):** drive the
   running app in Chrome (claude-in-chrome / chrome-checkup-loop), perform a real

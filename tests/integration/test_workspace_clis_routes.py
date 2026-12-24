@@ -11,8 +11,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.workspace import agents as registry
-from jarvis.workspace import custom_clis
+from nexus.workspace import agents as registry
+from nexus.workspace import custom_clis
 
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"></svg>'
 
@@ -26,7 +26,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     registry.refresh_custom_agents()
 
-    from jarvis.ui.web import workspace_clis_routes
+    from nexus.ui.web import workspace_clis_routes
 
     app = FastAPI()
     app.include_router(workspace_clis_routes.router)
@@ -168,16 +168,16 @@ def test_the_write_routes_are_marked_dangerous() -> None:
     That is what the user is asking for when they type it into the form — and
     what must not happen because a model decided it would be helpful.
     """
-    from jarvis.ui.web import workspace_clis_routes
+    from nexus.ui.web import workspace_clis_routes
 
     app = FastAPI()
     app.include_router(workspace_clis_routes.router)
     paths = app.openapi()["paths"]
 
-    assert paths["/api/workspace-clis"]["post"].get("x-jarvis-dangerous") is True
+    assert paths["/api/workspace-clis"]["post"].get("x-nexus-dangerous") is True
     for method in ("patch", "delete"):
         entry = paths["/api/workspace-clis/{cli_id}"][method]
-        assert entry.get("x-jarvis-dangerous") is True
+        assert entry.get("x-nexus-dangerous") is True
     # Reading the list, and fetching a logo, are not.
-    assert "x-jarvis-dangerous" not in paths["/api/workspace-clis"]["get"]
-    assert "x-jarvis-dangerous" not in paths["/api/workspace-clis/{cli_id}/logo"]["get"]
+    assert "x-nexus-dangerous" not in paths["/api/workspace-clis"]["get"]
+    assert "x-nexus-dangerous" not in paths["/api/workspace-clis/{cli_id}/logo"]["get"]

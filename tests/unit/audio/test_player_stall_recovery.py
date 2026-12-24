@@ -14,8 +14,8 @@ from collections.abc import AsyncIterator
 import numpy as np
 import pytest
 
-from jarvis.audio.player import AudioPlayer
-from jarvis.core.protocols import AudioChunk
+from nexus.audio.player import AudioPlayer
+from nexus.core.protocols import AudioChunk
 
 
 class _FakeStream:
@@ -86,7 +86,7 @@ async def _no_chunks() -> AsyncIterator[AudioChunk]:
 async def test_play_chunks_resets_progress_at_start() -> None:
     """play_chunks must zero last_write_ns at the START of every playback.
 
-    Root cause of the "Jarvis listens forever / does nothing" bug: last_write_ns
+    Root cause of the "Nexus listens forever / does nothing" bug: last_write_ns
     was only zeroed once in _init_progress() and then carried the PREVIOUS turn's
     timestamp across turns. The pipeline stall watchdog reads it, so after a >5 s
     thinking gap it saw a stale-but-non-zero value and aborted the fresh answer

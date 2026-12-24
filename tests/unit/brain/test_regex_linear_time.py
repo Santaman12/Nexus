@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 import pytest
 
-from jarvis.brain import ack_generator, local_outcome_gate, mission_command_gate, output_filter
+from nexus.brain import ack_generator, local_outcome_gate, mission_command_gate, output_filter
 
 _BUDGET_S = 1.0
 _N = 50_000
@@ -58,7 +58,7 @@ def test_voice_control_pathological() -> None:
         ("brich die mission ab", "cancel"),
         ("brich das jetzt ab", "cancel"),
         ("status?", "status"),
-        ("jarvis, wie weit?", "status"),
+        ("nexus, wie weit?", "status"),
         ("wie weit ist berlin", None),
         ("what's the status", "status"),
     ],

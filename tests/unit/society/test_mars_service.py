@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from jarvis.society.mars.models import CommandState, DispatchRejected, StationCommand, StationError
-from jarvis.society.mars.service import MarsStationService
-from jarvis.society.mars.store import MarsStore
+from nexus.society.mars.models import CommandState, DispatchRejected, StationCommand, StationError
+from nexus.society.mars.service import MarsStationService
+from nexus.society.mars.store import MarsStore
 
 
 class RecordingExecutor:

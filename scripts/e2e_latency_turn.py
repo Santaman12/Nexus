@@ -39,9 +39,9 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from jarvis.core.bus import EventBus  # noqa: E402
-from jarvis.core.config import load_config  # noqa: E402
-from jarvis.core.events import (  # noqa: E402
+from nexus.core.bus import EventBus  # noqa: E402
+from nexus.core.config import load_config  # noqa: E402
+from nexus.core.events import (  # noqa: E402
     AudioOutFirst,
     LatencyTurnComplete,
     TranscriptionUpdate,
@@ -124,7 +124,7 @@ def _fmt_stages(stages: dict[str, float]) -> str:
 
 
 async def main(runs: int) -> int:
-    cfg = load_config(Path("jarvis.toml"))
+    cfg = load_config(Path("nexus.toml"))
     bus = EventBus()
 
     captured: list[LatencyTurnComplete] = []
@@ -140,11 +140,11 @@ async def main(runs: int) -> int:
     bus.subscribe(LatencyTurnComplete, _cap_turn)
     bus.subscribe(TranscriptionUpdate, _cap_user)
 
-    from jarvis.brain.factory import build_default_brain
-    from jarvis.plugins.stt import build_stt_from_config
-    from jarvis.plugins.tts import build_tts_from_config
-    from jarvis.speech.pipeline import SpeechPipeline
-    from jarvis.state.supervisor import Supervisor
+    from nexus.brain.factory import build_default_brain
+    from nexus.plugins.stt import build_stt_from_config
+    from nexus.plugins.tts import build_tts_from_config
+    from nexus.speech.pipeline import SpeechPipeline
+    from nexus.state.supervisor import Supervisor
 
     tts = build_tts_from_config(cfg.tts)
     stt = build_stt_from_config(cfg.stt)

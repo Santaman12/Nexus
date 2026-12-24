@@ -18,7 +18,7 @@ y_statement: >
   constant inside `src/skills/web_search/skill.py` and re-export it from
   the package `__init__.py`,
   to achieve a single, greppable source of truth that cannot be flipped
-  at runtime by editing `jarvis.toml`,
+  at runtime by editing `nexus.toml`,
   accepting that changing the risk classification now requires a code
   edit + ADR amendment rather than a config tweak.
 ---
@@ -33,13 +33,13 @@ y_statement: >
 
 The router-tier brain needs a cheap, cloud-only way to answer factual
 "what is X / who is Y / when did Z happen" questions without spawning a
-full Jarvis-Agent mission. A dedicated `web_search` skill — backed by
+full Nexus-Agent mission. A dedicated `web_search` skill — backed by
 Gemini's grounded-search mode — fills that gap.
 
 Two architectural pressures shaped the design:
 
 1. **Safety classification must be tamper-resistant.** The existing
-   risk-tier system (`jarvis/safety/risk_tier.py`) reads tier mappings
+   risk-tier system (`nexus/safety/risk_tier.py`) reads tier mappings
    from configuration. For a skill that fans out to the open web,
    classification drift via TOML edit (or via the soft-disabled but
    still-present self-mod allowlist path) is a credible vector. The
@@ -75,7 +75,7 @@ appears in exactly one place (`skill.py`) and is verifiable via
 
 **Positive**
 
-- Safety classification cannot be silently flipped via `jarvis.toml`
+- Safety classification cannot be silently flipped via `nexus.toml`
   edit, self-mod allowlist write, or parallel-session drift.
 - One grep gives a complete picture of the skill's safety stance.
 - Reviewers can reason about the skill in isolation — no need to also
@@ -93,9 +93,9 @@ appears in exactly one place (`skill.py`) and is verifiable via
 
 **Neutral**
 
-- The skill is currently *not* wired into `jarvis/plugins/tool/` or
+- The skill is currently *not* wired into `nexus/plugins/tool/` or
   `pyproject.toml` entry-points. It lives under `src/skills/` as a
-  standalone artifact. Integration into Jarvis's router-tier
+  standalone artifact. Integration into Nexus's router-tier
   `ROUTER_TOOLS` frozenset is deferred to a Wave-2 follow-up ADR.
 
 ## Alternatives considered

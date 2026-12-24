@@ -1,15 +1,15 @@
-"""Provider-selection lock — Jarvis may not switch its own brain provider.
+"""Provider-selection lock — Nexus may not switch its own brain provider.
 
 The active brain provider (and the other brain provider-selection keys) is the
 user's HARD choice. It changes ONLY through an explicit user action — the
 control CLI or the manual provider switch in the desktop app (``actor=USER``) —
-never through Jarvis itself (voice/chat self-mod, ``actor != USER``) or any
+never through Nexus itself (voice/chat self-mod, ``actor != USER``) or any
 automatic mechanism.
 
 This guards the self-mod writer, the convergence point of every self-mod /
 Control-API mutation, so the lock holds regardless of which tool initiates the
 write. The dedicated ``config_writer.set_brain_primary`` path used by the UI
-button + ``jarvis brain switch`` does NOT flow through here and stays allowed.
+button + ``nexus brain switch`` does NOT flow through here and stays allowed.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import JarvisConfig
-from jarvis.core.self_mod import (
+from nexus.core.config import NexusConfig
+from nexus.core.self_mod import (
     AtomicConfigWriter,
     AuditActor,
     AuditSource,
@@ -29,25 +29,25 @@ from jarvis.core.self_mod import (
     ProviderSwitchLockedError,
     SelfModAudit,
 )
-from jarvis.core.self_mod.provider_lock import (
+from nexus.core.self_mod.provider_lock import (
     PROVIDER_LOCK_PATHS,
     is_provider_lock_path,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures" / "minimal_jarvis.toml"
+FIXTURE = Path(__file__).parent / "fixtures" / "minimal_nexus.toml"
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
-    """Loader without JARVIS__* ENV overrides (test isolation)."""
+def _isolated_loader(path: Path) -> NexusConfig:
+    """Loader without NEXUS__* ENV overrides (test isolation)."""
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 @pytest.fixture
 def fixture_path(tmp_path: Path) -> Path:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return target
 
@@ -106,11 +106,11 @@ class TestPolicy:
 
 
 class TestWriterEnforcement:
-    def test_hauptjarvis_cannot_switch_brain_primary(
+    def test_hauptnexus_cannot_switch_brain_primary(
         self, writer: AtomicConfigWriter, fixture_path: Path
     ) -> None:
         with pytest.raises(ProviderSwitchLockedError):
-            writer.mutate(_req("brain.primary", "gemini", AuditActor.HAUPTJARVIS))
+            writer.mutate(_req("brain.primary", "gemini", AuditActor.HAUPTNEXUS))
         # The file must be untouched — no write, no drift.
         assert _isolated_loader(fixture_path).brain.primary == "claude-api"
 
@@ -123,18 +123,18 @@ class TestWriterEnforcement:
         assert result.ok is True
         assert _isolated_loader(fixture_path).brain.primary == "gemini"
 
-    def test_hauptjarvis_can_still_switch_unrelated_setting(
+    def test_hauptnexus_can_still_switch_unrelated_setting(
         self, writer: AtomicConfigWriter, fixture_path: Path
     ) -> None:
-        # The lock is narrow: Jarvis keeps full voice control over everything
+        # The lock is narrow: Nexus keeps full voice control over everything
         # else (here: the TTS provider).
-        result = writer.mutate(_req("tts.provider", "elevenlabs", AuditActor.HAUPTJARVIS))
+        result = writer.mutate(_req("tts.provider", "elevenlabs", AuditActor.HAUPTNEXUS))
         assert result.ok is True
         assert _isolated_loader(fixture_path).tts.provider == "elevenlabs"
 
     def test_refused_switch_is_audited(self, writer: AtomicConfigWriter, tmp_path: Path) -> None:
         with pytest.raises(ProviderSwitchLockedError):
-            writer.mutate(_req("brain.primary", "gemini", AuditActor.HAUPTJARVIS))
+            writer.mutate(_req("brain.primary", "gemini", AuditActor.HAUPTNEXUS))
         entries = [
             json.loads(line)
             for line in (tmp_path / "audit.log").read_text(encoding="utf-8").splitlines()
@@ -157,11 +157,11 @@ class TestSelfModConfigTool:
     async def test_brain_primary_is_refused_honestly(
         self, writer: AtomicConfigWriter, fixture_path: Path
     ) -> None:
-        from jarvis.brain.tools.self_mod_tools import SetConfigValueTool
-        from jarvis.core.self_mod import PendingMutationStore
+        from nexus.brain.tools.self_mod_tools import SetConfigValueTool
+        from nexus.core.self_mod import PendingMutationStore
 
         store = PendingMutationStore(writer=writer, auto_apply="all")
-        tool = SetConfigValueTool(pending_store=store)  # default actor=HAUPTJARVIS
+        tool = SetConfigValueTool(pending_store=store)  # default actor=HAUPTNEXUS
 
         result = await tool.execute(
             {"path": "brain.primary", "new_value": "gemini", "reason": "x"}, None

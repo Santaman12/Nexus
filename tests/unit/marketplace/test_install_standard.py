@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.marketplace.install_standard import install_block
+from nexus.marketplace.install_standard import install_block
 
 
 def test_plugin_block_contains_the_three_surfaces() -> None:
     block = install_block("todo-fox", "plugin")
     assert block is not None
-    assert block["cli"] == "jarvis marketplace install todo-fox"
-    assert block["runner"] == "uvx --from personal-jarvis jarvis marketplace install todo-fox"
+    assert block["cli"] == "nexus marketplace install todo-fox"
+    assert block["runner"] == "uvx --from personal-nexus nexus marketplace install todo-fox"
     assert block["prompt"] == 'Install the "todo-fox" plugin from the community marketplace.'
 
 
@@ -20,7 +20,7 @@ def test_skill_prompt_names_the_kind() -> None:
     assert block is not None
     assert '"three-point-check" skill' in block["prompt"]
     # CLI and runner are kind-agnostic: one command resolves either.
-    assert block["cli"] == "jarvis marketplace install three-point-check"
+    assert block["cli"] == "nexus marketplace install three-point-check"
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 
-from jarvis.ui.tray import JarvisTray
+from nexus.ui.tray import NexusTray
 
 
 class Icon:
@@ -26,7 +26,7 @@ class Icon:
 
 def test_readiness_waits_for_visibility_setup_and_reset_notifies_bridge():
     present = [True]
-    tray = JarvisTray(native_presence=lambda icon: present[0])
+    tray = NexusTray(native_presence=lambda icon: present[0])
     icon = tray._icon = Icon()
     assert not tray.ready
     tray._setup_icon(icon)
@@ -39,7 +39,7 @@ def test_readiness_waits_for_visibility_setup_and_reset_notifies_bridge():
 
 
 def test_icon_without_menu_cannot_offer_background_mode():
-    tray = JarvisTray(native_presence=lambda icon: True)
+    tray = NexusTray(native_presence=lambda icon: True)
     icon = tray._icon = Icon()
     icon.HAS_MENU = False
     tray._setup_icon(icon)
@@ -47,7 +47,7 @@ def test_icon_without_menu_cannot_offer_background_mode():
 
 
 def test_shutdown_cannot_race_late_setup_back_to_ready():
-    tray = JarvisTray(native_presence=lambda icon: True)
+    tray = NexusTray(native_presence=lambda icon: True)
     icon = tray._icon = Icon()
     tray.stop()
     tray._setup_icon(icon)
@@ -55,7 +55,7 @@ def test_shutdown_cannot_race_late_setup_back_to_ready():
 
 
 def test_tray_stop_joins_owned_native_thread_and_is_idempotent():
-    tray = JarvisTray(native_presence=lambda icon: True)
+    tray = NexusTray(native_presence=lambda icon: True)
     icon = tray._icon = Icon()
     thread = tray._thread = threading.Thread(target=icon.stopped.wait, daemon=True)
     thread.start()
@@ -69,7 +69,7 @@ def test_tray_stop_joins_owned_native_thread_and_is_idempotent():
 
 
 def test_background_status_is_distinct_from_voice_activity():
-    tray = JarvisTray()
+    tray = NexusTray()
     icon = tray._icon = Icon()
     tray.set_background_mode("background")
     assert "background" in icon.title
@@ -78,7 +78,7 @@ def test_background_status_is_distinct_from_voice_activity():
 
 
 def test_optimistic_visible_flag_is_not_native_registration():
-    tray = JarvisTray(native_presence=lambda icon: False)
+    tray = NexusTray(native_presence=lambda icon: False)
     icon = tray._icon = Icon()
     tray._setup_icon(icon)
     assert icon.visible
@@ -87,7 +87,7 @@ def test_optimistic_visible_flag_is_not_native_registration():
 
 def test_native_presence_recovers_only_after_fresh_positive_ack():
     present = [True]
-    tray = JarvisTray(native_presence=lambda icon: present[0])
+    tray = NexusTray(native_presence=lambda icon: present[0])
     tray._icon = Icon()
     tray._setup_icon(tray._icon)
     assert tray.ready
@@ -101,7 +101,7 @@ def test_native_presence_recovers_only_after_fresh_positive_ack():
 def test_native_query_marshals_own_hwnd_and_requires_successful_nonempty_rect():
     from types import SimpleNamespace
 
-    from jarvis.ui.desktop_background import _query_notification_icon_rect
+    from nexus.ui.desktop_background import _query_notification_icon_rect
 
     class Query:
         result = 0
@@ -132,14 +132,14 @@ def test_native_query_marshals_own_hwnd_and_requires_successful_nonempty_rect():
 def test_nonwindows_tray_presence_is_honestly_unavailable(monkeypatch):
     from types import SimpleNamespace
 
-    from jarvis.ui import desktop_background
+    from nexus.ui import desktop_background
 
     monkeypatch.setattr(desktop_background, "os", SimpleNamespace(name="posix"))
     assert not desktop_background.native_tray_present(SimpleNamespace(_hwnd=123))
 
 
 def test_hung_native_query_has_one_worker_and_bounded_caller_wait():
-    from jarvis.ui.desktop_background import TrayPresenceProbe
+    from nexus.ui.desktop_background import TrayPresenceProbe
 
     release = threading.Event()
     entered = threading.Event()

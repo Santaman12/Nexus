@@ -28,7 +28,7 @@ def symlinks_available(tmp_path):
 def linux_install(monkeypatch, tmp_path):
     root = tmp_path / "installed app"
     home = tmp_path / "user home"
-    for command in ("jarvis", "jarvisctl"):
+    for command in ("nexus", "nexusctl"):
         target = root / ".venv" / "bin" / command
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -45,7 +45,7 @@ def test_linux_links_both_commands_and_survives_reinstall(
     root, bin_dir = linux_install
     installer.step_cli_links(dry_run=False)
     installer.step_cli_links(dry_run=False)
-    for command in ("jarvis", "jarvisctl"):
+    for command in ("nexus", "nexusctl"):
         assert (bin_dir / command).is_symlink()
         assert (bin_dir / command).resolve() == root / ".venv" / "bin" / command
     assert "export PATH=" in capsys.readouterr().out
@@ -57,7 +57,7 @@ def test_linux_preserves_unrelated_command(
 ):
     _, bin_dir = linux_install
     bin_dir.mkdir(parents=True)
-    link = bin_dir / "jarvis"
+    link = bin_dir / "nexus"
     if symlink:
         link.symlink_to(tmp_path / "missing-other-install")
         original_target = link.readlink()
@@ -69,14 +69,14 @@ def test_linux_preserves_unrelated_command(
         assert link.readlink() == original_target
     else:
         assert link.read_text(encoding="utf-8") == "unrelated command"
-    assert (bin_dir / "jarvisctl").is_symlink()
+    assert (bin_dir / "nexusctl").is_symlink()
 
 
 def test_linux_missing_entry_point_leaves_no_broken_link(linux_install, capsys):
     root, bin_dir = linux_install
-    (root / ".venv" / "bin" / "jarvis").unlink()
+    (root / ".venv" / "bin" / "nexus").unlink()
     installer.step_cli_links(dry_run=False)
-    assert not (bin_dir / "jarvis").is_symlink()
+    assert not (bin_dir / "nexus").is_symlink()
     assert "CLI entry point missing" in capsys.readouterr().out
 
 

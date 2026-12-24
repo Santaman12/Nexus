@@ -30,7 +30,7 @@ def _utc_now() -> datetime:
 
 
 class Identity(Base):
-    """A registered Jarvis instance (user).
+    """A registered Nexus instance (user).
 
     ``pubkey`` is the only identity anchor (Plan §C-Decision-2: pubkey
     only). The ``display_name`` may change per push — that's why it's

@@ -11,9 +11,9 @@ import asyncio
 import threading
 import time
 
-from jarvis.platform.permission_service import PermissionOutcome
-from jarvis.platform.permissions import PermissionId
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
+from nexus.platform.permission_service import PermissionOutcome
+from nexus.platform.permissions import PermissionId
+from nexus.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
 from tests.fakes.fake_permission_service import FakePermissionService
 
 
@@ -128,7 +128,7 @@ async def test_taskbar_thread_wakes_owner_loop_immediately() -> None:
     """A Tk-thread request must wake the pipeline loop without another timer.
 
     ``asyncio.Event.set()`` is not thread-safe. Calling it directly from the
-    Jarvis Bar's Tk thread only flips the flag; the selector can remain asleep
+    Nexus Bar's Tk thread only flips the flag; the selector can remain asleep
     until unrelated I/O or a timer happens to wake it, which created the
     variable 100-300 ms click-to-listen delay. The public request method must
     marshal the edge through the pipeline loop's thread-safe scheduler.

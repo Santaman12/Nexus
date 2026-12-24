@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, BrainTierConfig, JarvisConfig
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, BrainTierConfig, NexusConfig
 
 
 def _manager(
@@ -22,7 +22,7 @@ def _manager(
     available: list[str],
     mode: str = "realtime",
 ) -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = active
     config.brain.realtime = BrainTierConfig(provider="openai-live", model="gpt-live-1")
     config.brain.providers["openai"] = BrainProviderConfig(

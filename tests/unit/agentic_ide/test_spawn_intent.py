@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import intent
-from jarvis.agentic_ide.session import MAX_TERMINALS
+from nexus.agentic_ide import intent
+from nexus.agentic_ide.session import MAX_TERMINALS
 
 NAMES = ["Alex", "Blake", "Casey", "Dana"]
 
@@ -988,7 +988,7 @@ def test_a_named_groups_trailing_particle_is_not_a_predicate() -> None:
 
 
 def test_a_garble_before_the_next_group_still_earns_the_question() -> None:
-    """ "two closed, one codex" garbles "Claudes" — Jarvis must ask, not guess.
+    """ "two closed, one codex" garbles "Claudes" — Nexus must ask, not guess.
 
     The old guard saw the codex six characters behind "closed" and treated it
     as this group's real name — but it stands past a comma, in a group of its

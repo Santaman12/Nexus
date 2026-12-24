@@ -21,8 +21,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.tts import build_tts_from_config
-from jarvis.plugins.tts.gemini_flash_tts import GeminiFlashTTS
+from nexus.plugins.tts import build_tts_from_config
+from nexus.plugins.tts.gemini_flash_tts import GeminiFlashTTS
 
 # --- _build_config carries the determinism knobs ----------------------------
 
@@ -185,7 +185,7 @@ class _FakeVertexTTSCfg(_FakeTTSCfg):
     use_vertex = True
     vertex_project = "vx-project"
     vertex_location = "europe-west4"
-    service_account_path = "/etc/jarvis/sa.json"
+    service_account_path = "/etc/nexus/sa.json"
 
 
 def test_factory_propagates_vertex_knobs() -> None:
@@ -194,7 +194,7 @@ def test_factory_propagates_vertex_knobs() -> None:
     assert tts._use_vertex is True
     assert tts._vertex_project == "vx-project"
     assert tts._vertex_location == "europe-west4"
-    assert tts._service_account_path == "/etc/jarvis/sa.json"
+    assert tts._service_account_path == "/etc/nexus/sa.json"
 
 
 def test_factory_vertex_defaults_off_for_legacy_cfg() -> None:
@@ -207,13 +207,13 @@ def test_factory_vertex_defaults_off_for_legacy_cfg() -> None:
 
 
 def test_vertex_ensure_client_derives_project_from_sa_when_empty(monkeypatch, tmp_path) -> None:
-    """When vertex_project is empty (the JARVIS__TTS__VERTEX_PROJECT env
+    """When vertex_project is empty (the NEXUS__TTS__VERTEX_PROJECT env
     override was never set after a clean clone), the project must be derived
     from the `project_id` field of the service-account JSON we already load.
 
     This is the BUG fix for the silent-TTS regression: use_vertex=True with an
     empty vertex_project used to raise RuntimeError on every sentence, leaving
-    Jarvis mute ("hears + thinks but never answers")."""
+    Nexus mute ("hears + thinks but never answers")."""
     import json
 
     sa_path = tmp_path / "vertex-sa.json"
@@ -268,7 +268,7 @@ def test_vertex_ensure_client_raises_when_project_empty_and_sa_lacks_project_id(
 
 
 def test_vertex_ensure_client_expands_tilde_in_sa_path(monkeypatch, tmp_path) -> None:
-    """Config can carry the cross-platform convention path ~/.config/jarvis/...
+    """Config can carry the cross-platform convention path ~/.config/nexus/...
     The plugin must expand ~ so Google's auth chain (which does not expand
     tilde itself) receives an absolute, OS-correct path."""
     # Point HOME at a temp dir so the test is hermetic on Windows and POSIX.
@@ -288,7 +288,7 @@ def test_vertex_ensure_client_expands_tilde_in_sa_path(monkeypatch, tmp_path) ->
     tts = GeminiFlashTTS(
         use_vertex=True,
         vertex_project="proj-x",
-        service_account_path="~/.config/jarvis/vertex-sa.json",
+        service_account_path="~/.config/nexus/vertex-sa.json",
     )
     tts._ensure_client()
 

@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import HarnessCompleted, HarnessDispatched, HarnessProgress
-from jarvis.core.protocols import HarnessTask
-from jarvis.harness.manager import HarnessManager
+from nexus.core.bus import EventBus
+from nexus.core.events import HarnessCompleted, HarnessDispatched, HarnessProgress
+from nexus.core.protocols import HarnessTask
+from nexus.harness.manager import HarnessManager
 from tests.fixtures.harness.fake_harness import FakeHarness
 
 

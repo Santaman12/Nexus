@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from jarvis.core.events import SpeechSpoken
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import (
+from nexus.core.events import SpeechSpoken
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import (
     _HISTORY_LOST_INSTRUCTION,
     RealtimeVoiceSession,
     _session_instructions,

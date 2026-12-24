@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from jarvis.brain.manager import BrainManager
+from nexus.brain.manager import BrainManager
 
 _NEVER = re.compile(r"(?!)")  # matches nothing
 

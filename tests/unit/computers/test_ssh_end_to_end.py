@@ -1,6 +1,6 @@
 """The whole SSH path against a real in-process server.
 
-Password once -> Jarvis key planted -> key login proven -> identity pinned ->
+Password once -> Nexus key planted -> key login proven -> identity pinned ->
 vitals read; then a changed server identity is refused until confirmed.
 """
 
@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.computers import identity
-from jarvis.computers.service import ComputerError, ComputerService
+from nexus.computers import identity
+from nexus.computers.service import ComputerError, ComputerService
 from tests.fakes.fake_ssh_server import TEST_PASSWORD, FakeSshServer
 
 

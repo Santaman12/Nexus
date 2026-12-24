@@ -16,10 +16,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from jarvis.agentic_ide import resume_store
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import MAX_TERMINALS, Registry, SessionError
-from jarvis.ui.web import agentic_ide_routes as routes
+from nexus.agentic_ide import resume_store
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import MAX_TERMINALS, Registry, SessionError
+from nexus.ui.web import agentic_ide_routes as routes
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -28,7 +28,7 @@ def _isolated_recents(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keep the recents file out of the developer's real data directory."""
-    from jarvis.agentic_ide import recents
+    from nexus.agentic_ide import recents
 
     store = tmp_path_factory.mktemp("recents") / "recents.json"
     monkeypatch.setattr(recents, "_store_path", lambda: store)
@@ -60,7 +60,7 @@ async def _noop_exit(_code: int) -> None:
 
 
 async def _two_tabs(registry: Registry, folder: Path, first: int = 2, second: int = 2):
-    source = await registry.start(str(folder), [{"agent": "claude"}] * first, name="Jarvis")
+    source = await registry.start(str(folder), [{"agent": "claude"}] * first, name="Nexus")
     target = await registry.start(str(folder), [{"agent": "claude"}] * second, name="Blog")
     return source, target
 
@@ -158,10 +158,10 @@ async def test_a_workspace_on_another_folder_is_refused(
     registry: Registry, fake_pty: FakePtyManager, tmp_path: Path
 ) -> None:
     """A pane never moves to another project's folder — and nothing changes."""
-    jarvis_dir, blog_dir = tmp_path / "jarvis", tmp_path / "blog"
-    jarvis_dir.mkdir()
+    nexus_dir, blog_dir = tmp_path / "nexus", tmp_path / "blog"
+    nexus_dir.mkdir()
     blog_dir.mkdir()
-    source = await registry.start(str(jarvis_dir), [{"agent": "claude"}] * 2, name="Jarvis")
+    source = await registry.start(str(nexus_dir), [{"agent": "claude"}] * 2, name="Nexus")
     target = await registry.start(str(blog_dir), [{"agent": "claude"}], name="Blog")
     await registry.attach("T2", 80, 24, _noop, _noop_exit, workspace_id=source.id)
 
@@ -178,10 +178,10 @@ async def test_a_workspace_on_another_folder_is_refused(
 async def test_the_route_refuses_another_folder_as_a_conflict(
     registry: Registry, tmp_path: Path
 ) -> None:
-    jarvis_dir, blog_dir = tmp_path / "jarvis", tmp_path / "blog"
-    jarvis_dir.mkdir()
+    nexus_dir, blog_dir = tmp_path / "nexus", tmp_path / "blog"
+    nexus_dir.mkdir()
     blog_dir.mkdir()
-    source = await registry.start(str(jarvis_dir), [{"agent": "claude"}], name="Jarvis")
+    source = await registry.start(str(nexus_dir), [{"agent": "claude"}], name="Nexus")
     target = await registry.start(str(blog_dir), [{"agent": "claude"}], name="Blog")
 
     with pytest.raises(HTTPException) as refused:
@@ -297,7 +297,7 @@ async def test_the_route_tells_a_missing_pane_from_a_missing_tab(
 # ------------------------------------------------------------------ placement
 async def test_a_chosen_place_shares_that_panes_room(registry: Registry, tmp_path: Path) -> None:
     """Beside the pane the user picked, the way a split carves it."""
-    source = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Jarvis")
+    source = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Nexus")
     target = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Blog")
     await registry.add_terminal(workspace_id=target.id, direction="right")  # Blog: T1 | T2
 
@@ -327,7 +327,7 @@ async def test_left_of_a_pane_puts_it_first_in_the_row(
 
 async def test_a_place_without_room_changes_nothing(registry: Registry, tmp_path: Path) -> None:
     """Refused before the pane leaves its tab — never half-way between two."""
-    source = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Jarvis")
+    source = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Nexus")
     target = await registry.start(str(tmp_path), [{"agent": "claude"}], name="Blog")
     for _ in range(session_mod.MAX_GRID_COLUMNS - 1):
         await registry.add_terminal(workspace_id=target.id, direction="right")

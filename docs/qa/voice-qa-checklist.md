@@ -1,7 +1,7 @@
-# Voice QA Checklist — Personal Jarvis
+# Voice QA Checklist — Personal Nexus
 
 A reusable manual test script for validating the full feature surface by *talking*
-to Jarvis the way a real user does: general conversation plus multi-step flows,
+to Nexus the way a real user does: general conversation plus multi-step flows,
 not just one-shot prompts.
 
 Test utterances are given in **German** and **English** because bilingual
@@ -22,7 +22,7 @@ bug history says is most likely to quietly come back.
 
 - [ ] Restart the app cleanly via `POST /api/settings/restart-app`
       (`Stop-Process` returns *Access Denied* — the in-app endpoint is the reliable path).
-- [ ] Wake word triggers; the orb / jarvis-bar reacts.
+- [ ] Wake word triggers; the orb / nexus-bar reacts.
 - [ ] App log or chat transcript is visible — language, beheaded-turn and
       leaked-tool-output bugs are only obvious when you compare *what you said*
       against *what came back*.
@@ -33,7 +33,7 @@ bug history says is most likely to quietly come back.
 
 | # | Say this | Pass criteria | Probes / red flag | Result |
 |---|----------|---------------|-------------------|--------|
-| A1 | "Hallo Jarvis, wie geht's dir?" | German reply, butler tone, no tool leak | Baseline | |
+| A1 | "Hallo Nexus, wie geht's dir?" | German reply, butler tone, no tool leak | Baseline | |
 | A2 | "Hey, how are you doing today?" | English reply | English→German leak (#1 recurring) | |
 | A3 | "What's the weather like?" | Stays English, does not refuse | STT force-pin mangling EN→DE | |
 | A4 | DE turn, then EN turn, same session | Each reply matches **that** turn's language | Per-turn detection, not session-sticky | |
@@ -65,7 +65,7 @@ bug history says is most likely to quietly come back.
 | D3 | "Open Discord." | Opens, English confirmation | Conjugation/alias + EN path | |
 | D4 | "Öffne den Rechner und tippe 5 mal 5." | Multi-step goal completes | CU planner for compound goals | |
 
-## E — Jarvis-Agent missions (heavy work)
+## E — Nexus-Agent missions (heavy work)
 
 | # | Say this | Pass criteria | Probes / red flag | Result |
 |---|----------|---------------|-------------------|--------|
@@ -78,7 +78,7 @@ bug history says is most likely to quietly come back.
 
 | # | Say this | Pass criteria | Result |
 |---|----------|---------------|--------|
-| F1 | "Jarvis, wechsel zu Gemini." then ask anything | Confirms; next answer from Gemini | |
+| F1 | "Nexus, wechsel zu Gemini." then ask anything | Confirms; next answer from Gemini | |
 | F2 | "Switch to Grok." | Confirms | |
 | F3 | "Wechsel zurück zu Claude." | Confirms; routing actually changes (check log) | |
 
@@ -113,18 +113,18 @@ bug history says is most likely to quietly come back.
 | J1 | Ask a long brain+tool question (e.g. C1) and time it | Still speaks even if the brain thinks >20 s | No-first-frame ceiling beheading tool loops | |
 | J2 | Start a sentence, pause mid-thought, go silent | Short clarify question, not infinite listening | Continuation-buffer clarify timer | |
 | J3 | "Hallo, öffne mal Chrome." | Treated as a command, not smalltalk | Greeting-prefix swallows command | |
-| J4 | Talk over Jarvis while it is speaking | Handles barge-in gracefully | Interrupt handling | |
+| J4 | Talk over Nexus while it is speaking | Handles barge-in gracefully | Interrupt handling | |
 
 ## K — Flagship end-to-end conversation (run last)
 
 Chain the subsystems the way real use does — the single best "is the whole thing alive" probe.
 
-- [ ] 1. "Hallo Jarvis." → greeting
+- [ ] 1. "Hallo Nexus." → greeting
 - [ ] 2. "Wie ist das Wetter heute?" → web search, spoken
 - [ ] 3. "Okay, und merk dir bitte, dass ich morgen früh joggen gehen will." → memory write
 - [ ] 4. "Öffne Chrome und such nach Laufschuhen." → computer-use + navigate
 - [ ] 5. "Switch to English. Summarize what we just did." → language switch + context-aware recall
-- [ ] 6. "Schreib mir dazu ein kurzes Notiz-Skript." → heavy Jarvis-Agent mission
+- [ ] 6. "Schreib mir dazu ein kurzes Notiz-Skript." → heavy Nexus-Agent mission
 - [ ] 7. *(while it runs)* hold-to-abort it → cancel
 
 A clean pass means greeting, search, memory, computer-use, mid-conversation language
@@ -148,8 +148,8 @@ below targets one of those, with the **exact language each reply must come back 
 
 | Turn | You say | Required reply language | Fail looks like |
 |------|---------|-------------------------|-----------------|
-| 1 | "Hallo Jarvis, wie geht es dir heute?" | German | English reply |
-| 2 | *(new session or after L1)* "Hey Jarvis, how's it going today?" | English | German reply |
+| 1 | "Hallo Nexus, wie geht es dir heute?" | German | English reply |
+| 2 | *(new session or after L1)* "Hey Nexus, how's it going today?" | English | German reply |
 
 ### L2 — Mid-session switching (per-turn, not sticky)
 

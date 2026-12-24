@@ -1,8 +1,8 @@
-"""Unit tests for `jarvis.memory.people.PersonStore`."""
+"""Unit tests for `nexus.memory.people.PersonStore`."""
 from __future__ import annotations
 
-from jarvis.memory.people import PersonStore
-from jarvis.memory.workspace import Workspace, person_slug
+from nexus.memory.people import PersonStore
+from nexus.memory.workspace import Workspace, person_slug
 
 # ======================================================================
 # get_or_create

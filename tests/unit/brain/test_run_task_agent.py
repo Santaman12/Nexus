@@ -12,10 +12,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
 
 
 class _FakeTool:
@@ -31,7 +31,7 @@ class _NullExecutor:
 
 def _manager(tools: dict[str, Any] | None = None) -> BrainManager:
     return BrainManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools=tools or {},
         tool_executor=_NullExecutor(),  # type: ignore[arg-type]

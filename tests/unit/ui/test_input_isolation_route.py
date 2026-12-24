@@ -3,7 +3,7 @@
 The user-visible bug behind these routes: with the desktop app running elevated,
 Windows discards every synthetic keystroke and automation query coming from
 ordinary user software, so dictation apps, text expanders, and password-manager
-auto-type silently stop working inside the Jarvis window. Elevation survives a
+auto-type silently stop working inside the Nexus window. Elevation survives a
 normal in-app restart, so the repair needs its own endpoint.
 
 Every test injects the privilege verdict — none of them read the host's real
@@ -19,12 +19,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.platform.input_isolation import (
+from nexus.platform.input_isolation import (
     InputIsolationReason,
     InputIsolationReport,
 )
-from jarvis.ui.web import settings_routes
-from jarvis.ui.web.settings_routes import router
+from nexus.ui.web import settings_routes
+from nexus.ui.web.settings_routes import router
 
 
 def _client(desktop=None, kontrollierer=None, mission_manager=None):
@@ -57,7 +57,7 @@ def pin_report(monkeypatch):
 
     def _pin(report):
         monkeypatch.setattr(
-            "jarvis.platform.input_isolation.describe_input_isolation",
+            "nexus.platform.input_isolation.describe_input_isolation",
             lambda **_kw: report,
         )
 
@@ -211,7 +211,7 @@ class TestRouteContract:
             for r in settings_routes.router.routes
             if getattr(r, "path", "") == "/api/settings/restart-unelevated"
         )
-        assert route.openapi_extra == {"x-jarvis-dangerous": True}
+        assert route.openapi_extra == {"x-nexus-dangerous": True}
 
     def test_status_route_is_a_plain_get(self):
         route = next(

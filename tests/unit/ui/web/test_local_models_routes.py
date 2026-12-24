@@ -17,12 +17,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.brain import ollama_inventory, ollama_library, ollama_pull, ollama_runtime
-from jarvis.core import config_writer
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig, OllamaModelOptions
-from jarvis.ui.web import local_models_routes
-from jarvis.ui.web.server import WebServer
+from nexus.brain import ollama_inventory, ollama_library, ollama_pull, ollama_runtime
+from nexus.core import config_writer
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig, OllamaModelOptions
+from nexus.ui.web import local_models_routes
+from nexus.ui.web.server import WebServer
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 ROOT = "http://localhost:11434"
@@ -48,7 +48,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
 
 @pytest.fixture
 def writes(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
-    """Record the config writes instead of touching jarvis.toml."""
+    """Record the config writes instead of touching nexus.toml."""
     calls: list[tuple] = []
     monkeypatch.setattr(
         config_writer,
@@ -60,8 +60,8 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
 
 @pytest.fixture
 def server(tmp_path, monkeypatch: pytest.MonkeyPatch) -> WebServer:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    cfg = JarvisConfig()
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     cfg.brain.providers["ollama"] = BrainProviderConfig(
         model="qwen3.5:4b", deep_model="gemma4:12b-it-qat"
@@ -86,7 +86,7 @@ def test_inventory_lists_facts_roles_and_loaded_state(server: WebServer, fake) -
     assert body["error"] is None
     assert body["server"] == ROOT
     rows = {m["name"]: m for m in body["models"]}
-    # The voice alias is Jarvis's own — hidden.
+    # The voice alias is Nexus's own — hidden.
     assert set(rows) == {"qwen3.5:4b", "gemma4:12b-it-qat", "qwen3-embedding:4b"}
     chat = rows["qwen3.5:4b"]
     assert chat["used_by"] == ["chat"]
@@ -186,7 +186,7 @@ def test_destructive_routes_carry_the_danger_flag() -> None:
     flagged = {
         route.path
         for route in local_models_routes.router.routes
-        if (getattr(route, "openapi_extra", None) or {}).get("x-jarvis-dangerous")
+        if (getattr(route, "openapi_extra", None) or {}).get("x-nexus-dangerous")
     }
     assert f"{BASE.replace('ollama', '{provider_id}')}/inventory/{{name:path}}/unload" in flagged
     assert f"{BASE.replace('ollama', '{provider_id}')}/inventory/{{name:path}}" in flagged
@@ -281,7 +281,7 @@ def test_put_role_writes_through_the_config_writer(server, fake, writes) -> None
 
 def test_put_role_drops_the_memoised_overview(server, fake, writes, monkeypatch) -> None:
     """The row the user just changed must not sit on its old pick for 15 s."""
-    from jarvis.brain import ollama_overview, ollama_runtime
+    from nexus.brain import ollama_overview, ollama_runtime
 
     ollama_overview._reset_for_tests()
     monkeypatch.setattr(
@@ -375,7 +375,7 @@ def test_options_round_trip_through_the_writer_and_the_live_config(
         "keep_alive": "30m",
         "think": False,
     }
-    assert body["profile_alias"].startswith("qwen3.5-4b-jarvis-")
+    assert body["profile_alias"].startswith("qwen3.5-4b-nexus-")
     assert after == body
     assert reset["configured"] is False
     assert gone["options"] == {}
@@ -473,7 +473,7 @@ def test_hf_routes_answer_404_with_a_sentence_while_switched_off(server, fake) -
 
 
 def test_hf_switch_persists_and_opens_the_routes(server, fake, monkeypatch) -> None:
-    from jarvis.brain import hf_gguf
+    from nexus.brain import hf_gguf
 
     flags: list[bool] = []
     pulls: list[str] = []
@@ -560,7 +560,7 @@ def test_server_status_skips_the_inventory_when_stopped(server, fake, monkeypatc
 
 def test_server_stop_test_log_and_env_guide(server, fake, monkeypatch) -> None:
     monkeypatch.setattr(
-        ollama_runtime, "stop_server", lambda: (False, "This Ollama was not started by Jarvis.")
+        ollama_runtime, "stop_server", lambda: (False, "This Ollama was not started by Nexus.")
     )
     monkeypatch.setattr(
         ollama_runtime, "tail_log", lambda lines=40: [f"line {i}" for i in range(lines)]
@@ -581,7 +581,7 @@ def test_server_stop_test_log_and_env_guide(server, fake, monkeypatch) -> None:
         log_ = client.get(f"{BASE}/server/log", params={"lines": 3}).json()
         guide = client.get(f"{BASE}/server/env-guide", params={"os": "macos"}).json()
         own = client.get(f"{BASE}/server/env-guide").json()
-    assert stop == {"ok": False, "message": "This Ollama was not started by Jarvis."}
+    assert stop == {"ok": False, "message": "This Ollama was not started by Nexus."}
     assert probe["ok"] is True and probe["latency_ms"] == 12 and "gpu-box" in probe["detail"]
     assert log_["lines"] == ["line 0", "line 1", "line 2"]
     assert guide["os"] == "macos"
@@ -594,7 +594,7 @@ def test_server_stop_carries_the_danger_flag() -> None:
     flagged = {
         route.path
         for route in local_models_routes.router.routes
-        if (getattr(route, "openapi_extra", None) or {}).get("x-jarvis-dangerous")
+        if (getattr(route, "openapi_extra", None) or {}).get("x-nexus-dangerous")
     }
     assert f"{BASE.replace('ollama', '{provider_id}')}/server/stop" in flagged
 
@@ -628,7 +628,7 @@ def test_autostart_round_trip(server: WebServer, fake, monkeypatch) -> None:
 def test_verify_runs_the_four_steps_and_refreshes_the_badge(
     server: WebServer, fake, monkeypatch, tmp_path
 ) -> None:
-    from jarvis.local_models import health_monitor
+    from nexus.local_models import health_monitor
 
     async def _probe(_root: str) -> dict:
         return {"ok": True, "version": "0.32.15", "latency_ms": 7, "detail": ""}
@@ -678,7 +678,7 @@ def test_idle_release_round_trip(server: WebServer, fake, monkeypatch) -> None:
 
 
 def test_roles_carry_the_voice_brains_context(server: WebServer, fake, monkeypatch) -> None:
-    from jarvis.brain import ollama_roles
+    from nexus.brain import ollama_roles
 
     server.app.state.config.brain.providers["local-realtime"] = BrainProviderConfig(
         launch_command=(

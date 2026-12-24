@@ -15,24 +15,24 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui.desktop_app import SingleInstanceError
-from jarvis.ui.web import launcher
+from nexus.ui.desktop_app import SingleInstanceError
+from nexus.ui.web import launcher
 
 
 def test_early_log_path_matches_the_data_dir_the_app_uses(monkeypatch):
     """The sink is installed once per process: both resolutions MUST agree."""
-    from jarvis.core import config
-    from jarvis.ui.desktop_log import desktop_log_path
+    from nexus.core import config
+    from nexus.ui.desktop_log import desktop_log_path
 
-    monkeypatch.delenv("JARVIS_DATA_DIR", raising=False)
-    assert desktop_log_path() == config.DATA_DIR / "jarvis_desktop.log"
+    monkeypatch.delenv("NEXUS_DATA_DIR", raising=False)
+    assert desktop_log_path() == config.DATA_DIR / "nexus_desktop.log"
 
 
 def test_early_log_path_honours_the_env_override(monkeypatch, tmp_path: Path):
-    from jarvis.ui.desktop_log import desktop_log_path
+    from nexus.ui.desktop_log import desktop_log_path
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    assert desktop_log_path() == tmp_path / "jarvis_desktop.log"
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    assert desktop_log_path() == tmp_path / "nexus_desktop.log"
 
 
 _REAL_HOLDER_ALIVE = launcher._holder_alive
@@ -76,7 +76,7 @@ class _Calls:
     def acquire(self):
         self.acquired += 1
         if not self.terminated or not self.killed:
-            raise SingleInstanceError("Jarvis is already running (pid=4242).")
+            raise SingleInstanceError("Nexus is already running (pid=4242).")
         return _Lock()
 
 
@@ -88,7 +88,7 @@ def _meta_pid(_error, meta):
 
 def _recover(calls: _Calls):
     return launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -133,7 +133,7 @@ def test_a_frozen_window_is_asked_about_not_just_raised():
     """
     calls = _Calls(focused=True, meta={"pid": 4242, "port": 47821}, consent=False)
     result = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -154,7 +154,7 @@ def test_a_frozen_window_is_asked_about_not_just_raised():
 def test_a_frozen_window_is_evicted_on_yes():
     calls = _Calls(focused=True, meta={"pid": 4242, "port": 47821}, consent=True)
     lock = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -183,7 +183,7 @@ def test_a_young_frozen_window_is_waited_for_until_health_returns():
     calls = _Booting()
     clock = {"t": 0.0}
     result = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -219,7 +219,7 @@ def test_a_young_holder_is_waited_for_not_killed():
     calls = _Booting()
     clock = {"t": 0.0}
     result = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -240,7 +240,7 @@ def test_a_young_holder_that_never_grows_a_window_is_still_asked():
     calls = _Calls(focused=False, meta={"pid": 4242, "port": 47821}, consent=False)
     clock = {"t": 0.0}
     result = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -286,7 +286,7 @@ def test_a_holder_named_only_in_the_lock_error_can_still_be_evicted():
     """Headless never wrote the sidecar, but the lock error still names the pid."""
     calls = _Calls(focused=False, meta=None, consent=True)
     lock = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -302,11 +302,11 @@ def test_a_holder_named_only_in_the_lock_error_can_still_be_evicted():
 def test_a_holder_found_on_the_admin_port_can_still_be_evicted(monkeypatch):
     """No sidecar, no pid in the error — the process bound to 47821 is the holder."""
     monkeypatch.setattr(launcher, "_holder_pid_from_error", lambda _error: None)
-    monkeypatch.setattr("jarvis.ui.desktop_app._pid_listening_on_port", lambda _port: 4242)
-    monkeypatch.setattr("jarvis.ui.desktop_app._fallback_admin_port", lambda: 47821)
+    monkeypatch.setattr("nexus.ui.desktop_app._pid_listening_on_port", lambda _port: 4242)
+    monkeypatch.setattr("nexus.ui.desktop_app._fallback_admin_port", lambda: 47821)
     calls = _Calls(focused=False, meta=None, consent=True)
     lock = launcher._recover_from_already_running(
-        RuntimeError("Jarvis lock is held but the holder is not responding."),
+        RuntimeError("Nexus lock is held but the holder is not responding."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -331,7 +331,7 @@ def test_a_kill_that_did_not_take_is_reported(monkeypatch):
 def test_lock_error_pid_takes_precedence_over_stale_sidecar():
     assert (
         launcher._discover_holder_pid(
-            SingleInstanceError("Jarvis is already running (pid=47896)."),
+            SingleInstanceError("Nexus is already running (pid=47896)."),
             {"pid": 36580, "port": 47821},
         )
         == 47896
@@ -345,7 +345,7 @@ def test_released_lock_is_taken_without_terminating_old_holder(released_on):
     def acquire():
         calls.acquired += 1
         if calls.acquired < released_on:
-            raise SingleInstanceError("Jarvis is already running (pid=4242).")
+            raise SingleInstanceError("Nexus is already running (pid=4242).")
         return _Lock()
 
     calls.acquire = acquire
@@ -364,14 +364,14 @@ def test_replacement_during_recovery_is_focused_without_reusing_consent(monkeypa
     def acquire():
         calls.acquired += 1
         holder = 47896 if calls.acquired >= replaced_on else 4242
-        raise SingleInstanceError(f"Jarvis is already running (pid={holder}).")
+        raise SingleInstanceError(f"Nexus is already running (pid={holder}).")
 
     def focus():
         focus_times.append(clock["t"])
         return clock["t"] >= 1.0
 
     result = launcher._recover_from_already_running(
-        SingleInstanceError("Jarvis is already running (pid=4242)."),
+        SingleInstanceError("Nexus is already running (pid=4242)."),
         focus=focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -391,7 +391,7 @@ def test_replacement_during_recovery_is_focused_without_reusing_consent(monkeypa
 
 
 def test_default_recovery_acquisition_disables_automatic_eviction(monkeypatch):
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
     calls = _Calls(focused=False, meta={"pid": 4242}, consent=False)
 
@@ -401,7 +401,7 @@ def test_default_recovery_acquisition_disables_automatic_eviction(monkeypatch):
 
     monkeypatch.setattr(desktop_app, "acquire_single_instance_lock", acquire)
     lock = launcher._recover_from_already_running(
-        SingleInstanceError("Jarvis is already running (pid=4242)."),
+        SingleInstanceError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=calls.ask,
@@ -419,11 +419,11 @@ def test_replacement_without_window_has_a_bounded_wait_and_is_not_killed(monkeyp
     clock = {"t": 0.0}
 
     def acquire():
-        raise SingleInstanceError("Jarvis is already running (pid=47896).")
+        raise SingleInstanceError("Nexus is already running (pid=47896).")
 
     assert (
         launcher._recover_from_already_running(
-            SingleInstanceError("Jarvis is already running (pid=4242)."),
+            SingleInstanceError("Nexus is already running (pid=4242)."),
             focus=calls.focus,
             read_meta=calls.read_meta,
             ask=calls.ask,
@@ -461,11 +461,11 @@ def test_a_holder_that_exits_during_the_question_closes_it_and_starts_normally()
     def acquire():
         calls.acquired += 1
         if not exited["now"]:
-            raise SingleInstanceError("Jarvis is already running (pid=4242).")
+            raise SingleInstanceError("Nexus is already running (pid=4242).")
         return _Lock()
 
     lock = launcher._recover_from_already_running(
-        RuntimeError("Jarvis is already running (pid=4242)."),
+        RuntimeError("Nexus is already running (pid=4242)."),
         focus=calls.focus,
         read_meta=calls.read_meta,
         ask=ask,
@@ -494,7 +494,7 @@ def test_a_holder_that_exits_but_keeps_the_lock_is_reported(monkeypatch):
 
     assert (
         launcher._recover_from_already_running(
-            RuntimeError("Jarvis is already running (pid=4242)."),
+            RuntimeError("Nexus is already running (pid=4242)."),
             focus=calls.focus,
             read_meta=calls.read_meta,
             ask=ask,
@@ -539,7 +539,7 @@ def test_lock_io_failure_is_reported_without_terminating_holder(monkeypatch):
 
 
 def test_run_desktop_bounces_with_exit_3_when_recovery_declines(monkeypatch):
-    from jarvis.ui import desktop_app
+    from nexus.ui import desktop_app
 
     def _raise_lock(*args, **kwargs):
         raise desktop_app.SingleInstanceError("already running")

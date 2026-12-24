@@ -6,7 +6,7 @@ Two silent deaths lived here:
   ``log.exception``-ed a tick that crashed — so a broken routine, or every
   routine at once, simply stopped happening;
 * the runner ``break``s out of a failed step chain, which skips a trailing
-  speak step — Jarvis went quiet exactly when it had the most to report.
+  speak step — Nexus went quiet exactly when it had the most to report.
 
 Both now publish the announcement event every other background result travels
 on (``AnnouncementRequested(kind="subagent")``), rate-limited so a routine that
@@ -23,17 +23,17 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.workflows.runner import FailureAnnouncer, WorkflowRunner
-from jarvis.workflows.scheduler import WorkflowScheduler
-from jarvis.workflows.schema import (
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.workflows.runner import FailureAnnouncer, WorkflowRunner
+from nexus.workflows.scheduler import WorkflowScheduler
+from nexus.workflows.schema import (
     BrainPromptStep,
     ManualTrigger,
     SpeakStep,
     WorkflowDef,
 )
-from jarvis.workflows.store import WorkflowStore
+from nexus.workflows.store import WorkflowStore
 
 
 @pytest.fixture

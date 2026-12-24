@@ -158,7 +158,7 @@ class FederationPuller:
         For an authenticated friend pull we'd need the local privkey +
         pubkey, which the backend doesn't have (see the reactions note).
         Phase D MVP: public items only. Phase D full build-out: the local
-        Jarvis supplies the backend a scoped auth header per friend.
+        Nexus supplies the backend a scoped auth header per friend.
         """
         assert self._http is not None
         resp = await self._http.get(f"{friend_url.rstrip('/')}/api/v1/federation/feed",

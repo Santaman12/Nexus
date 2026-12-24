@@ -13,13 +13,13 @@ from types import SimpleNamespace
 
 
 async def verify(model: str, provider_name: str = "openai", reconnect: bool = False) -> dict:
-    from jarvis.core.config import get_secret_any
-    from jarvis.core.protocols import SupervisorToolDescriptor, ToolResult
-    from jarvis.core.runtime_refs import set_supervisor_tool_gateway
-    from jarvis.live import session as live_session
-    from jarvis.live.config import LiveConfig
-    from jarvis.plugins.realtime.gemini_live import GeminiLiveProvider
-    from jarvis.plugins.realtime.openai_live import OpenAILiveProvider
+    from nexus.core.config import get_secret_any
+    from nexus.core.protocols import SupervisorToolDescriptor, ToolResult
+    from nexus.core.runtime_refs import set_supervisor_tool_gateway
+    from nexus.live import session as live_session
+    from nexus.live.config import LiveConfig
+    from nexus.plugins.realtime.gemini_live import GeminiLiveProvider
+    from nexus.plugins.realtime.openai_live import OpenAILiveProvider
 
     provider_class = OpenAILiveProvider if provider_name == "openai" else GeminiLiveProvider
 
@@ -89,7 +89,7 @@ async def verify(model: str, provider_name: str = "openai", reconnect: bool = Fa
             ):
                 heard.set()
 
-    with tempfile.TemporaryDirectory(prefix="jarvis-live-proof-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nexus-live-proof-") as folder:
         live_session.user_data_dir = lambda: Path(folder)
         profile = LiveConfig(configured=True, backend_model=model, web_search=False)
         cfg = SimpleNamespace(
@@ -102,7 +102,7 @@ async def verify(model: str, provider_name: str = "openai", reconnect: bool = Fa
         )
         session_class = live_session.LiveVoiceSession
         if provider_name != "openai":
-            from jarvis.live import native
+            from nexus.live import native
 
             native.user_data_dir = lambda: Path(folder)
             session_class = native.NativeLiveVoiceSession

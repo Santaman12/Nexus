@@ -21,23 +21,23 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainConfig,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     MemoryConfig,
     SessionRollupConfig,
     WikiMemoryConfig,
 )
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.consolidator import Consolidator
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.journal import CandidateFact, CandidateJournal
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.consolidator import Consolidator
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.journal import CandidateFact, CandidateJournal
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.vault_index import VaultIndex
 
 LENA_BODY = (
     "---\n"
@@ -177,8 +177,8 @@ class ScriptedProviderRegistry:
         return set(self._responses)
 
 
-def _config(*, user_entity_slug: str = "") -> JarvisConfig:
-    return JarvisConfig(
+def _config(*, user_entity_slug: str = "") -> NexusConfig:
+    return NexusConfig(
         brain=BrainConfig(
             primary="gemini",
             providers={"gemini": BrainProviderConfig(model="gemini-3.1-pro-preview")},
@@ -197,7 +197,7 @@ def _config(*, user_entity_slug: str = "") -> JarvisConfig:
 def _no_alias_bridge(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stub the write-time search-alias bridge for every test in this module.
 
-    ``ensure_page_aliases`` (jarvis/memory/wiki/search_aliases.py) makes an
+    ``ensure_page_aliases`` (nexus/memory/wiki/search_aliases.py) makes an
     extra LLM call per add/update decision, through the SAME registry these
     tests script. Whether that call fires — and how many times — depends on
     whatever REAL provider credentials happen to be resolvable on the machine
@@ -213,7 +213,7 @@ def _no_alias_bridge(monkeypatch: pytest.MonkeyPatch) -> None:
         return page_text
 
     monkeypatch.setattr(
-        "jarvis.memory.wiki.consolidator.ensure_page_aliases", _passthrough
+        "nexus.memory.wiki.consolidator.ensure_page_aliases", _passthrough
     )
 
 
@@ -243,7 +243,7 @@ async def stack(tmp_path: Path):
         log_writer=log_writer,
         vault_root=vault_root,
     )
-    journal = CandidateJournal(tmp_path / "jarvis.db")
+    journal = CandidateJournal(tmp_path / "nexus.db")
     yield vault_root, curator, journal
     journal.close()
 
@@ -252,7 +252,7 @@ def _consolidator(
     stack_tuple,
     brain: FakeBrain,
     *,
-    config: JarvisConfig | None = None,
+    config: NexusConfig | None = None,
     **kwargs: Any,
 ) -> Consolidator:
     vault_root, curator, journal = stack_tuple
@@ -1752,9 +1752,9 @@ async def test_companion_page_verdict_paints_no_chain_failure_banner(
     'Chain failure' banner — the live 2026-07-23 'cloudflare-plugin' activity
     wedge listed all 8 providers as broken on every journal trigger while the
     providers were fine and only one fact was un-consolidatable."""
-    from jarvis.memory.wiki import health as health_module
-    from jarvis.memory.wiki import provider_chain as pc
-    from jarvis.memory.wiki.health import WikiHealth
+    from nexus.memory.wiki import health as health_module
+    from nexus.memory.wiki import provider_chain as pc
+    from nexus.memory.wiki.health import WikiHealth
 
     pc.reset_provider_failure_memory()
     isolated_health = WikiHealth()

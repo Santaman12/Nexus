@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from jarvis.missions.kontrollierer.orchestrator import Kontrollierer
-from jarvis.missions.state_machine import MissionState
+from nexus.missions.kontrollierer.orchestrator import Kontrollierer
+from nexus.missions.state_machine import MissionState
 
 
 @dataclass

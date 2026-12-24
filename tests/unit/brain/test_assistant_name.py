@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.assistant_name import DEFAULT_ASSISTANT_NAME, resolve_assistant_name
+from nexus.brain.assistant_name import DEFAULT_ASSISTANT_NAME, resolve_assistant_name
 
 
 def _cfg(*, persona_name: str = "", wake_phrase: str | None = None) -> SimpleNamespace:
@@ -25,8 +25,8 @@ def _cfg(*, persona_name: str = "", wake_phrase: str | None = None) -> SimpleNam
 @pytest.mark.parametrize(
     "phrase,expected",
     [
-        ("Hey Jarvis", "Jarvis"),     # prefix stripped
-        ("Jarvis", "Jarvis"),
+        ("Hey Nexus", "Nexus"),     # prefix stripped
+        ("Nexus", "Nexus"),
         ("Micron", "Micron"),         # arbitrary name
         ("micron", "Micron"),         # lowercase → title-cased
         ("Hey Athena", "Athena"),
@@ -83,7 +83,7 @@ def test_whitespace_only_phrase_falls_back():
 # ----------------------------------------------------------------------
 
 def test_agent_brand_follows_any_wake_word():
-    from jarvis.brain.assistant_name import agent_brand
+    from nexus.brain.assistant_name import agent_brand
 
     assert agent_brand(_cfg(wake_phrase="Hey Ruben")) == "Ruben-Agent"
     assert agent_brand(_cfg(wake_phrase="Harald")) == "Harald-Agent"
@@ -91,8 +91,8 @@ def test_agent_brand_follows_any_wake_word():
 
 
 def test_agent_brand_neutral_fallback_is_never_a_product_name():
-    from jarvis.brain.assistant_name import agent_brand, agent_brand_from_name
+    from nexus.brain.assistant_name import agent_brand, agent_brand_from_name
 
     assert agent_brand(None) == f"{DEFAULT_ASSISTANT_NAME}-Agent"
     assert agent_brand_from_name("") == f"{DEFAULT_ASSISTANT_NAME}-Agent"
-    assert "Jarvis" not in agent_brand_from_name("  ")
+    assert "Nexus" not in agent_brand_from_name("  ")

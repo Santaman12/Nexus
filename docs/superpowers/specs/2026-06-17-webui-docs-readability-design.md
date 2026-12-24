@@ -11,7 +11,7 @@ date: 2026-06-17
 
 ## Problem
 
-The 12 user-facing docs in the **separate** `personal-jarvis-webui` repo
+The 12 user-facing docs in the **separate** `personal-nexus-webui` repo
 (`src/content/docs/`) are well-written but assume a developer reader. They use
 unexplained jargon (`meta-orchestrator`, `harness`, `Supervisor-Agent`,
 `Mission`, `Critic`, `git worktree`, `MCP`, `event bus`) and presuppose tooling
@@ -57,7 +57,7 @@ that doc is read during implementation; the canon above is the contract.
 
 ## How the work is done (separate repo, safe)
 
-- The target is the **separate** repo `personal-jarvis-webui`, not this working
+- The target is the **separate** repo `personal-nexus-webui`, not this working
   tree. Clone it fresh into an isolated working directory, work on a dedicated
   branch, never touch this repo's tree except for this spec.
 - Touch **body prose only**; leave YAML frontmatter untouched.

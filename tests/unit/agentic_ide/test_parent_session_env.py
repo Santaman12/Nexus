@@ -25,9 +25,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import agent_accounts
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import Registry
+from nexus import agent_accounts
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 

@@ -16,17 +16,17 @@ related: [cli-reference, app-command-reference, credentials-and-secrets, archite
 ---
 
 The Control API lets a trusted terminal, agent, or integration operate a running
-Personal Jarvis instance over HTTP instead of using screen automation. Jarvis
+Personal Nexus instance over HTTP instead of using screen automation. Nexus
 serves a broad REST surface under `/api/*`; `/api/control/*` is the focused
 facade for configuration, providers, languages, secrets, and the Control key.
 
 ## Before You Start
 
-- Start the Jarvis instance you intend to control.
+- Start the Nexus instance you intend to control.
 - Use that instance's Control key for programmatic access. Provider keys do not
-  authenticate Jarvis itself.
+  authenticate Nexus itself.
 - Keep loopback access for same-computer use. For remote access, use HTTPS on a
-  private network or an encrypted tunnel. Jarvis does not add TLS to plain HTTP.
+  private network or an encrypted tunnel. Nexus does not add TLS to plain HTTP.
 - Choose REST, the smaller App Command catalog, or a curated CLI command before
   building a client.
 
@@ -80,7 +80,7 @@ for the desktop and browser interface.
 | Caller | Credential flow | Important boundary |
 |---|---|---|
 | Desktop or browser | A one-use bootstrap token or accepted Control key becomes an HTTP-only session cookie | Exchange requires HTTPS or direct loopback access |
-| Jarvis CLI | Local discovery or a saved profile supplies the target and Control key | Use the hidden login prompt, not an inline key |
+| Nexus CLI | Local discovery or a saved profile supplies the target and Control key | Use the hidden login prompt, not an inline key |
 | Custom client | A secret manager supplies the Control key as the Bearer credential | Keep it out of code, traces, and diagnostics |
 
 The outer security boundary accepts a valid Control key or app session for most
@@ -103,14 +103,14 @@ update every CLI profile and integration. The corresponding routes are
 
 ## Follow the Request Lifecycle
 
-| Stage | What Jarvis checks or does | Typical failure |
+| Stage | What Nexus checks or does | Typical failure |
 |---|---|---|
 | 1. Resolve target | The client chooses the host and port; local CLI discovery can find a changed desktop port | Connection failure or stale target |
-| 2. Guard access | Jarvis checks Host, Origin where applicable, and the credential | `400`, `401`, or `403` |
+| 2. Guard access | Nexus checks Host, Origin where applicable, and the credential | `400`, `401`, or `403` |
 | 3. Validate and run | FastAPI validates input, then the route applies its allowlist, safety, state, and capability checks | `400`, `403`, `404`, `409`, `422`, or `503` |
 | 4. Return | The route reports its result or error | JSON, empty `204`, or another declared content type |
 
-> [!warning] `--dry-run` and `--yes` are Jarvis CLI safeguards, not HTTP
+> [!warning] `--dry-run` and `--yes` are Nexus CLI safeguards, not HTTP
 > protocol features. Direct REST mutations run the checks on that route but do
 > not open the app's conversational approval flow.
 
@@ -142,8 +142,8 @@ routes refuse protected secret paths.
 | Surface | How it maps to REST | Safety and discovery behavior |
 |---|---|---|
 | Desktop app | A labeled control calls its mounted feature route with an app session | Shows feature-specific validation and visible state |
-| Curated CLI | A maintained `jarvis <group> <command>` wraps a common route | Uses readable arguments and an explicit danger policy |
-| Dynamic CLI | `jarvis api <tag> <operation>` is generated from live or cached OpenAPI | Creates commands for described GET, POST, PUT, PATCH, and DELETE operations |
+| Curated CLI | A maintained `nexus <group> <command>` wraps a common route | Uses readable arguments and an explicit danger policy |
+| Dynamic CLI | `nexus api <tag> <operation>` is generated from live or cached OpenAPI | Creates commands for described GET, POST, PUT, PATCH, and DELETE operations |
 | App Command | One stable catalog entry maps to exactly one route | Shared by supported voice, chat, desktop, CLI, and REST paths |
 | Raw REST client | Calls the mounted route directly | Must implement credential handling, review, retries, and response parsing |
 
@@ -153,12 +153,12 @@ checks require feature route modules to be mounted and tagged, but the running
 OpenAPI document is the source of truth for that instance.
 
 The CLI caches the schema for 24 hours and may use an older cache while offline.
-Run `jarvis refresh` before the next `jarvis api` call when a route is missing.
+Run `nexus refresh` before the next `nexus api` call when a route is missing.
 Generated commands send JSON and expect finite responses. Multipart uploads,
 binary downloads, HTML, XML, and WebSockets need a dedicated client.
 
 Generated commands require `--yes` for every `DELETE`, known high-impact paths,
-and operations marked `x-jarvis-dangerous`. Other mutations can run without it.
+and operations marked `x-nexus-dangerous`. Other mutations can run without it.
 The flag passes only the CLI gate, never server validation or safety policy.
 
 The App Command catalog is intentionally smaller than the API. Do not copy its
@@ -175,7 +175,7 @@ operator-supplied base URL rather than assume that value.
 Headless mode serves the same REST application. It does not create missing
 desktop capabilities: audio-device, overlay, accessibility, file-opening, and
 other graphical operations can return an unavailable response even though they
-appear in OpenAPI. Every action happens on the Jarvis host, not necessarily on
+appear in OpenAPI. Every action happens on the Nexus host, not necessarily on
 the computer running the client.
 
 During warm-up, the listener can accept a connection before the full application
@@ -213,7 +213,7 @@ status and content type before interpreting the body.
 | `410` | A pending config change expired, was consumed, or is unknown | Create a new pending change and review it again |
 | `422` | Query or body fields failed schema validation | Read the validation details and correct types, required fields, or allowed values |
 | `500` | Storage or an internal operation failed | Preserve non-secret diagnostics and check local app health before retrying |
-| `503` | Jarvis is warming up or the requested subsystem or host capability is unavailable | Wait briefly for startup, then inspect the feature's readiness |
+| `503` | Nexus is warming up or the requested subsystem or host capability is unavailable | Wait briefly for startup, then inspect the feature's readiness |
 
 Retry read-only requests with bounded backoff when transport or warm-up fails.
 Do not automatically retry a mutation after a timeout: the server may have
@@ -230,7 +230,7 @@ be interpreted from that route's schema.
 ## How It Fits Together
 
 1. A desktop control, CLI command, App Command, or custom client starts an
-   operation and identifies the running Jarvis target.
+   operation and identifies the running Nexus target.
 2. [Credentials and Secrets](credentials-and-secrets) supplies either the
    Control key to a trusted program or an app session to the browser. Provider
    credentials are separate and cannot authenticate this step.
@@ -243,7 +243,7 @@ be interpreted from that route's schema.
 5. Permissions, safety policy, connected-service access, and host capabilities
    apply where that route implements them. A valid Control key never creates a
    missing provider, desktop permission, audio device, or approval.
-6. Jarvis returns the real route result. If a preferred provider or local
+6. Nexus returns the real route result. If a preferred provider or local
    capability is unavailable, the feature either follows its configured
    fallback path or reports that limitation; the API does not invent success.
 
@@ -253,10 +253,10 @@ business logic.
 
 ## Check That It Works
 
-With Jarvis running, use the CLI's read-only authentication check:
+With Nexus running, use the CLI's read-only authentication check:
 
 ```powershell
-jarvis --json auth status
+nexus --json auth status
 ```
 
 Success returns the selected base URL with `"reachable": true`. This verifies
@@ -267,10 +267,10 @@ prove that every provider, permission, or desktop-only capability is ready.
 
 | What you see | What it usually means | What to do |
 |---|---|---|
-| Authentication status reports `reachable: false` | The server is stopped, the target is wrong, or the key was rejected | Confirm the intended instance is running, then use the hidden `jarvis auth login` flow for that target |
-| `Invalid or missing Jarvis credential` or `Invalid or missing Jarvis Control API key` | The outer guard or a key-only control route rejected the credential | Re-authenticate without printing or logging the key |
+| Authentication status reports `reachable: false` | The server is stopped, the target is wrong, or the key was rejected | Confirm the intended instance is running, then use the hidden `nexus auth login` flow for that target |
+| `Invalid or missing Nexus credential` or `Invalid or missing Nexus Control API key` | The outer guard or a key-only control route rejected the credential | Re-authenticate without printing or logging the key |
 | `Untrusted Host header` or `Untrusted Origin header` | The request names an unconfigured host or comes from a foreign browser origin | Use the configured private address and trusted browser origin; do not weaken the guard |
-| The `jarvis api` group or a new operation is missing | No schema is cached, the server is unreachable, or the 24-hour cache is older than the target | Run `jarvis refresh`, then invoke `jarvis api` while the intended server is reachable |
+| The `nexus api` group or a new operation is missing | No schema is cached, the server is unreachable, or the 24-hour cache is older than the target | Run `nexus refresh`, then invoke `nexus api` while the intended server is reachable |
 | Confirmation returns `410` | The pending change expired, was already used, or belonged to a previous process | Submit the original change again and review the new values and ID |
 | A listed operation returns `503` on a headless host | The route exists, but its subsystem is still warming or needs a desktop capability | Check feature readiness and use a supported headless alternative where available |
 

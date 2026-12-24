@@ -14,7 +14,7 @@
       "extra": 8,
       "lines": [
         { "id": "h1", "kind": "narration", "text": "Hi. I'm the assistant you're about to install." },
-        { "id": "h2", "kind": "narration", "text": "I'm Personal Jarvis — open source, running on your own computer, and I work by voice." },
+        { "id": "h2", "kind": "narration", "text": "I'm Personal Nexus — open source, running on your own computer, and I work by voice." },
         { "id": "h3", "kind": "narration", "text": "Give me two minutes. I'll show you how to set me up." }
       ]
     },
@@ -39,7 +39,7 @@
       "lines": [
         { "id": "w1", "kind": "narration", "text": "Step three — pick my name." },
         { "id": "w2", "kind": "narration", "text": "Choose any wake word you like. That's the word I listen for, all day." },
-        { "id": "w3", "kind": "command", "text": "Hey Jarvis." },
+        { "id": "w3", "kind": "command", "text": "Hey Nexus." },
         { "id": "w4", "kind": "narration", "text": "Yes? I'm listening. That's all it takes." }
       ]
     },
@@ -47,7 +47,7 @@
       "id": "talk",
       "lines": [
         { "id": "t1", "kind": "narration", "text": "Step four — just talk to me." },
-        { "id": "t2", "kind": "command", "text": "What's on my calendar this afternoon?", "tts": "Hey Jarvis. What's on my calendar this afternoon?" },
+        { "id": "t2", "kind": "command", "text": "What's on my calendar this afternoon?", "tts": "Hey Nexus. What's on my calendar this afternoon?" },
         { "id": "t3", "kind": "narration", "text": "Two meetings. Design review at three, and a call at five." },
         { "id": "t4", "kind": "narration", "text": "Hands-free, spoken out loud — and I follow your language: English, German, Spanish, mid-conversation." }
       ]
@@ -56,7 +56,7 @@
       "id": "act",
       "lines": [
         { "id": "a1", "kind": "narration", "text": "Step five — let me use the computer." },
-        { "id": "a2", "kind": "command", "text": "Open the browser and check my pull requests.", "tts": "Hey Jarvis. Open the browser and check my pull requests." },
+        { "id": "a2", "kind": "command", "text": "Open the browser and check my pull requests.", "tts": "Hey Nexus. Open the browser and check my pull requests." },
         { "id": "a3", "kind": "narration", "text": "I move the cursor, click, type, and read the screen — while you watch every step." }
       ]
     },
@@ -64,7 +64,7 @@
       "id": "delegate",
       "lines": [
         { "id": "d1", "kind": "narration", "text": "Step six — hand me the big jobs." },
-        { "id": "d2", "kind": "command", "text": "Research the EV market and build me a report.", "tts": "Hey Jarvis. Research the E V market and build me a report." },
+        { "id": "d2", "kind": "command", "text": "Research the EV market and build me a report.", "tts": "Hey Nexus. Research the E V market and build me a report." },
         { "id": "d3", "kind": "narration", "text": "I spawn a background agent for it — and a critic reviews the work before you ever see it." },
         { "id": "d4", "kind": "narration", "text": "The finished report lands in your Outputs folder." }
       ]

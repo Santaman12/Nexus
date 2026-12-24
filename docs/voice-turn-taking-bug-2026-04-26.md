@@ -2,9 +2,9 @@
 
 ## Symptom
 
-After a successful Jarvis call, the desktop app stayed in `Hört zu` / <!-- i18n-allow: quoted internal UI state label -->
-`LISTENING` and Jarvis did not answer a normal smalltalk prompt such as
-`Wie geht es dir, Jarvis?`. <!-- i18n-allow -->
+After a successful Nexus call, the desktop app stayed in `Hört zu` / <!-- i18n-allow: quoted internal UI state label -->
+`LISTENING` and Nexus did not answer a normal smalltalk prompt such as
+`Wie geht es dir, Nexus?`. <!-- i18n-allow -->
 
 ## Root Cause
 
@@ -27,7 +27,7 @@ Two independent turn-taking gaps could produce the same user-visible symptom:
   such as dangling `wenn`, `kannst du`, `if`, or trailing conjunctions/articles.
   Complete prompts are sent to the brain immediately.
 - `SileroEndpointer` now treats a strong RMS drop from the speech peak as
-  silence even when VAD probability remains high. This lets Jarvis finalize a
+  silence even when VAD probability remains high. This lets Nexus finalize a
   sentence in noisy environments without cutting off normal short pauses.
 
 ## Regression Tests

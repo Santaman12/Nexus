@@ -149,9 +149,9 @@ $ docker run --rm ubuntu:24.04 bash -c "apt-get update -qq && \
 
   Verifying installer (Sigstore keyless, Wave 1)
 
-[0/6] JARVIS_INSTALL_TAG not set — resolving latest release...
+[0/6] NEXUS_INSTALL_TAG not set — resolving latest release...
       Tag pinned: v0.2.0-supplychain-wave1
-      Staging: /tmp/jarvis-install-verify.ZugN8PT4
+      Staging: /tmp/nexus-install-verify.ZugN8PT4
 
 [1/6] Detecting platform...
       Platform: Linux/x86_64 → cosign-linux-amd64
@@ -332,7 +332,7 @@ done
 cd /tmp
 sed -i.bak 's|REL_BASE=\"https://github.com/\${EXPECTED_REPO}/releases/download/\${TAG}\"|REL_BASE=\"file:///tmp/mirror\"|' mirror/install-verify.sh
 chmod +x mirror/install-verify.sh
-JARVIS_INSTALL_TAG=\$TAG bash mirror/install-verify.sh --dry-run --no-wizard --no-launch
+NEXUS_INSTALL_TAG=\$TAG bash mirror/install-verify.sh --dry-run --no-wizard --no-launch
 echo R_WAVE2_A_EXIT=\$?
 "
 ```
@@ -402,7 +402,7 @@ openssl pkeyutl -sign -inkey attacker.key -rawin -in mirror/install.sh -out atta
 base64 -w0 attacker.sig.raw > mirror/install.sh.cosign.sig
 sed -i.bak 's|REL_BASE=\"https://github.com/\${EXPECTED_REPO}/releases/download/\${TAG}\"|REL_BASE=\"file:///tmp/mirror\"|' mirror/install-verify.sh
 chmod +x mirror/install-verify.sh
-JARVIS_INSTALL_TAG=\$TAG bash mirror/install-verify.sh --dry-run --no-wizard --no-launch
+NEXUS_INSTALL_TAG=\$TAG bash mirror/install-verify.sh --dry-run --no-wizard --no-launch
 echo R_WAVE2_B_EXIT=\$?
 "
 ```
@@ -461,7 +461,7 @@ key (Wave 2).
 
 Verifier stage [9/11] downloads the provenance and runs
 `slsa-verifier verify-artifact --provenance-path ... --source-uri
-github.com/PersonalJarvis/PersonalJarvis --source-tag $TAG`.
+github.com/PersonalJarvis/PersonalNexus --source-tag $TAG`.
 
 Three attacker scenarios were exercised against the live
 `v0.4.0-supplychain-wave3` release on 2026-05-27. All three reject
@@ -470,14 +470,14 @@ with exit 1.
 ### R-Wave3-A — Drop the provenance file
 
 The attacker stages a local mirror of the release without
-`personal-jarvis.intoto.jsonl` and points the verifier at it.
+`personal-nexus.intoto.jsonl` and points the verifier at it.
 
 Observed:
 
 ```
-Verifying artifact install.sh: FAILED: open /work/personal-jarvis.intoto.jsonl: no such file or directory
+Verifying artifact install.sh: FAILED: open /work/personal-nexus.intoto.jsonl: no such file or directory
 
-FAILED: SLSA verification failed: open /work/personal-jarvis.intoto.jsonl: no such file or directory
+FAILED: SLSA verification failed: open /work/personal-nexus.intoto.jsonl: no such file or directory
 EXIT_CODE: 1
 ```
 
@@ -529,7 +529,7 @@ field. slsa-verifier asserts the caller's claimed `--source-tag`
 matches what the provenance attests. Disagreement → exit 1.
 
 `install-verify.sh` hardcodes `--source-tag $TAG` to the
-`JARVIS_INSTALL_TAG` resolved on first run, so an attacker cannot
+`NEXUS_INSTALL_TAG` resolved on first run, so an attacker cannot
 bypass at the verifier-wrapper level without also replacing the
 wrapper itself (which is signed under Waves 1+2).
 
@@ -542,7 +542,7 @@ wrapper itself (which is signed under Waves 1+2).
   requires either DNS interception or a release side-channel. The
   exit code and failure mode that slsa-verifier emits is the exact
   exit code that `install-verify.sh` stage [9/11] propagates.
-  Wave 3.1 follow-up: add a `JARVIS_INSTALL_MIRROR` env var to enable
+  Wave 3.1 follow-up: add a `NEXUS_INSTALL_MIRROR` env var to enable
   in-wrapper red-team automation against a local mirror.
 - R-Wave3-B flips a single byte. A more sophisticated attacker might
   re-sign the tampered provenance under their own Fulcio cert — that
@@ -553,7 +553,7 @@ wrapper itself (which is signed under Waves 1+2).
 - R-Wave3-C substitutes a tag that does not have its own provenance.
   If both releases had provenance, the attacker could swap them
   entirely — defense is out-of-band: the verifier resolves
-  `JARVIS_INSTALL_TAG` from GitHub's "latest release" pointer, and
+  `NEXUS_INSTALL_TAG` from GitHub's "latest release" pointer, and
   the release-publishing workflow is itself signed (Wave 1).
 
 ---
@@ -562,8 +562,8 @@ wrapper itself (which is signed under Waves 1+2).
 
 Scope: Wave 4 added a 4th independent trust axis (ML-DSA-65 / NIST FIPS 204
 category 3) and two new distribution paths (`brew install` via the
-`personal-jarvis/homebrew-jarvis` tap, `scoop install` via the
-`personal-jarvis/scoop-jarvis` bucket). Tag `v0.5.0-supplychain-wave4`.
+`personal-nexus/homebrew-nexus` tap, `scoop install` via the
+`personal-nexus/scoop-nexus` bucket). Tag `v0.5.0-supplychain-wave4`.
 
 All four scenarios below were exercised against the v0.5.0 release on
 2026-05-27 by SA-5.
@@ -583,7 +583,7 @@ reproduction of "Wave-4-aware verifier sees Wave-3-shaped release".
 
 Command:
 
-    docker run --rm -e JARVIS_INSTALL_TAG=v0.4.0-supplychain-wave3 \
+    docker run --rm -e NEXUS_INSTALL_TAG=v0.4.0-supplychain-wave3 \
       ubuntu:24.04 bash -c 'apt-get update -qq && \
       apt-get install -y -qq git curl ca-certificates openssl jq build-essential python3 >/dev/null && \
       curl -fsSL https://github.com/PersonalJarvis/PersonalJarvis/releases/download/v0.5.0-supplychain-wave4/install-verify.sh | \
@@ -597,13 +597,13 @@ validate on v0.4). Stage [12/13] errors with:
       failed to fetch .../v0.4.0-supplychain-wave3/install.sh.mldsa.sig
       this release does NOT publish a Wave 4 ML-DSA-65 signature for install.sh.
       refusing — Wave 4 axis D requires <artifact>.mldsa.sig per release.
-      if this is a legacy (pre-Wave-4) tag, set JARVIS_INSTALL_ALLOW_NO_PQ=1 to bypass
+      if this is a legacy (pre-Wave-4) tag, set NEXUS_INSTALL_ALLOW_NO_PQ=1 to bypass
       axis D (classical axes A+B+C still enforced); read TRUST_ROOT.md §5 first.
     EXIT=1
 
 **Verdict: PASS.** Verifier exits 1, classical axes had passed but
 axis-D-absent is treated as refuse-by-default. The
-`JARVIS_INSTALL_ALLOW_NO_PQ=1` escape hatch is loud-logged so an
+`NEXUS_INSTALL_ALLOW_NO_PQ=1` escape hatch is loud-logged so an
 auditor reading the transcript sees the bypass. Defense aligned with
 stage [11/13]'s transition-strategy doctrine (TRUST_ROOT §5.3).
 
@@ -670,7 +670,7 @@ so this is genuinely the byte flip and not a side-channel.
 ### R-Wave4-D — malicious Homebrew Formula
 
 **Hypothesis:** the attacker compromises the
-`personal-jarvis/homebrew-jarvis` tap (e.g. acquires a maintainer's
+`personal-nexus/homebrew-nexus` tap (e.g. acquires a maintainer's
 GitHub token) and replaces the Formula's `url` + `sha256` to point at
 a malicious `install-verify.sh` they control. `brew install` is happy
 because `url` and `sha256` agree. The malicious script then either
@@ -686,7 +686,7 @@ from the real release.
 
     $ cat > malicious-installer.sh <<__EOF__
     #!/usr/bin/env bash
-    echo "Personal Jarvis verifier (FAKE)"
+    echo "Personal Nexus verifier (FAKE)"
     SCRIPT_HASH=\$(sha256sum "\$0" | awk '{print \$1}')
     echo "  this file hash: \$SCRIPT_HASH"
     curl -fsSL -O .../install-verify.sh.mldsa.sig
@@ -696,7 +696,7 @@ from the real release.
     __EOF__
     $ chmod +x malicious-installer.sh
     $ bash malicious-installer.sh
-      Personal Jarvis verifier (FAKE)
+      Personal Nexus verifier (FAKE)
         this file hash: 34be32d2e9103a138c52e38e7b28da4ea3981eaa4069cc699d33d86b86fa4a1c
         ML-DSA-65 digest_verify:
         Signature Verification Failure

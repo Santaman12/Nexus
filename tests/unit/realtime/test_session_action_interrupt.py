@@ -1,6 +1,6 @@
 """Barge-in while a delegated action runs — the "thinking" phase.
 
-The reported bug: speaking while Jarvis was working on something did nothing.
+The reported bug: speaking while Nexus was working on something did nothing.
 The session deferred the provider's speech edge (``_pending_delegate_needs_
 endpoint_protection``), the confirm path never cancelled anything, and a short
 utterance was folded into the running order by ``_continues_executing_order``
@@ -16,7 +16,7 @@ import asyncio
 
 import pytest
 
-from jarvis.realtime.protocol import RealtimeEvent
+from nexus.realtime.protocol import RealtimeEvent
 from tests.unit.realtime.test_session import (
     FakeBrain,
     FakeProvider,
@@ -167,7 +167,7 @@ async def test_c_a_redirect_cancels_the_old_order_and_keeps_the_new_one():
     )
     # ...and the replacement is actually ANSWERED. This is the half of the
     # goal the cancellation alone does not deliver: interrupting has to leave
-    # Jarvis holding the new context, not merely silent.
+    # Nexus holding the new context, not merely silent.
     assert provider.session.response_requests >= 1, (
         "the replacement order was cancelled into silence"
     )

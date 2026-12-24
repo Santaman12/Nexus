@@ -1,6 +1,6 @@
 """Tests for the Socials section REST endpoints (CRUD + atomic JSON store).
 
-Contract (see jarvis/ui/web/socials_routes.py):
+Contract (see nexus/ui/web/socials_routes.py):
 - GET    /api/socials          → {"entries": [...]} sorted by ``order``.
                                   On first run (no data file) the store is
                                   seeded with Discord + the two GitHub links.
@@ -13,7 +13,7 @@ Storage is a dedicated JSON file under ``user_data_dir()/data/socials.json``
 written atomically (tempfile + os.replace). It does NOT depend on the Brain, so
 it works headless / with MockBrain — the tests use a bare app with only the
 router, and redirect ``user_data_dir()`` via the ``LOCALAPPDATA`` env (read at
-call time by jarvis.core.paths.user_data_dir, so this works cross-platform).
+call time by nexus.core.paths.user_data_dir, so this works cross-platform).
 
 A ``javascript:`` (or any non-http(s)) URL must be rejected — the URL becomes an
 ``href`` in the UI, so the scheme allowlist is an XSS guard.
@@ -27,10 +27,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 DISCORD_URL = "https://discord.gg/x7USduHxbc"
-REPO_URL = "https://github.com/PersonalJarvis/PersonalJarvis"
+REPO_URL = "https://github.com/PersonalJarvis/PersonalNexus"
 PROFILE_URL = "https://github.com/PersonalJarvis"
-JARVIS_X_URL = "https://x.com/Ruben_Luetke"
-INSTAGRAM_URL = "https://www.instagram.com/personaljarvis/"
+NEXUS_X_URL = "https://x.com/Ruben_Luetke"
+INSTAGRAM_URL = "https://www.instagram.com/personalnexus/"
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +41,7 @@ def _isolate_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _client() -> TestClient:
     """A fresh app with only the socials router — proves no Brain dependency."""
-    from jarvis.ui.web.socials_routes import router
+    from nexus.ui.web.socials_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -71,14 +71,14 @@ def test_get_seeds_on_first_run(client: TestClient) -> None:
     urls = [e["url"] for e in entries]
     assert REPO_URL in urls
     assert PROFILE_URL in urls
-    assert JARVIS_X_URL in urls  # the project's public X presence
+    assert NEXUS_X_URL in urls  # the project's public X presence
     assert INSTAGRAM_URL in urls
     assert any(e["platform"] == "instagram" for e in entries)
     # Maintainer directive 2026-07-18: the project's X presence is the
-    # maintainer's public handle (@Ruben_Luetke) — the former @PersonalJarvis
+    # maintainer's public handle (@Ruben_Luetke) — the former @PersonalNexus
     # account is defunct, so every X link points at the live handle.
     x_labels = [e["label"] for e in entries if e["platform"] == "x"]
-    assert x_labels == ["Personal Jarvis"]
+    assert x_labels == ["Personal Nexus"]
     # Every entry carries the stable wire shape.
     for e in entries:
         assert set(e) >= {"id", "platform", "label", "url", "enabled", "order"}
@@ -108,13 +108,13 @@ def test_post_creates_entry_with_server_id_and_next_order(client: TestClient) ->
     client.get("/api/socials")  # seed
     res = client.post(
         "/api/socials",
-        json={"platform": "x", "label": "X", "url": "https://x.com/jarvis"},
+        json={"platform": "x", "label": "X", "url": "https://x.com/nexus"},
     )
     assert res.status_code == 201, res.text
     created = res.json()
     assert created["id"]
     assert created["platform"] == "x"
-    assert created["url"] == "https://x.com/jarvis"
+    assert created["url"] == "https://x.com/nexus"
     assert created["enabled"] is True
     assert created["order"] == 5  # after seeds 0,1,2,3,4
 
@@ -219,7 +219,7 @@ def test_changes_persist_across_fresh_app(client: TestClient) -> None:
     client.get("/api/socials")  # seed
     created = client.post(
         "/api/socials",
-        json={"platform": "youtube", "label": "YT", "url": "https://youtube.com/@jarvis"},
+        json={"platform": "youtube", "label": "YT", "url": "https://youtube.com/@nexus"},
     ).json()
 
     fresh = _client()
@@ -229,5 +229,5 @@ def test_changes_persist_across_fresh_app(client: TestClient) -> None:
 
 def test_store_file_is_written_under_data_dir(client: TestClient, tmp_path: Path) -> None:
     client.get("/api/socials")  # triggers seed write
-    store = tmp_path / "Jarvis" / "data" / "socials.json"
+    store = tmp_path / "Nexus" / "data" / "socials.json"
     assert store.is_file()

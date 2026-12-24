@@ -1,10 +1,10 @@
-"""Tests for the curated `jarvis commands` group (Command Registry browser)."""
+"""Tests for the curated `nexus commands` group (Command Registry browser)."""
 from __future__ import annotations
 
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
-from jarvis.cli_ctl.reserved import RESERVED_CONTROL_NAMES
+from nexus.cli_ctl.__main__ import app
+from nexus.cli_ctl.reserved import RESERVED_CONTROL_NAMES
 
 runner = CliRunner()
 
@@ -21,5 +21,5 @@ def test_show(capture_api):
 
 
 def test_commands_is_a_reserved_control_name():
-    """`jarvis commands ...` must route to the control CLI, not the launcher."""
+    """`nexus commands ...` must route to the control CLI, not the launcher."""
     assert "commands" in RESERVED_CONTROL_NAMES

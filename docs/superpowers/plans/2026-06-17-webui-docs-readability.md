@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make all 12 user-facing docs in the separate `personal-jarvis-webui` repo readable for non-developers — gentle Claude-Code-style jargon glossing — without losing any technical depth.
+**Goal:** Make all 12 user-facing docs in the separate `personal-nexus-webui` repo readable for non-developers — gentle Claude-Code-style jargon glossing — without losing any technical depth.
 
-**Architecture:** Clone the separate `personal-jarvis-webui` repo into an isolated working dir, work on a dedicated branch, rewrite only the **body prose** of each `src/content/docs/*.md` per the five-rule glossing canon, keep `npm run build` green (frontmatter/MDX intact), then bring the push back to the maintainer for sign-off. No code, no CSS, no frontmatter, no new files.
+**Architecture:** Clone the separate `personal-nexus-webui` repo into an isolated working dir, work on a dedicated branch, rewrite only the **body prose** of each `src/content/docs/*.md` per the five-rule glossing canon, keep `npm run build` green (frontmatter/MDX intact), then bring the push back to the maintainer for sign-off. No code, no CSS, no frontmatter, no new files.
 
 **Tech Stack:** Astro content collections (Markdown + YAML frontmatter), Node 18+, npm. Source spec: `docs/superpowers/specs/2026-06-17-webui-docs-readability-design.md`.
 
@@ -25,13 +25,13 @@
 ### Task 1: Setup — clone, branch, baseline build
 
 **Files:**
-- Clone target: `personal-jarvis-webui` (separate repo) into an isolated dir outside this working tree.
+- Clone target: `personal-nexus-webui` (separate repo) into an isolated dir outside this working tree.
 
 - [ ] **Step 1: Clone the separate repo into a temp working dir**
 
 ```bash
 cd "$TMPDIR" 2>/dev/null || cd /tmp
-gh repo clone octocat/personal-jarvis-webui webui-docs-work
+gh repo clone octocat/personal-nexus-webui webui-docs-work
 cd webui-docs-work
 ```
 
@@ -68,7 +68,7 @@ Expected: `architecture.md brain-providers.md cli.md computer-use.md configurati
 - [ ] **Step 2: Apply the canon.** Concrete edits for this doc:
   - Gloss `meta-orchestrator` on first use, e.g.: *"a voice-driven **meta-orchestrator** — it doesn't answer you itself; it works out **which** tool should do the job and hands the work off, then reports back."*
   - Gloss `Supervisor-Agent` → *"a supervisor that classifies every spoken command and routes it"*.
-  - Gloss `harness` on first use → *"an interchangeable **harness** (the engine that actually does the work — Jarvis-Agents, the Codex CLI, an MCP server, …)"*.
+  - Gloss `harness` on first use → *"an interchangeable **harness** (the engine that actually does the work — Nexus-Agents, the Codex CLI, an MCP server, …)"*.
   - Gloss `Mission` → *"runs as a **Mission**: an isolated, self-checking background job"*; `Critic` → *"a **Critic** (a second pass that reviews the result and retries before answering you)"*; `git worktree` → *"an isolated **git worktree** (a throwaway copy of the project, so your real files are never touched)"*.
   - Gloss `MCP` on first use → *"MCP servers (a standard way to plug external tools into an AI)"*.
   - Keep the "three things that make it different" list, the blockquote, and "Who it is for" — only add the inline glosses.
@@ -105,7 +105,7 @@ git commit -m "docs: gloss jargon in introduction for non-developer readers"
 **Files:** Modify (body only): `src/content/docs/first-run.md`
 
 - [ ] **Step 1: Read the whole file.**
-- [ ] **Step 2: Apply the canon.** Expected terms: `wizard`, `credential manager` (*"your OS's secure password store"*), `BYOK / bring your own keys`, `API key` (*"a secret token that lets the app use a provider on your behalf"*), provider names. Lead with a plain hook ("On first launch, Jarvis asks for the keys it needs — here's what happens and why nothing leaves your machine."). Preserve all steps/screenshots/commands.
+- [ ] **Step 2: Apply the canon.** Expected terms: `wizard`, `credential manager` (*"your OS's secure password store"*), `BYOK / bring your own keys`, `API key` (*"a secret token that lets the app use a provider on your behalf"*), provider names. Lead with a plain hook ("On first launch, Nexus asks for the keys it needs — here's what happens and why nothing leaves your machine."). Preserve all steps/screenshots/commands.
 - [ ] **Step 3: Verify frontmatter unchanged.** Expected: no output.
 - [ ] **Step 4: Commit** — `git commit -m "docs: gloss first-run key wizard for newcomers"`
 
@@ -116,7 +116,7 @@ git commit -m "docs: gloss jargon in introduction for non-developer readers"
 **Files:** Modify (body only): `src/content/docs/configuration.md`
 
 - [ ] **Step 1: Read the whole file.**
-- [ ] **Step 2: Apply the canon.** Expected terms: `jarvis.toml` (*"the single text config file"*), `TOML`, `provider`, `risk tier` (*"how cautious Jarvis is before doing something — safe/monitor/ask/block"*), `ENV override`. Keep all config keys, tables, and example snippets intact.
+- [ ] **Step 2: Apply the canon.** Expected terms: `nexus.toml` (*"the single text config file"*), `TOML`, `provider`, `risk tier` (*"how cautious Nexus is before doing something — safe/monitor/ask/block"*), `ENV override`. Keep all config keys, tables, and example snippets intact.
 - [ ] **Step 3: Verify frontmatter unchanged.** Expected: no output.
 - [ ] **Step 4: Commit** — `git commit -m "docs: gloss configuration concepts"`
 
@@ -138,7 +138,7 @@ git commit -m "docs: gloss jargon in introduction for non-developer readers"
 **Files:** Modify (body only): `src/content/docs/voice-pipeline.md`
 
 - [ ] **Step 1: Read the whole file.**
-- [ ] **Step 2: Apply the canon.** Expected terms: `wake word` (*"the phrase that starts listening, like 'Hey Jarvis'"*), `VAD` (*"voice-activity detection — it notices when you stop talking"*), `STT` (*"speech-to-text"*), `TTS` (*"text-to-speech"*), `Silero`, `barge-in` (*"interrupting the assistant mid-sentence"*), `endpointing`. Keep the pipeline diagram/stages.
+- [ ] **Step 2: Apply the canon.** Expected terms: `wake word` (*"the phrase that starts listening, like 'Hey Nexus'"*), `VAD` (*"voice-activity detection — it notices when you stop talking"*), `STT` (*"speech-to-text"*), `TTS` (*"text-to-speech"*), `Silero`, `barge-in` (*"interrupting the assistant mid-sentence"*), `endpointing`. Keep the pipeline diagram/stages.
 - [ ] **Step 3: Verify frontmatter unchanged.** Expected: no output.
 - [ ] **Step 4: Commit** — `git commit -m "docs: gloss voice-pipeline terms"`
 
@@ -182,7 +182,7 @@ git commit -m "docs: gloss jargon in introduction for non-developer readers"
 **Files:** Modify (body only): `src/content/docs/harness-dispatch.md`
 
 - [ ] **Step 1: Read the whole file.**
-- [ ] **Step 2: Apply the canon.** Expected terms: `harness` (gloss again here — it's per-doc), `dispatch` (*"deciding which engine handles a request and handing it over"*), `Jarvis-Agent`, `Codex`, `spawn`, `router` (*"the cheap fast brain that only decides where work goes"*), `force-spawn`. Keep the dispatch-decision detail.
+- [ ] **Step 2: Apply the canon.** Expected terms: `harness` (gloss again here — it's per-doc), `dispatch` (*"deciding which engine handles a request and handing it over"*), `Nexus-Agent`, `Codex`, `spawn`, `router` (*"the cheap fast brain that only decides where work goes"*), `force-spawn`. Keep the dispatch-decision detail.
 - [ ] **Step 3: Verify frontmatter unchanged.** Expected: no output.
 - [ ] **Step 4: Commit** — `git commit -m "docs: gloss harness-dispatch"`
 
@@ -193,7 +193,7 @@ git commit -m "docs: gloss jargon in introduction for non-developer readers"
 **Files:** Modify (body only): `src/content/docs/architecture.md`
 
 - [ ] **Step 1: Read the whole file.**
-- [ ] **Step 2: Apply the canon — lightest touch here, this is the deepest doc.** Add a one-sentence plain hook ("Here's how Jarvis is built and why the pieces stay swappable."). Gloss `protocol` (*"a fixed contract a layer talks through, without knowing the concrete implementation"*), `event bus` (*"an internal message channel layers use to talk sideways"*), `frozen dataclass` (*"an immutable record"*), `trace_id`, `structural not nominal` (*"a plugin matches by shape, not by name"*). Keep the 8-layer table, the dependency rule, and the plugin-group list complete.
+- [ ] **Step 2: Apply the canon — lightest touch here, this is the deepest doc.** Add a one-sentence plain hook ("Here's how Nexus is built and why the pieces stay swappable."). Gloss `protocol` (*"a fixed contract a layer talks through, without knowing the concrete implementation"*), `event bus` (*"an internal message channel layers use to talk sideways"*), `frozen dataclass` (*"an immutable record"*), `trace_id`, `structural not nominal` (*"a plugin matches by shape, not by name"*). Keep the 8-layer table, the dependency rule, and the plugin-group list complete.
 - [ ] **Step 3: Verify frontmatter unchanged.** Expected: no output.
 - [ ] **Step 4: Commit** — `git commit -m "docs: light gloss on architecture, depth preserved"`
 

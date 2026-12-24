@@ -25,11 +25,11 @@ of stock sentences. Additional requirements, verbatim intent:
 ## Key insight
 
 The codebase already ships the exact engine this needs:
-`jarvis/voice/contextual_readback.py::ReadbackComposer` — the maintainer's
+`nexus/voice/contextual_readback.py::ReadbackComposer` — the maintainer's
 "no fixed stock phrases" mandate engine (bounded flash-LLM call, honesty
 guards, language check, no-repeat memory, canned fallback, cross-family
 failover, never raises). The `BrainManager` already holds an instance
-(`self._readback_composer`, wired by `jarvis.brain.factory`). The v2 design
+(`self._readback_composer`, wired by `nexus.brain.factory`). The v2 design
 plugs the grounded tool-ack into that engine instead of building anything new.
 
 ## Design
@@ -83,7 +83,7 @@ last shared chokepoint.
 
 - Spawn announcements (`SpawnAnnouncementComposer`) are already contextual
   LLM-composed with pool fallback — untouched (they are the model v2 follows).
-- v1 gates stay: duplicate-wording dedup, JARVIS_SPEAKING stale-drop,
+- v1 gates stay: duplicate-wording dedup, NEXUS_SPEAKING stale-drop,
   floor/deferral, hangup/mute, `should_play` staleness predicate.
 - `grounded_tool_ack=false` still disables the feature entirely.
 

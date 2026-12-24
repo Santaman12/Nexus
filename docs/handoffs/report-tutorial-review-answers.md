@@ -8,20 +8,20 @@
 ## TL;DR (read this first)
 
 - **The "Report-Tutorial" is the `video/` Remotion project** — the source for the
-  **Personal Jarvis onboarding tutorial video** that ends up on YouTube. The
+  **Personal Nexus onboarding tutorial video** that ends up on YouTube. The
   "Report" in the name is the sub-agents demo scene where the user asks for a
-  **"deep-dive report on the global EV market"** and Jarvis delivers
+  **"deep-dive report on the global EV market"** and Nexus delivers
   `ev-market-report.pdf`.
 - **The git repo is safe.** The entire `video/**` tree is on the distribution
   denylist and partly `.gitignore`d, so **none of it ever reaches the public
-  PersonalJarvis repo.** That is exactly why the depersonalized cloud session
+  PersonalNexus repo.** That is exactly why the depersonalized cloud session
   couldn't find it.
 - **The real public surface is the YouTube video + thumbnail**, not git. Those are
   mostly clean: no API key, no token, no email, no desktop, no foreign windows.
   The first name "Alex" is shown on purpose (he introduces himself by name).
 - **One genuine, actionable finding:** the in-video GitHub screenshot
   (`video/public/shot-github.png`, used in the CreatorIntro scene) shows the **real
-  surname "Personal Jarvis Maintainer"** and GitHub login **"octocat"** in the  <!-- i18n-allow -->
+  surname "Personal Nexus Maintainer"** and GitHub login **"octocat"** in the  <!-- i18n-allow -->
   contributor list — readable at 4K / on pause. It is also **stale** (the public
   history has since been anonymized, so the video would show data that no longer
   exists in the live repo).
@@ -55,7 +55,7 @@ filename.
 
 ### 2. What kind of thing is it (one line)?
 
-It is the **onboarding tutorial video** for Personal Jarvis — and it itself
+It is the **onboarding tutorial video** for Personal Nexus — and it itself
 contains a **report-generation demo**: the sub-agents scene asks for a *"deep-dive
 report on the global EV market"* and delivers `ev-market-report.pdf`
 (`video/vo-script.json:85`; `video/src/intro/onboarding/scenes/SubAgentsYT.tsx`).
@@ -125,7 +125,7 @@ logs, transcripts, or example API responses with secrets.
 ### 9. Per-category search results (every hit with evidence)
 
 **Maintainer real name (Maintainer / Maintainer + first name)**  <!-- i18n-allow -->
-- Surname "Personal Jarvis Maintainer": **only in pixels** of `video/public/shot-github.png`  <!-- i18n-allow -->
+- Surname "Personal Nexus Maintainer": **only in pixels** of `video/public/shot-github.png`  <!-- i18n-allow -->
   (contributor list). **Zero** hits as text in any tracked `video/` file
   (full-text scan of all tracked non-binary files returned no `Maintainer`/`Maintainer`;  <!-- i18n-allow -->
   the one `maintainer` match was a false positive — "queue-microtask" in
@@ -166,7 +166,7 @@ and that screenshot is not used in the film.)
 
 ### 10. Screenshots / images — do they show secrets?
 
-- `video/public/shot-github.png` — **shows the real name "Personal Jarvis Maintainer" + login  <!-- i18n-allow -->
+- `video/public/shot-github.png` — **shows the real name "Personal Nexus Maintainer" + login  <!-- i18n-allow -->
   "octocat"** (contributor list). **Appears in the film** (CreatorIntro,
   `video/src/intro/onboarding/scenes/CreatorIntro.tsx:29`, displayed near native
   width → readable at 4K). **Primary finding.**
@@ -179,13 +179,13 @@ and that screenshot is not used in the film.)
   token. In the film (SetupKeys).
 - `video/public/shot-wake-crop.png` — "Hey Alex" / "called: Alex" (first name).
   In the film (SetupWake). Intentional.
-- `video/public/app-home.png` — **cleanly depersonalized**: shows "Jarvis" /
-  "Hey Jarvis", no personal data. In the film (RealApp).
-- `video/public/personal-jarvis-onboarding-thumbnail.png` (public YouTube
+- `video/public/app-home.png` — **cleanly depersonalized**: shows "Nexus" /
+  "Hey Nexus", no personal data. In the film (RealApp).
+- `video/public/personal-nexus-onboarding-thumbnail.png` (public YouTube
   thumbnail) — only the first name in the "Hey Alex …" command cards; no email,
   token, surname, or desktop. Clean.
 - `video/analysis/*.png` (48 review frames) — spot-checked `int_01.png`
-  ("Works with your world" plugin grid) and `k_01.png` ("Personal Jarvis" title) —
+  ("Works with your world" plugin grid) and `k_01.png` ("Personal Nexus" title) —
   clean, no PII. The denylist flags these as possibly carrying personalized demo
   text in pixels, which is why the whole tree is withheld.
 
@@ -235,7 +235,7 @@ ship gate **never exports or scans it** — it is cut at step 1 (tracked-files-o
 + the denylist. So the scanner output for these files is "not shipped", by design.
 
 Applying the `pii-scrub.tsv` rules **manually** to the tracked *text* would mask:
-- `Personal Jarvis Maintainer` → `Personal Jarvis Maintainer`  <!-- i18n-allow -->
+- `Personal Nexus Maintainer` → `Personal Nexus Maintainer`  <!-- i18n-allow -->
 - `Alex` → `Alex` (e.g. `video/vo-script.json:15,16,53`)
 - `Maintainer` → `Maintainer`  <!-- i18n-allow -->
 - `octocat` → `octocat`
@@ -252,7 +252,7 @@ the scrubber (denylist rationale, distribution-denylist.txt:131–133).
 
 The **upcoming public YouTube upload** of the onboarding film. The 4K master and
 thumbnail were rendered 2026-06-27 (`video/out/onboarding-4k.mp4`,
-`personal-jarvis-onboarding-thumbnail*.png`), and the wake-word debug audio shows
+`personal-nexus-onboarding-thumbnail*.png`), and the wake-word debug audio shows
 Alex actively rehearsing the voiceover ("In this short onboarding video I'll show
 you…"). The concern is therefore not about the git repo (protected) but about
 **what a YouTube viewer can see/hear** in the published film and thumbnail.
@@ -269,7 +269,7 @@ you…"). The concern is therefore not about the git repo (protected) but about
    consciously accept the surname being public.
 2. **Remove the stray ShareX capture.** `video/pythonw_xpdq2qZtJg.png` embeds the
    private email; delete it and repoint ShareX out of the repo (a known issue —
-   stray `pythonw_*.png` are ShareX captures, not a Jarvis artifact).
+   stray `pythonw_*.png` are ShareX captures, not a Nexus artifact).
 3. **Everything else is fine to ship as-is.** First name "Alex" / "Hey Alex",
    the masked-key API screenshot, the clean `app-home.png`, and the thumbnail
    carry no secrets and reflect the maintainer's intended public identity.

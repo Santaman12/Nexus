@@ -15,8 +15,8 @@ import types
 
 import pytest
 
-from jarvis.brain import agent_instructions
-from jarvis.core import config as core_config
+from nexus.brain import agent_instructions
+from nexus.core import config as core_config
 
 
 @pytest.fixture(autouse=True)
@@ -37,7 +37,7 @@ def _isolate_data_dir(tmp_path, monkeypatch):
 
 
 def make_config(name: str = "", phrase: str = ""):
-    """A minimal stand-in for ``JarvisConfig`` (only the fields the resolver reads)."""
+    """A minimal stand-in for ``NexusConfig`` (only the fields the resolver reads)."""
     return types.SimpleNamespace(
         persona=types.SimpleNamespace(name=name),
         trigger=types.SimpleNamespace(wake_word=types.SimpleNamespace(phrase=phrase)),
@@ -95,9 +95,9 @@ def test_render_for_prompt_without_file_emits_current_empty_state():
     assert "Ruben.md" in block
     assert "No active user preferences are currently set" in block
     # The stale-style guard must reference the assistant's ACTUAL file name,
-    # never a hardcoded product name (the file is Ruben.md here, not Jarvis.md).
+    # never a hardcoded product name (the file is Ruben.md here, not Nexus.md).
     assert "Ignore any earlier Ruben.md instructions" in block
-    assert "Jarvis.md" not in block
+    assert "Nexus.md" not in block
     assert "END USER PREFERENCES & STANDING INSTRUCTIONS" in block
 
 

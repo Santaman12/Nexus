@@ -2,9 +2,9 @@
 
 - **Status:** Accepted 2026-10-01. P0 (measurement) done on Windows/NVIDIA
   and Linux CPU, Mac pending hardware; P1 (engine core) built and measured,
-  see section 12. P2 (Jarvis integration) is next.
+  see section 12. P2 (Nexus integration) is next.
 - **Date:** 2026-10-01
-- **Decision record:** [ADR-0037](adr/0037-jarvis-owned-local-voice-engine.md)
+- **Decision record:** [ADR-0037](adr/0037-nexus-owned-local-voice-engine.md)
 - **Supersedes:** the recovery plan in
   [`local-realtime-runtime-deep-dive.md`](local-realtime-runtime-deep-dive.md)
   (2026-08-08) and the backlog in
@@ -13,7 +13,7 @@
 - **Scope:** the `local-realtime` provider (the "Local voice" card): live,
   full-duplex voice with every model on the user's machine. GPT-Live, Gemini
   Live, OpenAI Realtime and the classic pipeline are out of scope, except where
-  they share the `jarvis/live` seam.
+  they share the `nexus/live` seam.
 
 ## 1. Summary
 
@@ -23,11 +23,11 @@ place. No local call has produced audio since 2026-08-27. The managed engine
 opens its port, needs the network on every boot, serves one call at a time,
 stops listening while it speaks, and needs at least 12 GB of accelerator memory.
 Its installer cannot resolve on macOS, has never run on Linux, and refuses every
-machine without a large NVIDIA card or Apple unified memory. Jarvis wraps it in
+machine without a large NVIDIA card or Apple unified memory. Nexus wraps it in
 5,770 lines of supervision code that exist only to manage that process's failure
 modes.
 
-We replace the engine, not the live seam. A Jarvis-owned voice engine runs as
+We replace the engine, not the live seam. A Nexus-owned voice engine runs as
 one child process with its own Python environment, speaks a small private
 protocol over stdin/stdout, and implements the existing
 `RealtimeProvider`/`RealtimeSession` contract. `NativeLiveVoiceSession`, the
@@ -77,7 +77,7 @@ the maintainer's Windows box (RTX 5070 Ti, 16 GB) unless marked otherwise.
 
 - One pipeline slot: 12 "all 1 pipeline slots in use" rejections and 3 sessions
   that never drained.
-- Half duplex: the engine's VAD drops audio while it answers, and Jarvis sends
+- Half duplex: the engine's VAD drops audio while it answers, and Nexus sends
   `interrupt_response=false`. The user cannot interrupt.
 - VRAM: the spawn gate asks for 6 GB free. The stack needs about 12–14 GB
   (brain with a 32K context, Qwen3-TTS 1.7B with CUDA graphs, Parakeet) on a
@@ -98,15 +98,15 @@ Only Windows was ever run. The rest comes from code and wheel metadata.
 
 | Platform | Today |
 | --- | --- |
-| macOS, Apple Silicon | The install cannot resolve. `speech-to-speech 0.2.12` on Darwin requires `transformers==5.6.2`, `torch==2.11.0` and MLX packages; Jarvis pins `qwen-tts==0.1.1` (`transformers==4.57.3`), `faster-qwen3-tts==0.3.2` (`transformers<5`) and `torch==2.13.0`. |
+| macOS, Apple Silicon | The install cannot resolve. `speech-to-speech 0.2.12` on Darwin requires `transformers==5.6.2`, `torch==2.11.0` and MLX packages; Nexus pins `qwen-tts==0.1.1` (`transformers==4.57.3`), `faster-qwen3-tts==0.3.2` (`transformers<5`) and `torch==2.13.0`. |
 | Linux + NVIDIA | Below 12 GB refused. At 12 GB and above it needs a CUDA-13 driver, sm_75 or newer and the native `qwentts-cpp-python` package. Never run. |
 | AMD/Intel GPU, CPU-only, headless | Refused by design ("no supported accelerator"). |
 
 ### 2.6 The call path since 2026-09-18
 
 Commit `8f43cfc98` gave `LocalRealtimeProvider` `native_tool_orchestration=True`.
-`build_realtime_session` (`jarvis/realtime/factory.py:484`) therefore hands
-local calls to `NativeLiveVoiceSession` (`jarvis/live/native.py`). That path:
+`build_realtime_session` (`nexus/realtime/factory.py:484`) therefore hands
+local calls to `NativeLiveVoiceSession` (`nexus/live/native.py`). That path:
 
 - never calls `can_open_duplex_session()`. The 0.75 s honest refusal with a
   boot ETA is gone; `audio_start` blocks inside the provider's 120 s connect
@@ -151,24 +151,24 @@ the answer.
   not and what to do.
 - **R2 Languages.** German and English first; Spanish next (Piper voices
   exist). A language without a local voice says so.
-- **R3 Tools.** The live model calls Jarvis tools through
+- **R3 Tools.** The live model calls Nexus tools through
   `LiveTools`/`ToolExecutor`; results arrive within `VOICE_TOOL_BUDGET_S` or as
   an honest pending result.
 - **R4 Turn-taking.** Automatic end of turn by default (`turn_pause_ms=None`).
   An explicit Settings pause is folded into the engine's own detection, never
-  layered on top. Barge-in works while Jarvis speaks.
+  layered on top. Barge-in works while Nexus speaks.
 - **R5 Latency.** Speech end to first audio p50 ≤ 0.8 s and p95 ≤ 1.2 s on
   NVIDIA with 8 GB or more and on Apple M-Pro/Max; measured and shown
   everywhere else.
 - **R6 Readiness.** Once the user selects local voice, no model loads on the
   call path. A call during warm-up gets an honest spoken and visible state
   within 1 s.
-- **R7 Process integrity.** One engine per app instance; it dies with Jarvis;
+- **R7 Process integrity.** One engine per app instance; it dies with Nexus;
   no orphans, no port, no LAN listener.
 - **R8 Offline.** After setup nothing touches the network at runtime.
 - **R9 Install.** One click in the app, resumable, with progress; no hand-edited
   config, no tokens, no gated models, no GPL or non-commercial weights.
-- **R10 Ownership.** Jarvis owns the real-time loop. Third-party code is limited
+- **R10 Ownership.** Nexus owns the real-time loop. Third-party code is limited
   to model runtimes behind small interfaces.
 
 ## 4. Target architecture
@@ -179,7 +179,7 @@ the answer.
 WebView (mic 48 kHz with echo cancellation, playback)
    |  /ws/audio (unchanged)
    v
-Jarvis app process
+Nexus app process
    NativeLiveVoiceSession -- LiveTools -- ToolExecutor     (seam kept, fixes in 4.4)
    |  RealtimeProvider / RealtimeSession
    LocalVoiceProvider adapter (pure Python, any app interpreter 3.11-3.14)
@@ -188,25 +188,25 @@ Jarvis app process
 Voice engine worker (child process, own uv venv, CPython 3.12)
    audio 16 kHz -> Silero VAD -> Smart Turn v3.2 -> Parakeet v3 (speculative)
                                                     | final transcript
-                                     Jarvis decides the language, requests a response
+                                     Nexus decides the language, requests a response
                                                     v
                                 LLM stream (Ollama, OpenAI-compatible, tools)
-                                   | text deltas      | tool_call -> Jarvis -> tool_result
+                                   | text deltas      | tool_call -> Nexus -> tool_result
                                    v
                            clause chunker -> TTS ladder -> audio 24 kHz
    barge-in: VAD stays live while speaking -> cancel LLM + TTS -> interrupted
    |  HTTP on loopback
    v
-Ollama (separate service, managed by jarvis/brain/ollama_runtime.py), voice profile resident
+Ollama (separate service, managed by nexus/brain/ollama_runtime.py), voice profile resident
 ```
 
 ### 4.2 Process model
 
-- One worker per Jarvis instance, started by the adapter with
+- One worker per Nexus instance, started by the adapter with
   `asyncio.create_subprocess_exec` and `NO_WINDOW_CREATIONFLAGS` (AP-1) inside
-  a `jarvis/core/process_tree.py` tree (Windows Job Object with kill-on-close,
+  a `nexus/core/process_tree.py` tree (Windows Job Object with kill-on-close,
   POSIX process group).
-- The worker exits on stdin EOF, so it dies with Jarvis. There is no pidfile,
+- The worker exits on stdin EOF, so it dies with Nexus. There is no pidfile,
   no lease, no port and no adoption logic. Two app instances (live and dev) get
   two workers; the memory gate (4.9) refuses a second premium stack honestly.
 - Stdout carries only protocol frames. Logs go to a rotated file under the
@@ -237,8 +237,8 @@ Per session: `listening -> user_speaking -> turn_pending -> responding
    as soon as the silence starts; if the user resumes, the result is dropped.
    The final transcript therefore costs almost nothing after the turn decision
    (RTFx 31–35 measured by onnx-asr on a desktop CPU).
-5. **Response.** The engine emits `input_transcript(final)`. Jarvis resolves
-   the reply language once (`jarvis/core/turn_language.py`) and calls
+5. **Response.** The engine emits `input_transcript(final)`. Nexus resolves
+   the reply language once (`nexus/core/turn_language.py`) and calls
    `request_response()` (`creates_responses_automatically=False`). The pipe
    round trip costs milliseconds.
 6. **LLM.** Streaming chat completion on the voice profile (4.6). Text deltas
@@ -247,21 +247,21 @@ Per session: `listening -> user_speaking -> turn_pending -> responding
 7. **TTS.** The first clause goes to TTS at once; later clauses queue. Audio
    leaves as PCM16 at 24 kHz, with output transcript deltas aligned to the
    clauses.
-8. **Tools.** A `tool_call` pauses the LLM round and goes to Jarvis; the
+8. **Tools.** A `tool_call` pauses the LLM round and goes to Nexus; the
    `tool_result` resumes it. Heavy work classes get the ADR-0033 instant
    acknowledgment, spoken by the same engine voice.
 9. **Barge-in.** VAD keeps running while the engine speaks (the browser's echo
-   cancellation removes Jarvis's own voice). Confirmed user speech (≥ 250 ms,
+   cancellation removes Nexus's own voice). Confirmed user speech (≥ 250 ms,
    optionally a non-empty partial transcript) cancels the LLM stream and the
    TTS queue, emits `speech_started` and `interrupted`, and truncates the
    assistant turn in the history to the audio actually sent.
 10. **Cancellation.** One token per response; every stage checks it between
     units of work (AP-19).
 
-### 4.4 The seam: adapter contract and `jarvis/live` fixes
+### 4.4 The seam: adapter contract and `nexus/live` fixes
 
-Adapter `jarvis/plugins/realtime/local_voice.py` (entry point
-`jarvis.realtime`, no `jarvis.*` import at module import):
+Adapter `nexus/plugins/realtime/local_voice.py` (entry point
+`nexus.realtime`, no `nexus.*` import at module import):
 
 - Class attributes: `supports_realtime=True`, `native_tool_orchestration=True`,
   `browser_audio=True`, `implicit_usage_fallback_allowed=False`,
@@ -278,7 +278,7 @@ Adapter `jarvis/plugins/realtime/local_voice.py` (entry point
   `isolates_response_generations=True` and `supports_tool_results=True`.
   `send_image` exists only when the selected LLM accepts images.
 
-Fixes in `jarvis/live/native.py`. Gemini Live shares this file, so each fix
+Fixes in `nexus/live/native.py`. Gemini Live shares this file, so each fix
 gets a regression test on both providers:
 
 1. Call `can_open_duplex_session()` before `open_session()`; refuse within 1 s
@@ -286,10 +286,10 @@ gets a regression test on both providers:
    `_announce_start_failure`).
 2. Pass the provider's own model setting, never another provider's
    `[brain.realtime].model`.
-3. On `speech_started` while Jarvis speaks, call `connection.interrupt()` and
+3. On `speech_started` while Nexus speaks, call `connection.interrupt()` and
    flush the browser.
 4. Apply the 5 s `VOICE_TOOL_BUDGET_S` deadline with an honest pending result
-   (port the logic from `jarvis/realtime/session.py`).
+   (port the logic from `nexus/realtime/session.py`).
 5. Respect a provider's `tool_declaration_budget_tokens`. For the local engine,
    declare a curated direct set plus `discover_tools`/`call_tool` (4.6).
 6. Forward the per-turn language decision with `update_session(language=...)`
@@ -330,7 +330,7 @@ an added transport, not a redesign.
 
 ### 4.6 LLM
 
-- **Runtime.** Ollama by default: Jarvis already installs, starts and stops it
+- **Runtime.** Ollama by default: Nexus already installs, starts and stops it
   on all three OSes. llama.cpp `llama-server` is a later alternative because of
   its prompt-cache control and prebuilt binaries for CUDA 12/13, Vulkan, ROCm,
   Metal and CPU.
@@ -352,7 +352,7 @@ an added transport, not a redesign.
   measurement of German tool calls with thinking off exists; this is the
   largest open risk.
 - **Coupling.** Selecting local voice marks Ollama as in use, so
-  `jarvis/local_models/autostart.py` starts it at boot even when the Local
+  `nexus/local_models/autostart.py` starts it at boot even when the Local
   models switch is off. During a local call, background work must not queue new
   generations on the same Ollama host.
 
@@ -402,7 +402,7 @@ bigger LLM. `gemma4:12b-it-qat` stays an opt-in for the best German on 16 GB+.
 
 Premium keeps at least 20 % accelerator headroom at steady state. The gate
 reads free memory (NVML on NVIDIA; available unified memory on macOS, a new
-read in `jarvis/hardware/detection.py`), never the card's label.
+read in `nexus/hardware/detection.py`), never the card's label.
 
 ### 4.9 Lifecycle, readiness and failure behaviour
 
@@ -426,13 +426,13 @@ read in `jarvis/hardware/detection.py`), never the card's label.
 - **Idle:** speech models stay resident while local voice is selected (core
   needs about 1.5 GB of RAM). Premium VRAM may be released after a configurable
   idle time; the worker reads that setting (AP-31).
-- **Offline:** models live in a Jarvis model store with checksums. The worker
+- **Offline:** models live in a Nexus model store with checksums. The worker
   runs with `HF_HUB_OFFLINE=1` and makes no NLTK or other network calls.
 
 ### 4.10 Install and packaging
 
 - **Environment:** `uv venv --python 3.12` under the data dir, using the uv
-  bootstrap that `jarvis/society/browser/bootstrap.py::ensure_uv` already
+  bootstrap that `nexus/society/browser/bootstrap.py::ensure_uv` already
   provides. It is independent of the app's interpreter and absent from the
   base install.
 - **Locks:** one hashed lock per platform profile, generated in CI:
@@ -441,9 +441,9 @@ read in `jarvis/hardware/detection.py`), never the card's label.
   `onnxruntime`, `sherpa-onnx` and `numpy` (~40 MB). Natural adds CPU torch
   (0.12–0.2 GB download). Premium adds CUDA torch (~2 GB on Windows) and
   `faster-qwen3-tts`, or `mlx` and `mlx-audio` on Mac.
-- **Worker code:** a self-contained pure-Python package (`jarvis/voice_engine/`,
-  no `jarvis.*` imports). The installer copies it into the engine venv from the
-  app's own files, so frozen builds work and no Jarvis code is downloaded.
+- **Worker code:** a self-contained pure-Python package (`nexus/voice_engine/`,
+  no `nexus.*` imports). The installer copies it into the engine venv from the
+  app's own files, so frozen builds work and no Nexus code is downloaded.
 - **Models:** downloaded once with progress and resume, checksummed, from
   ungated repositories. Core ≈ 0.8 GB; Pocket adds a small checkpoint;
   Premium adds 3.2–5.2 GB.
@@ -457,7 +457,7 @@ read in `jarvis/hardware/detection.py`), never the card's label.
 Each decision lists the recommended option first, then the runner-up and why it
 loses.
 
-1. **Engine: a Jarvis-owned cascade (recommended).** HF `speech-to-speech
+1. **Engine: a Nexus-owned cascade (recommended).** HF `speech-to-speech
    1.0.0` behind a new supervisor loses: untested on Windows, no Windows wheel
    for its fast TTS path, still one model copy per pipeline. Native
    speech-to-speech models lose: none is German-capable, small and
@@ -465,7 +465,7 @@ loses.
 2. **Process: one child worker over stdin/stdout (recommended).** A loopback
    WebSocket server with a per-start token loses: a port brings back bind
    conflicts, firewall prompts and orphaned servers, three failures the old
-   stack actually had, while the pipe ends the worker when Jarvis dies. An
+   stack actually had, while the pipe ends the worker when Nexus dies. An
    in-process engine loses on AP-24, P-41 and crash isolation.
 3. **Real-time loop: our own, about 2,000 lines (recommended).** Pipecat 1.12
    (pinned) loses: its API changes roughly every two weeks, its frame and
@@ -496,9 +496,9 @@ progress.
 
 | Phase | Content | Gate |
 | --- | --- | --- |
-| P0 Measurement bench (2–3 d) | Worker skeleton with a `bench` CLI that needs no Jarvis: de/en corpus with hesitations, numbers and tool requests; synthetic audio; every measurement in section 8 that needs no UI | Numbers for 8.1–8.5 and 8.7 on Windows NVIDIA, the maintainer's Mac and a CPU-only `python:3.11-slim` container; tier defaults chosen from them |
+| P0 Measurement bench (2–3 d) | Worker skeleton with a `bench` CLI that needs no Nexus: de/en corpus with hesitations, numbers and tool requests; synthetic audio; every measurement in section 8 that needs no UI | Numbers for 8.1–8.5 and 8.7 on Windows NVIDIA, the maintainer's Mac and a CPU-only `python:3.11-slim` container; tier defaults chosen from them |
 | P1 Engine core (4–6 d) | Protocol v1; VAD, turn and speculative STT; LLM streaming with tools; clause chunker; Piper and Pocket; barge-in; cancellation; self-test; metrics; logs | Standalone p50 ≤ 1.0 s on Windows NVIDIA (core tier); 500-turn soak without memory growth; kill drill leaves zero processes; boot with the network unplugged |
-| P2 Jarvis integration (3–4 d) | `local-voice` adapter; `jarvis/live/native.py` fixes (4.4); card with setup progress, self-test, tier and expected latency; prepare-then-handover switch; Ollama coupling | 20 real calls, 0 silent failures; barge-in p95 ≤ 250 ms; GPT-Live to local and back without restart; Gemini Live regression tests green |
+| P2 Nexus integration (3–4 d) | `local-voice` adapter; `nexus/live/native.py` fixes (4.4); card with setup progress, self-test, tier and expected latency; prepare-then-handover switch; Ollama coupling | 20 real calls, 0 silent failures; barge-in p95 ≤ 250 ms; GPT-Live to local and back without restart; Gemini Live regression tests green |
 | P3 Installer and platforms (4–6 d) | uv venv, per-platform locks in CI, model store, uninstall; Mac and Linux runs | Fresh-install drill on Windows, macOS (real Apple Silicon) and the CPU container; Linux NVIDIA stays marked unverified until run on hardware |
 | P4 Premium voice (3–5 d) | Qwen3-TTS on CUDA and MLX; free-memory governor; degrade path | First audio p50 ≤ 300 ms on 12–16 GB NVIDIA; ≥ 20 % headroom; an out-of-memory drill degrades instead of failing |
 | P5 Cutover and removal (2–3 d) | Alias `local-realtime` to `local-voice`; delete the old stack (section 9); update `docs/os-parity.md` (P-28, P-40) and `docs/BUGS.md`; mark old docs superseded | CI gate green; no reference to `speech-to-speech` left outside history |
@@ -524,7 +524,7 @@ progress.
    first clause, TTS first audio and playback; p50/p95, warm, one device per
    class; de/en corpus with hesitations.
 2. **Tool-call accuracy** in German and English with thinking off, on the real
-   Jarvis catalog, at least 200 utterances per language: right tool, valid
+   Nexus catalog, at least 200 utterances per language: right tool, valid
    JSON, no invented results; direct set against discover-then-call;
    candidates from 4.6.
 3. **Second-turn first-token time** with the prefix cache, Ollama against
@@ -548,14 +548,14 @@ progress.
 
 | Area | Lines | Fate |
 | --- | --- | --- |
-| `jarvis/realtime/local_server/` (supervisor 2,752, install 1,024, model_catalog 468, brain_link 336, boot_progress 309, preflight 241, patching 191, configure 176, tiers 129, smoke 119, `__init__` 25) with `patches/` and `pins/` | 5,770 | Delete at P5. Ideas kept: transactional model switch (configure), stage and ETA reporting (boot_progress), round-trip probe (smoke) |
-| `LocalRealtimeProvider` in `jarvis/plugins/realtime/openai_realtime.py` | ~920 | Delete at P5; the cloud `OpenAIRealtimeProvider` and `_OpenAIRealtimeSession` stay |
-| Managed-server routes in `jarvis/ui/web/provider_routes.py` | ~460 | Replace with `local-voice` setup, status and self-test routes; `realtime_switch` gets prepare-then-handover |
+| `nexus/realtime/local_server/` (supervisor 2,752, install 1,024, model_catalog 468, brain_link 336, boot_progress 309, preflight 241, patching 191, configure 176, tiers 129, smoke 119, `__init__` 25) with `patches/` and `pins/` | 5,770 | Delete at P5. Ideas kept: transactional model switch (configure), stage and ETA reporting (boot_progress), round-trip probe (smoke) |
+| `LocalRealtimeProvider` in `nexus/plugins/realtime/openai_realtime.py` | ~920 | Delete at P5; the cloud `OpenAIRealtimeProvider` and `_OpenAIRealtimeSession` stay |
+| Managed-server routes in `nexus/ui/web/provider_routes.py` | ~460 | Replace with `local-voice` setup, status and self-test routes; `realtime_switch` gets prepare-then-handover |
 | `ManagedServerPanel` in `ProviderTierSection.tsx` and its types in `useProviders.ts` | ~1,080 | Replace with a smaller card that works in light and dark mode |
-| Local-realtime writers in `jarvis/core/config_writer.py` | ~160 | Replace with a structured config block instead of a launch-command string |
+| Local-realtime writers in `nexus/core/config_writer.py` | ~160 | Replace with a structured config block instead of a launch-command string |
 | Tests: `tests/unit/realtime/local_server/`, `test_local_realtime.py`, `test_local_output.py`, `test_brain_link.py` | 4,248 + 1,344 | Delete with the code; new tests use `tests/fakes/` plus a real-engine smoke job |
-| `jarvis/live/*`, `jarvis/realtime/{protocol,factory,audio}.py`, `/ws/audio`, browser client | — | Keep; `native.py` gets the fixes in 4.4 |
-| `jarvis/brain/ollama_*`, `jarvis/local_models/autostart.py`, `jarvis/hardware/detection.py`, `jarvis/speech/local_models.py`, the Piper, Nemotron and faster-whisper plugins, `jarvis/core/process_tree.py` | — | Keep and reuse. `local_models/health_monitor.py` stops refreshing a stale voice block; `detection.py` gains free unified-memory reads |
+| `nexus/live/*`, `nexus/realtime/{protocol,factory,audio}.py`, `/ws/audio`, browser client | — | Keep; `native.py` gets the fixes in 4.4 |
+| `nexus/brain/ollama_*`, `nexus/local_models/autostart.py`, `nexus/hardware/detection.py`, `nexus/speech/local_models.py`, the Piper, Nemotron and faster-whisper plugins, `nexus/core/process_tree.py` | — | Keep and reuse. `local_models/health_monitor.py` stops refreshing a stale voice block; `detection.py` gains free unified-memory reads |
 
 Estimated new code: worker about 2,000–2,500 lines, adapter about 300,
 installer about 600, card about 400, against about 8,400 lines of product code
@@ -603,7 +603,7 @@ removed.
 Machine: Windows 11, 8-core desktop CPU, 34 GB RAM, NVIDIA RTX 5070 Ti
 16 GB, with other work running (often under 6 GB RAM free); container:
 `python:3.11-slim`, 4 vCPU, no GPU. Commands are in
-`python -m jarvis.voice_engine.bench`; reports land in the engine home, not in
+`python -m nexus.voice_engine.bench`; reports land in the engine home, not in
 the repo.
 
 ### 12.1 Speech recognition (Parakeet TDT 0.6B v3 int8, CPU)
@@ -640,7 +640,7 @@ premium option pending a blind listening test.
 
 Small models also act on mood: asked "I'm so tired today" or for a sleep tip,
 `qwen3.5:4b` set the volume, started music or a timer in 9 of 30 trials. One
-engine rule ("act only on request", `jarvis/voice_engine/engine.py`) brought
+engine rule ("act only on request", `nexus/voice_engine/engine.py`) brought
 that to 0 of 30 with 0 of 40 real requests missed. On `qwen3.5:2b` the same
 rule only lowers it from 18 to 12 of 30, so the CPU-only tier still needs a
 safeguard for changing actions before it ships (P3).

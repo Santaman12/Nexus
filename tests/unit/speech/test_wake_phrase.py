@@ -1,10 +1,10 @@
 """Tests for the configurable wake-word phrase matcher + engine resolver.
 
-These pin the contract of ``jarvis/speech/wake_phrase.py`` and
-``jarvis/speech/wake_constants.py`` — the core of the custom-wake-word feature.
+These pin the contract of ``nexus/speech/wake_phrase.py`` and
+``nexus/speech/wake_constants.py`` — the core of the custom-wake-word feature.
 
 The cardinal rule (see docs/local-wakeword/CUSTOM-WAKE-WORD-DESIGN.md):
-- The DEFAULT "Hey Jarvis" phrase MUST reproduce the existing strict pattern
+- The DEFAULT "Hey Nexus" phrase MUST reproduce the existing strict pattern
   byte-for-byte so the ~40 existing wake tests stay green.
 - An ARBITRARY phrase ("Computer", "Athena") must match a noisy STT transcript
   with fuzzy tolerance, and never silently fail.
@@ -15,9 +15,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.speech import wake_constants as wc
-from jarvis.speech import wake_phrase as wp
-from jarvis.speech.wake_phrase import (
+from nexus.speech import wake_constants as wc
+from nexus.speech import wake_phrase as wp
+from nexus.speech.wake_phrase import (
     CUSTOM_ONNX_THRESHOLD,
     compile_wake_matcher,
     resolve_wake_plan,
@@ -43,7 +43,7 @@ def test_wake_engines_are_the_five_canonical_engines() -> None:
 
 
 def test_default_wake_phrase_is_empty() -> None:
-    # Shipped default is now blank (neutral); "Hey Jarvis" is still typeable.
+    # Shipped default is now blank (neutral); "Hey Nexus" is still typeable.
     assert wc.DEFAULT_WAKE_PHRASE == ""
 
 
@@ -60,32 +60,32 @@ def test_matcher_has_search_returning_group_like_re_pattern() -> None:
 
 
 # --------------------------------------------------------------------------
-# "Hey Jarvis" is an ordinary phrase on the generic matcher (design 2026-07-07)
+# "Hey Nexus" is an ordinary phrase on the generic matcher (design 2026-07-07)
 # --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("phrase", ["Hey Jarvis", "jarvis", "Jarvis", "hey jarvis"])
-def test_jarvis_phrase_matches_prefixed_transcripts(phrase: str) -> None:
+@pytest.mark.parametrize("phrase", ["Hey Nexus", "nexus", "Nexus", "hey nexus"])
+def test_nexus_phrase_matches_prefixed_transcripts(phrase: str) -> None:
     m = compile_wake_matcher(phrase)
-    assert m.search("hey jarvis") is not None
-    assert m.search("hi jarvis") is not None
-    assert m.search("hallo jarvis") is not None
+    assert m.search("hey nexus") is not None
+    assert m.search("hi nexus") is not None
+    assert m.search("hallo nexus") is not None
 
 
-def test_prefixed_jarvis_phrase_rejects_bare_word_and_hallucinations() -> None:
+def test_prefixed_nexus_phrase_rejects_bare_word_and_hallucinations() -> None:
     # BUG-009 on the GENERIC matcher: a phrase that carries a wake prefix
-    # ("Hey Jarvis") must NOT fire on the bare core word in ordinary speech,
+    # ("Hey Nexus") must NOT fire on the bare core word in ordinary speech,
     # and common Whisper hallucinations must never match.
-    m = compile_wake_matcher("Hey Jarvis")
-    assert m.search("jarvis") is None
+    m = compile_wake_matcher("Hey Nexus")
+    assert m.search("nexus") is None
     assert m.search("Thank you") is None
     assert m.search("Vielen Dank") is None
 
 
-def test_single_word_jarvis_phrase_behaves_like_any_single_word() -> None:
+def test_single_word_nexus_phrase_behaves_like_any_single_word() -> None:
     # A phrase WITHOUT a prefix is a one-word wake: the word itself fires
     # anywhere — identical to "Computer" (no special-cased word ships).
-    m = compile_wake_matcher("jarvis")
-    assert m.search("jarvis") is not None
+    m = compile_wake_matcher("nexus")
+    assert m.search("nexus") is not None
     assert m.search("Thank you") is None
 
 
@@ -126,7 +126,7 @@ def test_arbitrary_phrase_tolerates_diacritic_transcription_drift() -> None:
 
 def test_prefix_phrase_requires_the_prefix() -> None:
     # User mandate 2026-07-02 (REVERSES the 2026-06-29 "prefix optional"
-    # trade-off): Jarvis kept activating on the bare core word inside ordinary
+    # trade-off): Nexus kept activating on the bare core word inside ordinary
     # speech (live: 'WAKE matched fable in "1 Fable Pro"'; bench: 71.7 % false
     # accepts on real bare-core windows). A phrase configured WITH a prefix
     # fires ONLY when a wake prefix immediately precedes the core.
@@ -141,7 +141,7 @@ def test_prefix_phrase_requires_the_prefix() -> None:
 def test_hey_nico_fires_only_on_the_full_phrase() -> None:
     # The user's real-world case. Full phrase + STT spelling drift must wake;
     # the bare name in ordinary/dictated speech must NOT (that was the
-    # "Jarvis spawns although I did not call it" bug, live-logged 2026-07-02).
+    # "Nexus spawns although I did not call it" bug, live-logged 2026-07-02).
     m = compile_wake_matcher("Hey Nico")
     assert m.search("hey nico") is not None        # full phrase
     assert m.search("hey niko") is not None         # STT drift (one char)
@@ -200,7 +200,7 @@ def test_long_phrase_keeps_strict_ratio_for_short_name_relaxation() -> None:
 # --------------------------------------------------------------------------
 
 def test_pretrained_threshold_is_pinned_to_production_wake_threshold() -> None:
-    from jarvis.plugins.wake.openwakeword_provider import PRODUCTION_WAKE_THRESHOLD
+    from nexus.plugins.wake.openwakeword_provider import PRODUCTION_WAKE_THRESHOLD
 
     assert wp.PRODUCTION_WAKE_THRESHOLD == PRODUCTION_WAKE_THRESHOLD
 
@@ -216,7 +216,7 @@ def test_resolved_thresholds_ignore_any_legacy_sensitivity_value(
     """Guard: resolve_wake_plan() always yields the pinned thresholds, no
     matter what a legacy config carries in ``sensitivity`` (read-compat-only
     field since 2026-07-10)."""
-    from jarvis.plugins.wake.openwakeword_provider import PRODUCTION_WAKE_THRESHOLD
+    from nexus.plugins.wake.openwakeword_provider import PRODUCTION_WAKE_THRESHOLD
 
     plan = resolve_wake_plan(
         _cfg(phrase="Computer", sensitivity=sensitivity),
@@ -244,7 +244,7 @@ def test_resolved_thresholds_ignore_any_legacy_sensitivity_value(
 
 def _cfg(**kw: object) -> SimpleNamespace:
     base = dict(
-        phrase="Hey Jarvis",
+        phrase="Hey Nexus",
         engine="auto",
         custom_model_path="",
         sensitivity=0.5,
@@ -267,12 +267,12 @@ def _cfg_blank(**kw: object) -> SimpleNamespace:
     return SimpleNamespace(**base)
 
 
-def test_jarvis_phrase_resolves_generically_not_to_a_bundled_model() -> None:
-    """Design 2026-07-07: no pretrained brand models — 'Hey Jarvis' is just a phrase."""
+def test_nexus_phrase_resolves_generically_not_to_a_bundled_model() -> None:
+    """Design 2026-07-07: no pretrained brand models — 'Hey Nexus' is just a phrase."""
     plan = resolve_wake_plan(_cfg(), local_whisper_available=True)
     assert plan.engine == "stt_match"  # vosk is fenced off by the autouse fixture
     assert plan.oww_model_path is None
-    assert plan.oww_keyword == "jarvis"
+    assert plan.oww_keyword == "nexus"
     # Task 5 (B3): an ordinary custom phrase served ONLY by stt_match is now a
     # LOUD degrade (AP-27) — no Vosk model, no custom ONNX in this fixture.
     assert plan.degraded is True
@@ -286,8 +286,8 @@ def test_brand_phrase_never_loads_an_upstream_package_model() -> None:
         assert plan.oww_model_path is None, phrase
 
 
-def test_jarvis_phrase_without_any_local_engine_is_hotkey_only() -> None:
-    """No bundled model means the jarvis phrase degrades like any other word."""
+def test_nexus_phrase_without_any_local_engine_is_hotkey_only() -> None:
+    """No bundled model means the nexus phrase degrades like any other word."""
     plan = resolve_wake_plan(_cfg(), local_whisper_available=False)
     assert plan.wake_available is False
     assert plan.engine == "none"
@@ -375,19 +375,19 @@ def test_blank_cfg_without_whisper_is_hotkey_only() -> None:
     assert plan.degraded is True
 
 
-def test_jarvis_stays_typeable_through_the_generic_chain() -> None:
-    # A user who explicitly types "Hey Jarvis" gets a working wake word via
+def test_nexus_stays_typeable_through_the_generic_chain() -> None:
+    # A user who explicitly types "Hey Nexus" gets a working wake word via
     # the generic chain — no bundled model, no special case (design 2026-07-07).
-    plan = resolve_wake_plan(_cfg(phrase="Hey Jarvis"), local_whisper_available=True)
+    plan = resolve_wake_plan(_cfg(phrase="Hey Nexus"), local_whisper_available=True)
     assert plan.engine == "stt_match"
     assert plan.oww_model_path is None
     # Task 5 (B3): stt_match-only is now a LOUD degrade (AP-27).
     assert plan.degraded is True
 
 
-def test_just_jarvis_stays_typeable_through_the_generic_chain() -> None:
-    # Bare "Jarvis" (no "Hey" prefix) is an ordinary single-word phrase now.
-    plan = resolve_wake_plan(_cfg(phrase="Jarvis"), local_whisper_available=True)
+def test_just_nexus_stays_typeable_through_the_generic_chain() -> None:
+    # Bare "Nexus" (no "Hey" prefix) is an ordinary single-word phrase now.
+    plan = resolve_wake_plan(_cfg(phrase="Nexus"), local_whisper_available=True)
     assert plan.engine == "stt_match"
     assert plan.oww_model_path is None
     # Task 5 (B3): stt_match-only is now a LOUD degrade (AP-27).

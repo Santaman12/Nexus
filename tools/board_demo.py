@@ -47,19 +47,19 @@ from board_backend.main import create_app
 
 ACHIEVEMENT_IDS = [
     "first_mcp", "tool_dabbler", "tool_journeyman", "tool_master",
-    "triple_combo", "sub_jarvis_summoner", "centennial",
-    "ten_x_engineer", "kilo_club", "one_year_with_jarvis",
+    "triple_combo", "sub_nexus_summoner", "centennial",
+    "ten_x_engineer", "kilo_club", "one_year_with_nexus",
 ]
 
 STORY_TEXTS = [
     "Cracked Tool Master today — used 30 different CLIs in 14 days.",
-    "Sub-Jarvis pushed through a refactor while I was having lunch.",
+    "Sub-Nexus pushed through a refactor while I was having lunch.",
     "Voice first-try rate above 95% for three days straight. No coincidence.",
     "Integrated my first own MCP bridge. Worked first try.",
     "Triple combo: bash → grep → write_file. One session, one take.",
     "The aggregator pipeline ran for 30 days straight without a single crash.",
     "Exported the private key from the credential manager. Backed up in the vault.",
-    "My board now shows a real streak. Pulled it off again with Jarvis.",
+    "My board now shows a real streak. Pulled it off again with Nexus.",
 ]
 
 DISPLAY_NAMES = ["Ada", "Bjorn", "Camille", "Diego", "Eli"]
@@ -114,7 +114,7 @@ async def _signed(method: str, b: DemoBackend, path: str, *, ident: DemoIdentity
     sig = sign(payload, privkey_hex=ident.privkey)
     return await b.client.request(
         method, path, content=body, params=params or {},
-        headers={"X-Pubkey": ident.pubkey, "X-Jarvis-Sig": sig,
+        headers={"X-Pubkey": ident.pubkey, "X-Nexus-Sig": sig,
                  "Content-Type": "application/json"},
     )
 
@@ -305,7 +305,7 @@ async def bootstrap(
 
 
 def _parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Bootstrap a Jarvis-Board demo state.")
+    p = argparse.ArgumentParser(description="Bootstrap a Nexus-Board demo state.")
     p.add_argument("--out", type=Path, default=Path("data/board_demo"),
                    help="Directory for DB files (default: data/board_demo).")
     p.add_argument("--days", type=int, default=30,

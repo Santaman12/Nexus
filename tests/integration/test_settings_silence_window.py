@@ -6,9 +6,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _FakePipeline:
@@ -21,7 +21,7 @@ class _FakePipeline:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     s = WebServer(cfg, bus=bus)
@@ -33,7 +33,7 @@ def server() -> Iterator[WebServer]:
 @pytest.fixture(autouse=True)
 def _no_toml_write(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     calls: list[int] = []
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(
         config_writer, "set_silence_window_ms", lambda ms, **kw: calls.append(ms)

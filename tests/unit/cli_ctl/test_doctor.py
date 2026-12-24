@@ -11,16 +11,16 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from jarvis.cli_ctl import discovery, doctor
-from jarvis.cli_ctl.client import ApiError
-from jarvis.cli_ctl.dynamic import build_api_group
+from nexus.cli_ctl import discovery, doctor
+from nexus.cli_ctl.client import ApiError
+from nexus.cli_ctl.dynamic import build_api_group
 
 
 @pytest.fixture(autouse=True)
 def _isolated_profile(monkeypatch, tmp_path):
-    monkeypatch.delenv("JARVISCTL_BASE_URL", raising=False)
-    monkeypatch.setenv("JARVISCTL_CONFIG_HOME", str(tmp_path / "cfg"))
-    monkeypatch.setenv("JARVISCTL_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.delenv("NEXUSCTL_BASE_URL", raising=False)
+    monkeypatch.setenv("NEXUSCTL_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("NEXUSCTL_CACHE_HOME", str(tmp_path / "cache"))
     yield
 
 
@@ -30,7 +30,7 @@ def _write_session(tmp_path, monkeypatch, *, pid: int) -> str:
         json.dumps({"port": 47821, "token": "jctl_t", "pid": pid}),
         encoding="utf-8",
     )
-    monkeypatch.setenv("JARVIS_CLI_SESSION_FILE", str(session))
+    monkeypatch.setenv("NEXUS_CLI_SESSION_FILE", str(session))
     return "http://127.0.0.1:47821"
 
 
@@ -57,7 +57,7 @@ def test_stale_session_after_crash_recommends_a_fresh_start(
 
 
 def test_nothing_running_recommends_start_or_remote(monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_CLI_SESSION_FILE", "")  # discovery disabled
+    monkeypatch.setenv("NEXUS_CLI_SESSION_FILE", "")  # discovery disabled
     msg = doctor.unreachable_message(None)
     assert "run.bat" in msg
     assert "--url" in msg
@@ -66,8 +66,8 @@ def test_nothing_running_recommends_start_or_remote(monkeypatch) -> None:
 def test_explicit_remote_target_never_recommends_local_start(
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("JARVIS_CLI_SESSION_FILE", "")
-    monkeypatch.setenv("JARVISCTL_BASE_URL", "http://10.0.0.5:9999")
+    monkeypatch.setenv("NEXUS_CLI_SESSION_FILE", "")
+    monkeypatch.setenv("NEXUSCTL_BASE_URL", "http://10.0.0.5:9999")
     msg = doctor.unreachable_message("http://10.0.0.5:9999")
     assert "run.bat" not in msg
     assert "10.0.0.5:9999" in msg
@@ -81,9 +81,9 @@ def test_phrasing_varies_across_invocations(monkeypatch, tmp_path) -> None:
 
 
 def test_dynamic_api_layer_fails_clean_with_diagnosis(monkeypatch) -> None:
-    """A dead server on `jarvis api ...` must exit 1 with the diagnosis —
+    """A dead server on `nexus api ...` must exit 1 with the diagnosis —
     never a raw Python traceback."""
-    monkeypatch.setenv("JARVIS_CLI_SESSION_FILE", "")
+    monkeypatch.setenv("NEXUS_CLI_SESSION_FILE", "")
     spec = {
         "openapi": "3.1.0", "info": {"version": "1"},
         "paths": {"/api/ping": {"get": {"tags": ["diag"], "operationId": "ping",
@@ -92,12 +92,12 @@ def test_dynamic_api_layer_fails_clean_with_diagnosis(monkeypatch) -> None:
 
     def runner(method, path, params, body, *, timeout_s=None):
         raise ApiError(
-            "Jarvis at http://127.0.0.1:47821 is unreachable.",
+            "Nexus at http://127.0.0.1:47821 is unreachable.",
             None, base_url="http://127.0.0.1:47821",
         )
 
     group = build_api_group(spec, runner)
-    root = click.Group("jarvis")
+    root = click.Group("nexus")
     root.add_command(group)
     result = CliRunner().invoke(root, ["api", "diag", "ping"])
     try:  # Click >= 8.2 captures stderr separately; older raises ValueError
@@ -111,12 +111,12 @@ def test_dynamic_api_layer_fails_clean_with_diagnosis(monkeypatch) -> None:
 
 
 def test_client_transport_error_carries_base_url() -> None:
-    from jarvis.cli_ctl.client import JarvisClient
+    from nexus.cli_ctl.client import NexusClient
 
     def handler(request):
         raise httpx.ConnectError("down")
 
-    client = JarvisClient(
+    client = NexusClient(
         base_url="http://test", control_key="jctl_k",
         transport=httpx.MockTransport(handler),
     )

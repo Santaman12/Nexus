@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from jarvis.core.capabilities import CapabilityRegistry
-from jarvis.core.capabilities_seed import seed_registry
-from jarvis.skills.plugin_coupling import register_paired_capabilities
-from jarvis.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
+from nexus.core.capabilities import CapabilityRegistry
+from nexus.core.capabilities_seed import seed_registry
+from nexus.skills.plugin_coupling import register_paired_capabilities
+from nexus.skills.schema import Skill, SkillFrontmatter, SkillLifecycleState
 
 
 def _reg_with_gmail() -> CapabilityRegistry:

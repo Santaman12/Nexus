@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.platform import permission_service as service_module
-from jarvis.platform.permission_service import AppInfo, PermissionOutcome, PermissionService
-from jarvis.platform.permissions import APP_NAME, PermissionId, PermissionState
+from nexus.platform import permission_service as service_module
+from nexus.platform.permission_service import AppInfo, PermissionOutcome, PermissionService
+from nexus.platform.permissions import APP_NAME, PermissionId, PermissionState
 from tests.fakes.fake_tcc import DMG_BUNDLE_ID, DialogPolicy, FakeTCC, TccService, install_port
 
 _MIC = PermissionId.MICROPHONE
@@ -55,8 +55,8 @@ def test_app_info_of_the_installed_app(make_service) -> None:
     assert service.app_info() == AppInfo(
         platform="darwin",
         app_name=APP_NAME,
-        bundle_id="com.personal-jarvis.desktop",
-        bundle_path="/Applications/Personal Jarvis.app",
+        bundle_id="com.personal-nexus.desktop",
+        bundle_path="/Applications/Personal Nexus.app",
         launched_as_bundle=True,
         stable=True,
         outside_installed_app=False,

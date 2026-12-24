@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from jarvis.agent_chat.runner_api import system_prompt
-from jarvis.brain.manager import _WRITTEN_CHAT_STYLE
-from jarvis.brain.persona_loader import load_compact_persona_prompt, load_persona_prompt
-from jarvis.core.response_style import CONVERSATIONAL_RESPONSE_STYLE
+from nexus.agent_chat.runner_api import system_prompt
+from nexus.brain.manager import _WRITTEN_CHAT_STYLE
+from nexus.brain.persona_loader import load_compact_persona_prompt, load_persona_prompt
+from nexus.core.response_style import CONVERSATIONAL_RESPONSE_STYLE
 
 
 def test_api_and_main_chat_receive_the_same_reporting_policy(tmp_path: Path) -> None:

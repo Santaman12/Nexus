@@ -17,7 +17,7 @@ import time
 import uuid
 from pathlib import Path
 
-REPO = Path(r"C:\Users\Administrator\Desktop\Personal Jarvis")
+REPO = Path(r"C:\Users\Administrator\Desktop\Personal Nexus")
 sys.path.insert(0, str(REPO))
 
 import keyring  # noqa: E402
@@ -25,13 +25,13 @@ import keyring  # noqa: E402
 # ---------- 1. Refresh keyring + env from .credentials.json ----------
 CREDS = Path.home() / ".claude" / ".credentials.json"
 TOKEN = json.loads(CREDS.read_text(encoding="utf-8"))["claudeAiOauth"]["accessToken"]
-keyring.set_password("personal-jarvis", "anthropic_api_key", TOKEN)
+keyring.set_password("personal-nexus", "anthropic_api_key", TOKEN)
 os.environ["ANTHROPIC_OAUTH_TOKEN"] = TOKEN
 os.environ["ANTHROPIC_API_KEY"] = TOKEN
 
 # ---------- 2. Mission stack ----------
-from jarvis.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
-from jarvis.missions.state_machine import MissionState  # noqa: E402
+from nexus.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
+from nexus.missions.state_machine import MissionState  # noqa: E402
 
 LOG = REPO / "logs" / "final_validate_2.json"
 LOG.parent.mkdir(parents=True, exist_ok=True)

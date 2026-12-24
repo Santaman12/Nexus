@@ -5,7 +5,7 @@ Live incident (2026-06-01): a flaky output device made PortAudio's blocking
 forever. ``_speak`` had no timeout around playback, so it never returned. That
 froze ``_handle_utterance`` → ``_active_session``, so the ``_state_loop``
 ``finally`` that resets ``self._state`` to ``IDLE`` (the wake-loop's re-arm
-gate) never ran — and "Hey Jarvis" went permanently deaf until a restart.
+gate) never ran — and "Hey Nexus" went permanently deaf until a restart.
 
 These tests pin the contract: regardless of which part of playback stalls,
 ``_speak`` returns within the hard ceiling and aborts the player (AD-OE6 —
@@ -22,10 +22,10 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import (
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import (
     _TIMEOUT_NO_ANSWER_PHRASE,
     _TIMEOUT_TOOL_STALL_PHRASE,
     SPOKEN_KIND_COMPLETION,
@@ -264,7 +264,7 @@ async def test_no_first_frame_ceiling_abort_marks_beheaded_turn() -> None:
 async def test_no_first_frame_ceiling_deferred_while_desktop_tool_steps() -> None:
     """An actively-stepping computer_use turn must not be beheaded pre-first-frame.
 
-    Live bug 2026-06-09 (data/jarvis_desktop.log 19:46, "öffne CapCut"): the  # i18n-allow
+    Live bug 2026-06-09 (data/nexus_desktop.log 19:46, "öffne CapCut"): the  # i18n-allow
     router brain ran an inline ``computer_use`` loop. The loop was working on
     step 4 (heartbeats flowing via ObservationCaptured/ActionPlanned →
     ``_on_agent_progress``) when the no-first-frame ceiling fired at 20 s,
@@ -329,7 +329,7 @@ async def test_no_first_frame_ceiling_deferred_while_brain_tool_loop_works() -> 
     """A non-desktop brain tool-use loop (weather / web-search) must not be
     beheaded before the first frame.
 
-    Live bug 2026-06-14 (data/jarvis_desktop.log 14:21 + 14:24, "what's the
+    Live bug 2026-06-14 (data/nexus_desktop.log 14:21 + 14:24, "what's the
     weather in Melbourne"): the router brain ran a multi-round tool-use loop
     (geocoding + DuckDuckGo + open-meteo, ~20 s of genuine work). No
     computer_use step fired, so ``_long_tool_last_activity`` stayed 0 — but the
@@ -408,7 +408,7 @@ async def test_no_first_frame_ceiling_fires_after_brain_heartbeat_stops() -> Non
 # ---------------------------------------------------------------------------
 # Floor guard: a turn that genuinely took under the floor must NEVER speak the
 # canned "that took too long" phrase — even when a stale per-turn flag survives
-# from a previous slow turn. Live user report 2026-06-14: Jarvis apologised for
+# from a previous slow turn. Live user report 2026-06-14: Nexus apologised for
 # taking too long "right after" a sub-second turn. None of the three timeout
 # paths (20 s ceiling / 30 s stall / 30 s total cap) can legitimately fire that
 # fast; the only way the phrase reaches TTS is stale boolean state leaking into
@@ -477,7 +477,7 @@ async def test_fast_turn_with_stale_flag_logs_suppressed_warning(
     breadcrumb (so the stale-state event is still recorded for root-cause)."""
     p, spoken = _silent_turn_pipeline(flag=True, elapsed_s=0.1, floor=30.0)
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.speech.pipeline"):
+    with caplog.at_level(logging.WARNING, logger="nexus.speech.pipeline"):
         await p._handle_silent_brain_turn("de", "")
 
     assert spoken == []
@@ -498,7 +498,7 @@ async def test_spoken_warn_reports_no_first_frame_true_for_attribution(
     flag as True."""
     p, spoken = _silent_turn_pipeline(flag=True, elapsed_s=20.83, floor=30.0)
 
-    with caplog.at_level(logging.WARNING, logger="jarvis.speech.pipeline"):
+    with caplog.at_level(logging.WARNING, logger="nexus.speech.pipeline"):
         await p._handle_silent_brain_turn("de", "")
 
     assert spoken == [_TIMEOUT_TOOL_STALL_PHRASE["de"]]
@@ -543,7 +543,7 @@ def test_min_timeout_phrase_floor_clamped_to_stall_window() -> None:
     DOWN to the stall window — otherwise a genuine 30 s stall (elapsed 30 s)
     would fall under a 45 s floor and be silently muzzled. The clamp makes
     "suppress a real timeout" structurally impossible."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.voice.min_timeout_phrase_s = 45.0  # above the 30 s stall window
     pipeline = SpeechPipeline(
         tts=FakeTTS(),
@@ -557,7 +557,7 @@ def test_min_timeout_phrase_floor_clamped_to_stall_window() -> None:
 
 def test_min_timeout_phrase_floor_below_window_passes_through() -> None:
     """A floor below the stall window is honoured verbatim (no clamp)."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.voice.min_timeout_phrase_s = 5.0
     pipeline = SpeechPipeline(
         tts=FakeTTS(),
@@ -583,7 +583,7 @@ def test_min_timeout_phrase_floor_below_window_passes_through() -> None:
 
 @pytest.mark.asyncio
 async def test_no_first_frame_abort_at_ceiling_speaks_despite_brain_stall_floor() -> None:
-    """THE headline regression (reproduces data/jarvis_desktop.log 16:18:14):
+    """THE headline regression (reproduces data/nexus_desktop.log 16:18:14):
     a real no-first-frame abort at ~20.8 s must SPEAK the timeout notice, even
     though the 30 s brain-stall floor would have suppressed it. RED before the
     per-site floor; GREEN after (no-first-frame floor = 0.5 × 20 s ceiling)."""
@@ -617,7 +617,7 @@ def test_no_first_frame_phrase_floor_clamped_to_ceiling() -> None:
     be clamped DOWN to the ceiling — otherwise the only time the site can fire
     (the ceiling) would fall under the floor and re-introduce guaranteed
     silence. Mirrors test_min_timeout_phrase_floor_clamped_to_stall_window."""
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.voice.no_first_frame_phrase_floor_s = 999.0  # absurd over-set
     pipeline = SpeechPipeline(
         tts=FakeTTS(),
@@ -750,7 +750,7 @@ async def test_thinking_heartbeat_survives_tool_round_until_first_spoken_token()
     ~10 s in, then worked a second model roundtrip ~20 s with no further
     progress ping and no token. The heartbeat froze at the FIRST progress, so
     the 20 s no-first-frame TTS ceiling beheaded the still-working turn 10 s
-    before the 30 s brain stall guard would have — Jarvis spoke "that took too
+    before the 30 s brain stall guard would have — Nexus spoke "that took too
     long" instead of answering (since_progress_s=20.77). The freeze must key on
     the first SPEAKABLE token, not on any progress.
     """
@@ -878,7 +878,7 @@ async def test_await_playback_still_aborts_genuine_midplayback_wedge() -> None:
 # ---------------------------------------------------------------------------
 # Honest, cause-aware timeout messaging (live complaint 2026-06-30).
 #
-# A voice turn called a slow MCP tool, hung ~35 s, then timed out — and Jarvis
+# A voice turn called a slow MCP tool, hung ~35 s, then timed out — and Nexus
 # spoke a GENERIC, unhelpful "I couldn't finish the answer in time", giving the
 # user NO reason. The fix replaces the one flat phrase with cause-aware
 # messaging resolved through the SAME output-language decision (``_phrase_lang``):

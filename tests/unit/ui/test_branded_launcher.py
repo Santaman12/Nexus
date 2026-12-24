@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui import icon_utils
+from nexus.ui import icon_utils
 
 
 def test_branded_launcher_api_is_importable() -> None:
@@ -33,7 +33,7 @@ def test_branded_launcher_api_is_importable() -> None:
 
 def test_launcher_wires_the_reexec() -> None:
     """main() must call the re-exec chokepoint, or nothing brands the taskbar."""
-    import jarvis.ui.web.launcher as launcher
+    import nexus.ui.web.launcher as launcher
 
     src = inspect.getsource(launcher)
     assert "maybe_reexec_through_branded_launcher" in src
@@ -60,7 +60,7 @@ def test_reexec_is_guarded_against_relaunch_loops(
 def test_reexec_skips_a_debug_console_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """A visible-console/debug run must not be swallowed by a windowless re-exec."""
     monkeypatch.delenv(icon_utils._BRANDED_LAUNCH_ENV, raising=False)
-    monkeypatch.setenv("JARVIS_DEBUG", "1")
+    monkeypatch.setenv("NEXUS_DEBUG", "1")
     assert icon_utils.maybe_reexec_through_branded_launcher([]) is None
 
 
@@ -85,7 +85,7 @@ def test_branded_candidates_prefer_the_venv_then_base_then_user_dir(
         targets = targets[1:]
     if icon_utils._base_pythonw_executable() is not None:
         assert targets[0].parent == Path(sys.base_prefix)
-        assert targets[1] == tmp_path / "PersonalJarvis" / "bin" / (
+        assert targets[1] == tmp_path / "PersonalNexus" / "bin" / (
             icon_utils.BRANDED_LAUNCHER_EXE_NAME
         )
     assert all(t.name == icon_utils.BRANDED_LAUNCHER_EXE_NAME for _s, t in candidates)
@@ -101,7 +101,7 @@ def test_no_localappdata_drops_only_the_per_user_home(
         pytest.skip("no interpreter resolvable in this environment")
     targets = [t for _s, t in candidates]
     # Nothing may point into the (now unknown) per-user dir.
-    assert all("PersonalJarvis\\bin" not in str(t) for t in targets)
+    assert all("PersonalNexus\\bin" not in str(t) for t in targets)
     if icon_utils._base_pythonw_executable() is not None:
         assert any(t.parent == Path(sys.base_prefix) for t in targets)
 
@@ -150,7 +150,7 @@ def test_relocated_copy_carries_the_runtime_dlls(
     without them the relocated exe dies before any window exists."""
     _brandable(monkeypatch)
     src_dir = _fake_interpreter_dir(tmp_path)
-    ico = tmp_path / "jarvis.ico"
+    ico = tmp_path / "nexus.ico"
     ico.write_bytes(b"ico")
     target = tmp_path / "user" / "bin" / icon_utils.BRANDED_LAUNCHER_EXE_NAME
 
@@ -169,7 +169,7 @@ def test_relocated_copy_that_fails_the_smoke_start_is_discarded(
     (the re-exec parent already exited) — it must be deleted, not returned."""
     _brandable(monkeypatch, boots=False)
     src_dir = _fake_interpreter_dir(tmp_path)
-    ico = tmp_path / "jarvis.ico"
+    ico = tmp_path / "nexus.ico"
     ico.write_bytes(b"ico")
     target = tmp_path / "user" / "bin" / icon_utils.BRANDED_LAUNCHER_EXE_NAME
 
@@ -184,7 +184,7 @@ def test_relocated_copy_missing_a_dll_is_rebuilt(
     build) cannot start and would otherwise be trusted forever."""
     _brandable(monkeypatch)
     src_dir = _fake_interpreter_dir(tmp_path)
-    ico = tmp_path / "jarvis.ico"
+    ico = tmp_path / "nexus.ico"
     ico.write_bytes(b"ico")
     target = tmp_path / "user" / "bin" / icon_utils.BRANDED_LAUNCHER_EXE_NAME
     target.parent.mkdir(parents=True)
@@ -210,7 +210,7 @@ def test_unwritable_first_home_falls_through_to_the_user_dir(
     _brandable(monkeypatch)
     src_dir = _fake_interpreter_dir(tmp_path)
     src = src_dir / "pythonw.exe"
-    ico = tmp_path / "jarvis.ico"
+    ico = tmp_path / "nexus.ico"
     ico.write_bytes(b"ico")
     # Candidate 1's parent is a FILE → every write attempt there fails, like a
     # read-only Program Files dir. Candidate 2 is a writable user dir.

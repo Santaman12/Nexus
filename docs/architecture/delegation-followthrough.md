@@ -2,7 +2,7 @@
 
 ## What was present
 
-Jarvis already dispatched Society assignments without waiting for their model
+Nexus already dispatched Society assignments without waiting for their model
 turns, retained their request IDs, watched turn completion, and recorded results
 on the board. Internal questions had parent-message correlation and explicit
 reply policies. Coding panes had submission receipts, a process-aware activity
@@ -19,7 +19,7 @@ summary composer and inherited weak freshness checks for terminal answers.
 
 ## Resulting behavior
 
-- Explicit Jarvis voice delegations return through the existing live voice
+- Explicit Nexus voice delegations return through the existing live voice
   conversation. The original task, source, reported status and evidence accompany
   every result. The active model summarizes these in its own voice. Classic TTS
   has a deterministic short fallback. There is no additional summary model call.
@@ -96,7 +96,7 @@ unchanged base commit `ab09f5b13`, with the same assertions and causes:
 
 - `test_routine_approval_delegation_is_only_for_society`: the existing routine
   permission expectation no longer matches the base implementation.
-- `test_jarvis_chat_receives_controller_without_becoming_a_coding_cli`: its fake
+- `test_nexus_chat_receives_controller_without_becoming_a_coding_cli`: its fake
   session lacks the provider field required by the existing browser tool builder.
 
 Neither failure was hidden or added to a baseline. The final focused pane and

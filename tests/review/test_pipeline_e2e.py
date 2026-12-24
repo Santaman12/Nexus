@@ -1,7 +1,7 @@
 """E2E test against the real `claude` CLI (Phase 8.3).
 
 Plan reference: §6.3 acceptance criterion 2 — single-iteration run with
-the real Sub-Jarvis on a trivial task. < 60s p95.
+the real Sub-Nexus on a trivial task. < 60s p95.
 
 Skip conditions:
 - `claude` not in PATH → skip (no CI without the CLI).
@@ -22,17 +22,17 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.review.audit import ReviewAudit
-from jarvis.core.review.checks import (
+from nexus.core.review.audit import ReviewAudit
+from nexus.core.review.checks import (
     PostCheckRunner,
     PreCheckRunner,
     output_not_empty,
     task_not_empty,
 )
-from jarvis.core.review.pipeline import ReviewPipeline
-from jarvis.core.review.spawns import ReviewerSpawner, WorkerSpawner
-from jarvis.core.review.state import PipelineOutcome
-from jarvis.harness.manager import HarnessManager
+from nexus.core.review.pipeline import ReviewPipeline
+from nexus.core.review.spawns import ReviewerSpawner, WorkerSpawner
+from nexus.core.review.state import PipelineOutcome
+from nexus.harness.manager import HarnessManager
 
 pytestmark = [
     pytest.mark.e2e,

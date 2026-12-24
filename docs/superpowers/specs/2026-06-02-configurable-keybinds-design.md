@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-02
 **Status:** Approved (direction) — pending written-spec review
-**Author:** Jarvis dev session
+**Author:** Nexus dev session
 
 ## Problem
 
@@ -12,8 +12,8 @@ The three voice keybinds are inconsistent in how configurable they are:
   via `[trigger].hotkey` + the `GET/PUT /api/settings/ptt-hotkey` route + the
   `HotkeyPanel` Settings UI.
 - **Call** (`f3+f4`) and **Hangup** (`f1+f2`) are **hardcoded** at the two
-  `SpeechPipeline` construction sites (`jarvis/ui/desktop_app.py:1439`,
-  `jarvis/speech/watchdog.py:128`) and inside `TriggerConfig.resolve_hotkeys()`.
+  `SpeechPipeline` construction sites (`nexus/ui/desktop_app.py:1439`,
+  `nexus/speech/watchdog.py:128`) and inside `TriggerConfig.resolve_hotkeys()`.
   The user cannot change them.
 
 The user wants all three voice keybinds editable from one place in Settings.
@@ -32,10 +32,10 @@ configurability.
 1. **Scope:** unify all three voice keybinds — Call, Hangup, and Talk/PTT — in
    one Settings section. (Not a generic "any action" table; not a mic-mute key.)
 2. **Apply timing:** **restart-required**, identical to the existing PTT key.
-   Changes persist to `jarvis.toml` and take effect at the next voice bootstrap.
+   Changes persist to `nexus.toml` and take effect at the next voice bootstrap.
    This deliberately avoids live re-arming the `HotkeyTrigger` in-process, which
    would risk the fragile process-global single-checker refcount in
-   `jarvis/trigger/backends/global_hotkeys.py`.
+   `nexus/trigger/backends/global_hotkeys.py`.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ other layer.
 
 ## Components
 
-### 1. Config — `jarvis/core/config.py` (`TriggerConfig`)
+### 1. Config — `nexus/core/config.py` (`TriggerConfig`)
 
 Add two fields; keep `hotkey` as the talk/PTT key (backward-compatible):
 
@@ -89,7 +89,7 @@ def resolve_hotkeys(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 Hangup stays a separate value read directly from `hotkey_hangup` (see wiring).
 Defaults are byte-identical to today's hardcoded behaviour, so an existing
-`jarvis.toml` with no new keys behaves exactly as before.
+`nexus.toml` with no new keys behaves exactly as before.
 
 ### 2. Wiring — `desktop_app.py` + `watchdog.py`
 
@@ -98,7 +98,7 @@ Replace the hardcoded `hangup_hotkeys=("f1+f2",)` with
 construction sites. `call_hotkeys`/`ptt_hotkeys` already come from
 `resolve_hotkeys()`, so no other change there.
 
-### 3. Persistence — `jarvis/core/config_writer.py`
+### 3. Persistence — `nexus/core/config_writer.py`
 
 Add a generic setter that writes the correct `[trigger]` key, BOM-safe + under
 `_WRITE_LOCK` like the existing writers:
@@ -114,7 +114,7 @@ backward compatibility. Toml-only by design (same rationale as `set_ptt_hotkey`:
 keybinds are not tracked in `config-soll.json`, so the drift-guard won't revert
 them).
 
-### 4. API — `jarvis/ui/web/settings_routes.py`
+### 4. API — `nexus/ui/web/settings_routes.py`
 
 Generalise the single-key route into a keybinds route:
 
@@ -136,7 +136,7 @@ Generalise the single-key route into a keybinds route:
 Keep `GET/PUT /api/settings/ptt-hotkey` as a thin backward-compat alias mapping
 to `action="ptt"` (in case any other caller exists).
 
-### 5. Frontend — `jarvis/ui/web/frontend/src/`
+### 5. Frontend — `nexus/ui/web/frontend/src/`
 
 - Replace `hooks/useHotkey.ts`'s `useHotkey` with `useKeybinds()` that fetches
   `/api/settings/keybinds` and exposes `saveKeybind(action, combo)`. `eventToCombo`
@@ -158,7 +158,7 @@ to `action="ptt"` (in case any other caller exists).
    `hotkey_hangup` → `SpeechPipeline(call_hotkeys, ptt_hotkeys, hangup_hotkeys)`
    → `HotkeyTrigger` arms the combos (unchanged path).
 2. User edits a row in Settings → `PUT /api/settings/keybinds` → validate +
-   collision-check → persist to `jarvis.toml [trigger]` → response flags
+   collision-check → persist to `nexus.toml [trigger]` → response flags
    `restart_required`.
 3. UI shows "restart required". On next launch the new combo is armed.
 
@@ -200,11 +200,11 @@ to `action="ptt"` (in case any other caller exists).
 
 ## Files touched
 
-- `jarvis/core/config.py` — `TriggerConfig` fields + `resolve_hotkeys()`.
-- `jarvis/core/config_writer.py` — `set_keybind` + action→key map; `set_ptt_hotkey` alias.
-- `jarvis/ui/desktop_app.py`, `jarvis/speech/watchdog.py` — hangup from config.
-- `jarvis/ui/web/settings_routes.py` — `/api/settings/keybinds` (+ ptt-hotkey alias).
-- `jarvis/ui/web/frontend/src/hooks/useHotkey.ts` — `useKeybinds`.
-- `jarvis/ui/web/frontend/src/views/SettingsView.tsx` — Keybinds section + `KeybindRow`.
-- `jarvis/ui/web/frontend/src/i18n/locales/{de,en,es}.json` — strings.
+- `nexus/core/config.py` — `TriggerConfig` fields + `resolve_hotkeys()`.
+- `nexus/core/config_writer.py` — `set_keybind` + action→key map; `set_ptt_hotkey` alias.
+- `nexus/ui/desktop_app.py`, `nexus/speech/watchdog.py` — hangup from config.
+- `nexus/ui/web/settings_routes.py` — `/api/settings/keybinds` (+ ptt-hotkey alias).
+- `nexus/ui/web/frontend/src/hooks/useHotkey.ts` — `useKeybinds`.
+- `nexus/ui/web/frontend/src/views/SettingsView.tsx` — Keybinds section + `KeybindRow`.
+- `nexus/ui/web/frontend/src/i18n/locales/{de,en,es}.json` — strings.
 - Tests under `tests/unit/...` + frontend vitest.

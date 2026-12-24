@@ -26,7 +26,7 @@ RECOGNITION_CASES: list[tuple[str, str, str]] = [
     ("antworte auf deutsch und englisch", "language_switch", "de"),   # i18n-allow: fixture
     ("respond in German", "language_switch", "de"),
     # cancel
-    ("jarvis stopp", "cancel", ""),
+    ("nexus stopp", "cancel", ""),
     ("halt", "cancel", ""),
     # depth
     ("denk gründlich", "depth_deep", ""),                             # i18n-allow: fixture

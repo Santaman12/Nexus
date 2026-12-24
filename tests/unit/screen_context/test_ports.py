@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.platform.window_state import WindowInfo
-from jarvis.screen_context import ports
+from nexus.platform.window_state import WindowInfo
+from nexus.screen_context import ports
 
 
 def test_wayland_display_enumeration_fails_closed(
@@ -45,10 +45,10 @@ def test_windows_window_capture_never_falls_back_to_desktop_rect(
     monkeypatch.setattr(ports, "os", SimpleNamespace(name="nt"))
     monkeypatch.setattr(ports, "_input_space", nullcontext)
     monkeypatch.setattr(
-        "jarvis.cu.indicator.capture_guard.indicator_suppressed",
+        "nexus.cu.indicator.capture_guard.indicator_suppressed",
         nullcontext,
     )
-    monkeypatch.setattr("jarvis.platform.window_capture.grab_window", lambda *_a, **_k: None)
+    monkeypatch.setattr("nexus.platform.window_capture.grab_window", lambda *_a, **_k: None)
 
     with pytest.raises(ports.CaptureUnavailable, match="refused"):
         ports.NativeSurfaceCapturer().grab(
@@ -62,15 +62,15 @@ def test_visible_windows_retains_untitled_password_manager_candidate(
 ) -> None:
     monkeypatch.setattr(ports, "_is_wayland", lambda: False)
     monkeypatch.setattr(
-        "jarvis.platform.window_state.list_windows",
+        "nexus.platform.window_state.list_windows",
         lambda: [WindowInfo(title="", handle=7, pid=303)],
     )
     monkeypatch.setattr(
-        "jarvis.platform.window_state.window_frame_rect",
+        "nexus.platform.window_state.window_frame_rect",
         lambda _window: (0, 0, 500, 500),
     )
     monkeypatch.setattr(
-        "jarvis.platform.window_state.window_rect",
+        "nexus.platform.window_state.window_rect",
         lambda _window: None,
     )
     monkeypatch.setattr(ports, "_app_name_for_pid", lambda _pid: "1Password.exe")

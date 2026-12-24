@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.core.config as cfg_mod
-from jarvis.core.protocols import BrainDelta
-from jarvis.missions.critic.runner import (
+import nexus.core.config as cfg_mod
+from nexus.core.protocols import BrainDelta
+from nexus.missions.critic.runner import (
     REQUIRED_AXES,
     CriticAxis,
     CriticRunner,
@@ -91,7 +91,7 @@ def test_api_critic_none_when_even_locals_are_excluded(monkeypatch):
 
 def test_api_critic_resolver_can_exclude_a_failed_family(monkeypatch):
     monkeypatch.setattr(
-        "jarvis.missions.init._api_key_family_viable",
+        "nexus.missions.init._api_key_family_viable",
         lambda provider: provider in {"openrouter", "gemini"},
     )
 
@@ -105,7 +105,7 @@ def test_api_critic_resolver_can_exclude_a_failed_family(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_api_critic_uses_scoped_jarvis_agent_key(
+async def test_api_critic_uses_scoped_nexus_agent_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     observed: list[str | None] = []
@@ -122,12 +122,12 @@ async def test_api_critic_uses_scoped_jarvis_agent_key(
         cfg_mod,
         "get_secret",
         lambda key, *args, **kwargs: {
-            "jarvis_agent_openai_api_key": "agent-key",
+            "nexus_agent_openai_api_key": "agent-key",
             "openai_api_key": "brain-key",
         }.get(key),
     )
     monkeypatch.setattr(
-        "jarvis.brain.provider_registry.BrainProviderRegistry.get_class",
+        "nexus.brain.provider_registry.BrainProviderRegistry.get_class",
         lambda self, provider: _Brain,
     )
 
@@ -150,15 +150,15 @@ async def test_critic_walks_to_next_api_family_after_invalid_verdict(
     tmp_path: Path,
 ) -> None:
     monkeypatch.setattr(
-        "jarvis.missions.critic.runner._resolve_critic_provider_model",
+        "nexus.missions.critic.runner._resolve_critic_provider_model",
         lambda: ("antigravity", None),
     )
     monkeypatch.setattr(
-        "jarvis.missions.critic.runner._claude_cli_critic_viable",
+        "nexus.missions.critic.runner._claude_cli_critic_viable",
         lambda: False,
     )
     monkeypatch.setattr(
-        "jarvis.missions.init._api_key_family_viable",
+        "nexus.missions.init._api_key_family_viable",
         lambda provider: provider in {"openrouter", "gemini"},
     )
     attempted: list[str] = []

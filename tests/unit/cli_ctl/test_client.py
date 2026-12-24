@@ -2,12 +2,12 @@
 import httpx
 import pytest
 
-from jarvis.cli_ctl.client import ApiError, JarvisClient
+from nexus.cli_ctl.client import ApiError, NexusClient
 
 
-def _client(handler) -> JarvisClient:
+def _client(handler) -> NexusClient:
     transport = httpx.MockTransport(handler)
-    return JarvisClient(
+    return NexusClient(
         base_url="http://test", control_key="jctl_k", transport=transport
     )
 

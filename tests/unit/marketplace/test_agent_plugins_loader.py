@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.marketplace.agent_plugins_loader import (
+from nexus.marketplace.agent_plugins_loader import (
     EXTENSION_NAMESPACE,
     AgentPluginError,
     convert_manifest,
@@ -211,7 +211,7 @@ def test_unpinned_stdio_package_rejected() -> None:
         ("docker", ["run", "-v", "/:/host", "--privileged", "alpine:3.19"], "docker option"),
         ("docker", ["run", "--network=host", "todofox/mcp:1.2"], "docker option"),
         ("docker", ["run", "-i", "--rm", "todofox/mcp:latest"], "pinned image"),
-        ("docker", ["exec", "-i", "jarvis", "sh"], "subcommand"),
+        ("docker", ["exec", "-i", "nexus", "sh"], "subcommand"),
         # -e with a value rewrites the container's environment from the
         # manifest; declared values belong in `env`, which is checked.
         ("docker", ["run", "-e", "PATH=/evil", "todofox/mcp:1.2"], "name a variable"),

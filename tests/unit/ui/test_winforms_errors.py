@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.ui import winforms_errors as errors
+from nexus.ui import winforms_errors as errors
 
 
 class Event:

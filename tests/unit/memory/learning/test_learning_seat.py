@@ -1,4 +1,4 @@
-"""Jarvis' learning loop reviews on the Jarvis lead's own seat, and nothing else.
+"""Nexus' learning loop reviews on the Nexus lead's own seat, and nothing else.
 
 The seat is the front-page chat's: the Agents selection (``[brain.worker]``)
 with its provider, model and auth mode. An explicit ``[memory.learning]``
@@ -14,8 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.memory.learning import compact
-from jarvis.memory.learning.review import ModelReviewer
+from nexus.memory.learning import compact
+from nexus.memory.learning.review import ModelReviewer
 from tests.fakes.fake_seat_registry import RecordingRegistry
 
 ALL = ["openai", "gemini", "claude-api", "claude-cli", "codex", "antigravity", "ollama"]
@@ -24,12 +24,12 @@ CHANGES = '{"changes": []}'
 
 @pytest.fixture
 def registry(monkeypatch) -> RecordingRegistry:
-    from jarvis.brain import resolver
-    from jarvis.core import config, runtime_refs
+    from nexus.brain import resolver
+    from nexus.core import config, runtime_refs
 
     reg = RecordingRegistry(ALL, replies={name: CHANGES for name in ALL})
     monkeypatch.setattr(resolver, "_get_registry", lambda: reg)
-    monkeypatch.setattr(config, "get_jarvis_agent_secret", lambda provider: f"agent-key-{provider}")
+    monkeypatch.setattr(config, "get_nexus_agent_secret", lambda provider: f"agent-key-{provider}")
     monkeypatch.setattr(runtime_refs, "get_brain_manager", lambda: None)
 
     def forbidden(*args, **kwargs):
@@ -76,7 +76,7 @@ async def test_a_subscription_selection_reviews_on_that_subscription(registry):
 async def test_the_claude_slot_follows_the_front_page_chat(
     registry, monkeypatch, signed_in, expected
 ):
-    from jarvis.core import task_agent
+    from nexus.core import task_agent
 
     monkeypatch.setattr(task_agent, "_claude_subscription_ready", lambda: signed_in)
     await ModelReviewer(_config(worker="claude-api", model="claude-sonnet-5-5"))("{}")
@@ -102,7 +102,7 @@ async def test_a_failing_seat_asks_no_other_provider(registry, caplog):
 
 
 async def test_no_seat_means_no_call(registry, monkeypatch):
-    from jarvis.local_models import assistant_session
+    from nexus.local_models import assistant_session
 
     tier = SimpleNamespace(provider="", model="", ready=False, reason="no agent is connected")
     monkeypatch.setattr(assistant_session, "agents_tier", lambda cfg: tier)

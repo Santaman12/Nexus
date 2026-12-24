@@ -1,7 +1,7 @@
 """One microphone owner at a time — a dictation takes the wake stream over.
 
 The wake loop sits inside ``_run_parallel_wake`` with the input device open
-whenever Jarvis is idle, which is exactly the state the dictation shortcut is
+whenever Nexus is idle, which is exactly the state the dictation shortcut is
 pressed in. Opening the dictation's own capture there meant TWO native input
 streams on one device for the whole dictation: the BUG-014 family, and a shared
 native engine between concurrent callers (AP-24).
@@ -21,10 +21,10 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.config import DictationConfig
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.config import DictationConfig
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 
 class _FakeTTS:
@@ -420,7 +420,7 @@ async def test_a_wake_dropped_by_a_dictation_says_so_in_the_log(
         async def detect(self, chunks: AsyncIterator[AudioChunk]) -> AsyncIterator[str]:
             await anext(chunks)
             await release.wait()
-            yield "jarvis"
+            yield "nexus"
 
     pipeline._wake = _HeldWake()  # type: ignore[assignment]
 
@@ -439,7 +439,7 @@ async def test_a_wake_dropped_by_a_dictation_says_so_in_the_log(
     pipeline._dictation_task = blocking  # type: ignore[assignment]
     pipeline._dictation_wake_block_until = pipeline_mod.time.time() + 300.0
     try:
-        with caplog.at_level("INFO", logger="jarvis.speech.pipeline"):
+        with caplog.at_level("INFO", logger="nexus.speech.pipeline"):
             release.set()
             await asyncio.wait_for(wake_task, timeout=2.0)
         messages = [r.getMessage() for r in caplog.records]

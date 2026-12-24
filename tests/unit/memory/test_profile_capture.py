@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.memory.profile_capture import (
+from nexus.memory.profile_capture import (
     apply_profile_facts,
     capture_from_utterance,
     extract_profile_facts,
 )
-from jarvis.memory.user_profile import UserProfile
-from jarvis.plugins.tool.profile_update import _CANONICAL_FIELDS
+from nexus.memory.user_profile import UserProfile
+from nexus.plugins.tool.profile_update import _CANONICAL_FIELDS
 
 # ----------------------------------------------------------------------
 # Extraction — the shapes people actually use
@@ -211,9 +211,9 @@ def test_a_silent_turn_never_touches_the_file(tmp_path: Path) -> None:
 
 def test_bridge_captures_from_a_finished_turn(tmp_path: Path) -> None:
     """The wiring, end to end: a turn on the bus updates USER.md."""
-    from jarvis.core.bus import EventBus
-    from jarvis.core.events import ProfileUpdated, VoiceTurnCompleted
-    from jarvis.memory.profile_capture import ProfileCaptureBridge
+    from nexus.core.bus import EventBus
+    from nexus.core.events import ProfileUpdated, VoiceTurnCompleted
+    from nexus.memory.profile_capture import ProfileCaptureBridge
 
     profile = _profile(tmp_path)
     bus = EventBus()
@@ -227,8 +227,8 @@ def test_bridge_captures_from_a_finished_turn(tmp_path: Path) -> None:
     bridge.start()
 
     async def _drive() -> None:
-        await bus.publish(VoiceTurnCompleted(user_text="Nenn mich Chef.", jarvis_text="ok"))
-        await bus.publish(VoiceTurnCompleted(user_text="Wie spät ist es?", jarvis_text="ok"))
+        await bus.publish(VoiceTurnCompleted(user_text="Nenn mich Chef.", nexus_text="ok"))
+        await bus.publish(VoiceTurnCompleted(user_text="Wie spät ist es?", nexus_text="ok"))
 
     asyncio.run(_drive())
 
@@ -237,12 +237,12 @@ def test_bridge_captures_from_a_finished_turn(tmp_path: Path) -> None:
     assert announced == [("identity", "preferred_address")]
 
     bridge.stop()
-    asyncio.run(bus.publish(VoiceTurnCompleted(user_text="Ich heiße Ruben.", jarvis_text="ok")))
+    asyncio.run(bus.publish(VoiceTurnCompleted(user_text="Ich heiße Ruben.", nexus_text="ok")))
     assert UserProfile.load(tmp_path / "USER.md").meta["identity"]["name"] is None
 
 
 def test_one_unwritable_fact_does_not_lose_the_others(tmp_path: Path) -> None:
-    from jarvis.memory.profile_capture import ProfileFact
+    from nexus.memory.profile_capture import ProfileFact
 
     profile = _profile(tmp_path)
     facts = (

@@ -1,6 +1,6 @@
 """Regression: a background mission in flight must not trip the idle-timeout.
 
-Live repro (jarvis_desktop.log, 2026-05-31 14:31:40 .. 14:32:13):
+Live repro (nexus_desktop.log, 2026-05-31 14:31:40 .. 14:32:13):
 
     14:31:40  user: "Kannst du fuer mich bitte eine HTML-Datei erstellen ..."  # i18n-allow
     14:31:51  Spawn-ACK suppressed  -> _schedule_spawn_watchdog() armed
@@ -12,7 +12,7 @@ Root cause: the spawn-in-flight override only lived in
 the ACK). ``_active_session``'s idle-timeout branch ignored
 ``_spawn_watchdog_tasks`` entirely, so once the loop went back to waiting, the
 plain 30 s idle timer fired mid-mission. The completion readback that arrives
-30-90 s later was then swallowed by the hangup-gate -> "Jarvis hangs up by
+30-90 s later was then swallowed by the hangup-gate -> "Nexus hangs up by
 itself after a sub-agent task".
 
 The fix makes the idle-timeout honour ``_spawn_watchdog_tasks`` exactly like
@@ -26,9 +26,9 @@ import asyncio
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.sessions.constants import HANGUP_IDLE_TIMEOUT
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+import nexus.speech.pipeline as pipeline_mod
+from nexus.sessions.constants import HANGUP_IDLE_TIMEOUT
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 class _FakeMic:

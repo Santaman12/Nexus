@@ -110,7 +110,7 @@ async def scripted() -> None:
         dt_ms = (time.perf_counter() - t0) * 1000.0
 
         print(f"  [you]    {prompt}")
-        print(f"  [jarvis] (instant, {dt_ms:.2f} ms)  {reply}")
+        print(f"  [nexus] (instant, {dt_ms:.2f} ms)  {reply}")
 
         # Let the background settle — the worker's INFO log prints here.
         await worker.drain()
@@ -133,7 +133,7 @@ async def scripted() -> None:
             )
             print("    (... the user finishes their sentence — VAD turn-boundary ...)")
             for s in talker.vad_turn_boundary():
-                print(f"  [jarvis] (organic correction at turn-boundary)  {s}")
+                print(f"  [nexus] (organic correction at turn-boundary)  {s}")
 
     print("\n" + "=" * 70)
     print(" Done. Instant ACKs above; |bg| lines are the async worker; the final")
@@ -144,7 +144,7 @@ async def scripted() -> None:
 # --- interactive REPL -----------------------------------------------------------
 
 INTERACTIVE_HELP = (
-    "Type a prompt and press Enter. Jarvis answers instantly; the worker runs in the\n"
+    "Type a prompt and press Enter. Nexus answers instantly; the worker runs in the\n"
     "background (its log is the |bg| line). Special commands:\n"
     "    \\boundary   surface any pending background correction (simulates end-of-turn)\n"
     "    \\quit       exit\n"
@@ -175,19 +175,19 @@ def interactive() -> None:
                 spoken = talker.vad_turn_boundary()
                 if spoken:
                     for s in spoken:
-                        print(f"[jarvis] (turn-boundary)  {s}")
+                        print(f"[nexus] (turn-boundary)  {s}")
                 else:
-                    print("[jarvis] (nothing pending)")
+                    print("[nexus] (nothing pending)")
                 continue
 
             oops.set_user_speaking(True)
             t0 = time.perf_counter()
             reply = loop.run_until_complete(talker.handle_utterance(text))
             dt_ms = (time.perf_counter() - t0) * 1000.0
-            print(f"[jarvis] (instant, {dt_ms:.2f} ms)  {reply}")
+            print(f"[nexus] (instant, {dt_ms:.2f} ms)  {reply}")
             loop.run_until_complete(worker.drain())
             if oops.pending:
-                print("[hint]   a correction is waiting — type \\boundary to let Jarvis speak it")
+                print("[hint]   a correction is waiting — type \\boundary to let Nexus speak it")
     finally:
         loop.run_until_complete(worker.drain())
         loop.close()

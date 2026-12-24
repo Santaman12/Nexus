@@ -1,8 +1,8 @@
-"""JARVIS-CU-BENCH — everyday Computer-Use benchmark (Wave 4).
+"""NEXUS-CU-BENCH — everyday Computer-Use benchmark (Wave 4).
 
 Drives the REAL wired ``ComputerUseHarness`` through a curated set of everyday
 desktop tasks and prints a PASS/FAIL table, then writes a Markdown report to
-``~/Downloads/Jarvis-Computer-Use-Benchmark.md``. This is the turnkey
+``~/Downloads/Nexus-Computer-Use-Benchmark.md``. This is the turnkey
 "verify it works across the whole computer" tool: it measures whether
 Computer-Use reliably does ordinary things, not just the cases that were
 hand-tuned.
@@ -36,7 +36,7 @@ A/B latency tuning (the "meter before the dials" — measure, never assume):
     # ACCEPT a knob only if wall-clock drops AND the pass-rate does NOT (a
     # faster-but-flakier knob is a regression). The JSON report records the
     # knob values under "knobs" so two runs are directly comparable. Promote a
-    # validated knob by setting it under [computer_use] in jarvis.toml.
+    # validated knob by setting it under [computer_use] in nexus.toml.
 """
 from __future__ import annotations
 
@@ -57,9 +57,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import CUStepProfiled
-from jarvis.core.protocols import HarnessTask
+from nexus.core.bus import EventBus
+from nexus.core.events import CUStepProfiled
+from nexus.core.protocols import HarnessTask
 
 # ---------------------------------------------------------------------------
 # SLOs (frontier-speed master plan, Wave 0). --assert-slo turns these into a
@@ -152,7 +152,7 @@ def _kill_procs(names: tuple[str, ...]) -> None:
 async def _uia_text() -> str:
     """Concatenated UIA names of the foreground window, or '' on any failure."""
     try:
-        from jarvis.vision.uia_tree import UIATreeSource
+        from nexus.vision.uia_tree import UIATreeSource
 
         obs = await UIATreeSource().observe()
         return " | ".join((n.name or "") for n in obs.nodes if (n.name or ""))
@@ -223,10 +223,10 @@ def _catalog() -> list[BenchTask]:
         BenchTask(
             id="open_notepad_type",
             prompt=(
-                "Open Notepad and type the sentence 'hello from jarvis' into it. "
+                "Open Notepad and type the sentence 'hello from nexus' into it. "
                 "Finish once that text is visible in the editor."
             ),
-            oracle=_oracle_uia_contains("hello from jarvis"),
+            oracle=_oracle_uia_contains("hello from nexus"),
             cleanup_procs=_NOTEPAD_PROCS,
         ),
         BenchTask(
@@ -411,7 +411,7 @@ def _write_report(results: list[BenchResult], native: bool) -> Path:
         else "hand-rolled vision+JSON loop"
     )
     lines = [
-        "# Jarvis — Computer-Use Benchmark",
+        "# Nexus — Computer-Use Benchmark",
         "",
         f"Engine: {engine}",
         f"Score: **{passed}/{len(results)}** tasks passed "
@@ -430,7 +430,7 @@ def _write_report(results: list[BenchResult], native: bool) -> Path:
         "Legend: PASS = exit 0 + oracle ok · PASS~ = exit 0, no cheap oracle "
         "(eyeball it) · FAIL = non-zero exit or oracle miss.",
     ]
-    out = Path.home() / "Downloads" / "Jarvis-Computer-Use-Benchmark.md"
+    out = Path.home() / "Downloads" / "Nexus-Computer-Use-Benchmark.md"
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n".join(lines), encoding="utf-8")
@@ -483,7 +483,7 @@ def _write_json_report(
             for r in results
         ],
     }
-    out = Path.home() / "Downloads" / "Jarvis-Computer-Use-Benchmark.json"
+    out = Path.home() / "Downloads" / "Nexus-Computer-Use-Benchmark.json"
     try:
         out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
@@ -597,16 +597,16 @@ async def main() -> int:
             return 2
 
     print("=" * 66)
-    print("JARVIS-CU-BENCH — everyday Computer-Use benchmark")
+    print("NEXUS-CU-BENCH — everyday Computer-Use benchmark")
     print("=" * 66)
     print("[1] Building default brain (wires ComputerUseContext) ...")
     bus = EventBus()
-    from jarvis.brain.factory import build_default_brain
+    from nexus.brain.factory import build_default_brain
 
     build_default_brain(bus=bus)
 
-    from jarvis.harness.computer_use_context import get_computer_use_context
-    from jarvis.plugins.harness.computer_use import ComputerUseHarness
+    from nexus.harness.computer_use_context import get_computer_use_context
+    from nexus.plugins.harness.computer_use import ComputerUseHarness
 
     try:
         ctx = get_computer_use_context()

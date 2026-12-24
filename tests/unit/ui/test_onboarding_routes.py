@@ -2,8 +2,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.setup import state as setup_state
-from jarvis.ui.web import onboarding_routes
+from nexus.setup import state as setup_state
+from nexus.ui.web import onboarding_routes
 
 
 @pytest.fixture
@@ -11,7 +11,7 @@ def state_dir(tmp_path, monkeypatch):
     # The legacy .setup-complete marker resolves next to the state file, so a
     # tmp state path isolates BOTH stores (see setup_complete_marker_path).
     monkeypatch.setattr(onboarding_routes, "_STATE_PATH_OVERRIDE", tmp_path / "s.json")
-    monkeypatch.delenv("JARVIS_FORCE_ONBOARDING", raising=False)
+    monkeypatch.delenv("NEXUS_FORCE_ONBOARDING", raising=False)
     return tmp_path
 
 
@@ -45,7 +45,7 @@ def test_tour_complete_is_recorded_without_restart(client, monkeypatch):
 def test_terms_endpoint(client):
     body = client.get("/api/onboarding/terms").json()
     assert body["version"] == "1.0"
-    assert "Personal Jarvis" in body["text"]
+    assert "Personal Nexus" in body["text"]
 
 
 def test_accept_then_complete(client):
@@ -69,7 +69,7 @@ def test_legacy_install_is_migrated(client, state_dir):
 
 def test_force_env_overrides(client, state_dir, monkeypatch):
     (state_dir / ".setup-complete").write_text("done\n", encoding="utf-8")
-    monkeypatch.setenv("JARVIS_FORCE_ONBOARDING", "1")
+    monkeypatch.setenv("NEXUS_FORCE_ONBOARDING", "1")
     assert client.get("/api/onboarding/state").json()["completed"] is False
 
 

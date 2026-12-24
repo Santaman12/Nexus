@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.protocols import AudioChunk
-from jarvis.sessions.constants import HANGUP_ERROR, HANGUP_HOTKEY, HANGUP_IDLE_TIMEOUT
-from jarvis.speech.pipeline import TurnTakingState, _SessionInputBuffer
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.protocols import AudioChunk
+from nexus.sessions.constants import HANGUP_ERROR, HANGUP_HOTKEY, HANGUP_IDLE_TIMEOUT
+from nexus.speech.pipeline import TurnTakingState, _SessionInputBuffer
 from tests.unit.speech.test_idle_spawn_inflight import _make_active_session_pipeline
 from tests.unit.speech.test_turn_taking import FakeSTT, _make_pipeline
 
@@ -43,7 +43,7 @@ async def test_long_inline_screen_answer_keeps_next_user_command() -> None:
                     sample_rate=16000,
                     timestamp_ns=start_ns + second * 1_000_000_000,
                 ))
-            await pipe._set_turn_state(TurnTakingState.JARVIS_SPEAKING)
+            await pipe._set_turn_state(TurnTakingState.NEXUS_SPEAKING)
             # Exercise the existing half-duplex policy after final audio.
             pipe._suppress_session_input_after_tts("response")
             await pipe._set_turn_state(TurnTakingState.LISTENING)

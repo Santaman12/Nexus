@@ -81,9 +81,9 @@ from enum import StrEnum
 from types import SimpleNamespace
 from typing import Any, Final, Literal
 
-from jarvis.core.branding import MACOS_APP_NAME, MACOS_BUNDLE_ID, MACOS_DMG_BUNDLE_ID
-from jarvis.platform import PlatformName
-from jarvis.platform.permissions import AUTOMATION_TARGETS, SystemPermissionPort
+from nexus.core.branding import MACOS_APP_NAME, MACOS_BUNDLE_ID, MACOS_DMG_BUNDLE_ID
+from nexus.platform import PlatformName
+from nexus.platform.permissions import AUTOMATION_TARGETS, SystemPermissionPort
 
 INSTALLED_BUNDLE_ID: Final = MACOS_BUNDLE_ID
 DMG_BUNDLE_ID: Final = MACOS_DMG_BUNDLE_ID
@@ -109,7 +109,7 @@ _AV_STATUS: Final = {"not_determined": 0, "restricted": 1, "denied": 2, "granted
 # ``kAXTrustedCheckOptionPrompt`` is the CFString "AXTrustedCheckOptionPrompt".
 _AX_PROMPT_KEY: Final = "AXTrustedCheckOptionPrompt"
 
-# Info.plist purpose strings for the services Jarvis may ask for. The Screen
+# Info.plist purpose strings for the services Nexus may ask for. The Screen
 # Recording key is shipped for parity; whether macOS reads it is unverified.
 _USAGE_KEYS: Final = {
     "microphone": "NSMicrophoneUsageDescription",
@@ -1037,12 +1037,12 @@ class FakeTCC:
             def objectForInfoDictionaryKey_(self, key: str) -> str | None:  # noqa: N802
                 for service, plist_key in _USAGE_KEYS.items():
                     if plist_key == key and TccService(service) in tcc._usage_strings:
-                        return f"Jarvis needs {service} access."
+                        return f"Nexus needs {service} access."
                 return None
 
             def infoDictionary(self) -> dict[str, str]:  # noqa: N802
                 return {
-                    plist_key: f"Jarvis needs {service} access."
+                    plist_key: f"Nexus needs {service} access."
                     for service, plist_key in _USAGE_KEYS.items()
                     if TccService(service) in tcc._usage_strings
                 }
@@ -1354,7 +1354,7 @@ def install_port(monkeypatch: Any, port: SystemPermissionPort) -> SystemPermissi
     at import time keep their own reference; the lazy imports the consumers use
     resolve it per call and see this one.
     """
-    import jarvis.platform.permissions as permissions
+    import nexus.platform.permissions as permissions
 
     monkeypatch.setattr(permissions, "get_system_permission_port", lambda: port)
     monkeypatch.setattr(permissions, "_DEFAULT_SYSTEM_PERMISSION_PORT", port)

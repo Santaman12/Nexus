@@ -6,7 +6,7 @@ real vendor keys server-side and lets team clients reach the vendors with a
 real key, forwards to the vendor, streams the response back unchanged, and
 records best-effort usage per token.
 
-It is a self-contained standalone service: **zero dependency on the `jarvis`
+It is a self-contained standalone service: **zero dependency on the `nexus`
 package**, boots on a fresh `python:3.11-slim` with only `fastapi`, `httpx`, and
 `uvicorn`.
 

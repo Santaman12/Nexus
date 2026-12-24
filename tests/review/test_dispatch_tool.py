@@ -9,22 +9,22 @@ import asyncio
 from pathlib import Path
 from uuid import uuid4
 
-from jarvis.core.protocols import ExecutionContext
-from jarvis.core.review.audit import ReviewAudit
-from jarvis.core.review.checks import (
+from nexus.core.protocols import ExecutionContext
+from nexus.core.review.audit import ReviewAudit
+from nexus.core.review.checks import (
     PostCheckRunner,
     PreCheckRunner,
     output_not_empty,
     task_not_empty,
 )
-from jarvis.core.review.pipeline import ReviewPipeline
-from jarvis.core.review.state import RunState
-from jarvis.core.review.verdict import (
+from nexus.core.review.pipeline import ReviewPipeline
+from nexus.core.review.state import RunState
+from nexus.core.review.verdict import (
     ReviewIssue,
     ReviewStatus,
     ReviewVerdict,
 )
-from jarvis.plugins.tool.dispatch_with_review import DispatchWithReviewTool
+from nexus.plugins.tool.dispatch_with_review import DispatchWithReviewTool
 
 # ----------------------------------------------------------------------
 # Helpers
@@ -234,17 +234,17 @@ def test_execute_degrades_honestly_when_no_worker_harness_registered(
     """AP-23 wave-2 finding 5 (tool level, no mocks): the real production
     construction path — ``DispatchWithReviewTool(runs_root=..., ...)`` with
     no injected `pipeline`/`harness_manager`, exactly the ``cls()``
-    fall-through in ``jarvis/brain/factory.py`` — must NOT raise a raw
+    fall-through in ``nexus/brain/factory.py`` — must NOT raise a raw
     ``KeyError`` and must NOT leak the dead internal ``openclaw`` harness
     name. Every install today (this one included — see
-    ``pyproject.toml``'s ``[project.entry-points."jarvis.harness"]``) has
-    neither ``jarvis_agent`` nor ``openclaw`` registered (Welle-4 removed
+    ``pyproject.toml``'s ``[project.entry-points."nexus.harness"]``) has
+    neither ``nexus_agent`` nor ``openclaw`` registered (Welle-4 removed
     the old subprocess bridge), so this exercises the real spawn path.
     """
-    from jarvis.harness.manager import HarnessManager
+    from nexus.harness.manager import HarnessManager
 
     real_manager = HarnessManager()
-    assert not ({"jarvis_agent", "openclaw"} & set(real_manager.available())), (
+    assert not ({"nexus_agent", "openclaw"} & set(real_manager.available())), (
         "test assumption violated: a worker harness is now registered — "
         "update this test to match the new install-wide reality"
     )
@@ -312,15 +312,15 @@ def test_execute_handles_pipeline_exception(tmp_path: Path) -> None:
 def test_entry_point_registered() -> None:
     from importlib.metadata import entry_points
 
-    eps = list(entry_points(group="jarvis.tool"))
+    eps = list(entry_points(group="nexus.tool"))
     names = [e.name for e in eps]
     assert "dispatch-with-review" in names, (
-        f"dispatch-with-review missing from jarvis.tool entry-points: {names}"
+        f"dispatch-with-review missing from nexus.tool entry-points: {names}"
     )
 
 
 def test_router_tools_excludes_dispatch_with_review() -> None:
     """The legacy review pipeline must not compete with spawn-worker."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
 
     assert "dispatch-with-review" not in ROUTER_TOOLS

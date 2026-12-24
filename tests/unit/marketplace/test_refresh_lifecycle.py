@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _FakeRefreshScheduler:
@@ -37,13 +37,13 @@ def _reset_fake_scheduler() -> None:
 async def test_refresh_scheduler_is_deferred_and_started_exactly_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.marketplace import connect_helpers, refresh_scheduler
+    from nexus.marketplace import connect_helpers, refresh_scheduler
 
     monkeypatch.setattr(refresh_scheduler, "RefreshScheduler", _FakeRefreshScheduler)
     monkeypatch.setattr(connect_helpers, "connected_plugin_ids", lambda _store: [])
     monkeypatch.setattr(connect_helpers, "build_handler_from_catalog", lambda _pid: None)
 
-    server = WebServer(JarvisConfig(), bus=EventBus())
+    server = WebServer(NexusConfig(), bus=EventBus())
     server._schedule_marketplace_refresh_scheduler()
     server._schedule_marketplace_refresh_scheduler()
 
@@ -67,7 +67,7 @@ async def test_refresh_scheduler_is_deferred_and_started_exactly_once(
 
 @pytest.mark.asyncio
 async def test_stop_cancels_a_deferred_scheduler_start() -> None:
-    server = WebServer(JarvisConfig(), bus=EventBus())
+    server = WebServer(NexusConfig(), bus=EventBus())
     server._schedule_marketplace_refresh_scheduler()
 
     await server._stop_marketplace_refresh_scheduler()
@@ -82,7 +82,7 @@ async def test_stop_cancels_a_deferred_scheduler_start() -> None:
 async def test_stop_cancels_queued_live_session_refresh(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.marketplace import connect_helpers, refresh_scheduler
+    from nexus.marketplace import connect_helpers, refresh_scheduler
 
     monkeypatch.setattr(refresh_scheduler, "RefreshScheduler", _FakeRefreshScheduler)
     monkeypatch.setattr(connect_helpers, "connected_plugin_ids", lambda _store: [])
@@ -102,7 +102,7 @@ async def test_stop_cancels_queued_live_session_refresh(
             finally:
                 cancelled.set()
 
-    server = WebServer(JarvisConfig(), bus=EventBus())
+    server = WebServer(NexusConfig(), bus=EventBus())
     registry = _BlockingRegistry()
     server._plugin_registry = registry
     server._schedule_marketplace_refresh_scheduler()
@@ -126,7 +126,7 @@ async def test_stop_cancels_queued_live_session_refresh(
 async def test_shared_webserver_start_schedules_refresh_after_boot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = WebServer(JarvisConfig(), bus=EventBus())
+    server = WebServer(NexusConfig(), bus=EventBus())
     scheduled: list[str] = []
 
     async def _noop_async() -> None:

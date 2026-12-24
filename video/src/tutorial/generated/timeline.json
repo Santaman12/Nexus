@@ -18,7 +18,7 @@
         {
           "id": "h2",
           "kind": "narration",
-          "text": "I'm Personal Jarvis — open source, running on your own computer, and I work by voice.",
+          "text": "I'm Personal Nexus — open source, running on your own computer, and I work by voice.",
           "file": "vo-tutorial/h2.mp3",
           "localStart": 101,
           "dur": 159
@@ -116,7 +116,7 @@
         {
           "id": "w3",
           "kind": "command",
-          "text": "Hey Jarvis.",
+          "text": "Hey Nexus.",
           "file": "vo-tutorial/w3.mp3",
           "localStart": 203,
           "dur": 33

@@ -19,16 +19,16 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.core import runtime_refs
-from jarvis.core.protocols import (
+from nexus.core import runtime_refs
+from nexus.core.protocols import (
     SupervisorToolDescriptor,
     SupervisorToolRequest,
     ToolResult,
 )
-from jarvis.missions.kontrollierer.decomposer import MissionPlan, Step
-from jarvis.missions.manager import MissionManager
-from jarvis.missions.state_machine import MissionState
-from jarvis.missions.workers.capabilities import WorkerCapabilityInventory
+from nexus.missions.kontrollierer.decomposer import MissionPlan, Step
+from nexus.missions.manager import MissionManager
+from nexus.missions.state_machine import MissionState
+from nexus.missions.workers.capabilities import WorkerCapabilityInventory
 
 from .test_loop import (
     FakeCriticRunner,
@@ -202,7 +202,7 @@ async def test_denied_tool_call_reaches_critic_and_is_named(
 def test_summary_partitions_refusals_from_integrity_failures() -> None:
     """Every non-success status belongs to exactly one bucket: observed
     refusal (keeps the iteration reviewable) or integrity failure (gates)."""
-    from jarvis.missions.workers.worker_tool_broker import (
+    from nexus.missions.workers.worker_tool_broker import (
         WorkerToolCallOutcome,
         WorkerToolExecutionSummary,
     )

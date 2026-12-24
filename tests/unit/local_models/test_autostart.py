@@ -1,4 +1,4 @@
-"""Autostart: the local server comes up with Jarvis only when wanted AND used.
+"""Autostart: the local server comes up with Nexus only when wanted AND used.
 
 What would lie if it broke: a fresh install that never chose local models
 spawning ``ollama serve`` at boot; a switched-off autostart starting anyway;
@@ -13,13 +13,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     BrainProviderConfig,
     BrainTierConfig,
-    JarvisConfig,
+    NexusConfig,
     OllamaModelOptions,
 )
-from jarvis.local_models import autostart
+from nexus.local_models import autostart
 
 
 def _cfg(
@@ -28,8 +28,8 @@ def _cfg(
     chat: str = "",
     flag: bool | None = None,
     realtime: str = "gemini-live",
-) -> JarvisConfig:
-    cfg = JarvisConfig()
+) -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.primary = primary
     cfg.brain.realtime = BrainTierConfig(provider=realtime)
     provider = BrainProviderConfig(model=chat)
@@ -89,9 +89,9 @@ def test_the_off_sentence_names_what_still_runs_on_the_server() -> None:
 
 
 def test_the_default_is_on_even_without_an_ollama_card() -> None:
-    from jarvis.core.config import ollama_autostart
+    from nexus.core.config import ollama_autostart
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.providers.pop("ollama", None)
     assert ollama_autostart(cfg) is True
     assert autostart.should_autostart(cfg)[0] is False  # on, but nothing uses it
@@ -239,7 +239,7 @@ async def test_the_brain_switch_readies_and_releases_the_local_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Both halves of the gesture: pick it and it starts, leave and it stops."""
-    from jarvis.brain import app_control
+    from nexus.brain import app_control
 
     kicked: list[str] = []
     released: list[str] = []

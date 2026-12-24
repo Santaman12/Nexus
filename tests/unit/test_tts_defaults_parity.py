@@ -3,7 +3,7 @@ entry in config_writer._TTS_DEFAULTS.
 
 Without this guard a new TTS provider in the UI spec silently misses its
 defaults entry, causing set_tts_provider() to leave a stale model/voice from
-the previous provider in jarvis.toml after a switch.
+the previous provider in nexus.toml after a switch.
 
 This test is intentionally a compile-time / import-time check (no fixtures
 needed) — it must FAIL when a provider is added to provider_spec without a
@@ -11,8 +11,8 @@ matching _TTS_DEFAULTS entry, and PASS once the entry is added.
 """
 from __future__ import annotations
 
-from jarvis.core import config_writer
-from jarvis.ui.web.provider_spec import PROVIDERS
+from nexus.core import config_writer
+from nexus.ui.web.provider_spec import PROVIDERS
 
 
 def test_all_tts_providers_have_defaults_entry() -> None:
@@ -35,6 +35,6 @@ def test_all_tts_providers_have_defaults_entry() -> None:
     # NB: we intentionally do NOT assert the reverse direction (every
     # _TTS_DEFAULTS key has a UI spec). A provider can legitimately have a
     # working plugin + defaults but no selectable UI card — e.g. ``elevenlabs``
-    # has jarvis/plugins/tts/elevenlabs_tts.py and a factory branch but is not
+    # has nexus/plugins/tts/elevenlabs_tts.py and a factory branch but is not
     # in provider_spec.PROVIDERS. Such an entry is reachable via config/ENV and
     # must keep its defaults; flagging it as "orphaned" would be wrong.

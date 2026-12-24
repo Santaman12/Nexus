@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.healthcheck import BrainHealthChecker
-from jarvis.core.protocols import BrainDelta, BrainRequest
+from nexus.brain.healthcheck import BrainHealthChecker
+from nexus.core.protocols import BrainDelta, BrainRequest
 
 
 class _InstantBrain:

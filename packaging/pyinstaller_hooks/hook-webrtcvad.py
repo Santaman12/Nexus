@@ -1,7 +1,7 @@
 # Overrides the pyinstaller-hooks-contrib hook for `webrtcvad`.
 #
 # The contrib hook calls `copy_metadata('webrtcvad')` unconditionally. Personal
-# Jarvis installs `webrtcvad-wheels` — the maintained fork that ships binary
+# Nexus installs `webrtcvad-wheels` — the maintained fork that ships binary
 # wheels, so no compiler is needed on any OS — which provides the SAME
 # `webrtcvad` import name under a DIFFERENT distribution name. `copy_metadata`
 # then raises, and PyInstaller aborts the whole build while importing the hook

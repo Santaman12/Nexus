@@ -6,7 +6,7 @@
 
 **Architecture:** The fix is sequenced by *impact-per-risk*, not by code area. Wave 1 stops the largest false-negative source (recovery sweeping live/finished work) with contained changes to `recovery.py` + the boot gate. Wave 2 makes hung/doomed missions fail *fast* at runtime instead of lingering until the next boot's sweep. Wave 3 fixes the structural enabler (the Critic has no evidence channel for non-diff work like Computer-Use) — this one is its own sub-project. Every wave is independently shippable and independently verifiable against the live `data/missions.db`.
 
-**Tech Stack:** Python 3.11, asyncio, SQLite event store (`jarvis/missions/`), Pydantic frozen events, pytest (`asyncio_mode=auto`), fakes (not mocks) per repo convention.
+**Tech Stack:** Python 3.11, asyncio, SQLite event store (`nexus/missions/`), Pydantic frozen events, pytest (`asyncio_mode=auto`), fakes (not mocks) per repo convention.
 
 ---
 
@@ -45,9 +45,9 @@ Final review (all waves): 0 BLOCKER, 3 MAJOR (all fixed: empty-`task_outcomes` v
 
 ## WAVE 4 — Provider-coupling instant-fail (2026-06-08) — FIXED
 
-> **The bug reopened the moment the user switched the Heavy-Worker provider.** Waves 1–3.1 were all forensically measured while `[brain.sub_jarvis].provider = claude-api`. The instant the user set the Jarvis-Agent provider to anything else (live config on 06-08: `grok`, with a `gemini` fallback), **every single mission failed in ~3 s** — a brand-new root cause the earlier waves never exercised.
+> **The bug reopened the moment the user switched the Heavy-Worker provider.** Waves 1–3.1 were all forensically measured while `[brain.sub_nexus].provider = claude-api`. The instant the user set the Nexus-Agent provider to anything else (live config on 06-08: `grok`, with a `gemini` fallback), **every single mission failed in ~3 s** — a brand-new root cause the earlier waves never exercised.
 
-**Forensic ground truth (`data/missions.db`, 06-08):** missions `019f1020-3fac`, `019f1020-8cc5`, `019f1021-072f` each: `WorkerSpawned pid=0` → `WorkerKilled reason=user` (~0.3 s) → `MissionFailed reason=task_error partial_artifacts=[]` (~3 s total, `cost_usd=0.0`). The verbatim worker error in `data/jarvis_desktop.log`:
+**Forensic ground truth (`data/missions.db`, 06-08):** missions `019f1020-3fac`, `019f1020-8cc5`, `019f1021-072f` each: `WorkerSpawned pid=0` → `WorkerKilled reason=user` (~0.3 s) → `MissionFailed reason=task_error partial_artifacts=[]` (~3 s total, `cost_usd=0.0`). The verbatim worker error in `data/nexus_desktop.log`:
 
 ```
 ClaudeDirectWorker: primary provider is grok, expected claude-api
@@ -58,29 +58,29 @@ ClaudeDirectWorker: primary provider is openai-codex, expected claude-api
 
 ### Root cause — the same provider-coupling defect in TWO paths
 
-Post-Welle-4 the Jarvis-Agents-backed `SubJarvisWorker` was removed (the ~92% nested-claude hang). So `jarvis/missions/init.py::_worker_factory` now routes **every** `[brain.sub_jarvis].provider` that is not `openai-codex`/`chatgpt` (grok, gemini, openai, openrouter, openclaw-claude, **and the unset default** — whose `_resolve_provider_chain` last-ditch stub is `("grok", "grok-4.3")`) to `ClaudeDirectWorker` (the "proven direct Opus worker", `init.py:476`). But both the worker **and** the critic still carried a guard that assumed a *fall-through to a worker that no longer exists*:
+Post-Welle-4 the Nexus-Agents-backed `SubNexusWorker` was removed (the ~92% nested-claude hang). So `nexus/missions/init.py::_worker_factory` now routes **every** `[brain.sub_nexus].provider` that is not `openai-codex`/`chatgpt` (grok, gemini, openai, openrouter, openclaw-claude, **and the unset default** — whose `_resolve_provider_chain` last-ditch stub is `("grok", "grok-4.3")`) to `ClaudeDirectWorker` (the "proven direct Opus worker", `init.py:476`). But both the worker **and** the critic still carried a guard that assumed a *fall-through to a worker that no longer exists*:
 
-1. **`jarvis/missions/workers/claude_direct_worker.py`** (`spawn`, ex-line 218-241): refused with `"primary provider is <x>, expected claude-api"` unless the resolved chain primary was `claude-api`. → every non-claude/non-codex mission died instantly.
-2. **`jarvis/missions/critic/runner.py`** (`_invoke_once`, ex-line 931-938): the "fall back to the direct claude critic" branch passed `model=primary_model or model` — i.e. the **foreign** provider model (`grok-4.3`) — to `claude --model`, which the claude CLI rejects with `returncode=1`. The critic failed twice → `critic_unavailable`, failing the mission **even after the worker delivered real work** (surfaced the moment fix #1 let the worker run).
+1. **`nexus/missions/workers/claude_direct_worker.py`** (`spawn`, ex-line 218-241): refused with `"primary provider is <x>, expected claude-api"` unless the resolved chain primary was `claude-api`. → every non-claude/non-codex mission died instantly.
+2. **`nexus/missions/critic/runner.py`** (`_invoke_once`, ex-line 931-938): the "fall back to the direct claude critic" branch passed `model=primary_model or model` — i.e. the **foreign** provider model (`grok-4.3`) — to `claude --model`, which the claude CLI rejects with `returncode=1`. The critic failed twice → `critic_unavailable`, failing the mission **even after the worker delivered real work** (surfaced the moment fix #1 let the worker run).
 
-Both are the same class: *a heavy-worker/critic path that hard-couples its ability to run to a configured provider slug it no longer has a dedicated backend for.* The Jarvis-Agents escape hatch the guards assumed is gone.
+Both are the same class: *a heavy-worker/critic path that hard-couples its ability to run to a configured provider slug it no longer has a dedicated backend for.* The Nexus-Agents escape hatch the guards assumed is gone.
 
 ### The fix — `ClaudeDirectWorker`/`CriticRunner` are the universal Claude-Max fallback
 
 - **Worker:** new `_resolve_claude_model(primary)` helper resolves a real claude model (`[brain.providers.claude-api].deep_model` → `claude-opus-4-8` default — **never** a foreign slug). The refusal guard is gone; when the configured provider differs the worker **runs on the Claude Max OAuth backend** and only `logger.warning`s the swap (anti-silent-fallback: legible, never hidden).
 - **Critic:** the non-claude fallback branch now grades on the claude critic model from `choose_critic_model` (`model`), never `primary_model`; logs the provider it fell back from.
 
-This honours the dedicated workers exactly (`claude-api` → ClaudeDirectWorker, `openai-codex`/`chatgpt` → CodexDirectWorker) and gives **everything else** the reliable frontier-quality Claude Max fallback instead of an instant death — matching the user's `frontier-quality-before-cost` mandate. `SubJarvisWorker` is **not** resurrected (AP-14 upheld).
+This honours the dedicated workers exactly (`claude-api` → ClaudeDirectWorker, `openai-codex`/`chatgpt` → CodexDirectWorker) and gives **everything else** the reliable frontier-quality Claude Max fallback instead of an instant death — matching the user's `frontier-quality-before-cost` mandate. `SubNexusWorker` is **not** resurrected (AP-14 upheld).
 
 ### Verification
 - **Unit (TDD red→green):** `tests/missions/workers/test_claude_direct_provider_fallback.py` (5) + `tests/missions/critic/test_runner_claude_direct.py::test_non_claude_provider_critic_uses_claude_model_not_foreign` (3). Both watched fail first ("worker refused…", "foreign model leaked into claude argv"). Full `tests/missions/` suite: **796 passed, 2 skipped**; ruff clean on changed code.
 - **Real end-to-end (GREEN, 2026-06-08):** `scripts/verify_submission_provider_fix.py` drove the REAL `manager.dispatch → kontrollierer.run_mission` pipeline against an **isolated temp DB** with the **live grok config** (the exact bug condition), spawning real `claude` Max-OAuth `claude-opus-4-8` workers + critics. Result: **3/3 rounds APPROVED, zero provider-refusal failures, exit 0** (missions `019ea847`/`019ea848`). Before the fix the same harness reproduced the bug: every round died with `ClaudeDirectWorker: primary provider is grok, expected claude-api` (worker) → then, after fix #1, `Critic lieferte zweimal keinen schema-validen JSON-Output` (critic foreign-model rejection).
 
-**REQUIRES AN APP RESTART to take effect** (AP-8 restore-trap — `pythonw.exe` holds old code). After restart, missions dispatched under the grok Jarvis-Agent reach APPROVED instead of dying in 3 s.
+**REQUIRES AN APP RESTART to take effect** (AP-8 restore-trap — `pythonw.exe` holds old code). After restart, missions dispatched under the grok Nexus-Agent reach APPROVED instead of dying in 3 s.
 
-### WAVE 4b — Codex Jarvis-Agent: expired ChatGPT login (2026-06-08, same evening)
+### WAVE 4b — Codex Nexus-Agent: expired ChatGPT login (2026-06-08, same evening)
 
-> After the grok fix went live (confirmed: the Wave-4 warning string appears in `data/jarvis_desktop.log` at 20:58 / 21:11 — **no restore-trap**), the user switched the Jarvis-Agent to **Codex** and missions failed again — now running for **minutes**, not 3 s. Different root cause, surfaced *because* the worker now runs.
+> After the grok fix went live (confirmed: the Wave-4 warning string appears in `data/nexus_desktop.log` at 20:58 / 21:11 — **no restore-trap**), the user switched the Nexus-Agent to **Codex** and missions failed again — now running for **minutes**, not 3 s. Different root cause, surfaced *because* the worker now runs.
 
 **Forensic ground truth (`data/missions.db` + log, 06-08):**
 - Mission `019f1023` (codex worker, 153 s, 3 iters → `task_error`): the codex subprocess emitted an error event whose `message` was a **dict** `{'message': 'Failed to refresh token. … Please log in again.'}`. `CodexDirectWorker` (`codex_direct_worker.py:423`) fed it into `ClaudeResult(result=…)` (a `str` field) → **Pydantic `ValidationError` → worker crash → opaque `task_error`**, hiding the real cause.
@@ -89,14 +89,14 @@ This honours the dedicated workers exactly (`claude-api` → ClaudeDirectWorker,
 
 **Root cause:** the user's **Codex ChatGPT OAuth session is expired and cannot refresh** (`codex login` needed). On top of that operational fact sat two code defects: (a) the worker *crashed* on the structured error instead of surfacing it; (b) a dead codex login failed every codex mission with no fallback.
 
-**The fix (`jarvis/missions/workers/codex_direct_worker.py` + `critic/runner.py`):**
+**The fix (`nexus/missions/workers/codex_direct_worker.py` + `critic/runner.py`):**
 1. `_coerce_codex_error_text()` — always extract a plain string from the codex error event (nested-dict-safe); `result=str(...)`. No more Pydantic crash; the real message survives.
 2. **Codex auth-expiry → Claude Max fallback (worker):** when the codex terminal error matches `_CODEX_AUTH_EXPIRED_MARKERS` (refresh token / log in again / 401 / …) AND codex did no real work, the worker delegates the task to `ClaudeDirectWorker` (the codex error event is *not* yielded, so `_spawn_worker_collect`'s `worker_error` stays unset and the claude result drives the outcome). The mission COMPLETES on Claude Max.
 3. **Codex critic → Claude critic fallback:** when the codex critic yields no verdict, fall back to `_invoke_via_claude_direct` instead of `critic_unavailable`.
 
-Same philosophy as the grok fix: every Jarvis-Agent option now works — codex-with-good-token → codex; codex-with-dead-token → Claude Max fallback (legible warning, `run codex login` to restore codex); grok/gemini/openai/openrouter/unset → Claude Max. `codex status`-lies and the boot key-check vs ChatGPT-mode mismatch remain a **follow-up** (cosmetic; missions now succeed regardless).
+Same philosophy as the grok fix: every Nexus-Agent option now works — codex-with-good-token → codex; codex-with-dead-token → Claude Max fallback (legible warning, `run codex login` to restore codex); grok/gemini/openai/openrouter/unset → Claude Max. `codex status`-lies and the boot key-check vs ChatGPT-mode mismatch remain a **follow-up** (cosmetic; missions now succeed regardless).
 
-**Verification:** unit TDD `tests/missions/workers/test_codex_auth_fallback.py` (5: coerce helper, auth-marker detect, dict-error-no-crash, **auth-expiry → claude fallback**). Full `tests/missions/`: **801 passed, 2 skipped**; ruff clean on changed code. Real end-to-end (GREEN, 2026-06-08): `scripts/verify_submission_provider_fix.py` re-run with `JARVIS__BRAIN__SUB_JARVIS__PROVIDER=openai-codex` against the live dead token — every round logged `codex ChatGPT login expired ('400 … Your session has ended')` → worker falls back to Claude Max, then `codex critic produced no verdict (401 … token invalidated) → falling back to the claude critic` → **3/3 APPROVED, exit 0** (missions `019ea8f8`/`019ea8fa`/`019ea8fb`). The grok path is unbroken by these changes: **3/3 APPROVED** in the same run. The Wave-4 grok fix had already proven live earlier (warning string in `jarvis_desktop.log` 20:58/21:11 — no restore-trap), so a single restart picks up these codex fixes too.
+**Verification:** unit TDD `tests/missions/workers/test_codex_auth_fallback.py` (5: coerce helper, auth-marker detect, dict-error-no-crash, **auth-expiry → claude fallback**). Full `tests/missions/`: **801 passed, 2 skipped**; ruff clean on changed code. Real end-to-end (GREEN, 2026-06-08): `scripts/verify_submission_provider_fix.py` re-run with `NEXUS__BRAIN__SUB_NEXUS__PROVIDER=openai-codex` against the live dead token — every round logged `codex ChatGPT login expired ('400 … Your session has ended')` → worker falls back to Claude Max, then `codex critic produced no verdict (401 … token invalidated) → falling back to the claude critic` → **3/3 APPROVED, exit 0** (missions `019ea8f8`/`019ea8fa`/`019ea8fb`). The grok path is unbroken by these changes: **3/3 APPROVED** in the same run. The Wave-4 grok fix had already proven live earlier (warning string in `nexus_desktop.log` 20:58/21:11 — no restore-trap), so a single restart picks up these codex fixes too.
 
 ---
 
@@ -132,7 +132,7 @@ fix the two largest buckets. The deep-dive for the `task_error` incident is
 **`crash_recovery` (98) — three independent holes, none addressed by the 06-01 fix:**
 
 1. **Liveness is inferred from event-recency, not from process liveness.**
-   `jarvis/missions/recovery.py:143-147` skips a mission only if `events[-1].ts_ms`
+   `nexus/missions/recovery.py:143-147` skips a mission only if `events[-1].ts_ms`
    is `< 30 min` old (`RECOVERY_STALE_AFTER_MS`, `recovery.py:57`). A real worker
    (Opus, critic loops, Computer-Use) routinely goes silent **>30 min** between
    events. There is **no runtime watchdog and no mission-level wall clock**
@@ -141,8 +141,8 @@ fix the two largest buckets. The deep-dive for the `task_error` incident is
    is defined but **never wired**). So a working-but-silent mission is
    indistinguishable from an orphan and gets swept on the next boot.
 
-2. **The primary-instance gate is fail-OPEN.** `jarvis/ui/web/server.py:1555` —
-   `_is_primary = os.environ.get("JARVIS_PRIMARY_INSTANCE", "1") != "0"` defaults
+2. **The primary-instance gate is fail-OPEN.** `nexus/ui/web/server.py:1555` —
+   `_is_primary = os.environ.get("NEXUS_PRIMARY_INSTANCE", "1") != "0"` defaults
    *unset* to primary, and `bootstrap_missions(recover_missions=True)` /
    `MissionManager.start(recover=True)` default to recovering. Any process that
    opens the live DB without routing through the launcher (smoke/validate/eval
@@ -191,17 +191,17 @@ fix the two largest buckets. The deep-dive for the `task_error` incident is
 
 | File | Responsibility | Wave |
 |---|---|---|
-| `jarvis/missions/recovery.py` | Add a "delivered-work" guard before the sweep; honest `interrupted` reason | 1 |
-| `jarvis/missions/voice/readback.py` | Phrases for `interrupted` + keep `attempts_timed_out` | 1 |
-| `jarvis/missions/voice/announcer.py` | Suppress/soften `interrupted` like `crash_recovery` already is | 1 |
-| `jarvis/ui/web/server.py` | Fail-CLOSED primary gate (require proof of lock ownership) | 1 |
-| `jarvis/missions/manager.py` / `init.py` | `recover` default → require explicit primary token | 1 |
+| `nexus/missions/recovery.py` | Add a "delivered-work" guard before the sweep; honest `interrupted` reason | 1 |
+| `nexus/missions/voice/readback.py` | Phrases for `interrupted` + keep `attempts_timed_out` | 1 |
+| `nexus/missions/voice/announcer.py` | Suppress/soften `interrupted` like `crash_recovery` already is | 1 |
+| `nexus/ui/web/server.py` | Fail-CLOSED primary gate (require proof of lock ownership) | 1 |
+| `nexus/missions/manager.py` / `init.py` | `recover` default → require explicit primary token | 1 |
 | `scripts/smoke_phase6_*.py`, `scripts/_final_*` | Open an isolated DB / pass `recover_missions=False` | 1 |
-| `jarvis/missions/events.py` | `MissionHeartbeat` event (or `last_heartbeat_ms` column) | 2 |
-| `jarvis/missions/kontrollierer/orchestrator.py` | Emit heartbeat while worker runs; wire idle-watchdog; mission deadline | 2 |
-| `jarvis/missions/recovery.py` | Active-guard keys off heartbeat, not last-event | 2 |
-| `jarvis/missions/critic/runner.py`, `stream_evidence.py` | Computer-Use action-observation evidence channel | 3 |
-| `jarvis/missions/recovery.py` (resume) | Resume-and-grade an interrupted mission with a draft | 3 |
+| `nexus/missions/events.py` | `MissionHeartbeat` event (or `last_heartbeat_ms` column) | 2 |
+| `nexus/missions/kontrollierer/orchestrator.py` | Emit heartbeat while worker runs; wire idle-watchdog; mission deadline | 2 |
+| `nexus/missions/recovery.py` | Active-guard keys off heartbeat, not last-event | 2 |
+| `nexus/missions/critic/runner.py`, `stream_evidence.py` | Computer-Use action-observation evidence channel | 3 |
+| `nexus/missions/recovery.py` (resume) | Resume-and-grade an interrupted mission with a draft | 3 |
 
 **Five-layer enum discipline (`docs/anti-drift-three-layer.md`):** `interrupted` and
 `attempts_timed_out` are new wire-format `MissionFailed.reason` strings. Each MUST
@@ -220,7 +220,7 @@ map for failure reasons, (c) a parity test asserting de/en/UI coverage. See Task
 ### Task 1.1: A "delivered work" guard before the crash_recovery sweep
 
 **Files:**
-- Modify: `jarvis/missions/recovery.py` (`startup_recover`, branch 3 at lines 149-182; helper near `_last_terminal_state` line 208)
+- Modify: `nexus/missions/recovery.py` (`startup_recover`, branch 3 at lines 149-182; helper near `_last_terminal_state` line 208)
 - Test: `tests/missions/test_recovery.py` (create if absent; otherwise extend)
 
 - [ ] **Step 1: Write the failing test**
@@ -228,12 +228,12 @@ map for failure reasons, (c) a parity test asserting de/en/UI coverage. See Task
 ```python
 # tests/missions/test_recovery.py
 import pytest
-from jarvis.missions.event_store import MissionEventStore
-from jarvis.missions.events import (
+from nexus.missions.event_store import MissionEventStore
+from nexus.missions.events import (
     EventEnvelope, MissionDispatched, WorkerDraftReady, MissionStateChanged, now_ms,
 )
-from jarvis.missions.recovery import startup_recover, RECOVERY_STALE_AFTER_MS
-from jarvis.missions.state_machine import MissionState
+from nexus.missions.recovery import startup_recover, RECOVERY_STALE_AFTER_MS
+from nexus.missions.state_machine import MissionState
 
 
 async def _append(store, mid, payload, ts):
@@ -298,7 +298,7 @@ async def test_stale_mission_with_no_work_stays_crash_recovery(store):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run (use the Jarvis interpreter, NOT a stray venv — see "Gotchas"):
+Run (use the Nexus interpreter, NOT a stray venv — see "Gotchas"):
 `& "C:\Program Files\Python311\python.exe" -m pytest tests/missions/test_recovery.py -v`
 Expected: FAIL — the first test gets `reason == 'crash_recovery'` and empty `partial_artifacts`.
 
@@ -357,7 +357,7 @@ def _delivered_artifacts(events: list[EventEnvelope]) -> list[str]:
 ```
 
 > Note: confirm the `WorkerDraftReady` payload field name (`artifacts`) against
-> `jarvis/missions/events.py:66`; if it differs, use the real attribute. The
+> `nexus/missions/events.py:66`; if it differs, use the real attribute. The
 > `getattr(..., [])` guard makes the helper robust either way.
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -368,15 +368,15 @@ Expected: PASS (both tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/recovery.py tests/missions/test_recovery.py
+git add nexus/missions/recovery.py tests/missions/test_recovery.py
 git commit -m "fix(missions): preserve delivered work on recovery (interrupted != crash_recovery)"
 ```
 
 ### Task 1.2: Fail-CLOSED primary gate (stop side processes sweeping live missions)
 
 **Files:**
-- Modify: `jarvis/ui/web/server.py:1552-1560` (`_init_mission_stack`)
-- Modify: `jarvis/missions/manager.py:66-100` (`start`), `jarvis/missions/init.py:204,238` (`bootstrap_missions`)
+- Modify: `nexus/ui/web/server.py:1552-1560` (`_init_mission_stack`)
+- Modify: `nexus/missions/manager.py:66-100` (`start`), `nexus/missions/init.py:204,238` (`bootstrap_missions`)
 - Test: `tests/missions/test_recovery_gate.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -385,20 +385,20 @@ git commit -m "fix(missions): preserve delivered work on recovery (interrupted !
 # tests/missions/test_recovery_gate.py
 import os
 import pytest
-from jarvis.missions import init as missions_init
+from nexus.missions import init as missions_init
 
 
 async def test_bootstrap_does_not_recover_without_explicit_primary(monkeypatch, tmp_path):
     """A process that does not prove primary ownership must NOT run recovery.
     Guards against smoke/eval scripts sweeping the live desktop instance."""
-    monkeypatch.delenv("JARVIS_PRIMARY_INSTANCE", raising=False)
+    monkeypatch.delenv("NEXUS_PRIMARY_INSTANCE", raising=False)
     calls = {"recovered": False}
 
     async def _spy(*a, **k):
         calls["recovered"] = True
         return []
 
-    monkeypatch.setattr("jarvis.missions.manager.startup_recover", _spy)
+    monkeypatch.setattr("nexus.missions.manager.startup_recover", _spy)
     # default call (no recover_missions arg, no env) must be fail-CLOSED
     await missions_init.bootstrap_missions(db_path=str(tmp_path / "m.db"))
     assert calls["recovered"] is False
@@ -411,7 +411,7 @@ Expected: FAIL — current default `recover_missions=True` runs recovery.
 
 - [ ] **Step 3: Write minimal implementation**
 
-(a) `jarvis/missions/init.py` — flip the default to fail-closed:
+(a) `nexus/missions/init.py` — flip the default to fail-closed:
 
 ```python
 async def bootstrap_missions(
@@ -421,13 +421,13 @@ async def bootstrap_missions(
 ):
 ```
 
-(b) `jarvis/ui/web/server.py:1555` — require POSITIVE proof, not "not 0":
+(b) `nexus/ui/web/server.py:1555` — require POSITIVE proof, not "not 0":
 
 ```python
         # Fail-CLOSED: only an instance that PROVED it holds the single-instance
-        # primary lock (launcher sets JARVIS_PRIMARY_INSTANCE="1") may recover.
+        # primary lock (launcher sets NEXUS_PRIMARY_INSTANCE="1") may recover.
         # Unset / "0" / any side process (smoke, eval, --no-lock) does NOT sweep.
-        _is_primary = os.environ.get("JARVIS_PRIMARY_INSTANCE") == "1"
+        _is_primary = os.environ.get("NEXUS_PRIMARY_INSTANCE") == "1"
         result = await bootstrap_missions(
             db_path=db_path,
             ...
@@ -435,7 +435,7 @@ async def bootstrap_missions(
         )
 ```
 
-(c) `jarvis/missions/manager.py:69` — change `recover: bool = True` → `recover: bool = False`
+(c) `nexus/missions/manager.py:69` — change `recover: bool = True` → `recover: bool = False`
 and update the docstring to say recovery is opt-in for the proven-primary path only.
 
 - [ ] **Step 4: Run test to verify it passes**
@@ -448,7 +448,7 @@ Expected: PASS (fix any caller that legitimately needed recovery by passing `rec
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/missions/init.py jarvis/missions/manager.py jarvis/ui/web/server.py tests/missions/test_recovery_gate.py
+git add nexus/missions/init.py nexus/missions/manager.py nexus/ui/web/server.py tests/missions/test_recovery_gate.py
 git commit -m "fix(missions): fail-closed recovery gate — only the proven primary sweeps"
 ```
 
@@ -469,7 +469,7 @@ For each, either point it at a temp DB, or pass the now-default-safe flag explic
 ```python
 # Example — smoke script must never touch the live DB:
 import tempfile, os
-db_path = os.path.join(tempfile.mkdtemp(prefix="jarvis-smoke-"), "missions.db")
+db_path = os.path.join(tempfile.mkdtemp(prefix="nexus-smoke-"), "missions.db")
 manager = MissionManager(db_path=db_path)
 await manager.start(recover=False)   # explicit, even though default is now False
 ```
@@ -489,16 +489,16 @@ git commit -m "fix(missions): smoke/validate scripts use isolated DB, never swee
 ### Task 1.4: Five-layer parity for `interrupted` + `attempts_timed_out`
 
 **Files:**
-- Modify: `jarvis/missions/voice/readback.py:179-200` (de+en maps — `attempts_timed_out` already added by the in-flight diff; add `interrupted`)
-- Modify: `jarvis/missions/voice/announcer.py:189` (suppress/soften `interrupted` like `crash_recovery`)
-- Modify: any UI failure-reason label map (grep: `crash_recovery` in `jarvis/ui/web/frontend/` + `jarvis/sessions/`/routes)
+- Modify: `nexus/missions/voice/readback.py:179-200` (de+en maps — `attempts_timed_out` already added by the in-flight diff; add `interrupted`)
+- Modify: `nexus/missions/voice/announcer.py:189` (suppress/soften `interrupted` like `crash_recovery`)
+- Modify: any UI failure-reason label map (grep: `crash_recovery` in `nexus/ui/web/frontend/` + `nexus/sessions/`/routes)
 - Test: `tests/missions/test_voice_readback.py` (extend), `tests/missions/test_voice_announcer.py` (extend)
 
 - [ ] **Step 1: Write the failing parity + suppression tests**
 
 ```python
 # tests/missions/test_voice_readback.py  (add)
-from jarvis.missions.voice.readback import FAILURE_REASON_PHRASES
+from nexus.missions.voice.readback import FAILURE_REASON_PHRASES
 
 def test_new_failure_reasons_have_de_en_parity():
     for reason in ("interrupted", "attempts_timed_out"):
@@ -555,7 +555,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit (and commit the in-flight attempts_timed_out work with it)**
 
 ```bash
-git add jarvis/missions/voice/ tests/missions/test_voice_*.py jarvis/ui/web/frontend/
+git add nexus/missions/voice/ tests/missions/test_voice_*.py nexus/ui/web/frontend/
 git commit -m "feat(missions): honest interrupted/timed-out failure reasons with de/en/UI parity"
 ```
 
@@ -564,7 +564,7 @@ git commit -m "feat(missions): honest interrupted/timed-out failure reasons with
 - [ ] Re-run the forensic query (see §4) against a copy of `data/missions.db`.
 - [ ] Restart the live app (`run.bat`) — **mandatory**: a committed fix is inert
       while `pythonw.exe` holds the old code in RAM (restore-trap, AP-8). Verify
-      `import jarvis; print(jarvis.__file__)` points at the working tree.
+      `import nexus; print(nexus.__file__)` points at the working tree.
 - [ ] Dispatch 5 file-producing missions via `POST /api/missions/dispatch`; restart
       the app mid-flight on 2 of them. Confirm: the 2 interrupted ones show
       `reason="interrupted"` WITH artifacts, never `crash_recovery` with `[]`.
@@ -581,9 +581,9 @@ git commit -m "feat(missions): honest interrupted/timed-out failure reasons with
 ### Task 2.1: Mission heartbeat → liveness-based active-guard
 
 **Files:**
-- Modify: `jarvis/missions/events.py` (add `MissionHeartbeat` frozen event, OR add `last_heartbeat_ms` to the missions row + an `upsert_heartbeat` on the store)
-- Modify: `jarvis/missions/kontrollierer/orchestrator.py` (emit a heartbeat every ~20 s while a worker stream is draining — wrap the `async for ev in worker.spawn(...)` loop, ~line 1199)
-- Modify: `jarvis/missions/recovery.py:143-147` (active-guard checks heartbeat freshness, not `events[-1].ts_ms`)
+- Modify: `nexus/missions/events.py` (add `MissionHeartbeat` frozen event, OR add `last_heartbeat_ms` to the missions row + an `upsert_heartbeat` on the store)
+- Modify: `nexus/missions/kontrollierer/orchestrator.py` (emit a heartbeat every ~20 s while a worker stream is draining — wrap the `async for ev in worker.spawn(...)` loop, ~line 1199)
+- Modify: `nexus/missions/recovery.py:143-147` (active-guard checks heartbeat freshness, not `events[-1].ts_ms`)
 - Test: `tests/missions/test_recovery.py` (extend), `tests/missions/kontrollierer/test_loop.py` (extend)
 
 - [ ] **Step 1: Write the failing test** — a mission whose last *event* is 40 min old
@@ -611,7 +611,7 @@ async def test_fresh_heartbeat_protects_silent_worker(store):
 ### Task 2.2: Wire the idle-watchdog + a mission-level deadline
 
 **Files:**
-- Modify: `jarvis/missions/kontrollierer/orchestrator.py` (`_spawn_worker_collect` / the drain at ~1199 — wrap with `WorkerSupervisor` from `workers/supervisor.py:44`, and add an overall `asyncio.wait_for` mission deadline)
+- Modify: `nexus/missions/kontrollierer/orchestrator.py` (`_spawn_worker_collect` / the drain at ~1199 — wrap with `WorkerSupervisor` from `workers/supervisor.py:44`, and add an overall `asyncio.wait_for` mission deadline)
 - Test: `tests/missions/kontrollierer/test_loop.py`
 
 - [ ] **Step 1: Write the failing test** — a worker that emits one byte then goes idle
@@ -715,7 +715,7 @@ print("reasons:", dict(reasons))
 - **Restart is mandatory after every fix** (AP-8 restore-trap). `pythonw.exe` holds
   old code in RAM. Run `pwsh scripts/preflight.ps1` in a new worktree first.
 - **Use `C:\Program Files\Python311\python.exe`** for tests, not a stray venv — the
-  Jarvis interpreter has `filelock` and matches runtime (per the 06-01 memory lesson).
+  Nexus interpreter has `filelock` and matches runtime (per the 06-01 memory lesson).
 - **Do NOT touch the critic-bucket fixes** (`critic_loop_exhausted` / `critic_unavailable`
   are DEAD — the 06-01 fix works). Append-only to `stream_evidence.py`.
 - **`MAX_CRITIC_LOOPS = 3` is ADR-0009-locked** — do not change it; a mission deadline

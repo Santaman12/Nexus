@@ -42,7 +42,7 @@ export const S6Outro: React.FC = () => {
           filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.5))",
         }}
       >
-        Personal Jarvis
+        Personal Nexus
       </div>
 
       <div style={{ marginTop: 18, marginBottom: 22 }}>

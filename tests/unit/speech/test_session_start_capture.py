@@ -1,6 +1,6 @@
 """Capture-first voice-session startup regression coverage.
 
-The native Jarvis Bar is allowed to advertise LISTENING only after microphone
+The native Nexus Bar is allowed to advertise LISTENING only after microphone
 capture is armed. Audio that arrives while start subscribers or a realtime
 provider starts must be buffered and delivered to the selected voice engine,
 not discarded before ``_active_session`` begins consuming it.
@@ -13,16 +13,16 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.events import (
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.events import (
     VoiceSessionEnded,
     VoiceSessionStarted,
     WakeCandidateDetected,
     WakeWordDetected,
 )
-from jarvis.core.protocols import AudioChunk
-from jarvis.sessions.constants import HANGUP_TURN_COMPLETE
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
+from nexus.core.protocols import AudioChunk
+from nexus.sessions.constants import HANGUP_TURN_COMPLETE
+from nexus.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
 
 
 class _FakeTTS:
@@ -71,7 +71,7 @@ class _NeverWake:
 class _OneHitWake:
     async def detect(self, chunks: AsyncIterator[AudioChunk]) -> AsyncIterator[str]:
         await anext(chunks)
-        yield "jarvis"
+        yield "nexus"
 
 
 def _handoff_pipeline() -> SpeechPipeline:
@@ -501,7 +501,7 @@ async def test_manually_fed_buffer_finishes_without_hanging_consumer() -> None:
 @pytest.mark.asyncio
 async def test_buffer_resumes_metering_between_engine_consumers() -> None:
     """Realtime teardown must not flatten the bar before classic fallback."""
-    from jarvis.audio import mic_level
+    from nexus.audio import mic_level
 
     marker = AudioChunk(pcm=b"\x00\x10" * 320, sample_rate=16_000, timestamp_ns=1)
     buffer = pipeline_mod._SessionInputBuffer(initial=(marker,))  # noqa: SLF001

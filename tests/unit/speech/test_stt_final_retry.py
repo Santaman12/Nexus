@@ -6,7 +6,7 @@ fires a cloud-STT call every ~650 ms and shares one rate budget with this final
 call, so under speech the provider returns ``429 Too Many Requests`` — and the
 final call inherited it. ``_handle_utterance`` caught the error, logged it, and
 silently returned to LISTENING: the user's turn never reached the brain
-("Jarvis listens forever and never answers", intermittent because 429 is
+("Nexus listens forever and never answers", intermittent because 429 is
 bursty). That is an AD-OE6 violation ("zero silent drops").
 
 The probe stops the instant the VAD endpoint fires, so the rate window frees
@@ -22,9 +22,9 @@ import asyncio
 
 import pytest
 
-from jarvis.core.protocols import Transcript
-from jarvis.speech import pipeline as pipeline_mod
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import Transcript
+from nexus.speech import pipeline as pipeline_mod
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class _FakeResponse:
@@ -86,7 +86,7 @@ def _make_pipe(stt: object, *, timeout_s: float = 5.0) -> SpeechPipeline:
     return pipe
 
 
-_OK = Transcript(text="hallo jarvis", language="de", confidence=0.9, is_partial=False)
+_OK = Transcript(text="hallo nexus", language="de", confidence=0.9, is_partial=False)
 
 
 @pytest.mark.asyncio

@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 from tests.unit.realtime.test_session import FakeProvider, FakeSession, _cfg
 
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the Tk Jarvis orb draggable with LMB-hold-drag-release, persist the pinned position to `jarvis.toml`, and reset to taskbar anchor on double-click.
+**Goal:** Make the Tk Nexus orb draggable with LMB-hold-drag-release, persist the pinned position to `nexus.toml`, and reset to taskbar anchor on double-click.
 
 **Architecture:** Add Tk mouse bindings to the existing `OrbOverlay` canvas. Branch the 1500 ms auto-anchor-recheck on a new `_manual_pinned` flag. Vendor the proven math/persistence helpers from `OS-Level/src/overlay/mascot_position.py` into a new `ui/orb/drag_persistence.py` so production runtime has no cross-package import.
 
@@ -68,7 +68,7 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'ui.orb.drag_persisten
 Create `ui/orb/drag_persistence.py`:
 
 ```python
-"""Drag-and-pin persistence helpers for the Tk Jarvis orb.
+"""Drag-and-pin persistence helpers for the Tk Nexus orb.
 
 These are vendored from OS-Level/src/overlay/mascot_position.py to avoid
 cross-package sys.path manipulation at runtime. The dormant PySide6
@@ -480,7 +480,7 @@ logger = logging.getLogger(__name__)
 
 
 def load_position_from_toml(path: Path) -> Optional[MascotPosition]:
-    """Read [overlay.mascot] from jarvis.toml. None if file is missing."""
+    """Read [overlay.mascot] from nexus.toml. None if file is missing."""
     if not path.is_file():
         return None
     try:
@@ -823,7 +823,7 @@ DRAG_THRESHOLD_PX = 5
 ```python
 from dataclasses import dataclass
 
-from jarvis.core.config import DEFAULT_CONFIG_FILE as JARVIS_TOML_PATH
+from nexus.core.config import DEFAULT_CONFIG_FILE as NEXUS_TOML_PATH
 from ui.orb.drag_persistence import (
     MascotPosition,
     clamp_to_work_area,
@@ -961,7 +961,7 @@ git commit -m "feat(orb-drag): add drag state slots + DRAG_THRESHOLD_PX in OrbOv
         self._manual_pinned = True
         try:
             save_position_to_toml(
-                JARVIS_TOML_PATH,
+                NEXUS_TOML_PATH,
                 MascotPosition(
                     monitor=monitor_name,
                     x_relative=self._mascot_x - monitor_geo[0],
@@ -979,7 +979,7 @@ git commit -m "feat(orb-drag): add drag state slots + DRAG_THRESHOLD_PX in OrbOv
         self._manual_pinned = False
         self._drag_state = None
         try:
-            clear_position_in_toml(JARVIS_TOML_PATH)
+            clear_position_in_toml(NEXUS_TOML_PATH)
         except OSError as exc:
             print(f"[orb] clear_position_in_toml failed: {exc}")
         screen_w = self._root.winfo_screenwidth()
@@ -1074,7 +1074,7 @@ Replace the existing body with:
                         self._comment_bubble.update_anchor(clamped_x, clamped_y, screen_w)
                     try:
                         save_position_to_toml(
-                            JARVIS_TOML_PATH,
+                            NEXUS_TOML_PATH,
                             MascotPosition(
                                 monitor=monitor_name,
                                 x_relative=clamped_x - monitor_geo[0],
@@ -1142,7 +1142,7 @@ Replace it with:
         # the live Windows-taskbar-aligned default.
         screen_w = self._root.winfo_screenwidth()
         screen_h = self._root.winfo_screenheight()
-        persisted = load_position_from_toml(JARVIS_TOML_PATH)
+        persisted = load_position_from_toml(NEXUS_TOML_PATH)
         if persisted is not None and persisted.monitor:
             screens = screens_from_tk(self._root)
             placement = resolve_placement(persisted, screens, mascot_size_px=WIN_W)
@@ -1157,7 +1157,7 @@ Replace it with:
             else:
                 # Monitor gone — fall back to default, clear stale entry.
                 try:
-                    clear_position_in_toml(JARVIS_TOML_PATH)
+                    clear_position_in_toml(NEXUS_TOML_PATH)
                 except OSError:
                     pass
                 anchor = self._resolve_anchor(screen_w, screen_h)
@@ -1234,11 +1234,11 @@ def _make_overlay_with_fakes(tmp_path: Path, monkeypatch):
     ov._comment_bubble = MagicMock()
     ov._mascot_x = 1796
     ov._mascot_y = 940
-    # Patch the TOML path to a tmp file so we don't write into real jarvis.toml.
-    fake_toml = tmp_path / "jarvis.toml"
+    # Patch the TOML path to a tmp file so we don't write into real nexus.toml.
+    fake_toml = tmp_path / "nexus.toml"
     fake_toml.write_text("[overlay]\nenabled = true\n", encoding="utf-8")
     import ui.orb.overlay as overlay_mod
-    monkeypatch.setattr(overlay_mod, "JARVIS_TOML_PATH", fake_toml)
+    monkeypatch.setattr(overlay_mod, "NEXUS_TOML_PATH", fake_toml)
     # screens_from_tk → single 1920x1080 primary monitor named "FAKE1".
     monkeypatch.setattr(
         overlay_mod,
@@ -1390,10 +1390,10 @@ If no fixes were required, skip the commit.
 **Files:**
 - None modified — verification only.
 
-- [ ] **Step 1: Launch Jarvis**
+- [ ] **Step 1: Launch Nexus**
 
 ```
-Start-Process pythonw -ArgumentList "-m","jarvis.ui.web.launcher"
+Start-Process pythonw -ArgumentList "-m","nexus.ui.web.launcher"
 ```
 
 Wait ≈10 s for the orb to appear bottom-right.
@@ -1408,7 +1408,7 @@ Use `bh` (browser-harness) or direct mouse via PowerShell/`SendInput` to:
 - [ ] **Step 3: Persistence verification**
 
 ```
-Get-Content "<USER_HOME>/Desktop/Personal Jarvis/jarvis.toml" | Select-String "overlay.mascot" -Context 0,5
+Get-Content "<USER_HOME>/Desktop/Personal Nexus/nexus.toml" | Select-String "overlay.mascot" -Context 0,5
 ```
 
 Expected: section present with the dragged coordinates.
@@ -1418,7 +1418,7 @@ Expected: section present with the dragged coordinates.
 ```
 Get-Process pythonw | Stop-Process -Force
 Start-Sleep -Seconds 2
-Start-Process pythonw -ArgumentList "-m","jarvis.ui.web.launcher"
+Start-Process pythonw -ArgumentList "-m","nexus.ui.web.launcher"
 ```
 
 Wait. Orb must reappear at the **dragged** position, not the tray edge.
@@ -1428,7 +1428,7 @@ Wait. Orb must reappear at the **dragged** position, not the tray edge.
 Double-click the orb. Orb must jump back to the bottom-right tray position.
 
 ```
-Get-Content "<USER_HOME>/Desktop/Personal Jarvis/jarvis.toml" | Select-String "overlay.mascot" -Context 0,5
+Get-Content "<USER_HOME>/Desktop/Personal Nexus/nexus.toml" | Select-String "overlay.mascot" -Context 0,5
 ```
 
 Expected: section header may remain but the three position_* keys are gone.
@@ -1456,6 +1456,6 @@ git commit --allow-empty -m "chore(orb-drag): live-verified drag, persistence, r
 - [x] Spec §6 (edge cases) → Task 4 (clear + load fallback), Task 9 (clamp-on-recheck), Task 10 (missing-monitor stale-clear), Task 11 (Tk double-click ordering).
 - [x] Spec §7 (file structure) → exactly mirrored in "File Structure" above.
 - [x] Spec §8 (testing) → Tasks 11, 12, 13.
-- [x] Spec §9 (anti-patterns) → no subprocess (AP-1 ✓), no Tool.execute (AP-3 ✓), no LLM (AP-11 ✓), `JarvisConfig` is `extra=ignore` by default for unknown roots so AP-16 is not triggered (verified via `jarvis/core/config.py:922` — no `model_config` on root class).
+- [x] Spec §9 (anti-patterns) → no subprocess (AP-1 ✓), no Tool.execute (AP-3 ✓), no LLM (AP-11 ✓), `NexusConfig` is `extra=ignore` by default for unknown roots so AP-16 is not triggered (verified via `nexus/core/config.py:922` — no `model_config` on root class).
 - [x] No placeholders, no "TODO", no "similar to Task N".
-- [x] Type consistency: `MascotPosition`, `_ScreenSnapshot`, `ResolvedPlacement`, `_DragState`, `DRAG_THRESHOLD_PX`, `JARVIS_TOML_PATH`, `WIN_W` — all defined exactly once and referenced consistently.
+- [x] Type consistency: `MascotPosition`, `_ScreenSnapshot`, `ResolvedPlacement`, `_DragState`, `DRAG_THRESHOLD_PX`, `NEXUS_TOML_PATH`, `WIN_W` — all defined exactly once and referenced consistently.

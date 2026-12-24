@@ -15,7 +15,7 @@ from importlib import metadata
 
 import pytest
 
-from jarvis.core import entry_points as ep_module
+from nexus.core import entry_points as ep_module
 
 
 class _CountingSweep:
@@ -36,7 +36,7 @@ class _CountingSweep:
 @pytest.fixture
 def sweep(monkeypatch: pytest.MonkeyPatch) -> _CountingSweep:
     counting = _CountingSweep(
-        {"jarvis.stt": ["groq-api", "faster-whisper"], "jarvis.tts": ["piper"]}
+        {"nexus.stt": ["groq-api", "faster-whisper"], "nexus.tts": ["piper"]}
     )
     monkeypatch.setattr(metadata, "entry_points", counting)
     ep_module.invalidate()
@@ -46,37 +46,37 @@ def sweep(monkeypatch: pytest.MonkeyPatch) -> _CountingSweep:
 def test_repeated_lookups_hit_the_disk_once(sweep: _CountingSweep) -> None:
     """The whole point: N lookups, one sweep."""
     for _ in range(25):
-        names = [ep.name for ep in ep_module.entry_points_for("jarvis.stt")]
+        names = [ep.name for ep in ep_module.entry_points_for("nexus.stt")]
 
     assert names == ["groq-api", "faster-whisper"]
-    assert sweep.calls == ["jarvis.stt"]
+    assert sweep.calls == ["nexus.stt"]
 
 
 def test_each_group_is_cached_separately(sweep: _CountingSweep) -> None:
     """A per-group cache must not answer one group from another's entry."""
-    stt = [ep.name for ep in ep_module.entry_points_for("jarvis.stt")]
-    tts = [ep.name for ep in ep_module.entry_points_for("jarvis.tts")]
+    stt = [ep.name for ep in ep_module.entry_points_for("nexus.stt")]
+    tts = [ep.name for ep in ep_module.entry_points_for("nexus.tts")]
 
     assert stt == ["groq-api", "faster-whisper"]
     assert tts == ["piper"]
-    assert sweep.calls == ["jarvis.stt", "jarvis.tts"]
+    assert sweep.calls == ["nexus.stt", "nexus.tts"]
 
 
 def test_unknown_group_is_empty_and_still_cached(sweep: _CountingSweep) -> None:
     """A group nobody declared must not re-sweep on every miss."""
-    assert ep_module.entry_points_for("jarvis.nonexistent") == ()
-    assert ep_module.entry_points_for("jarvis.nonexistent") == ()
+    assert ep_module.entry_points_for("nexus.nonexistent") == ()
+    assert ep_module.entry_points_for("nexus.nonexistent") == ()
 
-    assert sweep.calls == ["jarvis.nonexistent"]
+    assert sweep.calls == ["nexus.nonexistent"]
 
 
 def test_invalidate_goes_back_to_disk(sweep: _CountingSweep) -> None:
     """The escape hatch for tests and in-process installs actually works."""
-    ep_module.entry_points_for("jarvis.stt")
+    ep_module.entry_points_for("nexus.stt")
     ep_module.invalidate()
-    ep_module.entry_points_for("jarvis.stt")
+    ep_module.entry_points_for("nexus.stt")
 
-    assert sweep.calls == ["jarvis.stt", "jarvis.stt"]
+    assert sweep.calls == ["nexus.stt", "nexus.stt"]
 
 
 def test_result_is_immutable(sweep: _CountingSweep) -> None:
@@ -85,7 +85,7 @@ def test_result_is_immutable(sweep: _CountingSweep) -> None:
     ``list_plugins`` and the STT loader both iterate the result; if one of them
     could sort or pop in place, the next caller would get a mutated catalogue.
     """
-    assert isinstance(ep_module.entry_points_for("jarvis.stt"), tuple)
+    assert isinstance(ep_module.entry_points_for("nexus.stt"), tuple)
 
 
 def test_concurrent_first_readers_sweep_once(sweep: _CountingSweep) -> None:
@@ -100,7 +100,7 @@ def test_concurrent_first_readers_sweep_once(sweep: _CountingSweep) -> None:
 
     def read() -> None:
         barrier.wait()
-        names = tuple(ep.name for ep in ep_module.entry_points_for("jarvis.stt"))
+        names = tuple(ep.name for ep in ep_module.entry_points_for("nexus.stt"))
         with lock:
             results.append(names)
 
@@ -110,7 +110,7 @@ def test_concurrent_first_readers_sweep_once(sweep: _CountingSweep) -> None:
     for thread in threads:
         thread.join()
 
-    assert sweep.calls == ["jarvis.stt"]
+    assert sweep.calls == ["nexus.stt"]
     assert results == [("groq-api", "faster-whisper")] * 8
 
 
@@ -118,15 +118,15 @@ def test_stt_loader_uses_the_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     """The captured stall came from the STT loader — pin that it is on the cache.
 
     Guards against a future edit reinstating a direct ``entry_points()`` call in
-    ``jarvis.plugins.stt``, which is what made a dictation start cost seconds.
+    ``nexus.plugins.stt``, which is what made a dictation start cost seconds.
     """
-    from jarvis.plugins import stt as stt_module
+    from nexus.plugins import stt as stt_module
 
-    counting = _CountingSweep({"jarvis.stt": ["groq-api"]})
+    counting = _CountingSweep({"nexus.stt": ["groq-api"]})
     monkeypatch.setattr(metadata, "entry_points", counting)
     ep_module.invalidate()
 
     for _ in range(10):
         stt_module._load_provider_class("no-such-provider")
 
-    assert counting.calls == ["jarvis.stt"]
+    assert counting.calls == ["nexus.stt"]

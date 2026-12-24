@@ -18,15 +18,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 import pytest_asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import load_config
-from jarvis.core.events import IdleEntered
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.recall import RecallStore
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.session_rollup import (
+from nexus.core.bus import EventBus
+from nexus.core.config import load_config
+from nexus.core.events import IdleEntered
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.recall import RecallStore
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.session_rollup import (
     SessionRollupResult,
     SessionRollupWorker,
 )
@@ -103,7 +103,7 @@ async def worker_stack(tmp_path: Path):
         encoding="utf-8",
     )
 
-    db_path = tmp_path / "jarvis.db"
+    db_path = tmp_path / "nexus.db"
     recall = RecallStore(db_path)
     await recall.open()
 
@@ -243,7 +243,7 @@ async def test_session_with_too_few_episodes_is_skipped(worker_stack):
     """One-episode "session" → no LLM call, no page, status reports the skip.
 
     Pins the SKIP branch independent of the production tuning of
-    ``min_episodes_for_rollup`` (set to 1 in jarvis.toml 2026-05-17 to
+    ``min_episodes_for_rollup`` (set to 1 in nexus.toml 2026-05-17 to
     raise throughput).  The fixture's load_config() picks up that
     production value, so we override the worker's config here to keep
     the SKIP branch testable.
@@ -483,7 +483,7 @@ async def test_llm_timeout_reports_failure_status(worker_stack):
     # ``brain.complete`` itself is left untouched — the timeout simulates
     # the worker's outer ``asyncio.wait_for`` firing before the stream
     # completes.
-    with patch("jarvis.memory.wiki.session_rollup.asyncio.wait_for", side_effect=asyncio.TimeoutError):
+    with patch("nexus.memory.wiki.session_rollup.asyncio.wait_for", side_effect=asyncio.TimeoutError):
         result = await worker.flush_session()
 
     assert result.status == "llm_failure"

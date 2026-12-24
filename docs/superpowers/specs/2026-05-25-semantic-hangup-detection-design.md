@@ -9,9 +9,9 @@
 
 ## 1. Problem
 
-Today Jarvis only ends a voice session reliably when the user says one of a fixed
-list of literal phrases ("auflegen", "leg auf", "tschüss", "bye jarvis", …). The  <!-- i18n-allow: German input vocabulary -->
-user wants Jarvis to **understand the intent to end the conversation**, not just
+Today Nexus only ends a voice session reliably when the user says one of a fixed
+list of literal phrases ("auflegen", "leg auf", "tschüss", "bye nexus", …). The  <!-- i18n-allow: German input vocabulary -->
+user wants Nexus to **understand the intent to end the conversation**, not just
 match a keyword — e.g. "Kannst du jetzt bitte gehen", "that's all for today,
 thanks", "ich glaube wir sind durch". This must work in both configured
 languages (German **and** English) and on **both** voice surfaces (the desktop
@@ -22,7 +22,7 @@ microphone pipeline and Twilio telephony).
 There are **two** voice surfaces, each with its own hang-up logic, and a
 semantic path already exists but is fragile.
 
-### 2.1 Microphone pipeline — `jarvis/speech/pipeline.py`
+### 2.1 Microphone pipeline — `nexus/speech/pipeline.py`
 
 Two layers:
 
@@ -31,17 +31,17 @@ Two layers:
    called (`pipeline.py:2224`). Fast and deterministic, but purely literal and
    German-heavy; English entries exist mostly as Whisper mis-transcription
    catches. Includes ambiguous-polite entries (`\bvielen\s+dank\b`,
-   `\bdanke jarvis\b`, `\bexit\b`, `\bquit\b`, `\bbeenden\b`) that can
+   `\bdanke nexus\b`, `\bexit\b`, `\bquit\b`, `\bbeenden\b`) that can
    false-fire.
 2. **Brain signal, post-brain** — the persona prompt
-   (`jarvis/brain/JARVIS_PERSONA.md:95-98`) instructs the brain: *"When the
+   (`nexus/brain/NEXUS_PERSONA.md:95-98`) instructs the brain: *"When the
    conversation ends or Alex dismisses you, reply with EXACTLY one of: EN:
    Goodbye, Alex. / DE: Auf Wiedersehen, Alex."* The pipeline then does an
    **exact normalized string compare** of the brain's response
    (`pipeline.py:2351` streamed, `pipeline.py:2432` non-streamed) and triggers
    hang-up on a match.
 
-### 2.2 Telephony — `jarvis/telephony/session.py`
+### 2.2 Telephony — `nexus/telephony/session.py`
 
 A self-contained, smaller regex copy (`session.py:69-88`, deliberately *not*
 importing `pipeline.HANGUP_RE` to avoid the forbidden `sounddevice` import).
@@ -57,7 +57,7 @@ that path **robust**, not to add a new classifier.
 
 Both surfaces share the same brain: telephony uses
 `build_default_brain(tier="router")` (`telephony_routes.py:346,714`), the same
-factory the mic path uses, and `BrainManager` loads `JARVIS_PERSONA.md`
+factory the mic path uses, and `BrainManager` loads `NEXUS_PERSONA.md`
 (including the hang-up contract) into the system prompt
 (`manager.py:813-817`). **One persona change therefore reaches both languages
 and both surfaces.**
@@ -99,20 +99,20 @@ Rejected alternatives:
 
 ## 5. Architecture
 
-### 5.1 New module — `jarvis/speech/hangup.py`
+### 5.1 New module — `nexus/speech/hangup.py`
 
 Standard-library only (`re`), no `sounddevice` import, importable by both the mic
-pipeline and telephony. `jarvis/speech/__init__.py` is empty, so importing
-`jarvis.speech.hangup` does **not** pull in the heavy pipeline module. This is
+pipeline and telephony. `nexus/speech/__init__.py` is empty, so importing
+`nexus.speech.hangup` does **not** pull in the heavy pipeline module. This is
 the single source of truth, replacing the two divergent regex copies.
 
 Exports:
 
 - `HANGUP_RE` — unified bilingual **explicit-command** regex (DE + EN). Cleaned
-  up: ambiguous-polite phrases (bare "vielen dank", "danke jarvis", "exit",
+  up: ambiguous-polite phrases (bare "vielen dank", "danke nexus", "exit",
   "quit", "beenden") are **removed** from the instant regex and delegated to the
   brain, which has conversational context and can honor "stay on" when unsure.
-  Unambiguous commands stay ("auflegen", "leg auf", "hang up", "goodbye jarvis",
+  Unambiguous commands stay ("auflegen", "leg auf", "hang up", "goodbye nexus",
   "good night", …).
 - `END_CALL_SIGNAL = "[[END_CALL]]"` — the control sentinel.
 - `contains_end_signal(text: str) -> bool` — substring detection.
@@ -126,31 +126,31 @@ Exports:
 
 ### 5.2 Edits
 
-- **`jarvis/speech/pipeline.py`** — import `HANGUP_RE`, `contains_end_signal`,
+- **`nexus/speech/pipeline.py`** — import `HANGUP_RE`, `contains_end_signal`,
   `strip_end_signal`, `is_legacy_farewell` from `hangup.py`; delete the inline
   `HANGUP_PATTERNS`/`HANGUP_RE`. Replace the two exact-match blocks
   (`:2351`, `:2432`) with `contains_end_signal(response) or
   is_legacy_farewell(normalized)`. Strip the sentinel before any TTS enqueue
   (both the streaming sentence-splitter path and the non-streaming `_speak`
   path).
-- **`jarvis/telephony/session.py`** — import `HANGUP_RE` from `hangup.py`
+- **`nexus/telephony/session.py`** — import `HANGUP_RE` from `hangup.py`
   (drops the local copy); add sentinel detection inside the
   `brain.generate_stream` loop (`:268`) — accumulate, strip the sentinel from
   chunks before TTS, and on `contains_end_signal` call
   `end(reason=..., status=CALL_COMPLETED)` after the farewell is spoken.
-- **`jarvis/brain/JARVIS_PERSONA.md`** — replace the exact-farewell contract
+- **`nexus/brain/NEXUS_PERSONA.md`** — replace the exact-farewell contract
   (`:18-25`, `:95-98`, `:133`) with the sentinel contract: the brain says a
   natural, short farewell and appends `[[END_CALL]]`. Add the conservative-bias
   rule: emit the sentinel **only** on a clear intent to end (explicit goodbye,
   dismissal, "you can go", "that's all for today"); when unsure, do not emit —
   keep talking or briefly ask. Bilingual examples (DE + EN).
-- **`jarvis/brain/output_filter.py`** — `scrub_for_voice` strips
+- **`nexus/brain/output_filter.py`** — `scrub_for_voice` strips
   `END_CALL_SIGNAL` as defense-in-depth, so the token can never reach TTS even
   if a detection site is missed.
 
 ### 5.3 Hang-up reason
 
-Reuse `HANGUP_VOICE_PATTERN` (`jarvis/sessions/constants.py:33`) for the mic
+Reuse `HANGUP_VOICE_PATTERN` (`nexus/sessions/constants.py:33`) for the mic
 path — its docstring already covers "or it was inferred from a closing intent".
 For telephony, reuse the existing reason constant used at `session.py:232`
 (`"hangup_phrase"`). **No new enum value** → no five-layer-drift work, no BUG-008

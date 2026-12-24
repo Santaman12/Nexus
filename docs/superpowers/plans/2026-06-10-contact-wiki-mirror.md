@@ -4,7 +4,7 @@
 
 **Goal:** Every contact in the user-curated address book gets a guaranteed, deterministically rendered wiki person page (`people/<slug>.md`) that stays in sync on create/edit, is archived on delete, and is healed by a boot-time reconciliation — with phones/emails/addresses deliberately kept out of the vault.
 
-**Architecture:** A module-level notification seam in `jarvis/contacts/notify.py` is the single choke point: `ContactStore.put()`/`delete()` call it after every successful write (covers REST routes AND the `contact-upsert` voice tool, which both funnel through the store). The wiki bootstrap registers a sink that publishes a new frozen `ContactChanged` event on the `EventBus`; an async subscriber (`ContactWikiMirror`) renders the page through the existing `AtomicWriter` (which keeps the FTS5 search index in sync, so `wiki-recall` finds the page). A managed block between HTML-comment markers separates mirror-owned base data from curator/human-owned learned content.
+**Architecture:** A module-level notification seam in `nexus/contacts/notify.py` is the single choke point: `ContactStore.put()`/`delete()` call it after every successful write (covers REST routes AND the `contact-upsert` voice tool, which both funnel through the store). The wiki bootstrap registers a sink that publishes a new frozen `ContactChanged` event on the `EventBus`; an async subscriber (`ContactWikiMirror`) renders the page through the existing `AtomicWriter` (which keeps the FTS5 search index in sync, so `wiki-recall` finds the page). A managed block between HTML-comment markers separates mirror-owned base data from curator/human-owned learned content.
 
 **Tech Stack:** Python 3.11, dataclasses, asyncio, existing `AtomicWriter`/`MarkdownPageRepository`/`EventBus`, pytest (asyncio_mode=auto), fakes not mocks.
 
@@ -14,35 +14,35 @@
 
 **Key API facts (verified):**
 - `EventBus.publish` is async; typed handlers MUST be `async def` (sync handlers are silently swallowed — known house gotcha).
-- `Event` base: `trace_id`/`timestamp_ns` have default factories, `source_layer: str = ""` (`jarvis/core/events.py:31-36`). All subclass fields need defaults (frozen, slots).
+- `Event` base: `trace_id`/`timestamp_ns` have default factories, `source_layer: str = ""` (`nexus/core/events.py:31-36`). All subclass fields need defaults (frozen, slots).
 - `AtomicWriter(vault_root, backup_dir, *, concurrent_edit_lock_seconds=...)`; `await writer.apply(updates, repo=repo)` → `WriteResult(applied, skipped_due_to_recent_edit, failed_validation, backup_path, blocked_pii)`. It maintains the `wiki_fts` index for applied/archived pages.
 - **30-second concurrent-edit lock:** a page written <30 s ago is SKIPPED on the next apply. The mirror itself triggers this on rapid successive edits → the mirror must retry once after a delay (injectable for tests).
-- `PageUpdate(target_path, operation, new_body, rename_from=None, reason="")`, operation ∈ create|update|rename|archive (`jarvis/memory/wiki/protocols.py:39-51`). Archive op moves the page out of the live vault (see `_do_archive`, `jarvis/memory/wiki/atomic_writer.py:464` — read it once before Task 5 to confirm the destination folder name for the test assertion).
-- `MarkdownPageRepository()` from `jarvis/memory/wiki/page.py` is the real repo used by tests (`tests/unit/memory/wiki/test_consolidator.py:36,123`).
+- `PageUpdate(target_path, operation, new_body, rename_from=None, reason="")`, operation ∈ create|update|rename|archive (`nexus/memory/wiki/protocols.py:39-51`). Archive op moves the page out of the live vault (see `_do_archive`, `nexus/memory/wiki/atomic_writer.py:464` — read it once before Task 5 to confirm the destination folder name for the test assertion).
+- `MarkdownPageRepository()` from `nexus/memory/wiki/page.py` is the real repo used by tests (`tests/unit/memory/wiki/test_consolidator.py:36,123`).
 - `ContactStore(base_dir=tmp_path)` is test-injectable; `put(slug=None → create)`, `update()` and `upsert()` both funnel into `put(slug=...)`, `delete(slug)` unlinks.
-- `parse_frontmatter(text) -> (meta, body)` / `write_frontmatter(meta, body) -> str` from `jarvis.memory.frontmatter` (already used by the contact store).
-- `bootstrap_wiki_integration` (`jarvis/memory/wiki/integration.py:186`) has `bus`, `repo`, `vault_path`; the curator's `AtomicWriter` is built inside `_build_curator` (`integration.py:673-680`) — Task 7 lifts it out so mirror + curator share one writer (one serial lock, one FTS connection).
+- `parse_frontmatter(text) -> (meta, body)` / `write_frontmatter(meta, body) -> str` from `nexus.memory.frontmatter` (already used by the contact store).
+- `bootstrap_wiki_integration` (`nexus/memory/wiki/integration.py:186`) has `bus`, `repo`, `vault_path`; the curator's `AtomicWriter` is built inside `_build_curator` (`integration.py:673-680`) — Task 7 lifts it out so mirror + curator share one writer (one serial lock, one FTS connection).
 - `WikiIntegrationHandle` (`integration.py:91`) is a dataclass with optional fields + `shutdown()`.
 
-**Conventions that apply:** English-only artifacts; TDD; `pwsh`/`powershell scripts/preflight.ps1` already green; commit only files this plan touches (parallel sessions have unrelated dirty files — NEVER `git add -A`); `jarvis/core/events.py` is dirty from a parallel session — append the new event class at a clean location and stage only hunks belonging to this feature is NOT possible with plain `git add`, so: events.py is currently modified — coordinate by appending the class and committing the whole file is forbidden; instead use `git add -p`-free approach: verify with `git diff jarvis/core/events.py` that the only NEW hunk is ours; if foreign hunks exist, commit must wait — see Task 2 Step 5 note.
+**Conventions that apply:** English-only artifacts; TDD; `pwsh`/`powershell scripts/preflight.ps1` already green; commit only files this plan touches (parallel sessions have unrelated dirty files — NEVER `git add -A`); `nexus/core/events.py` is dirty from a parallel session — append the new event class at a clean location and stage only hunks belonging to this feature is NOT possible with plain `git add`, so: events.py is currently modified — coordinate by appending the class and committing the whole file is forbidden; instead use `git add -p`-free approach: verify with `git diff nexus/core/events.py` that the only NEW hunk is ours; if foreign hunks exist, commit must wait — see Task 2 Step 5 note.
 
 ---
 
-### Task 1: Contact-change notification seam (`jarvis/contacts/notify.py`)
+### Task 1: Contact-change notification seam (`nexus/contacts/notify.py`)
 
 **Files:**
-- Create: `jarvis/contacts/notify.py`
+- Create: `nexus/contacts/notify.py`
 - Test: `tests/unit/contacts/test_notify.py`
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-"""Tests for the contact-change notification seam (jarvis/contacts/notify.py)."""
+"""Tests for the contact-change notification seam (nexus/contacts/notify.py)."""
 from __future__ import annotations
 
 import pytest
 
-from jarvis.contacts import notify
+from nexus.contacts import notify
 
 
 @pytest.fixture(autouse=True)
@@ -93,7 +93,7 @@ def test_clear_sink_stops_delivery():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/contacts/test_notify.py -v`
-Expected: FAIL/ERROR with `ModuleNotFoundError: No module named 'jarvis.contacts.notify'` (if `tests/unit/contacts/` lacks an `__init__.py` and other test dirs have one, mirror the convention).
+Expected: FAIL/ERROR with `ModuleNotFoundError: No module named 'nexus.contacts.notify'` (if `tests/unit/contacts/` lacks an `__init__.py` and other test dirs have one, mirror the convention).
 
 - [ ] **Step 3: Write the implementation**
 
@@ -161,7 +161,7 @@ Expected: 6 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/contacts/notify.py tests/unit/contacts/test_notify.py
+git add nexus/contacts/notify.py tests/unit/contacts/test_notify.py
 git commit -m "feat(contacts): contact-change notification seam"
 ```
 
@@ -170,7 +170,7 @@ git commit -m "feat(contacts): contact-change notification seam"
 ### Task 2: `ContactChanged` event
 
 **Files:**
-- Modify: `jarvis/core/events.py` (append near the other domain events, e.g. after `ProfileUpdated` around line 224-240)
+- Modify: `nexus/core/events.py` (append near the other domain events, e.g. after `ProfileUpdated` around line 224-240)
 - Test: `tests/unit/contacts/test_contact_changed_event.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -183,8 +183,8 @@ import dataclasses
 
 import pytest
 
-from jarvis.contacts.notify import CONTACT_CHANGE_ACTIONS
-from jarvis.core.events import ContactChanged, Event
+from nexus.contacts.notify import CONTACT_CHANGE_ACTIONS
+from nexus.core.events import ContactChanged, Event
 
 
 def test_contact_changed_is_frozen_event_with_trace():
@@ -210,16 +210,16 @@ Expected: FAIL with `ImportError: cannot import name 'ContactChanged'`.
 
 - [ ] **Step 3: Add the event class**
 
-Append in `jarvis/core/events.py` directly after the `ProfileUpdated` class:
+Append in `nexus/core/events.py` directly after the `ProfileUpdated` class:
 
 ```python
 @dataclass(frozen=True, slots=True)
 class ContactChanged(Event):
     """A contact in the user-curated address book was written or removed.
 
-    Emitted (via ``jarvis.contacts.notify``) after every successful
+    Emitted (via ``nexus.contacts.notify``) after every successful
     ``ContactStore`` write. ``action`` vocabulary is owned by
-    ``jarvis.contacts.notify.CONTACT_CHANGE_ACTIONS``:
+    ``nexus.contacts.notify.CONTACT_CHANGE_ACTIONS``:
     ``created`` | ``updated`` | ``deleted``.
     Consumed by the wiki contact mirror (deterministic person-page sync).
     """
@@ -235,15 +235,15 @@ Expected: 2 passed.
 
 - [ ] **Step 5: Commit (parallel-session guard)**
 
-`jarvis/core/events.py` is dirty from a parallel session. Before staging, run
-`git diff jarvis/core/events.py` and inspect. If the ONLY change is the new
+`nexus/core/events.py` is dirty from a parallel session. Before staging, run
+`git diff nexus/core/events.py` and inspect. If the ONLY change is the new
 `ContactChanged` hunk, stage and commit the file. If foreign hunks exist, stage
-selectively (`git add -p` is unavailable in this harness — instead: `git stash push -- jarvis/core/events.py` is FORBIDDEN with parallel sessions; the safe fallback is `git diff > nul` review and committing the file anyway is FORBIDDEN). Resolution: if foreign hunks exist, commit ONLY the test file now and fold the events.py hunk into the Task 9 final commit with an explicit note in the commit body listing the foreign hunks left unstaged — or, if the foreign hunks are themselves complete and green, leave events.py uncommitted and proceed; the feature commits stay clean either way.
+selectively (`git add -p` is unavailable in this harness — instead: `git stash push -- nexus/core/events.py` is FORBIDDEN with parallel sessions; the safe fallback is `git diff > nul` review and committing the file anyway is FORBIDDEN). Resolution: if foreign hunks exist, commit ONLY the test file now and fold the events.py hunk into the Task 9 final commit with an explicit note in the commit body listing the foreign hunks left unstaged — or, if the foreign hunks are themselves complete and green, leave events.py uncommitted and proceed; the feature commits stay clean either way.
 
 ```bash
 git add tests/unit/contacts/test_contact_changed_event.py
-git diff jarvis/core/events.py   # review: ours-only → also add events.py
-git add jarvis/core/events.py    # ONLY if ours-only (see above)
+git diff nexus/core/events.py   # review: ours-only → also add events.py
+git add nexus/core/events.py    # ONLY if ours-only (see above)
 git commit -m "feat(events): ContactChanged event for contact write fan-out"
 ```
 
@@ -252,7 +252,7 @@ git commit -m "feat(events): ContactChanged event for contact write fan-out"
 ### Task 3: `ContactStore` emits notifications
 
 **Files:**
-- Modify: `jarvis/contacts/store.py` (import + `put()` + `delete()`)
+- Modify: `nexus/contacts/store.py` (import + `put()` + `delete()`)
 - Test: `tests/unit/contacts/test_store_notify.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -263,8 +263,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.contacts import notify
-from jarvis.contacts.store import ContactStore
+from nexus.contacts import notify
+from nexus.contacts.store import ContactStore
 
 
 @pytest.fixture(autouse=True)
@@ -334,13 +334,13 @@ Expected: the `emits` tests FAIL (`seen == []`); `test_delete_missing_emits_noth
 
 - [ ] **Step 3: Implement emission in the store**
 
-In `jarvis/contacts/store.py`, add the import below the existing relative import (`from .schema import normalize_relationship`):
+In `nexus/contacts/store.py`, add the import below the existing relative import (`from .schema import normalize_relationship`):
 
 ```python
 from .notify import notify_contact_changed
 ```
 
-In `put()` (currently `jarvis/contacts/store.py:323-377`): record whether this is a create, then notify after the successful write. Replace
+In `put()` (currently `nexus/contacts/store.py:323-377`): record whether this is a create, then notify after the successful write. Replace
 
 ```python
         if slug is None:
@@ -370,7 +370,7 @@ with
         return Contact.load(self._path(slug))
 ```
 
-In `delete()` (currently `jarvis/contacts/store.py:403-409`): capture the name before unlinking, notify only on a real removal:
+In `delete()` (currently `nexus/contacts/store.py:403-409`): capture the name before unlinking, notify only on a real removal:
 
 ```python
     def delete(self, slug: str) -> bool:
@@ -394,7 +394,7 @@ Expected: all pass (no sink registered in existing tests → no-op).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/contacts/store.py tests/unit/contacts/test_store_notify.py
+git add nexus/contacts/store.py tests/unit/contacts/test_store_notify.py
 git commit -m "feat(contacts): emit change notifications from ContactStore writes"
 ```
 
@@ -403,7 +403,7 @@ git commit -m "feat(contacts): emit change notifications from ContactStore write
 ### Task 4: Page rendering (managed block, preservation, PII exclusion)
 
 **Files:**
-- Create: `jarvis/memory/wiki/contact_mirror.py` (rendering functions only in this task)
+- Create: `nexus/memory/wiki/contact_mirror.py` (rendering functions only in this task)
 - Test: `tests/unit/memory/wiki/test_contact_mirror_render.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -412,9 +412,9 @@ git commit -m "feat(contacts): emit change notifications from ContactStore write
 """Rendering for the contact mirror: managed block, preservation, PII exclusion."""
 from __future__ import annotations
 
-from jarvis.contacts.store import ContactStore
-from jarvis.memory.frontmatter import parse_frontmatter
-from jarvis.memory.wiki.contact_mirror import (
+from nexus.contacts.store import ContactStore
+from nexus.memory.frontmatter import parse_frontmatter
+from nexus.memory.wiki.contact_mirror import (
     MANAGED_BLOCK_END,
     MANAGED_BLOCK_START,
     extract_managed_block,
@@ -506,11 +506,11 @@ match, build the curated text via `write_frontmatter({**meta, "tags": ["vip"]}, 
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/unit/memory/wiki/test_contact_mirror_render.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'jarvis.memory.wiki.contact_mirror'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'nexus.memory.wiki.contact_mirror'`.
 
 - [ ] **Step 3: Implement the rendering functions**
 
-Create `jarvis/memory/wiki/contact_mirror.py`:
+Create `nexus/memory/wiki/contact_mirror.py`:
 
 ```python
 """Deterministic Contact → Wiki person-page mirror.
@@ -527,10 +527,10 @@ owners, separated by HTML-comment markers:
 
 Privacy rule (spec §Non-Goals): phone numbers, e-mail addresses and street
 addresses are deliberately NOT mirrored. The vault is broadly searched and
-handed to Jarvis-Agents; base data stays in ``data/contacts/`` and is fetched on
+handed to Nexus-Agents; base data stays in ``data/contacts/`` and is fetched on
 demand via the ``contact-lookup`` tool.
 
-Writes go through the shared :class:`~jarvis.memory.wiki.atomic_writer.AtomicWriter`
+Writes go through the shared :class:`~nexus.memory.wiki.atomic_writer.AtomicWriter`
 so backups, the secret guard, and the ``wiki_fts`` search index stay correct —
 ``wiki-recall`` finds a new person page immediately.
 """
@@ -540,7 +540,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from jarvis.memory.frontmatter import parse_frontmatter, write_frontmatter
+from nexus.memory.frontmatter import parse_frontmatter, write_frontmatter
 
 log = logging.getLogger(__name__)
 
@@ -556,7 +556,7 @@ _MIRROR_META_KEYS = ("type", "contact_slug", "relationship", "aliases", "last_sy
 
 
 def render_managed_block(contact: Any) -> str:
-    """Render the mirror-owned block from a ``jarvis.contacts.store.Contact``.
+    """Render the mirror-owned block from a ``nexus.contacts.store.Contact``.
 
     Deliberately excludes emails/phones/address (privacy rule, see module
     docstring). Deterministic: equal contact data → equal block, which is what
@@ -637,7 +637,7 @@ implementation — not the privacy/preservation assertions.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror_render.py
+git add nexus/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror_render.py
 git commit -m "feat(wiki): contact mirror page rendering with managed block"
 ```
 
@@ -646,10 +646,10 @@ git commit -m "feat(wiki): contact mirror page rendering with managed block"
 ### Task 5: `ContactWikiMirror` — sync, archive, reconcile, skip-retry
 
 **Files:**
-- Modify: `jarvis/memory/wiki/contact_mirror.py` (append the class)
+- Modify: `nexus/memory/wiki/contact_mirror.py` (append the class)
 - Test: `tests/unit/memory/wiki/test_contact_mirror.py`
 
-**Pre-step:** read `jarvis/memory/wiki/atomic_writer.py:464-476` (`_do_archive`) once and note the archive destination folder (expected: `_archive/` inside the vault). Use the actual folder name in `test_archive_moves_page_to_archive`.
+**Pre-step:** read `nexus/memory/wiki/atomic_writer.py:464-476` (`_do_archive`) once and note the archive destination folder (expected: `_archive/` inside the vault). Use the actual folder name in `test_archive_moves_page_to_archive`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -662,10 +662,10 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.contacts.store import ContactStore
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.contact_mirror import ContactWikiMirror
-from jarvis.memory.wiki.page import MarkdownPageRepository
+from nexus.contacts.store import ContactStore
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.contact_mirror import ContactWikiMirror
+from nexus.memory.wiki.page import MarkdownPageRepository
 
 
 @pytest.fixture()
@@ -753,7 +753,7 @@ async def test_reconcile_heals_missing_and_is_idempotent(env):
 
 async def test_on_contact_changed_routes_actions(env):
     vault, store, mirror = env
-    from jarvis.core.events import ContactChanged
+    from nexus.core.events import ContactChanged
 
     contact = store.put(name="ExampleContact")
     await mirror.on_contact_changed(
@@ -797,7 +797,7 @@ async def test_skip_due_to_recent_edit_retries_once(tmp_path):
 Run: `pytest tests/unit/memory/wiki/test_contact_mirror.py -v`
 Expected: FAIL with `ImportError: cannot import name 'ContactWikiMirror'`.
 
-- [ ] **Step 3: Implement the class** (append to `jarvis/memory/wiki/contact_mirror.py`)
+- [ ] **Step 3: Implement the class** (append to `nexus/memory/wiki/contact_mirror.py`)
 
 Add to the imports at the top:
 
@@ -805,7 +805,7 @@ Add to the imports at the top:
 import asyncio
 from pathlib import Path
 
-from jarvis.memory.wiki.protocols import PageUpdate
+from nexus.memory.wiki.protocols import PageUpdate
 ```
 
 Append the class:
@@ -946,7 +946,7 @@ Expected: all pass (the retry test takes ~0.5 s by design).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror.py
+git add nexus/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror.py
 git commit -m "feat(wiki): ContactWikiMirror sync/archive/reconcile via AtomicWriter"
 ```
 
@@ -955,7 +955,7 @@ git commit -m "feat(wiki): ContactWikiMirror sync/archive/reconcile via AtomicWr
 ### Task 6: `wire_contact_mirror` — bus subscription + store→bus sink
 
 **Files:**
-- Modify: `jarvis/memory/wiki/contact_mirror.py` (append the wiring function)
+- Modify: `nexus/memory/wiki/contact_mirror.py` (append the wiring function)
 - Test: `tests/unit/memory/wiki/test_contact_mirror_wiring.py`
 
 - [ ] **Step 1: Write the failing tests**
@@ -968,12 +968,12 @@ import asyncio
 
 import pytest
 
-from jarvis.contacts import notify
-from jarvis.contacts.store import ContactStore
-from jarvis.core.bus import EventBus
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.contact_mirror import wire_contact_mirror
-from jarvis.memory.wiki.page import MarkdownPageRepository
+from nexus.contacts import notify
+from nexus.contacts.store import ContactStore
+from nexus.core.bus import EventBus
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.contact_mirror import wire_contact_mirror
+from nexus.memory.wiki.page import MarkdownPageRepository
 
 
 @pytest.fixture(autouse=True)
@@ -1044,7 +1044,7 @@ async def test_cleanup_detaches_everything(tmp_path):
 Run: `pytest tests/unit/memory/wiki/test_contact_mirror_wiring.py -v`
 Expected: FAIL with `ImportError: cannot import name 'wire_contact_mirror'`.
 
-- [ ] **Step 3: Implement** (append to `jarvis/memory/wiki/contact_mirror.py`)
+- [ ] **Step 3: Implement** (append to `nexus/memory/wiki/contact_mirror.py`)
 
 Add to the imports: `from collections.abc import Callable`.
 
@@ -1065,12 +1065,12 @@ def wire_contact_mirror(
     so it schedules ``bus.publish`` thread-safely onto the captured loop.
     Returns ``(mirror, cleanup)``; ``cleanup`` detaches sink + subscription.
     """
-    from jarvis.contacts.notify import (
+    from nexus.contacts.notify import (
         clear_contact_change_sink,
         set_contact_change_sink,
     )
-    from jarvis.contacts.store import ContactStore
-    from jarvis.core.events import ContactChanged
+    from nexus.contacts.store import ContactStore
+    from nexus.core.events import ContactChanged
 
     if store is None:
         store = ContactStore()
@@ -1117,7 +1117,7 @@ Expected: 2 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror_wiring.py
+git add nexus/memory/wiki/contact_mirror.py tests/unit/memory/wiki/test_contact_mirror_wiring.py
 git commit -m "feat(wiki): wire contact mirror into bus + contact notify sink"
 ```
 
@@ -1126,7 +1126,7 @@ git commit -m "feat(wiki): wire contact mirror into bus + contact notify sink"
 ### Task 7: Bootstrap integration + handle teardown
 
 **Files:**
-- Modify: `jarvis/memory/wiki/integration.py`
+- Modify: `nexus/memory/wiki/integration.py`
   - `_build_curator` (line 662): accept a shared writer
   - `bootstrap_wiki_integration` (line 186): build writer, wire mirror, start reconciliation task
   - `WikiIntegrationHandle` (line 91): new fields + shutdown steps
@@ -1138,7 +1138,7 @@ git commit -m "feat(wiki): wire contact mirror into bus + contact notify sink"
 """Bootstrap regression: handle teardown tolerates the new mirror fields."""
 from __future__ import annotations
 
-from jarvis.memory.wiki.integration import WikiIntegrationHandle
+from nexus.memory.wiki.integration import WikiIntegrationHandle
 
 
 async def test_noop_handle_shutdown_with_mirror_fields():
@@ -1198,7 +1198,7 @@ with
 (replace the current `curator = _build_curator(...)` call around line 241):
 
 ```python
-    from jarvis.memory.wiki.atomic_writer import AtomicWriter
+    from nexus.memory.wiki.atomic_writer import AtomicWriter
 
     shared_writer = AtomicWriter(
         vault_root=vault_path, backup_dir=vault_path.parent / "wiki-backups"
@@ -1222,7 +1222,7 @@ fully guarded, never boot-fatal, never on the voice path (AP-9):
     contact_mirror_cleanup: Callable[[], None] | None = None
     contact_reconcile_task: "asyncio.Task[Any] | None" = None
     try:
-        from jarvis.memory.wiki.contact_mirror import wire_contact_mirror
+        from nexus.memory.wiki.contact_mirror import wire_contact_mirror
 
         contact_mirror, contact_mirror_cleanup = wire_contact_mirror(
             bus=bus, vault_root=vault_path, writer=shared_writer, repo=repo,
@@ -1277,7 +1277,7 @@ Expected: all pass, including pre-existing `test_integration*`/bootstrap tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/memory/wiki/integration.py tests/unit/memory/wiki/test_contact_mirror_bootstrap.py
+git add nexus/memory/wiki/integration.py tests/unit/memory/wiki/test_contact_mirror_bootstrap.py
 git commit -m "feat(wiki): bootstrap wires contact mirror with shared writer + teardown"
 ```
 
@@ -1286,7 +1286,7 @@ git commit -m "feat(wiki): bootstrap wires contact mirror with shared writer + t
 ### Task 8: schema.md — teach the curator about `people/`
 
 **Files:**
-- Modify: `jarvis/memory/wiki/templates/schema.md` (canonical, ships with the package)
+- Modify: `nexus/memory/wiki/templates/schema.md` (canonical, ships with the package)
 - Modify: `wiki/obsidian-vault/schema.md` (the live vault — only seeded when absent, so it must be edited too)
 
 - [ ] **Step 1: Read both files** and find the folder-taxonomy section (the one describing `entities/`, `concepts/`, ...). Match its exact formatting style.
@@ -1312,7 +1312,7 @@ the wiki; they live in the address book and are resolved on demand via the
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/memory/wiki/templates/schema.md wiki/obsidian-vault/schema.md
+git add nexus/memory/wiki/templates/schema.md wiki/obsidian-vault/schema.md
 git commit -m "docs(wiki): document people/ person pages + managed block in schema"
 ```
 
@@ -1327,7 +1327,7 @@ Expected: all green (note pre-existing failures NOT caused by this change — ve
 
 - [ ] **Step 2: Lint**
 
-Run: `ruff check jarvis/contacts/ jarvis/memory/wiki/contact_mirror.py jarvis/memory/wiki/integration.py jarvis/core/events.py && ruff format --check jarvis/contacts/notify.py jarvis/memory/wiki/contact_mirror.py`
+Run: `ruff check nexus/contacts/ nexus/memory/wiki/contact_mirror.py nexus/memory/wiki/integration.py nexus/core/events.py && ruff format --check nexus/contacts/notify.py nexus/memory/wiki/contact_mirror.py`
 Expected: clean.
 
 - [ ] **Step 3: Amend the spec** — in `docs/superpowers/specs/2026-06-10-contact-wiki-mirror-design.md` §"2. Emission points", replace the routes/tool wording with the implemented store-level choke point:
@@ -1337,7 +1337,7 @@ Expected: clean.
 
 Both write paths (REST routes and the `contact-upsert` voice tool) funnel into
 `ContactStore.put()` / `delete()`, so emission lives there: after every
-successful write the store calls `jarvis.contacts.notify.notify_contact_changed`,
+successful write the store calls `nexus.contacts.notify.notify_contact_changed`,
 a module-level sink registered during wiki bootstrap (no sink → no-op). The
 sink publishes the frozen `ContactChanged` event thread-safely onto the
 running loop (REST routes run in FastAPI's threadpool).
@@ -1350,4 +1350,4 @@ git add docs/superpowers/specs/2026-06-10-contact-wiki-mirror-design.md docs/sup
 git commit -m "docs(specs): contact mirror — store-level emission amendment + plan"
 ```
 
-- [ ] **Step 5: Live smoke note** — the running app needs a restart to pick up the new code (editable install, BUG-006 class). After restart: create a contact in the UI → `wiki/obsidian-vault/people/<slug>.md` must appear; ask Jarvis "was weißt du über <name>?" → `wiki-recall` should hit the page. <!-- i18n-allow: quoted German voice-trigger example -->
+- [ ] **Step 5: Live smoke note** — the running app needs a restart to pick up the new code (editable install, BUG-006 class). After restart: create a contact in the UI → `wiki/obsidian-vault/people/<slug>.md` must appear; ask Nexus "was weißt du über <name>?" → `wiki-recall` should hit the page. <!-- i18n-allow: quoted German voice-trigger example -->

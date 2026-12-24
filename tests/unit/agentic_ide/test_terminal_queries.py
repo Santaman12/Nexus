@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import Registry
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 #: What a CLI asks on startup: device attributes, then the screen colours.

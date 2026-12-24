@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain import ollama_names as names
+from nexus.brain import ollama_names as names
 
 
 @pytest.mark.parametrize(
@@ -64,9 +64,9 @@ def test_hugging_face_imports_keep_their_source() -> None:
     assert shown.quant == "Q4_K_M"
 
 
-def test_alias_kind_tells_jarvis_profiles_from_downloads() -> None:
+def test_alias_kind_tells_nexus_profiles_from_downloads() -> None:
     assert names.alias_kind("ornith:9b-voice-32k") == "voice_profile"
-    assert names.alias_kind("ornith-9b-jarvis-04c5d3f6:latest") == "tune_profile"
+    assert names.alias_kind("ornith-9b-nexus-04c5d3f6:latest") == "tune_profile"
     assert names.alias_kind("ornith:9b") == ""
     assert names.alias_kind("qwen3.5:4b-voice-8k") == "voice_profile"
 
@@ -76,10 +76,10 @@ def test_base_of_folds_aliases_back_onto_their_download() -> None:
     assert names.base_of("ornith:9b-voice-32k:latest") == "ornith:9b"
     # A Tune profile folded ':' into '-'; the installed candidate says which.
     assert (
-        names.base_of("ornith-9b-jarvis-04c5d3f6:latest", ["ornith:9b", "qwen3.5:4b"])
+        names.base_of("ornith-9b-nexus-04c5d3f6:latest", ["ornith:9b", "qwen3.5:4b"])
         == "ornith:9b"
     )
-    assert names.base_of("ornith-9b-jarvis-04c5d3f6", []) == "ornith-9b"
+    assert names.base_of("ornith-9b-nexus-04c5d3f6", []) == "ornith-9b"
     assert names.base_of("qwen3.5:4b", ["qwen3.5:4b"]) == "qwen3.5:4b"
 
 

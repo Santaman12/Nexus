@@ -11,10 +11,10 @@ CI/pre-push instead of the user's day.
 
 Anchors and budgets (override via env for slower CI boxes):
 - window: spawn -> the UI shell serves (``median_wall_ms``).
-  Budget ``JARVIS_BOOT_BUDGET_WINDOW_MS`` (default 8000; measured median on
+  Budget ``NEXUS_BOOT_BUDGET_WINDOW_MS`` (default 8000; measured median on
   the reference box: ~1.2-2.2 s).
 - voice TTU: spawn -> ``VOICE_USABLE_MS`` (wake model warmed + VAD + TTS up).
-  Budget ``JARVIS_BOOT_BUDGET_VOICE_MS`` (default 20000; clean 5-run median
+  Budget ``NEXUS_BOOT_BUDGET_VOICE_MS`` (default 20000; clean 5-run median
   on the reference box after the prefetch+prime work: 5.1 s). Checked only
   when the host can run the voice stack (audio device present) — a headless
   CI box checks the window anchor and skips voice honestly instead of faking
@@ -62,7 +62,7 @@ def _macos_microphone_granted() -> bool:
     if sys.platform != "darwin":
         return True
     try:
-        from jarvis.platform.permissions import (  # noqa: PLC0415
+        from nexus.platform.permissions import (  # noqa: PLC0415
             PermissionId,
             PermissionState,
             SystemPermissionPort,
@@ -88,14 +88,14 @@ def _audio_capable() -> bool:
 
 def main() -> int:
     window_budget = float(
-        os.environ.get("JARVIS_BOOT_BUDGET_WINDOW_MS", DEFAULT_WINDOW_BUDGET_MS)
+        os.environ.get("NEXUS_BOOT_BUDGET_WINDOW_MS", DEFAULT_WINDOW_BUDGET_MS)
     )
     voice_budget = float(
-        os.environ.get("JARVIS_BOOT_BUDGET_VOICE_MS", DEFAULT_VOICE_BUDGET_MS)
+        os.environ.get("NEXUS_BOOT_BUDGET_VOICE_MS", DEFAULT_VOICE_BUDGET_MS)
     )
     interactive_budget = float(
         os.environ.get(
-            "JARVIS_BOOT_BUDGET_INTERACTIVE_MS", DEFAULT_INTERACTIVE_BUDGET_MS
+            "NEXUS_BOOT_BUDGET_INTERACTIVE_MS", DEFAULT_INTERACTIVE_BUDGET_MS
         )
     )
     if not HARNESS.exists():

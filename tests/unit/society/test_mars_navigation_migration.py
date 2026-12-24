@@ -6,11 +6,11 @@ import copy
 
 import pytest
 
-from jarvis.society.mars.models import StationError
-from jarvis.society.mars.navigation import NavigationGraph
-from jarvis.society.mars.navigation_models import MoveCommand, NavigationState
-from jarvis.society.mars.navigation_service import MarsNavigationService
-from jarvis.society.mars.navigation_store import MarsNavigationStore
+from nexus.society.mars.models import StationError
+from nexus.society.mars.navigation import NavigationGraph
+from nexus.society.mars.navigation_models import MoveCommand, NavigationState
+from nexus.society.mars.navigation_service import MarsNavigationService
+from nexus.society.mars.navigation_store import MarsNavigationStore
 
 
 def source():

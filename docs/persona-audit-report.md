@@ -13,7 +13,7 @@
 - **Overall status: YELLOW** — Implementation is broadly present and tests are green, but **systemic A1 violations in the prompt layer** and **TTS-bypass paths outside of `pipeline.py`** undermine the persona's effectiveness. The output filter is a band-aid, not the fix.
 - **DoD fulfillment rate: 8 of 12** mandate items strictly fulfilled; 4 ⚠️/☐ partial or open.
 - **CRITICAL findings: 2** (A1 spec conflict, mission-voice TTS bypass).
-- **Recommendation: FIX FIRST** before manual voice acceptance — the output filter currently scrubs the symptoms, but `JARVIS_PERSONA.md:139-143` and `router.py:202` actively teach the LLM to say "Sir." Plus `missions/voice/listener.py:88` bypasses the filter entirely.
+- **Recommendation: FIX FIRST** before manual voice acceptance — the output filter currently scrubs the symptoms, but `NEXUS_PERSONA.md:139-143` and `router.py:202` actively teach the LLM to say "Sir." Plus `missions/voice/listener.py:88` bypasses the filter entirely.
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase | Conformant | Gaps | Severity |
 |-------|---------|--------|----------|
 | 1 Output filter | ⚠️ | TTS-bypass paths in `tasks/runner.py:254` + `missions/voice/listener.py:88`; prose-style tool args (`X with utterance is Y …`) not covered by the filter | HIGH |
-| 2 Persona hardening | ⚠️ | ECHO-PARAPHRASE section present, but the **same file** (`JARVIS_PERSONA.md:139-143`) has a HYBRID RULE that contradicts A1 | CRITICAL |
+| 2 Persona hardening | ⚠️ | ECHO-PARAPHRASE section present, but the **same file** (`NEXUS_PERSONA.md:139-143`) has a HYBRID RULE that contradicts A1 | CRITICAL |
 | 3 Routing fix | ☑ | Routing tests 32/32 green; tool filter is genuinely enforced in `factory.py:147+151`; D9 protection extended to `dispatch-with-review` | OK |
 | 4 Plausibility | ☑ | API + 5 mandate cases + Failure-Mode-3 + config + edge cases (12/12 tests). Whitelist bypass implemented (`tool_executor.py:88-89`). | OK |
 | 5 Vision anticipation | ☑ | `vision_context.py` with ENV+config gating, 250-ms timeout, Failure-Mode-4. Latency probe p95 5.85 ms (in pywinauto fallback mode). | OK |
@@ -36,10 +36,10 @@
 
 #### F-AUDIT-1 — A1 spec conflict between mandate and prompt layer
 
-- **Description:** Mandate A1: "Alex instead of Sir, never Sir." This requirement is correctly entered in `JARVIS_PERSONA.md:33` ("never 'Sir,' never 'Mr. Stark,' never 'Tony,' never 'boss.'"). **But the same file** contains, in lines 136-148, the "SIR / ALEX HYBRID RULE," which explicitly prescribes "Sir" for Jarvis-Agent ceremonies:
+- **Description:** Mandate A1: "Alex instead of Sir, never Sir." This requirement is correctly entered in `NEXUS_PERSONA.md:33` ("never 'Sir,' never 'Mr. Stark,' never 'Tony,' never 'boss.'"). **But the same file** contains, in lines 136-148, the "SIR / ALEX HYBRID RULE," which explicitly prescribes "Sir" for Nexus-Agent ceremonies:
 
   ```
-  jarvis/brain/JARVIS_PERSONA.md:139-143
+  nexus/brain/NEXUS_PERSONA.md:139-143
     Default-Anrede ist "Alex" (wie oben). Ausnahme: bei bestimmten  <!-- i18n-allow -->
     Zeremonien nutze "Sir" — das macht die Delegations-Momente besonders:  <!-- i18n-allow -->
     - Sub-Agent-Spawn: "Sir, ich starte einen Sub-Agent, der ..."  <!-- i18n-allow -->
@@ -50,31 +50,31 @@
   Plus `router.py:200-202` contains the literal sentence as an example in the LLM system prompt:
 
   ```
-  jarvis/brain/router.py:200-202
+  nexus/brain/router.py:200-202
     Die Sprachansage wird daraus automatisch:  <!-- i18n-allow -->
         "Sir, ich starte einen Sub-Agent, der <action> <target>."  <!-- i18n-allow -->
   ```
 
   Plus `gemini_test_brain.py` is entirely "Sir"-centric (line 38: "Address the user as 'Sir'", line 53: `HANGUP_SIGNAL = "Goodbye, Sir."`).
 
-- **Evidence:** `grep -n '\bSir\b' jarvis/brain/`.
+- **Evidence:** `grep -n '\bSir\b' nexus/brain/`.
 - **Effect:** The LLM sees **contradictory instructions** in the system prompt — sometimes "never Sir," sometimes "use Sir on spawn." The fact that the probe of 2026-04-28 returned scenario 03 + 07 literally as "Sir, ich starte einen Sub-Agent" ("Sir, I am starting a sub-agent") is **not a brain bug**, but a direct consequence of the prompt content. The output filter (`SIR_OPENER_RE`/`SIR_TAIL_RE`) scrubs the symptom but does not fix the root cause.
-- **Recommended fix:** (a) **delete** the `JARVIS_PERSONA.md:136-148` HYBRID RULE section; (b) change the `router.py:200-202` example to "Einen Augenblick, Alex" ("One moment, Alex"); (c) migrate the `gemini_test_brain.py` "Sir" hangup signal to a "Alex" variant, or mark the test brain as deprecated.
+- **Recommended fix:** (a) **delete** the `NEXUS_PERSONA.md:136-148` HYBRID RULE section; (b) change the `router.py:200-202` example to "Einen Augenblick, Alex" ("One moment, Alex"); (c) migrate the `gemini_test_brain.py` "Sir" hangup signal to a "Alex" variant, or mark the test brain as deprecated.
 - **Effort:** small (3 files, ~10 lines).
 
 #### F-AUDIT-2 — Mission-voice listener bypasses `scrub_for_voice` entirely
 
-- **Description:** `jarvis/missions/voice/listener.py:88` calls `await self._tts(text, lang)` directly — with **no** `scrub_for_voice` beforehand. `text` comes from `self._render(env, lang)`, which renders mission-approved summaries (`MissionApproved.summary_de`/`summary_en`) and similar. The Phase 6 self-healing worker (`docs/adr/0009`) uses this path for voice readback.
+- **Description:** `nexus/missions/voice/listener.py:88` calls `await self._tts(text, lang)` directly — with **no** `scrub_for_voice` beforehand. `text` comes from `self._render(env, lang)`, which renders mission-approved summaries (`MissionApproved.summary_de`/`summary_en`) and similar. The Phase 6 self-healing worker (`docs/adr/0009`) uses this path for voice readback.
 - **Evidence:**
 
   ```
-  jarvis/missions/voice/listener.py:88
+  nexus/missions/voice/listener.py:88
       await self._tts(text, lang)
   ```
 
-  Plus `grep "scrub_for_voice" jarvis/missions/` returns **0 hits**.
+  Plus `grep "scrub_for_voice" nexus/missions/` returns **0 hits**.
 - **Effect:** If a mission output contains tool-use markup, "Sir" address, engineering jargon, etc., it goes to TTS **unfiltered**. Phase-6 self-healing is a new code path that was built without persona-refactor awareness.
-- **Recommended fix:** Adjust `listener.py:88` so that `text` runs through `scrub_for_voice(text, language=lang)` before it goes to `self._tts`. Plus check `jarvis/missions/voice/readback.py` for direct "Sir" strings.
+- **Recommended fix:** Adjust `listener.py:88` so that `text` runs through `scrub_for_voice(text, language=lang)` before it goes to `self._tts`. Plus check `nexus/missions/voice/readback.py` for direct "Sir" strings.
 - **Effort:** small (1 file, ~5 lines + 1 test).
 
 ### HIGH Findings
@@ -82,7 +82,7 @@
 #### F-AUDIT-3 — `tasks/runner.py:254` — TTS bypass for workflow speak actions
 
 - **Description:** The tasks runner calls `await _aiter_safe(self._tts.synthesize(action.text))` without `scrub_for_voice`. `action.text` comes from the workflow definition. If a workflow turns brain output into a speak action (e.g. via a skill), it runs unfiltered.
-- **Evidence:** `jarvis/tasks/runner.py:254`.
+- **Evidence:** `nexus/tasks/runner.py:254`.
 - **Effect:** MEDIUM, because current workflows presumably do not route any brain outputs into speak text. But this is a **defense-in-depth gap** — new workflows could accidentally use the path.
 - **Recommended fix:** Protect `runner.py:254` `action.text` with `scrub_for_voice(action.text)` (with the language param from the action context or default `de`).
 - **Effort:** small (1 file, ~3 lines).
@@ -92,7 +92,7 @@
 - **Description:** The probe run of 2026-04-29 scenario 07 returned:
 
   ```
-  Jarvis: spawn_sub_jarvis with utterance is Analysiere das gesamte
+  Nexus: spawn_sub_nexus with utterance is Analysiere das gesamte
   Projektverzeichnis. context_hints is ["Vollständige Projektstruktur erfassen", ...]
   action is das gesamte Projektverzeichnis analysiert target is aktuellen
   Arbeitsordner
@@ -101,7 +101,7 @@
   This is a **prose-style tool-args description** — not JSON, not YAML with `:`, not XML. The filter covers FN calls with `(...)`, JSON with `{...}`, KW args with `(key='val')`, XML with `<tag>`, YAML with `key:` — but not **"X with utterance is Y context_hints is Z"** as a natural-language enumeration.
 - **Evidence:** Probe output `b5orf95a1.output:79`.
 - **Effect:** The brain can describe its tool calls in prose, and the user hears the engineering garbage verbatim. The probe heuristic does not catch this (no anti-pattern match).
-- **Recommended fix:** A new pattern for `\b(spawn_sub_jarvis|dispatch_to_harness|...) with .* is .*` (case-insensitive). Plus `context_hints is`/`utterance is`/`action is`/`target is` as explicit anti-words.
+- **Recommended fix:** A new pattern for `\b(spawn_sub_nexus|dispatch_to_harness|...) with .* is .*` (case-insensitive). Plus `context_hints is`/`utterance is`/`action is`/`target is` as explicit anti-words.
 - **Effort:** small (output_filter.py + 1-2 new tests).
 
 #### F-AUDIT-5 — `test_announcement_bridge.py` × 3 broken by the output filter
@@ -133,8 +133,8 @@
 
 #### F-AUDIT-7 — Comment in `factory.py:24-27` contradicts the code
 
-- **Description:** The comment says "EXACTLY four tools — see `router.py:SYSTEM_PROMPT` (`Tool-Set: nur ``bash`` (run_shell), ``screenshot``, ``multi_spawn``, ``spawn_sub_jarvis```)`". Code reality (lines 34-45) has **6 tools** + 3 self-mod = 9. The ADR-0011 Phase-7/8 amendment explains this, but the doc comment in the code was not synchronized.
-- **Evidence:** `jarvis/brain/factory.py:24-45`.
+- **Description:** The comment says "EXACTLY four tools — see `router.py:SYSTEM_PROMPT` (`Tool-Set: nur ``bash`` (run_shell), ``screenshot``, ``multi_spawn``, ``spawn_sub_nexus```)`". Code reality (lines 34-45) has **6 tools** + 3 self-mod = 9. The ADR-0011 Phase-7/8 amendment explains this, but the doc comment in the code was not synchronized.
+- **Evidence:** `nexus/brain/factory.py:24-45`.
 - **Effect:** Future reviewers read the comment, think "only 4 tools are allowed," and are surprised by the 6-tools code.
 - **Recommended fix:** Update the comment ("Pure-dispatcher set: 6 tools — see ADR-0011 Phase-7/8 amendment").
 - **Effort:** trivial (1 file, 4 lines).
@@ -143,7 +143,7 @@
 
 #### F-AUDIT-8 — Tier-default models do not exist
 
-- **Description:** `manager.py:TIER_DEFAULTS_BY_PROVIDER["sub_jarvis"]["gemini"] = "gemini-2.5-pro"` — but the probe uses `gemini-3-flash` and `gemini-3.1-pro-preview`, both 404. Plus `grok-4.1-fast` 404.
+- **Description:** `manager.py:TIER_DEFAULTS_BY_PROVIDER["sub_nexus"]["gemini"] = "gemini-2.5-pro"` — but the probe uses `gemini-3-flash` and `gemini-3.1-pro-preview`, both 404. Plus `grok-4.1-fast` 404.
 - **Evidence:** Probe output lines 76, 97 (404 errors).
 - **Effect:** The provider fallback chain crashes through, and the brain returns an "all providers unreachable" error instead of real output.
 - **Recommended fix:** Verify and update the model defaults against the current provider API.
@@ -151,8 +151,8 @@
 
 #### F-AUDIT-9 — `manager.py:534` contradicts the "Sir" HYBRID RULE
 
-- **Description:** `jarvis/brain/manager.py:534` lists `'Selbstverstaendlich, Sir.'` ("Of course, Sir.") as a forbidden phrase in the anti-greeter filter. This matches mandate A1 — but conflicts with the `JARVIS_PERSONA.md:139-143` HYBRID RULE, which describes "Sir, ich starte einen Sub-Agent" ("Sir, I am starting a sub-agent") as desired.
-- **Evidence:** `manager.py:534` vs. `JARVIS_PERSONA.md:141`.
+- **Description:** `nexus/brain/manager.py:534` lists `'Selbstverstaendlich, Sir.'` ("Of course, Sir.") as a forbidden phrase in the anti-greeter filter. This matches mandate A1 — but conflicts with the `NEXUS_PERSONA.md:139-143` HYBRID RULE, which describes "Sir, ich starte einen Sub-Agent" ("Sir, I am starting a sub-agent") as desired.
+- **Evidence:** `manager.py:534` vs. `NEXUS_PERSONA.md:141`.
 - **Effect:** Inconsistent spec — the brain gets contradictory instructions.
 - **Recommended fix:** Resolve together with F-AUDIT-1 (delete the HYBRID RULE, then `manager.py:534` matches the persona spec again).
 - **Effort:** together with F-AUDIT-1.
@@ -204,7 +204,7 @@
 
 ### Manual smoke test (subprocess spawn count)
 
-- **Echo mode** (`JARVIS_BRAIN=echo`): `build_default_brain(tier='router')(text='Hallo')` returns `"Echo: Hallo"` — 0 subprocess spawns ✅.
+- **Echo mode** (`NEXUS_BRAIN=echo`): `build_default_brain(tier='router')(text='Hallo')` returns `"Echo: Hallo"` — 0 subprocess spawns ✅.
 - **Production path without mic access:** indirectly via `tests/unit/brain/test_routing.py::test_smalltalk_dispatches_zero_spawn_calls × 5` deterministically green.
 
 ---
@@ -218,7 +218,7 @@
 | 3 | Tool filter only declared, not genuinely enforced | **No** | `factory.py:147+151`: `allow = ROUTER_TOOLS if tier == "router" else SUB_TOOLS` + `if ep.name not in allow: continue` |
 | 4 | Smoke test bypasses the tool filter | **No** | Echo-mode test green; D9 test `test_recursive_tools_only_in_router` covers 2 tools |
 | 5 | Output-filter bypass paths | **YES** — F-AUDIT-2 + F-AUDIT-3 | `missions/voice/listener.py:88` and `tasks/runner.py:254` bypass `scrub_for_voice` entirely |
-| 6 | Spec-vs-reality drift in step 0 | **YES** — F-AUDIT-1 | `JARVIS_PERSONA.md:139-143` HYBRID RULE contradicts mandate A1; `router.py:202` teaches "Sir" as an example; **`docs/persona-research.md` did not capture this** — the step-0 analysis was superficial because it did not audit the prompt content itself |
+| 6 | Spec-vs-reality drift in step 0 | **YES** — F-AUDIT-1 | `NEXUS_PERSONA.md:139-143` HYBRID RULE contradicts mandate A1; `router.py:202` teaches "Sir" as an example; **`docs/persona-research.md` did not capture this** — the step-0 analysis was superficial because it did not audit the prompt content itself |
 | 7 | LLM calls in the output filter | **No** | `output_filter.py` only imports `re` + `dataclass` — regex-only, deterministic |
 
 **Summary of trust-verify gaps: 3 of 7 are real findings** (F-AUDIT-1, F-AUDIT-2, F-AUDIT-3) — all are **bypass vectors or spec conflicts** that the implementer either overlooked or deliberately did not fix.
@@ -230,7 +230,7 @@
 | # | DoD item | Status | Evidence |
 |---|---|---|---|
 | 1 | `pytest -v` passes, no regressions | ⚠️ | 11 fail / 2159 pass / 6 skip. **3 of those** are refactor-induced breaks (F-AUDIT-5). The mandate STOP ">5" does not trigger, but 3 breaks are not "no regressions." |
-| 2 | `python -m jarvis` starts without error | ☐ | not run in the audit; `voice-acceptance-brief.md` flags F-10 as blocking |
+| 2 | `python -m nexus` starts without error | ☐ | not run in the audit; `voice-acceptance-brief.md` flags F-10 as blocking |
 | 3 | `voice_e2e_probe`: 0 anti-pattern hits | ⚠️ | 0 reported, but **probe not reproducible** due to API quota (F-AUDIT-6) |
 | 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ⚠️ | 6 % today (irrelevant: brain unreachable); earlier probe (19:17) showed 44 % |
 | 5 | `voice_e2e_probe`: hangup contract green | ☐ | **MISS** today — due to brain failure, not a persona bug |
@@ -306,7 +306,7 @@ After the audit was cleared, a separate implementation session worked through th
 
 ### 9.2 Spec-consistency wins
 
-- **A1 is now homogeneous:** `JARVIS_PERSONA.md` no longer contradicts itself (HYBRID RULE gone). The router prompt example says "Einen Augenblick, Alex." ("One moment, Alex.") instead of "Sir, ich starte einen Sub-Agent" ("Sir, I am starting a sub-agent"). `gemini_test_brain.py` HANGUP_SIGNAL is `"Goodbye, Alex."`. Mission readback all 30+ templates to "Alex." The output filter scrubs "Sir" as additional defense-in-depth.
+- **A1 is now homogeneous:** `NEXUS_PERSONA.md` no longer contradicts itself (HYBRID RULE gone). The router prompt example says "Einen Augenblick, Alex." ("One moment, Alex.") instead of "Sir, ich starte einen Sub-Agent" ("Sir, I am starting a sub-agent"). `gemini_test_brain.py` HANGUP_SIGNAL is `"Goodbye, Alex."`. Mission readback all 30+ templates to "Alex." The output filter scrubs "Sir" as additional defense-in-depth.
 - **TTS paths are consistently filtered:** `pipeline.py` (path #1+#2) already had `scrub_for_voice`; `missions/voice/listener.py:88` and `tasks/runner.py:254` now too. Three TTS-bypass paths closed.
 - **The test suite is mandate-A1-consistent:** no tests expect "Sir" as output anymore. `test_no_template_contains_sir_anywhere` as a strict guard against regression.
 
@@ -333,6 +333,6 @@ After the audit was cleared, a separate implementation session worked through th
 
 **Status: GREEN for manual voice acceptance.** Both CRITICAL findings (F-AUDIT-1, F-AUDIT-2) are fixed, as are three HIGH findings (F-AUDIT-3, F-AUDIT-4, F-AUDIT-5). The two remaining MEDIUM/LOW findings are outside the refactor scope (provider setup, brain-default audit).
 
-Voice acceptance can now be carried out with `docs/voice-acceptance-brief.md`, as soon as F-10 (`jarvis.clis.risk_integration`) is fixed.
+Voice acceptance can now be carried out with `docs/voice-acceptance-brief.md`, as soon as F-10 (`nexus.clis.risk_integration`) is fixed.
 
 **End of fix pass.**

@@ -1,11 +1,11 @@
-"""Unit tests for jarvis.agents.registry.JarvisAgentRegistry.
+"""Unit tests for nexus.agents.registry.NexusAgentRegistry.
 
 Covers:
-- Event ingestion per event type (9 types: JarvisAgentTask*, BrainTurn*, ToolCall*,
+- Event ingestion per event type (9 types: NexusAgentTask*, BrainTurn*, ToolCall*,
   Harness* — the latter two as combined pairs).
 - Parent-child linking via ``parent_trace_id``.
 - Heuristic parent linking for HarnessDispatched (newest running
-  Jarvis-Agent worker).
+  Nexus-Agent worker).
 - tree() vs. snapshot() vs. to_json().
 - TTL-based removal after completion.
 - Tolerant behavior on orphan events (parent not yet registered).
@@ -17,20 +17,20 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.agents import AgentNode, JarvisAgentRegistry
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.agents import AgentNode, NexusAgentRegistry
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     BrainTurnCompleted,
     BrainTurnStarted,
     HarnessCompleted,
     HarnessDispatched,
-    JarvisAgentReviewTriggered,
-    JarvisAgentTaskCompleted,
-    JarvisAgentTaskStarted,
+    NexusAgentReviewTriggered,
+    NexusAgentTaskCompleted,
+    NexusAgentTaskStarted,
     ToolCallCompleted,
     ToolCallStarted,
 )
-from jarvis.core.protocols import HarnessResult
+from nexus.core.protocols import HarnessResult
 
 
 @pytest.fixture
@@ -39,18 +39,18 @@ def bus() -> EventBus:
 
 
 @pytest.fixture
-def registry(bus: EventBus) -> JarvisAgentRegistry:
-    return JarvisAgentRegistry(bus, ttl_completed_s=3600).attach()
+def registry(bus: EventBus) -> NexusAgentRegistry:
+    return NexusAgentRegistry(bus, ttl_completed_s=3600).attach()
 
 
 # ────────────────────────────────────────────────────────────────
-# Sub-Jarvis lifecycle
+# Sub-Nexus lifecycle
 # ────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_task_started_creates_running_node(
+async def test_nexus_agent_task_started_creates_running_node(
     bus: EventBus,
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Deterministic brand: the node name follows the wake-word-derived
@@ -58,11 +58,11 @@ async def test_jarvis_agent_task_started_creates_running_node(
     # (a test keyed to the maintainer's own wake word would be the exact
     # anti-pattern this feature exists to prevent).
     monkeypatch.setattr(
-        "jarvis.agents.registry._agent_display_name", lambda: "Nova-Agent"
+        "nexus.agents.registry._agent_display_name", lambda: "Nova-Agent"
     )
     tid = uuid4()
     await bus.publish(
-        JarvisAgentTaskStarted(
+        NexusAgentTaskStarted(
             trace_id=tid,
             utterance="build me a Flask app",
             context_hints=["Port 8000", "single file"],
@@ -74,7 +74,7 @@ async def test_jarvis_agent_task_started_creates_running_node(
     snap = registry.snapshot()
     assert len(snap) == 1
     node = snap[tid.hex]
-    assert node.kind == "jarvis_agent"
+    assert node.kind == "nexus_agent"
     assert node.status == "running"
     assert node.utterance == "build me a Flask app"
     assert node.context_hints == ["Port 8000", "single file"]
@@ -85,17 +85,17 @@ async def test_jarvis_agent_task_started_creates_running_node(
     # structured fields above for internal aggregation.
     assert node.name == "Nova-Agent"
     assert "opus" not in node.name
-    assert "Jarvis-Agent" not in node.name
+    assert "Nexus-Agent" not in node.name
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_task_completed_marks_success_with_metrics(
-    bus: EventBus, registry: JarvisAgentRegistry
+async def test_nexus_agent_task_completed_marks_success_with_metrics(
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid, provider="claude-api", model="haiku"))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid, provider="claude-api", model="haiku"))
     await bus.publish(
-        JarvisAgentTaskCompleted(
+        NexusAgentTaskCompleted(
             trace_id=tid,
             success=True,
             summary="Done",
@@ -112,13 +112,13 @@ async def test_jarvis_agent_task_completed_marks_success_with_metrics(
 
 
 @pytest.mark.asyncio
-async def test_jarvis_agent_task_failed_marks_failed_with_error(
-    bus: EventBus, registry: JarvisAgentRegistry
+async def test_nexus_agent_task_failed_marks_failed_with_error(
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid))
     await bus.publish(
-        JarvisAgentTaskCompleted(
+        NexusAgentTaskCompleted(
             trace_id=tid,
             success=False,
             error="timeout after 1800s",
@@ -132,33 +132,33 @@ async def test_jarvis_agent_task_failed_marks_failed_with_error(
 
 @pytest.mark.asyncio
 async def test_review_triggered_updates_iteration_counter(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid))
-    await bus.publish(JarvisAgentReviewTriggered(trace_id=tid, iteration=1))
-    await bus.publish(JarvisAgentReviewTriggered(trace_id=tid, iteration=2))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid))
+    await bus.publish(NexusAgentReviewTriggered(trace_id=tid, iteration=1))
+    await bus.publish(NexusAgentReviewTriggered(trace_id=tid, iteration=2))
     node = registry.snapshot()[tid.hex]
     assert node.review_iterations == 2
 
 
 # ────────────────────────────────────────────────────────────────
-# Brain-turn aggregation (into the newest Sub-Jarvis)
+# Brain-turn aggregation (into the newest Sub-Nexus)
 # ────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_brain_turn_tokens_aggregate_into_newest_jarvis_agent(
-    bus: EventBus, registry: JarvisAgentRegistry
+async def test_brain_turn_tokens_aggregate_into_newest_nexus_agent(
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     sj = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=sj, provider="gemini", model="opus"))
+    await bus.publish(NexusAgentTaskStarted(trace_id=sj, provider="gemini", model="opus"))
     await bus.publish(
         BrainTurnStarted(
             trace_id=uuid4(),
             parent_trace_id=sj,
             provider="gemini",
             model="opus",
-            system_prompt_preview="You are the Sub-Jarvis",
+            system_prompt_preview="You are the Sub-Nexus",
         )
     )
     await bus.publish(
@@ -169,7 +169,7 @@ async def test_brain_turn_tokens_aggregate_into_newest_jarvis_agent(
     assert node.tokens_out == 320
     assert node.cost_usd == pytest.approx(0.034)
     # The system_prompt_preview ended up in parent.prompts
-    assert any("You are the Sub-Jarvis" in p for p in node.prompts)
+    assert any("You are the Sub-Nexus" in p for p in node.prompts)
 
 
 # ────────────────────────────────────────────────────────────────
@@ -178,11 +178,11 @@ async def test_brain_turn_tokens_aggregate_into_newest_jarvis_agent(
 
 @pytest.mark.asyncio
 async def test_tool_call_started_appends_to_parent(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     sj = uuid4()
     tc = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=sj))
+    await bus.publish(NexusAgentTaskStarted(trace_id=sj))
     await bus.publish(
         ToolCallStarted(
             trace_id=tc,
@@ -199,11 +199,11 @@ async def test_tool_call_started_appends_to_parent(
 
 @pytest.mark.asyncio
 async def test_tool_call_completed_updates_matching_entry(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     sj = uuid4()
     tc = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=sj))
+    await bus.publish(NexusAgentTaskStarted(trace_id=sj))
     await bus.publish(
         ToolCallStarted(trace_id=tc, parent_trace_id=sj, tool_name="run_shell", args_preview="ls")
     )
@@ -224,12 +224,12 @@ async def test_tool_call_completed_updates_matching_entry(
 # ────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_harness_dispatched_links_to_newest_running_jarvis_agent(
-    bus: EventBus, registry: JarvisAgentRegistry
+async def test_harness_dispatched_links_to_newest_running_nexus_agent(
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     sj = uuid4()
     harness = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=sj, provider="gemini", model="opus"))
+    await bus.publish(NexusAgentTaskStarted(trace_id=sj, provider="gemini", model="opus"))
     await bus.publish(HarnessDispatched(trace_id=harness, harness="openclaw"))
 
     snap = registry.snapshot()
@@ -242,11 +242,11 @@ async def test_harness_dispatched_links_to_newest_running_jarvis_agent(
 
 @pytest.mark.asyncio
 async def test_harness_completed_nonzero_exit_marks_failed(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     sj = uuid4()
     h = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=sj))
+    await bus.publish(NexusAgentTaskStarted(trace_id=sj))
     await bus.publish(HarnessDispatched(trace_id=h, harness="openclaw"))
     await bus.publish(
         HarnessCompleted(
@@ -268,11 +268,11 @@ async def test_harness_completed_nonzero_exit_marks_failed(
 
 @pytest.mark.asyncio
 async def test_tree_returns_only_root_nodes(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
     root_sj = uuid4()
     harness = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=root_sj))
+    await bus.publish(NexusAgentTaskStarted(trace_id=root_sj))
     await bus.publish(HarnessDispatched(trace_id=harness, harness="openclaw"))
 
     tree = registry.tree()
@@ -282,9 +282,9 @@ async def test_tree_returns_only_root_nodes(
 
 @pytest.mark.asyncio
 async def test_to_json_is_serializable_shape(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
-    await bus.publish(JarvisAgentTaskStarted(trace_id=uuid4(), utterance="x"))
+    await bus.publish(NexusAgentTaskStarted(trace_id=uuid4(), utterance="x"))
     payload = registry.to_json()
     assert "roots" in payload
     assert "all" in payload
@@ -301,10 +301,10 @@ async def test_to_json_is_serializable_shape(
 
 @pytest.mark.asyncio
 async def test_clear_removes_all_nodes(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
-    await bus.publish(JarvisAgentTaskStarted(trace_id=uuid4()))
-    await bus.publish(JarvisAgentTaskStarted(trace_id=uuid4()))
+    await bus.publish(NexusAgentTaskStarted(trace_id=uuid4()))
+    await bus.publish(NexusAgentTaskStarted(trace_id=uuid4()))
     assert len(registry.snapshot()) == 2
     registry.clear()
     assert len(registry.snapshot()) == 0
@@ -317,10 +317,10 @@ async def test_clear_removes_all_nodes(
 @pytest.mark.asyncio
 async def test_ttl_removes_completed_node_after_timeout(bus: EventBus) -> None:
     # Very short TTL for the test
-    reg = JarvisAgentRegistry(bus, ttl_completed_s=0).attach()
+    reg = NexusAgentRegistry(bus, ttl_completed_s=0).attach()
     tid = uuid4()
-    await bus.publish(JarvisAgentTaskStarted(trace_id=tid))
-    await bus.publish(JarvisAgentTaskCompleted(trace_id=tid, success=True))
+    await bus.publish(NexusAgentTaskStarted(trace_id=tid))
+    await bus.publish(NexusAgentTaskCompleted(trace_id=tid, success=True))
     # Yield an event-loop round so the cleanup task runs
     await asyncio.sleep(0.05)
     assert tid.hex not in reg.snapshot()
@@ -328,9 +328,9 @@ async def test_ttl_removes_completed_node_after_timeout(bus: EventBus) -> None:
 
 @pytest.mark.asyncio
 async def test_orphan_child_tolerated_without_parent(
-    bus: EventBus, registry: JarvisAgentRegistry
+    bus: EventBus, registry: NexusAgentRegistry
 ) -> None:
-    # HarnessDispatched without a running Sub-Jarvis → harness as root (parent=None)
+    # HarnessDispatched without a running Sub-Nexus → harness as root (parent=None)
     h = uuid4()
     await bus.publish(HarnessDispatched(trace_id=h, harness="openclaw"))
     node = registry.snapshot()[h.hex]
@@ -342,7 +342,7 @@ async def test_orphan_child_tolerated_without_parent(
 @pytest.mark.asyncio
 async def test_agent_node_default_fields_are_empty() -> None:
     """Regression guard: AgentNode defaults are JSON-safe and empty."""
-    node = AgentNode(trace_id="x", kind="jarvis_agent", name="test")
+    node = AgentNode(trace_id="x", kind="nexus_agent", name="test")
     assert node.context_hints == []
     assert node.prompts == []
     assert node.tool_calls == []
@@ -355,12 +355,12 @@ async def test_agent_node_default_fields_are_empty() -> None:
 
 
 @pytest.mark.asyncio
-async def test_mission_bus_bridge_creates_jarvis_agent_node(
-    registry: JarvisAgentRegistry,
+async def test_mission_bus_bridge_creates_nexus_agent_node(
+    registry: NexusAgentRegistry,
 ) -> None:
-    """attach_mission_bus: MissionDispatched -> AgentNode of kind=jarvis_agent."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    """attach_mission_bus: MissionDispatched -> AgentNode of kind=nexus_agent."""
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionApproved,
         MissionDispatched,
@@ -374,7 +374,7 @@ async def test_mission_bus_bridge_creates_jarvis_agent_node(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="hello world", language="de"),
         )
@@ -384,7 +384,7 @@ async def test_mission_bus_bridge_creates_jarvis_agent_node(
     tid = mission_id.replace("-", "")
     assert tid in snap, f"mission node not created. snap={snap.keys()}"
     node = snap[tid]
-    assert node.kind == "jarvis_agent"
+    assert node.kind == "nexus_agent"
     assert node.status == "running"
     assert node.utterance == "hello world"
 
@@ -413,11 +413,11 @@ async def test_mission_bus_bridge_creates_jarvis_agent_node(
 
 @pytest.mark.asyncio
 async def test_mission_bus_bridge_failed_marks_failed(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
     """MissionFailed -> status=failed, error captured."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         MissionFailed,
@@ -431,7 +431,7 @@ async def test_mission_bus_bridge_failed_marks_failed(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="boom", language="de"),
         )
@@ -455,11 +455,11 @@ async def test_mission_bus_bridge_failed_marks_failed(
 
 @pytest.mark.asyncio
 async def test_mission_bus_bridge_cancelled_marks_tree_cancelled(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
     """Mission cancellation stays distinct from worker or critic failure."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionCancelled,
         MissionDispatched,
@@ -475,7 +475,7 @@ async def test_mission_bus_bridge_cancelled_marks_tree_cancelled(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="cancel me", language="en"),
         )
@@ -516,11 +516,11 @@ async def test_mission_bus_bridge_cancelled_marks_tree_cancelled(
 
 @pytest.mark.asyncio
 async def test_mission_bus_bridge_is_idempotent(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
     """attach_mission_bus twice must not double-subscribe."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import EventEnvelope, MissionDispatched, now_ms
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import EventEnvelope, MissionDispatched, now_ms
 
     mbus = MissionBus()
     registry.attach_mission_bus(mbus)
@@ -530,7 +530,7 @@ async def test_mission_bus_bridge_is_idempotent(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="x", language="de"),
         )
@@ -547,12 +547,12 @@ async def test_mission_bus_bridge_is_idempotent(
 
 @pytest.mark.asyncio
 async def test_mission_failed_carries_error_detail_and_class(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
     """node.error must show the human detail (the 401 text), not the raw
     reason token; error_class rides along for the UI message map."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         MissionFailed,
@@ -566,7 +566,7 @@ async def test_mission_failed_carries_error_detail_and_class(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="boom", language="de"),
         )
@@ -593,10 +593,10 @@ async def test_mission_failed_carries_error_detail_and_class(
 
 @pytest.mark.asyncio
 async def test_mission_failed_without_detail_keeps_reason_fallback(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         MissionFailed,
@@ -610,7 +610,7 @@ async def test_mission_failed_without_detail_keeps_reason_fallback(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="boom", language="de"),
         )
@@ -631,12 +631,12 @@ async def test_mission_failed_without_detail_keeps_reason_fallback(
 
 @pytest.mark.asyncio
 async def test_worker_killed_carries_error_detail_and_class(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
     """WorkerKilled.error_detail becomes node.error verbatim; error_class
     rides along for the UI message map."""
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         WorkerKilled,
@@ -652,7 +652,7 @@ async def test_worker_killed_carries_error_detail_and_class(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="build it", language="de"),
         )
@@ -696,10 +696,10 @@ async def test_worker_killed_carries_error_detail_and_class(
 
 @pytest.mark.asyncio
 async def test_worker_killed_without_detail_falls_back_to_reason(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
 ) -> None:
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         WorkerKilled,
@@ -715,7 +715,7 @@ async def test_worker_killed_without_detail_falls_back_to_reason(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="build it", language="de"),
         )
@@ -755,11 +755,11 @@ async def test_worker_killed_without_detail_falls_back_to_reason(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("reason", ["user", "parent_cancelled"])
 async def test_worker_cancel_reason_stays_distinct_from_failure(
-    registry: JarvisAgentRegistry,
+    registry: NexusAgentRegistry,
     reason: str,
 ) -> None:
-    from jarvis.missions.event_bus import MissionBus
-    from jarvis.missions.events import (
+    from nexus.missions.event_bus import MissionBus
+    from nexus.missions.events import (
         EventEnvelope,
         MissionDispatched,
         WorkerKilled,
@@ -775,7 +775,7 @@ async def test_worker_cancel_reason_stays_distinct_from_failure(
     await mbus.publish(
         EventEnvelope(
             mission_id=mission_id,
-            source_actor="hauptjarvis",
+            source_actor="hauptnexus",
             ts_ms=now_ms(),
             payload=MissionDispatched(prompt="build it", language="en"),
         )

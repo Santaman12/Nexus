@@ -5,9 +5,9 @@
 # Two jobs, in this order:
 #
 #   1. Pass every argument straight through to the frozen executable, so
-#      `./PersonalJarvis-Linux-x86_64.AppImage serve`, `--version`, `--doctor`
+#      `./PersonalNexus-Linux-x86_64.AppImage serve`, `--version`, `--doctor`
 #      and every other CLI invocation behave exactly like the pip-installed
-#      `jarvis` command. This is the whole reason the AppImage is also the CLI.
+#      `nexus` command. This is the whole reason the AppImage is also the CLI.
 #
 #   2. On a bare double-click (no arguments, graphical session), open the user
 #      interface in the default browser once the backend answers.
@@ -32,15 +32,15 @@ else
   HERE="$(dirname "$(readlink -f "$0")")"
 fi
 
-APP="${HERE}/usr/bin/Jarvis"
-BROWSER_UI_MARKER="${HERE}/usr/share/personal-jarvis/browser-ui"
+APP="${HERE}/usr/bin/Nexus"
+BROWSER_UI_MARKER="${HERE}/usr/share/personal-nexus/browser-ui"
 
-# Default port from jarvis/core/config.py (ui.admin_api_port). A user who
-# changed it in jarvis.toml simply gets no auto-opened tab: the probe below
+# Default port from nexus/core/config.py (ui.admin_api_port). A user who
+# changed it in nexus.toml simply gets no auto-opened tab: the probe below
 # never answers, nothing is opened, and the app still runs and logs its real
 # address. Guessing wrong is worse than doing nothing, so this never opens a
 # tab it has not confirmed first.
-JARVIS_UI_URL="http://127.0.0.1:47821"
+NEXUS_UI_URL="http://127.0.0.1:47821"
 
 if [ ! -x "${APP}" ]; then
   echo "AppRun: ${APP} is missing or not executable - this AppImage is damaged." >&2
@@ -88,7 +88,7 @@ _open_ui_when_ready() {
     # than leaving a poller behind for another minute.
     kill -0 "${parent}" 2>/dev/null || return 1
     if _probe "${url}/api/health"; then
-      _open_url "${url}" || echo "Personal Jarvis is running at ${url}" >&2
+      _open_url "${url}" || echo "Personal Nexus is running at ${url}" >&2
       return 0
     fi
     sleep 1
@@ -99,10 +99,10 @@ _open_ui_when_ready() {
 
 if [ -f "${BROWSER_UI_MARKER}" ] \
   && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] \
-  && [ "${JARVIS_APPIMAGE_NO_BROWSER:-0}" != "1" ]; then
+  && [ "${NEXUS_APPIMAGE_NO_BROWSER:-0}" != "1" ]; then
   # $$ is this shell's pid, which `exec` below hands to the app - so the poller
   # watches the app itself, not a shell that no longer exists.
-  _open_ui_when_ready "$$" "${JARVIS_UI_URL}" &
+  _open_ui_when_ready "$$" "${NEXUS_UI_URL}" &
 fi
 
 exec "${APP}"

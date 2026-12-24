@@ -9,9 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.computers import cloud
-from jarvis.computers.service import ComputerService
-from jarvis.ui.web import computers_routes
+from nexus.computers import cloud
+from nexus.computers.service import ComputerService
+from nexus.ui.web import computers_routes
 
 
 async def test_hostinger_attach_creates_the_key_once_and_attaches_it(secret_box) -> None:  # noqa: ANN001
@@ -25,7 +25,7 @@ async def test_hostinger_attach_creates_the_key_once_and_attaches_it(secret_box)
         if request.url.path == "/api/vps/v1/public-keys" and request.method == "GET":
             return httpx.Response(200, json={"data": [], "meta": {"per_page": 15, "total": 0}})
         if request.url.path == "/api/vps/v1/public-keys":
-            return httpx.Response(200, json={"id": 325, "name": "Personal Jarvis", "key": "k"})
+            return httpx.Response(200, json={"id": 325, "name": "Personal Nexus", "key": "k"})
         return httpx.Response(200, json={"id": 1, "state": "success"})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:

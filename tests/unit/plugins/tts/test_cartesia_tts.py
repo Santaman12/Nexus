@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from jarvis.plugins.tts.cartesia_tts import (
+from nexus.plugins.tts.cartesia_tts import (
     CARTESIA_TTS_SAMPLE_RATE,
     CartesiaTTS,
 )
@@ -31,7 +31,7 @@ class _Resp:
 @pytest.fixture
 def patched_secret():
     with patch(
-        "jarvis.plugins.tts.cartesia_tts.cfg.get_secret",
+        "nexus.plugins.tts.cartesia_tts.cfg.get_secret",
         return_value="sk_car_test_key",
     ):
         yield
@@ -94,7 +94,7 @@ async def test_401_triggers_cooldown_and_falls_back(tts: CartesiaTTS) -> None:
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(
             pcm=b"FALLBACK", sample_rate=24_000, timestamp_ns=0, channels=1
@@ -115,7 +115,7 @@ async def test_429_triggers_cooldown_and_falls_back(tts: CartesiaTTS) -> None:
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(
             pcm=b"FALLBACK", sample_rate=24_000, timestamp_ns=0, channels=1
@@ -138,7 +138,7 @@ async def test_empty_body_routes_to_cross_provider_fallback(
     tts._client = mock_client
 
     async def fake_fallback(text: str, lang: str | None):
-        from jarvis.core.protocols import AudioChunk
+        from nexus.core.protocols import AudioChunk
 
         yield AudioChunk(pcm=b"FB", sample_rate=24_000, timestamp_ns=0, channels=1)
 
@@ -274,7 +274,7 @@ async def test_caller_language_alone_picks_the_voice(
     captured = _capturing_client(tts)
 
     # Same words in every case, so only ``language_code`` can move the voice.
-    [_ async for _ in tts.synthesize("Jarvis.", language_code=language_code)]
+    [_ async for _ in tts.synthesize("Nexus.", language_code=language_code)]
 
     assert captured["voice"]["id"] == expected
 
@@ -343,7 +343,7 @@ async def test_voice_override_wins_over_language_detection(patched_secret) -> No
     tts._client = mock_client
 
     [_ async for _ in tts.synthesize(
-        "Ich bin Jarvis.", voice="EXPLICIT-OVERRIDE", language_code="de-DE"
+        "Ich bin Nexus.", voice="EXPLICIT-OVERRIDE", language_code="de-DE"
     )]
 
     assert captured["voice"]["id"] == "EXPLICIT-OVERRIDE"

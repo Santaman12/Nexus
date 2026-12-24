@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.missions.event_bus import MissionBus
-from jarvis.missions.event_store import MissionEventStore
-from jarvis.missions.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.missions.event_bus import MissionBus
+from nexus.missions.event_store import MissionEventStore
+from nexus.missions.events import (
     EventEnvelope,
     MissionApproved,
     MissionCancelled,
@@ -26,8 +26,8 @@ from jarvis.missions.events import (
     MissionTimedOut,
     now_ms,
 )
-from jarvis.missions.ids import uuid7_str
-from jarvis.missions.voice.announcer import MissionAnnouncer
+from nexus.missions.ids import uuid7_str
+from nexus.missions.voice.announcer import MissionAnnouncer
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ async def _seed_voice_mission(
     mid = uuid7_str()
     env = EventEnvelope(
         mission_id=mid,
-        source_actor="hauptjarvis",
+        source_actor="hauptnexus",
         ts_ms=now_ms(),
         payload=MissionDispatched(prompt="test mission", language=language),  # type: ignore[arg-type]
     )

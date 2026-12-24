@@ -6,16 +6,16 @@ import sys
 
 import pytest
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
 
 @pytest.mark.parametrize(
     "statement",
     (
-        "import jarvis.safety.approval; import jarvis.safety.tool_executor",
-        "import jarvis.core.config; from jarvis.safety import ToolExecutor",
-        "from jarvis.safety import ApprovalWorkflow; import jarvis.core.config",
-        "from jarvis.safety import ActionBlocked, RiskTierEvaluator, TierDecision",
+        "import nexus.safety.approval; import nexus.safety.tool_executor",
+        "import nexus.core.config; from nexus.safety import ToolExecutor",
+        "from nexus.safety import ApprovalWorkflow; import nexus.core.config",
+        "from nexus.safety import ActionBlocked, RiskTierEvaluator, TierDecision",
     ),
 )
 def test_safety_public_imports_are_order_independent(statement: str) -> None:

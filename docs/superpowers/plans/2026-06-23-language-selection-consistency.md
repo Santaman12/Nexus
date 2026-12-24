@@ -4,9 +4,9 @@
 
 **Goal:** Make every user-facing output layer (text reply, spoken answer, announcements, mission readbacks, TTS voice) agree on ONE per-turn language so a German turn is never spoken in English, never half-German/half-English, and never spoken with a foreign-accented voice.
 
-**Architecture:** The codebase already has a single authoritative resolver — `jarvis/core/turn_language.py::resolve_output_language(...)` — but a set of *resolver-blind* layers bypass it (they hardcode `"de"`, default to `"de"`, run their own `de`/`en`-only detector, or pass `language_code=None` to TTS). The fix routes those layers through the same resolver / the same threaded `conversation_language`, consolidates the duplicated BCP-47 mapping, and couples the TTS *voice* (not just the pronunciation pin) to the resolved language so the active Cartesia provider never falls back to its English voice on German text.
+**Architecture:** The codebase already has a single authoritative resolver — `nexus/core/turn_language.py::resolve_output_language(...)` — but a set of *resolver-blind* layers bypass it (they hardcode `"de"`, default to `"de"`, run their own `de`/`en`-only detector, or pass `language_code=None` to TTS). The fix routes those layers through the same resolver / the same threaded `conversation_language`, consolidates the duplicated BCP-47 mapping, and couples the TTS *voice* (not just the pronunciation pin) to the resolved language so the active Cartesia provider never falls back to its English voice on German text.
 
-**Tech Stack:** Python 3.11, asyncio, `pytest` (asyncio_mode=auto), `ruff`, the EventBus (`jarvis/core/events.py`), Cartesia TTS (`sonic-3.5`), Groq Whisper STT.
+**Tech Stack:** Python 3.11, asyncio, `pytest` (asyncio_mode=auto), `ruff`, the EventBus (`nexus/core/events.py`), Cartesia TTS (`sonic-3.5`), Groq Whisper STT.
 
 ---
 
@@ -14,13 +14,13 @@
 
 This is not one bug; it is a **family** of bugs around a sound central design that several layers quietly evade. Three independent forensic root causes, confirmed against the current tree by two read-only research agents on 2026-06-23:
 
-1. **The announcement choke point (the screenshot bug).** The user spoke German; the text answer rendered German; the *spoken* output (tagged "ANNOUNCEMENT") came out fully English. Root cause: `jarvis/speech/pipeline.py::_on_announcement` reads `event.language` **verbatim** (`pipeline.py:2442` → `ann_lang = (event.language or "de").lower()`) and never consults `resolve_output_language`, the live `brain.reply_language` pin, or the sticky `conversation_language`. Every emitter that publishes an `AnnouncementRequested` with the wrong (or no) language is therefore spoken in that wrong language. Several emitters either hardcode `"de"`, omit the field (default `"de"` at `jarvis/core/events.py:403`), or — worse for the screenshot — let an *English-composed* brain turn (a scheduled "morning briefing" skill) flow straight to TTS because the emitter never passed the conversation language down to the brain call that wrote the text.
+1. **The announcement choke point (the screenshot bug).** The user spoke German; the text answer rendered German; the *spoken* output (tagged "ANNOUNCEMENT") came out fully English. Root cause: `nexus/speech/pipeline.py::_on_announcement` reads `event.language` **verbatim** (`pipeline.py:2442` → `ann_lang = (event.language or "de").lower()`) and never consults `resolve_output_language`, the live `brain.reply_language` pin, or the sticky `conversation_language`. Every emitter that publishes an `AnnouncementRequested` with the wrong (or no) language is therefore spoken in that wrong language. Several emitters either hardcode `"de"`, omit the field (default `"de"` at `nexus/core/events.py:403`), or — worse for the screenshot — let an *English-composed* brain turn (a scheduled "morning briefing" skill) flow straight to TTS because the emitter never passed the conversation language down to the brain call that wrote the text.
 
-2. **The British accent.** The active TTS provider is **Cartesia** (`jarvis.toml:111`), `language_code = "auto"` (`jarvis.toml:127`). Cartesia's `_resolve_voice` (`jarvis/plugins/tts/cartesia_tts.py:112-139`) picks a per-language native voice from `language_code` — but its final fallback, when the language is `auto`/unknown and the cheap text sniff fails, is the **English voice "Daniel"** (`voice_id` / `voice_id_en`, `jarvis.toml:183/185`) speaking German → an English-accented German. The top-level `[tts] voice_de/voice_en/voice_auto_switch` keys are **dead code** for Cartesia (the factory reads only `voice_de`, and Cartesia reads its own `[tts.cartesia]` block). So the only thing standing between a German turn and an English voice is whether a correct `de-DE` `language_code` actually reaches `synthesize()` on *every* path — and several paths pass `None`/`"de-DE"`-hardcoded/`auto`.
+2. **The British accent.** The active TTS provider is **Cartesia** (`nexus.toml:111`), `language_code = "auto"` (`nexus.toml:127`). Cartesia's `_resolve_voice` (`nexus/plugins/tts/cartesia_tts.py:112-139`) picks a per-language native voice from `language_code` — but its final fallback, when the language is `auto`/unknown and the cheap text sniff fails, is the **English voice "Daniel"** (`voice_id` / `voice_id_en`, `nexus.toml:183/185`) speaking German → an English-accented German. The top-level `[tts] voice_de/voice_en/voice_auto_switch` keys are **dead code** for Cartesia (the factory reads only `voice_de`, and Cartesia reads its own `[tts.cartesia]` block). So the only thing standing between a German turn and an English voice is whether a correct `de-DE` `language_code` actually reaches `synthesize()` on *every* path — and several paths pass `None`/`"de-DE"`-hardcoded/`auto`.
 
 3. **The mid-answer flip.** Generative multilingual TTS (Cartesia, and Gemini in the fallback chain) auto-switches pronunciation **per word** when `language_code` is empty — a German sentence ending on an English loanword ("…Boss.") code-switches its tail. Secondary contributor: if a user ever sets `[stt].language` away from `auto`, Groq/Whisper transcribes cross-language audio into the *wrong-language text*, which the text-first resolver cannot recover. Current live config has `[stt].language` unset → `auto` (safe), so the primary live cause is the unpinned `language_code` on resolver-blind paths.
 
-**Live config facts (verified 2026-06-23, `jarvis.toml`):**
+**Live config facts (verified 2026-06-23, `nexus.toml`):**
 - `[tts] provider = "cartesia"`, `language_code = "auto"`, `voice_auto_switch = true` (the latter is never read by any plugin).
 - `[tts.cartesia]` generic fallback `voice_id` = Daniel (EN); `voice_id_de` = Sebastian; `voice_id_es` = Pedro; `language = "auto"`.
 - `[brain] reply_language = "auto"` → **no pin**. This is the amplifier: with no pin, the *only* thing holding the layers together is conversation-stickiness + per-turn detection — and the resolver-blind layers bypass even that.
@@ -37,22 +37,22 @@ This is not one bug; it is a **family** of bugs around a sound central design th
 
 | Concern | File:line | Task |
 |---|---|---|
-| Announcement passthrough (choke point) | `jarvis/speech/pipeline.py:2442`, `:2486-2490` | T1 |
-| Announcement event default language | `jarvis/core/events.py:403` | T1 |
-| BCP-47 map duplication (4 sites, `:3379` missing `es`) | `jarvis/speech/pipeline.py:2488,3379,5916,6949` | T2 |
-| Cartesia English-voice fallback | `jarvis/plugins/tts/cartesia_tts.py:112-139` | T2 |
-| Hardcoded `language_code="de-DE"` background readback | `jarvis/speech/pipeline.py:2790` | T3 |
-| Jarvis-Agents background-completed readback | `jarvis/speech/pipeline.py:2728,2755` | T3 |
-| Cron-skill announcement (omits language) | `jarvis/speech/pipeline.py:2283-2288` | T3 |
-| Tasks-runner agent-result announcement (omits language) | `jarvis/tasks/runner.py:398-404`, `:293` | T3 |
-| CU progress "Schritt X von Y" hardcoded German | `jarvis/harness/screenshot_only_loop.py:4202-4208` | T3 |
-| CU elevation phrase drops the pin | `jarvis/harness/screenshot_only_loop.py:828` | T3 |
-| MissionAnnouncer `de`/`en`-only, frozen dispatch lang | `jarvis/missions/voice/announcer.py:54,91,174,262`; `jarvis/missions/.../spawn_worker.py:443-465` | T4 |
-| `_spawn_ack_language` forbidden `_looks_german` shortcut | `jarvis/brain/manager.py:4305-4315` | T4 |
-| `_direct_ack_language` default `"de"` (not `DEFAULT_LOCALE`) | `jarvis/brain/manager.py:1966-1978` | T4 |
-| Browser/telephony static per-session language | `jarvis/browser_voice/session.py:147-149,223`; `jarvis/telephony/session.py:126,438` | T5 |
-| Ack-brain `es` persona gap (spec-gated) | `jarvis/brain/ack_brain/{generator,persona_prompt,spawn_announcement}.py` | T6 |
-| STT `auto` regression guard | `jarvis/plugins/stt/{groq_api,fwhisper}.py` | T6 |
+| Announcement passthrough (choke point) | `nexus/speech/pipeline.py:2442`, `:2486-2490` | T1 |
+| Announcement event default language | `nexus/core/events.py:403` | T1 |
+| BCP-47 map duplication (4 sites, `:3379` missing `es`) | `nexus/speech/pipeline.py:2488,3379,5916,6949` | T2 |
+| Cartesia English-voice fallback | `nexus/plugins/tts/cartesia_tts.py:112-139` | T2 |
+| Hardcoded `language_code="de-DE"` background readback | `nexus/speech/pipeline.py:2790` | T3 |
+| Nexus-Agents background-completed readback | `nexus/speech/pipeline.py:2728,2755` | T3 |
+| Cron-skill announcement (omits language) | `nexus/speech/pipeline.py:2283-2288` | T3 |
+| Tasks-runner agent-result announcement (omits language) | `nexus/tasks/runner.py:398-404`, `:293` | T3 |
+| CU progress "Schritt X von Y" hardcoded German | `nexus/harness/screenshot_only_loop.py:4202-4208` | T3 |
+| CU elevation phrase drops the pin | `nexus/harness/screenshot_only_loop.py:828` | T3 |
+| MissionAnnouncer `de`/`en`-only, frozen dispatch lang | `nexus/missions/voice/announcer.py:54,91,174,262`; `nexus/missions/.../spawn_worker.py:443-465` | T4 |
+| `_spawn_ack_language` forbidden `_looks_german` shortcut | `nexus/brain/manager.py:4305-4315` | T4 |
+| `_direct_ack_language` default `"de"` (not `DEFAULT_LOCALE`) | `nexus/brain/manager.py:1966-1978` | T4 |
+| Browser/telephony static per-session language | `nexus/browser_voice/session.py:147-149,223`; `nexus/telephony/session.py:126,438` | T5 |
+| Ack-brain `es` persona gap (spec-gated) | `nexus/brain/ack_brain/{generator,persona_prompt,spawn_announcement}.py` | T6 |
+| STT `auto` regression guard | `nexus/plugins/stt/{groq_api,fwhisper}.py` | T6 |
 
 ---
 
@@ -76,8 +76,8 @@ Prior fixes (central resolver, `GeminiFlashTTS.language_code` pin, `extract_repl
 
 Run:
 ```bash
-grep -n "def resolve_output_language" jarvis/core/turn_language.py
-grep -n "conversation_language" jarvis/core/turn_language.py jarvis/brain/manager.py jarvis/speech/pipeline.py
+grep -n "def resolve_output_language" nexus/core/turn_language.py
+grep -n "conversation_language" nexus/core/turn_language.py nexus/brain/manager.py nexus/speech/pipeline.py
 ```
 Expected: `resolve_output_language` present with `conversation_language=` kwarg; `BrainManager._conversation_language` + `conversation_language` property present; `_output_language` reads `brain.conversation_language`. If ANY are missing, STOP — a prior fix was reverted; restore it before continuing (it is a prerequisite for every task below).
 
@@ -85,8 +85,8 @@ Expected: `resolve_output_language` present with `conversation_language=` kwarg;
 
 Run:
 ```bash
-grep -n "language_code" jarvis/plugins/tts/gemini_flash_tts.py jarvis/plugins/tts/cartesia_tts.py
-grep -n "language_code" jarvis/core/protocols.py
+grep -n "language_code" nexus/plugins/tts/gemini_flash_tts.py nexus/plugins/tts/cartesia_tts.py
+grep -n "language_code" nexus/core/protocols.py
 ```
 Expected: `TTSProvider.synthesize` in `protocols.py` declares `language_code`; both plugins accept and *use* it (not `_ = language_code`). Note gaps for T2.
 
@@ -102,7 +102,7 @@ Expected: a known-green baseline (note any *pre-existing* foreign failures — e
 
 Run:
 ```bash
-grep -nE "reply_language|^\[tts\]|provider|language_code|voice_id|^\[stt\]|preamble_enabled" jarvis.toml
+grep -nE "reply_language|^\[tts\]|provider|language_code|voice_id|^\[stt\]|preamble_enabled" nexus.toml
 ```
 Expected: matches the "Live config facts" above. If `[stt].language` is pinned or `reply_language` is a hard pin, note it — it changes which hypothesis dominates.
 
@@ -113,8 +113,8 @@ Expected: matches the "Live config facts" above. If `[stt].language` is pinned o
 The single structural fix with the highest leverage: the spoken-announcement handler must resolve the announcement's language through the same `_output_language` resolver instead of trusting `event.language` verbatim. The event's language becomes a *hint* (like the STT tag), but the live pin and the sticky `conversation_language` win — so a German conversation never gets an English-voiced announcement, regardless of which emitter produced it.
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py:2442` and `:2486-2490`
-- Modify: `jarvis/core/events.py:403` (default language → resolver-neutral)
+- Modify: `nexus/speech/pipeline.py:2442` and `:2486-2490`
+- Modify: `nexus/core/events.py:403` (default language → resolver-neutral)
 - Test: `tests/unit/speech/test_announcement_language.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -126,7 +126,7 @@ trust event.language verbatim (forensic 2026-06-23: German chat, English
 'ANNOUNCEMENT' spoken)."""
 import pytest
 
-from jarvis.core.events import AnnouncementRequested
+from nexus.core.events import AnnouncementRequested
 from tests.fakes.speech import make_pipeline_with_fakes  # existing helper pattern
 
 
@@ -175,7 +175,7 @@ Expected: FAIL — current code maps `en` → `en-US` from the verbatim `event.l
 
 - [ ] **Step 3: Implement — resolve, don't trust**
 
-In `jarvis/speech/pipeline.py`, change line 2442 from:
+In `nexus/speech/pipeline.py`, change line 2442 from:
 ```python
         ann_lang = (event.language or "de").lower()
 ```
@@ -207,7 +207,7 @@ Also pass the resolved `ann_lang` (not `event.language`) into `_emit_spoken` at 
 
 - [ ] **Step 4: Make the event default resolver-neutral**
 
-In `jarvis/core/events.py:403`, change the `AnnouncementRequested.language` default from `"de"` to `None`. With T1 Step 3, `_on_announcement` now resolves a `None` language to the conversation/pin/detected language instead of silently forcing German. Read the dataclass first; if other consumers rely on the non-None default, keep the field `Optional[str] = None` and confirm `_on_announcement` is the only spoken consumer (the research map says it is).
+In `nexus/core/events.py:403`, change the `AnnouncementRequested.language` default from `"de"` to `None`. With T1 Step 3, `_on_announcement` now resolves a `None` language to the conversation/pin/detected language instead of silently forcing German. Read the dataclass first; if other consumers rely on the non-None default, keep the field `Optional[str] = None` and confirm `_on_announcement` is the only spoken consumer (the research map says it is).
 
 - [ ] **Step 5: Run the tests to verify they pass**
 
@@ -217,7 +217,7 @@ Expected: PASS (all three new + the existing pin tests still green).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add -p jarvis/speech/pipeline.py jarvis/core/events.py tests/unit/speech/test_announcement_language.py
+git add -p nexus/speech/pipeline.py nexus/core/events.py tests/unit/speech/test_announcement_language.py
 git commit -m "fix(voice): resolve announcement language through the pin/conversation, not event.language verbatim"
 ```
 
@@ -228,15 +228,15 @@ git commit -m "fix(voice): resolve announcement language through the pin/convers
 Two coupled changes: (a) DRY the four copies of the `{"de":"de-DE",...}` map into one helper that always covers `es` (the `:3379` prerender copy is missing `es`), so no path can ever pass a stale/None pin; (b) make Cartesia's voice fallback follow the resolved language / conversation language instead of silently defaulting to the English voice on German text.
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py` (add `_bcp47` helper; replace the 4 inline maps at `:2488`, `:3379`, `:5916`, `:6949`)
-- Modify: `jarvis/plugins/tts/cartesia_tts.py:112-139`
+- Modify: `nexus/speech/pipeline.py` (add `_bcp47` helper; replace the 4 inline maps at `:2488`, `:3379`, `:5916`, `:6949`)
+- Modify: `nexus/plugins/tts/cartesia_tts.py:112-139`
 - Test: `tests/unit/speech/test_bcp47_map.py` (create), extend `tests/unit/plugins/tts/test_cartesia_tts.py`
 
 - [ ] **Step 1: Write the failing test for the helper**
 
 ```python
 # tests/unit/speech/test_bcp47_map.py
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def test_bcp47_covers_all_three_locales():
@@ -294,7 +294,7 @@ Expected: FAIL — current fallback returns `_voice_by_lang["en"]` (Daniel).
 
 - [ ] **Step 6: Implement the Cartesia fallback fix**
 
-In `jarvis/plugins/tts/cartesia_tts.py`, give the provider a `default_locale` (wired from the resolver's `DEFAULT_LOCALE` / the pipeline's conversation language — passed via the factory) and change the final fallback in `_resolve_voice` (`:138`) from:
+In `nexus/plugins/tts/cartesia_tts.py`, give the provider a `default_locale` (wired from the resolver's `DEFAULT_LOCALE` / the pipeline's conversation language — passed via the factory) and change the final fallback in `_resolve_voice` (`:138`) from:
 ```python
         # Default English voice keeps the previous single-voice behaviour.
         return self._voice_by_lang.get("en", self._voice_id)
@@ -307,7 +307,7 @@ to:
         # then to the generic voice_id.
         return self._voice_by_lang.get(self._default_locale, self._voice_id)
 ```
-Wire `default_locale` in the factory (`jarvis/plugins/tts/__init__.py`) from `DEFAULT_LOCALE` (import from `turn_language`) — or, better, ensure the pipeline always passes a concrete `language_code` so the fallback is never reached (defense in depth; both are cheap).
+Wire `default_locale` in the factory (`nexus/plugins/tts/__init__.py`) from `DEFAULT_LOCALE` (import from `turn_language`) — or, better, ensure the pipeline always passes a concrete `language_code` so the fallback is never reached (defense in depth; both are cheap).
 
 **Important non-break note:** the larger root cause is that `language_code` must always arrive resolved. After T1+T2, `_on_announcement`, `_speak`, and `_brain_streaming` all pass a concrete `de-DE`/`en-US`/`es-ES`. The Cartesia fallback then only matters for any path that still passes `auto`/`None` — make it safe rather than English-biased.
 
@@ -319,7 +319,7 @@ Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add -p jarvis/speech/pipeline.py jarvis/plugins/tts/cartesia_tts.py jarvis/plugins/tts/__init__.py tests/unit/speech/test_bcp47_map.py tests/unit/plugins/tts/test_cartesia_tts.py
+git add -p nexus/speech/pipeline.py nexus/plugins/tts/cartesia_tts.py nexus/plugins/tts/__init__.py tests/unit/speech/test_bcp47_map.py tests/unit/plugins/tts/test_cartesia_tts.py
 git commit -m "fix(tts): one BCP-47 map (incl. es) + Cartesia stops defaulting to the English voice on German text"
 ```
 
@@ -330,9 +330,9 @@ git commit -m "fix(tts): one BCP-47 map (incl. es) + Cartesia stops defaulting t
 T1 makes the *voice* consistent; this task fixes the *text* — the screenshot's announcement was English because the emitting brain turn (a scheduled skill) ran with no language directive. Every emitter that produces spoken text must pass the current `conversation_language` down to the brain call/composer and onto the event, instead of hardcoding/omitting `"de"`.
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py:2790` (hardcoded `de-DE`), `:2728,2755` (Jarvis-Agents-bg), `:2283-2288` (cron-skill)
-- Modify: `jarvis/tasks/runner.py:398-404,293`
-- Modify: `jarvis/harness/screenshot_only_loop.py:4202-4208,828`
+- Modify: `nexus/speech/pipeline.py:2790` (hardcoded `de-DE`), `:2728,2755` (Nexus-Agents-bg), `:2283-2288` (cron-skill)
+- Modify: `nexus/tasks/runner.py:398-404,293`
+- Modify: `nexus/harness/screenshot_only_loop.py:4202-4208,828`
 - Test: extend `tests/unit/speech/test_announcement_language.py`; add `tests/unit/tasks/test_runner_announcement_language.py`
 
 - [ ] **Step 1: Write failing tests for the emitters**
@@ -345,7 +345,7 @@ turn that writes the text with that language directive (forensic 2026-06-23:
 'Good morning, Chef...' spoken in English inside a German chat)."""
 import pytest
 
-from jarvis.core.events import AnnouncementRequested
+from nexus.core.events import AnnouncementRequested
 
 
 @pytest.mark.asyncio
@@ -357,7 +357,7 @@ async def test_agent_result_announcement_carries_conversation_language(fake_bus,
     assert ann.language == "de"
 ```
 
-For the pipeline-side hardcodes, add to `test_announcement_language.py` a test that the background Jarvis-Agent readback (`:2790`) and the Jarvis-Agents background-completed readback (`:2728`) stamp the conversation language rather than a fixed `"de"`.
+For the pipeline-side hardcodes, add to `test_announcement_language.py` a test that the background Nexus-Agent readback (`:2790`) and the Nexus-Agents background-completed readback (`:2728`) stamp the conversation language rather than a fixed `"de"`.
 
 - [ ] **Step 2: Run to verify they fail**
 
@@ -390,7 +390,7 @@ For the brain turn that *writes* the scheduled text (`pipeline.py:2276` syntheti
 
 - [ ] **Step 4: CU progress / elevation phrases**
 
-In `jarvis/harness/screenshot_only_loop.py`:
+In `nexus/harness/screenshot_only_loop.py`:
 - `:4202-4208` — replace the hardcoded German "Schritt X von Y erledigt." + `language="de"` with a `de`/`en`/`es` phrase table keyed by the resolved language (the harness already has the turn language in its context — `computer_use_context`; thread it in if not present).
 - `:828` — replace `resolve_phrase_language(None, task_prompt)` with a call that passes the live `reply_language` pin (so the pin is honored), mirroring `_ctx_output_language` in `computer_use_tool`.
 
@@ -402,7 +402,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add -p jarvis/speech/pipeline.py jarvis/tasks/runner.py jarvis/harness/screenshot_only_loop.py tests/unit/tasks/test_runner_announcement_language.py tests/unit/speech/test_announcement_language.py
+git add -p nexus/speech/pipeline.py nexus/tasks/runner.py nexus/harness/screenshot_only_loop.py tests/unit/tasks/test_runner_announcement_language.py tests/unit/speech/test_announcement_language.py
 git commit -m "fix(voice): announcement emitters carry the conversation language to text + event + TTS"
 ```
 
@@ -413,8 +413,8 @@ git commit -m "fix(voice): announcement emitters carry the conversation language
 `MissionAnnouncer` is `de`/`en`-only and reads a *frozen* dispatch-time language; `_spawn_ack_language` uses the doctrine-forbidden `de if _looks_german(...) else en` binary (drops `es`); `_direct_ack_language` defaults to `"de"` instead of `DEFAULT_LOCALE`.
 
 **Files:**
-- Modify: `jarvis/missions/voice/announcer.py:54,91,174,262`; `jarvis/missions/.../spawn_worker.py:443-465`
-- Modify: `jarvis/brain/manager.py:4305-4315` (`_spawn_ack_language`), `:1966-1978` (`_direct_ack_language`)
+- Modify: `nexus/missions/voice/announcer.py:54,91,174,262`; `nexus/missions/.../spawn_worker.py:443-465`
+- Modify: `nexus/brain/manager.py:4305-4315` (`_spawn_ack_language`), `:1966-1978` (`_direct_ack_language`)
 - Test: `tests/unit/brain/test_spawn_ack_language.py` (extend), `tests/unit/missions/test_announcer_language.py` (create)
 
 - [ ] **Step 1: Write failing tests**
@@ -461,7 +461,7 @@ In `_direct_ack_language` (`:1978`), change the local `default="de"` to `default
 
 - [ ] **Step 4: Extend MissionAnnouncer to de/en/es + live language**
 
-In `jarvis/missions/voice/announcer.py`: widen `_Lang = Literal["de","en"]` → `Literal["de","en","es"]`; add the `es` phrase variants for each summary line; and change `:262` so the readback prefers the **current** conversation language (passed in at readback time from the brain) and only falls back to the frozen `MissionDispatched.language` when no live language is available. Widen `spawn_worker.py:465` `mission_language = turn_language if turn_language in ("de","en") else "de"` to include `"es"`.
+In `nexus/missions/voice/announcer.py`: widen `_Lang = Literal["de","en"]` → `Literal["de","en","es"]`; add the `es` phrase variants for each summary line; and change `:262` so the readback prefers the **current** conversation language (passed in at readback time from the brain) and only falls back to the frozen `MissionDispatched.language` when no live language is available. Widen `spawn_worker.py:465` `mission_language = turn_language if turn_language in ("de","en") else "de"` to include `"es"`.
 
 - [ ] **Step 5: Run the tests**
 
@@ -471,7 +471,7 @@ Expected: PASS (and no regression in the brain suite beyond the known foreign fa
 - [ ] **Step 6: Commit**
 
 ```bash
-git add -p jarvis/brain/manager.py jarvis/missions/voice/announcer.py jarvis/missions/*/spawn_worker.py tests/unit/brain/test_spawn_ack_language.py tests/unit/missions/test_announcer_language.py
+git add -p nexus/brain/manager.py nexus/missions/voice/announcer.py nexus/missions/*/spawn_worker.py tests/unit/brain/test_spawn_ack_language.py tests/unit/missions/test_announcer_language.py
 git commit -m "fix(missions): mission readback + spawn-ack resolve de/en/es via the central resolver (drop _looks_german)"
 ```
 
@@ -482,8 +482,8 @@ git commit -m "fix(missions): mission readback + spawn-ack resolve de/en/es via 
 `browser_voice/session.py` and `telephony/session.py` set a **static** `self.language_code` once per session (default `de-DE`) and never re-resolve per turn — so a session that starts German stays German even when the user switches, and vice versa. This is the headless/VPS voice path (first-class per CLOUD.md), so it must honor the resolver too.
 
 **Files:**
-- Modify: `jarvis/browser_voice/session.py:147-149,223,86`
-- Modify: `jarvis/telephony/session.py:126,438`
+- Modify: `nexus/browser_voice/session.py:147-149,223,86`
+- Modify: `nexus/telephony/session.py:126,438`
 - Test: `tests/unit/browser_voice/test_session_language.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -515,7 +515,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add -p jarvis/browser_voice/session.py jarvis/telephony/session.py tests/unit/browser_voice/test_session_language.py
+git add -p nexus/browser_voice/session.py nexus/telephony/session.py tests/unit/browser_voice/test_session_language.py
 git commit -m "fix(channels): browser-voice + telephony resolve language per turn, not once per session"
 ```
 
@@ -527,8 +527,8 @@ Two hardening items. The ack-brain `es` persona is **spec-gated** — `PERSONA_P
 
 **Files:**
 - Modify: `docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md` (add the `es` persona section)
-- Modify: `jarvis/brain/ack_brain/persona_prompt.py:158-175`, `jarvis/brain/ack_brain/generator.py:96-110`, `jarvis/brain/ack_brain/spawn_announcement.py:176,181`
-- Modify: `jarvis/plugins/stt/groq_api.py`, `jarvis/plugins/stt/fwhisper.py` (guard only)
+- Modify: `nexus/brain/ack_brain/persona_prompt.py:158-175`, `nexus/brain/ack_brain/generator.py:96-110`, `nexus/brain/ack_brain/spawn_announcement.py:176,181`
+- Modify: `nexus/plugins/stt/groq_api.py`, `nexus/plugins/stt/fwhisper.py` (guard only)
 - Test: extend `tests/unit/brain/test_ack_brain/`, `tests/unit/speech/test_stt_language_autodetect.py`
 
 - [ ] **Step 1: Amend the flash-brain spec** to define `PERSONA_PROMPT_ES` and the `es` spawn persona (a short section mirroring the DE/EN persona contract). Without this the constant change is a doctrine violation. Get maintainer sign-off on the Spanish persona wording before coding (it is the only step in this whole plan that genuinely needs human input — the persona voice is a product decision).
@@ -546,7 +546,7 @@ Two hardening items. The ack-brain `es` persona is **spec-gated** — `PERSONA_P
 - [ ] **Step 7: Commit**
 
 ```bash
-git add -p docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md jarvis/brain/ack_brain/ jarvis/plugins/stt/ tests/
+git add -p docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md nexus/brain/ack_brain/ nexus/plugins/stt/ tests/
 git commit -m "feat(ack-brain): es persona (spec-amended) + STT auto-language regression guard"
 ```
 
@@ -560,7 +560,7 @@ python -m pytest tests/unit/core/test_turn_language.py tests/unit/speech/ tests/
 ```
 Expected: green except the *known* pre-existing foreign failures recorded in T0 Step 3.
 
-- [ ] **Lint the touched lines only:** `ruff check jarvis/speech/pipeline.py jarvis/plugins/tts/cartesia_tts.py jarvis/brain/manager.py jarvis/missions/voice/announcer.py jarvis/tasks/runner.py jarvis/harness/screenshot_only_loop.py jarvis/browser_voice/session.py` — 0 new findings (pre-existing S110/UP037 noise is foreign).
+- [ ] **Lint the touched lines only:** `ruff check nexus/speech/pipeline.py nexus/plugins/tts/cartesia_tts.py nexus/brain/manager.py nexus/missions/voice/announcer.py nexus/tasks/runner.py nexus/harness/screenshot_only_loop.py nexus/browser_voice/session.py` — 0 new findings (pre-existing S110/UP037 noise is foreign).
 
 - [ ] **Deploy:** none of these touch entry points → **no `pip install -e .`**. They are loaded via the editable install but need an app restart to take effect: `POST /api/settings/restart-app` (force=false, only when no mission is running). NOT `Stop-Process`.
 

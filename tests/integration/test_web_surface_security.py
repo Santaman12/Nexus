@@ -1,4 +1,4 @@
-"""Production-assembly regressions for the Personal Jarvis web boundary."""
+"""Production-assembly regressions for the Personal Nexus web boundary."""
 from __future__ import annotations
 
 import json
@@ -9,12 +9,12 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from jarvis.core import control_key
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.missions_auth import reset_tokens
-from jarvis.ui.web.server import WebServer
-from jarvis.ui.web.surface_security import COOKIE_NAME
+from nexus.core import control_key
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.missions_auth import reset_tokens
+from nexus.ui.web.server import WebServer
+from nexus.ui.web.surface_security import COOKIE_NAME
 
 pytestmark = pytest.mark.no_auto_web_auth
 
@@ -30,7 +30,7 @@ _TRUSTED_HEADERS = {
 @pytest.fixture
 def web_server(monkeypatch: pytest.MonkeyPatch) -> WebServer:
     reset_tokens()
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     cfg.ui.vite_dev_url = "http://localhost:5173"
     # These tests assert the LOCKED boundary; the product default is open on
@@ -57,7 +57,7 @@ def test_production_server_does_not_trust_the_vite_development_origin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     reset_tokens()
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = False
     cfg.ui.vite_dev_url = "http://localhost:5173"
     cfg.ui.require_browser_login = True
@@ -176,7 +176,7 @@ def test_unauthenticated_raw_mcp_config_is_rejected_before_write(
     web_server: WebServer,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.mcp import state as mcp_state
+    from nexus.mcp import state as mcp_state
 
     save_config = Mock()
     monkeypatch.setattr(mcp_state, "save_config", save_config)

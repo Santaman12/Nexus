@@ -11,7 +11,7 @@ breathing, turbulence and highlight energy; the colour identity stays stable.
 Why a port instead of hosting the web canvas: the browser orb can only ever
 live inside the app window. A user who wants the orb ON the desktop — dragged
 to whichever monitor they like, above every other window — needs the same
-frameless, always-on-top surface the mascot and the Jarvis Bar already use, and
+frameless, always-on-top surface the mascot and the Nexus Bar already use, and
 that surface is fed by ``render(t, mode, ext_level) -> PIL.Image``. So the field
 is reproduced here in numpy against the SAME constants as the TypeScript
 version; the two are meant to look alike, and the guard test pins the palette
@@ -107,7 +107,7 @@ class Motion:
 
 
 #: Per-mode motion, keyed by the surface's coarse modes
-#: (``jarvis.ui.jarvisbar.modes.MODES``) rather than the web orb's voice states.
+#: (``nexus.ui.nexusbar.modes.MODES``) rather than the web orb's voice states.
 #:
 #: * ``dictate`` reuses the listening weather: dictation feeds the very same live
 #:   microphone level, so the orb reacts to the user's voice exactly as it does
@@ -132,7 +132,7 @@ MOTIONS: dict[str, Motion] = {
 }
 
 #: Modes that react to a live level. ``speak`` is here because the bridge
-#: forwards the REAL TTS loudness through ``set_level`` while Jarvis talks
+#: forwards the REAL TTS loudness through ``set_level`` while Nexus talks
 #: (``OrbBridge._note_tts_level``); using it means the orb swells on the actual
 #: voice instead of a synthetic cadence that only looks like speech. Every
 #: other mode ignores ``ext_level`` outright, so a stale sample cannot animate
@@ -375,7 +375,7 @@ class VoiceOrbRenderer:
         # Speech choreography. When the host forwards a REAL output level the
         # sphere follows that; the synthetic cadence is only the fallback for a
         # host that cannot measure its own playback, so the orb never stands
-        # still while Jarvis is audibly talking.
+        # still while Nexus is audibly talking.
         input_target = self._input_level(mode, ext_level)
         has_live_voice = mode == "speak" and ext_level is not None
         speech = (

@@ -9,20 +9,20 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.agent_chat.events import make_event
-from jarvis.agent_chat.runner_api import messages_from_events
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.plugins.tool.message_agent import LeadMessageAgentTool
-from jarvis.society.agent_tools import MessageAgentTool
-from jarvis.society.chat_binding import make_deliver_hook
-from jarvis.society.delivery import IncomingMessage, incoming_context
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.events import make_event
+from nexus.agent_chat.runner_api import messages_from_events
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.plugins.tool.message_agent import LeadMessageAgentTool
+from nexus.society.agent_tools import MessageAgentTool
+from nexus.society.chat_binding import make_deliver_hook
+from nexus.society.delivery import IncomingMessage, incoming_context
+from nexus.society.runtime import SocietyRuntime
 
 
 @pytest.fixture
 async def world(tmp_path, monkeypatch):
-    import jarvis.agent_chat.service as service_module
+    import nexus.agent_chat.service as service_module
 
     seen = []
 
@@ -51,7 +51,7 @@ async def world(tmp_path, monkeypatch):
         make_deliver_hook(
             lambda: svc,
             lambda: cfg,
-            resolve_name=lambda ident: "Jarvis" if ident == rt.lead_id else ident.title(),
+            resolve_name=lambda ident: "Nexus" if ident == rt.lead_id else ident.title(),
         )
     )
     try:
@@ -80,7 +80,7 @@ async def test_lead_message_is_an_internal_chat_receipt(world):
     target = await rt.roster.resolve("Gmail agent")
     events = svc.store.list_events(target.session_id)
     receipt = next(e["payload"] for e in events if e["kind"] == "agent_message")
-    assert receipt["sender_name"] == "Jarvis" and receipt["sender_kind"] == "jarvis"
+    assert receipt["sender_name"] == "Nexus" and receipt["sender_kind"] == "nexus"
     assert receipt["text"] == "A test message"
     assert not any(e["kind"] == "user_message" for e in events)
     assert seen[0][2].message_id == receipt["message_id"]
@@ -163,7 +163,7 @@ async def test_agent_reply_keeps_conversation_and_cannot_forge_sender(world):
     rt, _, _ = world
     rt.set_deliver(None)
     tool = MessageAgentTool(rt, "scout")
-    from jarvis.society.events import MsgType
+    from nexus.society.events import MsgType
 
     request = await rt.say(
         from_agent="gmail-agent",
@@ -188,7 +188,7 @@ async def test_agent_reply_keeps_conversation_and_cannot_forge_sender(world):
                 "target": "Gmail agent",
                 "text": "reply",
                 "kind": "answer",
-                "sender": "Jarvis",
+                "sender": "Nexus",
             },
             CTX,
         )
@@ -236,8 +236,8 @@ def test_model_history_reads_delivered_internal_messages_once():
 
 def test_delivery_status_parity():
     root = Path(__file__).resolve().parents[2]
-    schema = (root / "jarvis/society/society_schema.sql").read_text(encoding="utf-8")
-    ts = (root / "jarvis/ui/web/frontend/src/lib/agentChatApi.ts").read_text(encoding="utf-8")
+    schema = (root / "nexus/society/society_schema.sql").read_text(encoding="utf-8")
+    ts = (root / "nexus/ui/web/frontend/src/lib/agentChatApi.ts").read_text(encoding="utf-8")
     choices = IncomingMessage.model_fields["status"].annotation.__args__
     assert choices == ("queued", "delivered", "failed")
     assert "CHECK (status IN ('queued', 'delivered', 'failed'))" in schema
@@ -276,11 +276,11 @@ async def test_explicit_sender_deny_and_paused_recipient_are_not_bypassed(world)
 async def test_reply_to_lead_is_visible_in_the_front_page_chat(world):
     rt, svc, _ = world
     session = svc.store.create_session(
-        provider="openai", model="test-model", effort="", cwd="", surface="jarvis"
+        provider="openai", model="test-model", effort="", cwd="", surface="nexus"
     )
     env = await rt.say(from_agent="scout", to_agent=rt.lead_id, text="Here is the answer")
     await drain(rt)
     receipt = svc.store.incoming_message(session.session_id, env.event_id)
     assert receipt["sender_id"] == "scout" and receipt["status"] == "delivered"
-    assert svc.store.get_session("society:jarvis") is None
+    assert svc.store.get_session("society:nexus") is None
     assert not svc.is_running(session.session_id)

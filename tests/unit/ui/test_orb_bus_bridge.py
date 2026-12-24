@@ -12,7 +12,7 @@ if str(_REPO_ROOT) in sys.path:
 sys.path.insert(0, str(_REPO_ROOT))
 sys.modules.pop("ui", None)
 
-# `ui` lives as a top-level directory in the repo root (not under `jarvis/`).
+# `ui` lives as a top-level directory in the repo root (not under `nexus/`).
 # Some pytest setups don't recognize this path via the discovery loader; in that
 # case the tests are skipped instead of blowing up test collection.
 try:  # noqa: SIM105 — intentional try-import for the discovery quirk
@@ -29,9 +29,9 @@ except ModuleNotFoundError:  # pragma: no cover
         allow_module_level=True,
     )
 
-from jarvis.core.events import (
+from nexus.core.events import (
     AudioOutFirst,
-    JarvisAgentBackgroundCompleted,
+    NexusAgentBackgroundCompleted,
     ResponseGenerated,
     SystemStateChanged,
     TranscriptionUpdate,
@@ -483,7 +483,7 @@ async def test_bubble_walks_user_transcript_thinking_then_reply() -> None:
     """The orb bubble must walk the user through the whole turn.
 
     Earlier the bubble froze the *user* transcript across THINKING and
-    SPEAKING, so the user never saw that Jarvis was thinking or what it
+    SPEAKING, so the user never saw that Nexus was thinking or what it
     answered (the user only ever saw their own words). That swung too far
     from the opposite bug, where random personality quips overwrote the
     transcript.
@@ -491,7 +491,7 @@ async def test_bubble_walks_user_transcript_thinking_then_reply() -> None:
     Correct contract:
       LISTENING → the live user transcript (what you said)
       THINKING  → a thinking indicator while no reply text exists yet
-      SPEAKING  → Jarvis's actual reply (mirrors the sidebar assistant line)
+      SPEAKING  → Nexus's actual reply (mirrors the sidebar assistant line)
 
     Throughout, no random personality quip (``show_comment``) may appear —
     the bubble only ever renders meaningful turn content.
@@ -526,7 +526,7 @@ async def test_bubble_walks_user_transcript_thinking_then_reply() -> None:
     assert ("show_listening_transcript", "Klar, ich helfe dir gerne.") in orb.calls
     orb.calls.clear()
 
-    # Jarvis starts speaking → the bubble shows Jarvis's reply, never a quip.
+    # Nexus starts speaking → the bubble shows Nexus's reply, never a quip.
     await bridge._on_state(  # noqa: SLF001
         SystemStateChanged(new_state="SPEAKING", previous="THINKING")
     )
@@ -537,7 +537,7 @@ async def test_bubble_walks_user_transcript_thinking_then_reply() -> None:
 
 async def test_thinking_shows_indicator_even_without_a_captured_transcript() -> None:
     """If STT produced nothing usable, THINKING still shows the indicator
-    rather than an empty bubble, so the user sees Jarvis is busy."""
+    rather than an empty bubble, so the user sees Nexus is busy."""
     orb = _FakeOrb()
     bridge = OrbBusBridge(bus=_FakeBus(), orb=orb, idle_animations_enabled=False)  # type: ignore[arg-type]
 
@@ -610,7 +610,7 @@ async def test_reply_is_reset_between_turns() -> None:
     assert ("show_listening_transcript", "Antwort aus Turn 1.") not in orb.calls
 
 
-# --- Boot visibility: the Jarvis Bar is the "you can speak now" affordance.
+# --- Boot visibility: the Nexus Bar is the "you can speak now" affordance.
 # It stays gated through warm-up and degraded UI-only releases, then maps once
 # the genuine VoiceBootStatus arrives. Existing ungated surfaces retain their
 # z-order repair for compatibility.
@@ -842,14 +842,14 @@ async def test_listening_bubble_keeps_clean_snapshot_after_pipeline_downward_fix
     orb.calls.clear()
 
     await bridge._on_transcription_update(  # noqa: SLF001
-        TranscriptionUpdate(text="Eine Sendung Hallo Jarvis", is_final=False)
+        TranscriptionUpdate(text="Eine Sendung Hallo Nexus", is_final=False)
     )
     await bridge._on_transcription_update(  # noqa: SLF001
-        TranscriptionUpdate(text="Hallo Jarvis", is_final=False)
+        TranscriptionUpdate(text="Hallo Nexus", is_final=False)
     )
 
     rendered = [t for (call, t) in orb.calls if call == "show_listening_transcript"]
-    assert rendered[-1] == "Hallo Jarvis", (
+    assert rendered[-1] == "Hallo Nexus", (
         "Bubble kept stale longer snapshot after pipeline downward "
         f"correction. last_rendered={rendered[-1]!r}"
     )
@@ -908,7 +908,7 @@ async def test_orb_shows_again_after_genuine_wake_following_hangup() -> None:
     """The suppression window must release on the next genuine wake.
 
     After the hangup + stray-transition suppression, a real new
-    ``VoiceSessionStarted`` (the user calling "Hey Jarvis" again) must let the
+    ``VoiceSessionStarted`` (the user calling "Hey Nexus" again) must let the
     orb show normally — otherwise the fix would make the mascot never come
     back, which is the opposite failure.
     """
@@ -1055,7 +1055,7 @@ async def test_orb_pops_in_when_background_task_finishes_while_idle() -> None:
     orb = _FakeOrb()
     bridge = OrbBusBridge(bus=_FakeBus(), orb=orb, idle_animations_enabled=False)  # type: ignore[arg-type]
 
-    await bridge._on_background_completed(JarvisAgentBackgroundCompleted(success=True))  # noqa: SLF001
+    await bridge._on_background_completed(NexusAgentBackgroundCompleted(success=True))  # noqa: SLF001
 
     assert ("show", "speak") in orb.calls
 
@@ -1117,8 +1117,8 @@ async def test_mute_toggle_publishes_voice_mute_request() -> None:
     ``VoiceMuteToggleRequested`` event with ``source="orb_dblclick_double"``
     on the real bus. Verified end-to-end via an in-process bus.
     """
-    from jarvis.core.bus import EventBus
-    from jarvis.core.events import VoiceMuteToggleRequested
+    from nexus.core.bus import EventBus
+    from nexus.core.events import VoiceMuteToggleRequested
 
     bus = EventBus()
     seen: list[VoiceMuteToggleRequested] = []
@@ -1164,8 +1164,8 @@ def test_orb_overlay_show_queues_work_without_cross_thread_tk_after() -> None:
 # ----------------------------------------------------------------------
 
 
-from jarvis.core.bus import EventBus  # noqa: E402
-from jarvis.core.events import (  # noqa: E402
+from nexus.core.bus import EventBus  # noqa: E402
+from nexus.core.events import (  # noqa: E402
     OrbResetRequested,
     UserVisibleFeedback,
 )

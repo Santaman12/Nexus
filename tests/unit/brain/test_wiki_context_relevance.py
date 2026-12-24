@@ -16,9 +16,9 @@ from dataclasses import dataclass
 
 import pytest
 
-from jarvis.brain.wiki_context import WikiContextInjector
+from nexus.brain.wiki_context import WikiContextInjector
 
-BASE_PROMPT = "You are Personal Jarvis."
+BASE_PROMPT = "You are Personal Nexus."
 
 
 @dataclass(frozen=True)

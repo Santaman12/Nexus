@@ -13,11 +13,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat import runner_brain, tool_catalog
-from jarvis.agent_chat.folder_tools import plan_filter
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agent_chat.tool_catalog import (
+from nexus.agent_chat import runner_brain, tool_catalog
+from nexus.agent_chat.folder_tools import plan_filter
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agent_chat.tool_catalog import (
     Category,
     ToolChoice,
     build_catalog,
@@ -25,8 +25,8 @@ from jarvis.agent_chat.tool_catalog import (
     resolve_choices,
     search_catalog,
 )
-from jarvis.core.protocols import BrainDelta
-from jarvis.ui.web.agent_chat_routes import router
+from nexus.core.protocols import BrainDelta
+from nexus.ui.web.agent_chat_routes import router
 from tests.fakes.fake_brain_manager import FakeBrainManager
 
 
@@ -152,7 +152,7 @@ async def test_one_key_turn_reaches_override_and_survives_reopen(tmp_path, monke
     path = tmp_path / "fresh.sqlite"
     svc = AgentChatService(AgentChatStore(path))
     session = svc.create_session(
-        provider=provider, model="test", cwd=str(tmp_path), surface="jarvis", permission_mode="ask"
+        provider=provider, model="test", cwd=str(tmp_path), surface="nexus", permission_mode="ask"
     )
     queue = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "Help me with this", tool_choices=["plugin:gmail"])
@@ -186,7 +186,7 @@ def test_http_rejects_stale_selection_before_recording_message(tmp_path, monkeyp
     app.include_router(router)
     svc = AgentChatService(AgentChatStore(":memory:"))
     app.state.agent_chat = svc
-    session = svc.create_session(provider="openai", cwd=str(tmp_path), surface="jarvis")
+    session = svc.create_session(provider="openai", cwd=str(tmp_path), surface="nexus")
     monkeypatch.setattr(tool_catalog, "live_catalog", lambda *_a, **_k: [])
     with TestClient(app) as client:
         response = client.post(
@@ -199,14 +199,14 @@ def test_http_rejects_stale_selection_before_recording_message(tmp_path, monkeyp
 
 def test_wire_category_and_fields_match_typescript():
     root = Path(__file__).resolve().parents[2]
-    source = (root / "jarvis/ui/web/frontend/src/components/agentchat/toolChoices.ts").read_text()
+    source = (root / "nexus/ui/web/frontend/src/components/agentchat/toolChoices.ts").read_text()
     union = re.search(r"export type ToolCategory\s*=\s*([^;]+);", source).group(1)
     assert set(re.findall(r'"([a-z]+)"', union)) == set(get_args(Category))
     interface = source.split("export interface ToolChoice {", 1)[1].split("}", 1)[0]
     assert set(re.findall(r"^\s*(\w+):", interface, re.M)) == set(ToolChoice.model_fields)
     for locale in ("en", "de", "es"):
         data = json.loads(
-            (root / f"jarvis/ui/web/frontend/src/i18n/locales/{locale}.json").read_text(
+            (root / f"nexus/ui/web/frontend/src/i18n/locales/{locale}.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -291,7 +291,7 @@ def test_discovery_route_serves_catalog_and_openapi_metadata(tmp_path, monkeypat
             == 400
         )
     operation = app.openapi()["paths"]["/api/agent-chat/tools"]["get"]
-    assert operation["tags"] and operation["summary"] and operation["x-jarvis-readonly"]
+    assert operation["tags"] and operation["summary"] and operation["x-nexus-readonly"]
 
 
 async def test_artifact_row_is_bilingual_and_searchable():
@@ -314,8 +314,8 @@ async def test_artifact_row_is_bilingual_and_searchable():
 async def test_subscription_turn_receives_browser_selection_only_for_current_turn(
     tmp_path, monkeypatch, card_pin
 ):
-    from jarvis.agent_chat import service
-    from jarvis.agent_chat.events import make_event
+    from nexus.agent_chat import service
+    from nexus.agent_chat.events import make_event
 
     rows = build_catalog({"society_browser": tool("society_browser")})
     monkeypatch.setattr(tool_catalog, "live_catalog", lambda *_a, **_k: rows)
@@ -335,7 +335,7 @@ async def test_subscription_turn_receives_browser_selection_only_for_current_tur
         model="picked",
         effort="low",
         cwd=str(tmp_path),
-        surface="jarvis",
+        surface="nexus",
         permission_mode="ask",
     )
     queue = svc.subscribe(session.session_id)

@@ -17,10 +17,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.core import config_writer
-from jarvis.core.events import DictationPromptModeChanged
-from jarvis.dictation import prompt_mode
-from jarvis.dictation.prompt_mode_switch import (
+from nexus.core import config_writer
+from nexus.core.events import DictationPromptModeChanged
+from nexus.dictation import prompt_mode
+from nexus.dictation.prompt_mode_switch import (
     announce_prompt_mode,
     apply_prompt_mode,
     toggle_prompt_mode_pause,
@@ -55,7 +55,7 @@ async def test_a_flip_lands_on_disk_live_and_on_the_bus(monkeypatch: pytest.Monk
     )
     bus, cfg = _Bus(), _Cfg()
 
-    assert await apply_prompt_mode(True, dictation_cfg=cfg, bus=bus, source="jarvis_bar")
+    assert await apply_prompt_mode(True, dictation_cfg=cfg, bus=bus, source="nexus_bar")
 
     assert written == [("prompt_mode", True)]
     assert cfg.prompt_mode is True
@@ -63,7 +63,7 @@ async def test_a_flip_lands_on_disk_live_and_on_the_bus(monkeypatch: pytest.Monk
     event = bus.published[0]
     assert isinstance(event, DictationPromptModeChanged)
     assert event.enabled is True
-    assert event.source == "jarvis_bar"
+    assert event.source == "nexus_bar"
 
 
 @pytest.mark.asyncio
@@ -121,18 +121,18 @@ async def test_the_pause_never_touches_the_setting(monkeypatch: pytest.MonkeyPat
     switch it off, or there is no way back to it from the bar."""
 
     def _never(key: str, value: Any) -> None:
-        raise AssertionError("a pause must not write jarvis.toml")
+        raise AssertionError("a pause must not write nexus.toml")
 
     monkeypatch.setattr(config_writer, "set_dictation_setting", _never)
     bus, cfg = _Bus(), _Cfg()
     cfg.prompt_mode = True
 
-    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="jarvis_bar") is True
+    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="nexus_bar") is True
     assert cfg.prompt_mode is True, "the setting survives the pause"
     assert prompt_mode.prompt_mode_paused() is True
     assert (bus.published[0].enabled, bus.published[0].paused) == (True, True)
 
-    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="jarvis_bar") is False
+    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="nexus_bar") is False
     assert prompt_mode.prompt_mode_paused() is False
     assert (bus.published[1].enabled, bus.published[1].paused) == (True, False)
 
@@ -142,7 +142,7 @@ async def test_there_is_nothing_to_pause_when_the_setting_is_off() -> None:
     """No hold on a feature that is not running — and the bar draws no control
     there either, so this is belt and braces."""
     bus, cfg = _Bus(), _Cfg()  # prompt_mode stays False
-    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="jarvis_bar") is False
+    assert await toggle_prompt_mode_pause(cfg=cfg, bus=bus, source="nexus_bar") is False
     assert prompt_mode.prompt_mode_paused() is False
     assert bus.published == []
 

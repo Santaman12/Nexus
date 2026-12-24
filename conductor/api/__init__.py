@@ -6,8 +6,8 @@ Two deployment modes:
    configured ``FastAPI`` app. The CLI ``python -m conductor serve`` uses
    this.
 
-2. **Embedded** — only the ``router`` is imported by Jarvis (or another
-   host) and mounted via ``app.include_router(router)``. Jarvis's
+2. **Embedded** — only the ``router`` is imported by Nexus (or another
+   host) and mounted via ``app.include_router(router)``. Nexus's
    web server does exactly that.
 """
 from __future__ import annotations

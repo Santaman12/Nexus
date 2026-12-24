@@ -27,9 +27,9 @@ import time
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import WakeCandidateDetected
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.core.bus import EventBus
+from nexus.core.events import WakeCandidateDetected
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 
 class _StubSTT:
@@ -102,7 +102,7 @@ async def test_a_dictation_task_killed_mid_flight_leaves_wake_working() -> None:
     """The BUG-037 case: the dictation dies, nobody clears anything.
 
     Nothing runs a ``finally`` here — the task is cancelled outright — so this
-    is exactly the situation in which a bare bool would stay True and Jarvis
+    is exactly the situation in which a bare bool would stay True and Nexus
     would go permanently deaf.
     """
     pipe = _gate_pipeline()
@@ -230,7 +230,7 @@ async def test_the_state_loop_names_the_dictation_instead_of_guessing(
 
     loop_task = asyncio.create_task(pipe._state_loop())
     try:
-        with caplog.at_level("INFO", logger="jarvis.speech.pipeline"):
+        with caplog.at_level("INFO", logger="nexus.speech.pipeline"):
             pipe._call_event.set()
             await asyncio.wait_for(aborted.wait(), timeout=1.0)
         messages = [r.getMessage() for r in caplog.records]

@@ -22,16 +22,16 @@ Routines and chat channels keep running after the desktop app is closed.
 ## How it works
 
 The service is the existing headless backend
-(`python -m jarvis.ui.web.launcher --background-service`, which implies
+(`python -m nexus.ui.web.launcher --background-service`, which implies
 `--headless`) with no window, no microphone, no wake word and no overlay
-(`JARVIS_VOICE=0`). It runs the same task scheduler, channel stack, agent
+(`NEXUS_VOICE=0`). It runs the same task scheduler, channel stack, agent
 society runtime and Agentic IDE re-attach as a headless install.
 
 Exactly one of desktop app and service runs at a time. Both go through the
-single-instance lock (`data/jarvis.lock`):
+single-instance lock (`data/nexus.lock`):
 
 1. **Hand-off on quit** (`DesktopApp._hand_off_to_background_service` →
-   `jarvis.core.background_service.hand_off_on_quit`). On a real quit, if
+   `nexus.core.background_service.hand_off_on_quit`). On a real quit, if
    `[background] keep_agents_running` is on and `work_from_state` finds an
    armed routine, a run in flight or a started channel, the desktop spawns the
    service detached (`--after-pid <desktop pid>`). A restart, an update, a
@@ -57,7 +57,7 @@ single-instance lock (`data/jarvis.lock`):
    process ends hard — an invisible process holding the lock is the one thing
    it must never become.
 
-Log: `<data dir>/jarvis_background.log`, next to `jarvis_desktop.log`.
+Log: `<data dir>/nexus_background.log`, next to `nexus_desktop.log`.
 
 ## Limits
 
@@ -74,7 +74,7 @@ Log: `<data dir>/jarvis_background.log`, next to `jarvis_desktop.log`.
 ## Verifying
 
 - Unit: `tests/unit/core/test_background_service.py`.
-- Live round trip on an isolated dev instance (`JARVIS_DATA_DIR` and
+- Live round trip on an isolated dev instance (`NEXUS_DATA_DIR` and
   `LOCALAPPDATA` pointed at a temp folder, `--port` set): start the service
   with `--after-pid` of a short-lived process, confirm it boots only after
   that process exits, fire an `after_delay` task through `POST /api/tasks`,

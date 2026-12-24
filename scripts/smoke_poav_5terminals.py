@@ -46,8 +46,8 @@ import win32con
 import win32gui
 import win32process
 
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import HarnessTask
+from nexus.core.bus import EventBus
+from nexus.core.protocols import HarnessTask
 
 N_TERMINALS = 5
 WT_PROC = "windowsterminal.exe"
@@ -168,9 +168,9 @@ async def main() -> int:
     # --- WIRE the Computer-Use system -------------------------------------
     print("\n[wire] build_default_brain (sets ComputerUseContext) ...")
     bus = EventBus()
-    from jarvis.brain.factory import build_default_brain
+    from nexus.brain.factory import build_default_brain
     build_default_brain(bus=bus)
-    from jarvis.plugins.harness.computer_use import ComputerUseHarness
+    from nexus.plugins.harness.computer_use import ComputerUseHarness
     harness = ComputerUseHarness()
     if not await harness.health():
         print("[wire] ABORT: CU context unhealthy (vision/brain/executor).")

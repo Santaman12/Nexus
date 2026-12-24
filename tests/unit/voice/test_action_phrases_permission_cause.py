@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.platform.permission_service import agent_detail_for
-from jarvis.platform.permissions import PermissionId
-from jarvis.realtime.session import _speakable_failure_reason
-from jarvis.voice.action_phrases import (
+from nexus.brain.manager import BrainManager
+from nexus.platform.permission_service import agent_detail_for
+from nexus.platform.permissions import PermissionId
+from nexus.realtime.session import _speakable_failure_reason
+from nexus.voice.action_phrases import (
     action_phrase,
     cu_failure_readback,
     extract_speakable_reason,
@@ -71,7 +71,7 @@ def test_the_canned_floor_speaks_the_cause_in_the_turn_language(lang, permission
 
     _assert_clean(line)
     if lang != "en":
-        assert "Personal Jarvis does not have" not in line  # not left in English
+        assert "Personal Nexus does not have" not in line  # not left in English
 
 
 @pytest.mark.parametrize("lang", ["de", "en", "es"])

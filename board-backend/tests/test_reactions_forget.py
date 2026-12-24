@@ -24,7 +24,7 @@ def _signed_post(client: TestClient, path: str, *, priv: str, pub: str, payload:
     sig = sign(payload, privkey_hex=priv)
     return client.post(
         path, content=body,
-        headers={"X-Pubkey": pub, "X-Jarvis-Sig": sig, "Content-Type": "application/json"},
+        headers={"X-Pubkey": pub, "X-Nexus-Sig": sig, "Content-Type": "application/json"},
     )
 
 
@@ -76,7 +76,7 @@ async def test_reaction_propagates_to_author_backend(client: TestClient) -> None
     async def _handler(req: httpx.Request) -> httpx.Response:
         captured["url"] = str(req.url)
         captured["pubkey"] = req.headers.get("x-pubkey")
-        captured["sig"] = req.headers.get("x-jarvis-sig")
+        captured["sig"] = req.headers.get("x-nexus-sig")
         captured["body"] = req.content
         return httpx.Response(200, json={"accepted": True})
 
@@ -127,7 +127,7 @@ async def test_friend_cannot_replay_a_forwarded_reaction_at_the_owner(
     captured: dict = {}
 
     async def _handler(req: httpx.Request) -> httpx.Response:
-        captured["sig"] = req.headers.get("x-jarvis-sig")
+        captured["sig"] = req.headers.get("x-nexus-sig")
         captured["body"] = req.content
         return httpx.Response(200, json={"accepted": True})
 
@@ -143,7 +143,7 @@ async def test_friend_cannot_replay_a_forwarded_reaction_at_the_owner(
         await client.app.state.federation_http.aclose()
         client.app.state.federation_http = None
 
-    replay_headers = {"X-Pubkey": owner_pub, "X-Jarvis-Sig": captured["sig"],
+    replay_headers = {"X-Pubkey": owner_pub, "X-Nexus-Sig": captured["sig"],
                       "Content-Type": "application/json"}
     for method, path in (("GET", "/api/v1/activities"), ("GET", "/api/v1/friends"),
                          ("GET", "/api/v1/me")):
@@ -156,7 +156,7 @@ def test_signature_for_one_endpoint_is_refused_at_another(client: TestClient) ->
     _setup_owner(client, owner_pub)
     payload = {"ts_ms": _now_ms(), "aud": signed_audience("GET", "/api/v1/me")}
     body = canonical_json(payload)
-    headers = {"X-Pubkey": owner_pub, "X-Jarvis-Sig": sign(payload, privkey_hex=owner_priv),
+    headers = {"X-Pubkey": owner_pub, "X-Nexus-Sig": sign(payload, privkey_hex=owner_priv),
                "Content-Type": "application/json"}
     assert client.request("GET", "/api/v1/me", content=body, headers=headers).status_code == 200
     assert client.request("GET", "/api/v1/friends", content=body,
@@ -169,7 +169,7 @@ def test_signature_without_audience_is_refused(client: TestClient) -> None:
     payload = {"ts_ms": _now_ms()}
     resp = client.request(
         "GET", "/api/v1/me", content=canonical_json(payload),
-        headers={"X-Pubkey": owner_pub, "X-Jarvis-Sig": sign(payload, privkey_hex=owner_priv),
+        headers={"X-Pubkey": owner_pub, "X-Nexus-Sig": sign(payload, privkey_hex=owner_priv),
                  "Content-Type": "application/json"},
     )
     assert resp.status_code == 401
@@ -298,7 +298,7 @@ def test_right_to_be_forgotten_removes_all_traces(client: TestClient) -> None:
         "DELETE",
         f"/api/v1/federation/identity/{friend_pub}",
         content=body,
-        headers={"X-Pubkey": friend_pub, "X-Jarvis-Sig": sig,
+        headers={"X-Pubkey": friend_pub, "X-Nexus-Sig": sig,
                  "Content-Type": "application/json"},
     )
     assert resp.status_code == 200, resp.text
@@ -332,7 +332,7 @@ def test_forget_me_path_and_signature_must_match(client: TestClient) -> None:
         "DELETE",
         f"/api/v1/federation/identity/{friend_pub}",   # path
         content=body,
-        headers={"X-Pubkey": other_pub, "X-Jarvis-Sig": sig,    # but other signs
+        headers={"X-Pubkey": other_pub, "X-Nexus-Sig": sig,    # but other signs
                  "Content-Type": "application/json"},
     )
     assert resp.status_code == 403

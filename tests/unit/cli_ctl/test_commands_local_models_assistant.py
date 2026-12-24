@@ -1,11 +1,11 @@
-"""`jarvis local-models assistant ...` hits the assistant routes with the exact bodies."""
+"""`nexus local-models assistant ...` hits the assistant routes with the exact bodies."""
 
 from __future__ import annotations
 
 import pytest
 from typer.testing import CliRunner
 
-from jarvis.cli_ctl.__main__ import app
+from nexus.cli_ctl.__main__ import app
 
 runner = CliRunner()
 _BASE = "/api/providers/ollama/local-models/assistant"

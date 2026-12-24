@@ -31,24 +31,24 @@ from typing import Any
 
 import pytest
 
-from jarvis.core import config as jarvis_config
-from jarvis.core.config import DictationConfig
-from jarvis.dictation import polish as polish_module
-from jarvis.dictation.polish import (
+from nexus.core import config as nexus_config
+from nexus.core.config import DictationConfig
+from nexus.dictation import polish as polish_module
+from nexus.dictation.polish import (
     POLISH_STATUSES,
     polish_transcript,
     reset_polish_state,
     resolve_translate_target,
     translate_enabled,
 )
-from jarvis.dictation.polish_client import POLISH_FAMILIES, resolve_polish_chain
-from jarvis.dictation.polish_guards import (
+from nexus.dictation.polish_client import POLISH_FAMILIES, resolve_polish_chain
+from nexus.dictation.polish_guards import (
     TRANSLATE_DRIFT_REASONS,
     drift_reason,
     translate_drift_reason,
     writes_without_word_spaces,
 )
-from jarvis.dictation.polish_prompt import RAW_OPEN_DELIMITER
+from nexus.dictation.polish_prompt import RAW_OPEN_DELIMITER
 
 # A real German dictation and the English a competent model returns for it.
 # Deliberately long enough to clear the polish pass's four-word floor, so a test
@@ -124,7 +124,7 @@ def model(monkeypatch: pytest.MonkeyPatch):
     # reason that has nothing to do with translation.
     slot = POLISH_FAMILIES[0].secret_candidates[0]
     monkeypatch.setattr(
-        jarvis_config,
+        nexus_config,
         "get_secret",
         lambda key, env_fallback=None: "k" if key == slot else None,
     )
@@ -224,7 +224,7 @@ def test_auto_is_not_a_translation_target() -> None:
 
 
 def test_a_hand_edited_target_falls_back_to_a_working_language() -> None:
-    """AP-16: a typo in jarvis.toml costs a setting, never a boot."""
+    """AP-16: a typo in nexus.toml costs a setting, never a boot."""
     assert DictationConfig(translate_target="klingon").translate_target == "en"
     assert DictationConfig(translate_target="").translate_target == "en"
     assert DictationConfig(translate_target="DE").translate_target == "de"
@@ -437,7 +437,7 @@ async def test_no_key_anywhere_is_not_a_broken_dictation(
 ) -> None:
     """AP-23: an install with no text-model key behaves as if unbuilt."""
     monkeypatch.setattr(
-        jarvis_config, "get_secret", lambda key, env_fallback=None: None
+        nexus_config, "get_secret", lambda key, env_fallback=None: None
     )
     result = await polish_transcript(
         GERMAN, language="de", cfg=_cfg(translate=True), translate_to="en"
@@ -822,7 +822,7 @@ def test_the_openai_wording_models_come_from_the_verified_catalog() -> None:
     that roster cannot leave this pass behind — and a removal there fails here
     instead of 404-ing at dictation time.
     """
-    from jarvis.brain.model_catalog import CURATED_MODELS
+    from nexus.brain.model_catalog import CURATED_MODELS
 
     served = {model.id for model in CURATED_MODELS["openai"]}
     family = next(f for f in POLISH_FAMILIES if f.id == "openai")
@@ -842,7 +842,7 @@ async def test_the_provider_test_button_probes_the_translation_tier(
     whose very next dictation 404s, which is the precise claim
     ``polish_probe`` exists to stop the provider cards from making.
     """
-    from jarvis.dictation.polish_probe import probe_polish_family
+    from nexus.dictation.polish_probe import probe_polish_family
 
     family = next(f for f in POLISH_FAMILIES if f.id == "groq")
     asked: list[str] = []
@@ -867,7 +867,7 @@ async def test_the_provider_test_button_probes_the_formatter_when_not_translatin
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """And with the switch off it is the formatter's own model again."""
-    from jarvis.dictation.polish_probe import probe_polish_family
+    from nexus.dictation.polish_probe import probe_polish_family
 
     family = next(f for f in POLISH_FAMILIES if f.id == "groq")
     asked: list[str] = []

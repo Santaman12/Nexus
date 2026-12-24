@@ -41,7 +41,7 @@ export const S1Intro: React.FC = () => {
           opacity: titleO,
         }}
       >
-        Personal Jarvis · Memory
+        Personal Nexus · Memory
       </div>
 
       <div
@@ -56,7 +56,7 @@ export const S1Intro: React.FC = () => {
           marginTop: 10,
         }}
       >
-        The Jarvis Wiki
+        The Nexus Wiki
       </div>
 
       <div style={{ marginTop: 20, marginBottom: 20, opacity: 1 }}>

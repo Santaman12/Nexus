@@ -6,7 +6,7 @@ is the failure this gate exists to prevent, so the negative list is the
 important half of this file and carries the real regressions:
 
 * only the literal word builds — "Artefakt"/"Artifact"/"Artefacto" said to
-  Jarvis or its agents, or pinned via the Add menu (which bypasses this gate
+  Nexus or its agents, or pinned via the Add menu (which bypasses this gate
   through the turn override's extra hands);
 * visual verbs and page shapes alone ("visualisier", "Dashboard",
   "Diagramm", "Seite", "Bericht") never build;
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.artifact_gate import wants_artifact
+from nexus.brain.artifact_gate import wants_artifact
 
 # Turns that ask, literally, for an artifact — the only words that build.
 _WANTS = [

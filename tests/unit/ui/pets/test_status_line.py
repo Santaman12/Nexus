@@ -1,10 +1,10 @@
-"""Condensing Jarvis's output into one bubble line, and the feed's dedupe/rate limit."""
+"""Condensing Nexus's output into one bubble line, and the feed's dedupe/rate limit."""
 
 from __future__ import annotations
 
 import pytest
 
-from jarvis.ui.pets.status_line import (
+from nexus.ui.pets.status_line import (
     DETAIL_MAX_CHARS,
     ELLIPSIS,
     MAX_INPUT_CHARS,

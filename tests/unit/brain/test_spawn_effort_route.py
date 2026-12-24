@@ -1,4 +1,4 @@
-"""The EFFORT route: Jarvis may delegate heavy work without a magic word.
+"""The EFFORT route: Nexus may delegate heavy work without a magic word.
 
 Maintainer mandate 2026-08-18: "the goal is that he just DOES things without
 being told. Right now he doesn't even do the things you DO tell him." The
@@ -22,23 +22,23 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.spawn_gate import (
+from nexus.brain.manager import BrainManager
+from nexus.brain.spawn_gate import (
     OFFER_WINDOW,
     active_force_spawn_mode,
     effort_route_enabled,
     effort_warrants_delegation,
     llm_spawn_allowed,
 )
-from jarvis.core import runtime_refs
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core import runtime_refs
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     DEFAULT_FORCE_SPAWN_MODE,
     FORCE_SPAWN_MODE_BALANCED,
     FORCE_SPAWN_MODE_PERMISSIVE,
     FORCE_SPAWN_MODE_STRICT,
     BrainRoutingConfig,
-    JarvisConfig,
+    NexusConfig,
     normalize_force_spawn_mode,
 )
 
@@ -79,7 +79,7 @@ class _Inert:
 
 
 def _manager(mode: str = FORCE_SPAWN_MODE_BALANCED) -> BrainManager:
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = mode
     return BrainManager(
         config=config,
@@ -243,7 +243,7 @@ def test_a_delegated_heavy_brief_clears_a_pending_offer(in_mode) -> None:
     "utterance",
     [
         # voice session 2026-04-30 22:38 — the smalltalk turn on which the
-        # model hallucinated a spawn and Jarvis then claimed to have started
+        # model hallucinated a spawn and Nexus then claimed to have started
         # tests it never started.
         "es geht ab",  # i18n-allow: forensic utterance
         # voice session 2026-07-18 08:25 / 08:29 — conversational remarks that
@@ -284,7 +284,7 @@ def test_decline_beats_the_effort_route(in_mode) -> None:
 def test_balanced_is_the_shipped_default() -> None:
     assert DEFAULT_FORCE_SPAWN_MODE == FORCE_SPAWN_MODE_BALANCED
     assert BrainRoutingConfig().force_spawn_mode == FORCE_SPAWN_MODE_BALANCED
-    assert JarvisConfig().brain.routing.force_spawn_mode == FORCE_SPAWN_MODE_BALANCED
+    assert NexusConfig().brain.routing.force_spawn_mode == FORCE_SPAWN_MODE_BALANCED
 
 
 @pytest.mark.parametrize(
@@ -305,12 +305,12 @@ def test_mode_normalization(raw: object, expected: str) -> None:
 
 def test_a_configured_strict_mode_survives_normalization() -> None:
     """The escape hatch: a user who wants explicit-only keeps it."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing = BrainRoutingConfig(force_spawn_mode="strict")
     assert _manager_from(config).force_spawn_mode == FORCE_SPAWN_MODE_STRICT
 
 
-def _manager_from(config: JarvisConfig) -> BrainManager:
+def _manager_from(config: NexusConfig) -> BrainManager:
     return BrainManager(
         config=config,
         bus=EventBus(),

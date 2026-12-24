@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core import runtime_refs
-from jarvis.core.protocols import ToolResult
-from jarvis.missions.workers import worker_tool_broker as broker_module
-from jarvis.missions.workers.worker_tool_broker import WorkerToolBroker
-from jarvis.safety import tool_executor as _tool_executor  # noqa: F401
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core import runtime_refs
+from nexus.core.protocols import ToolResult
+from nexus.missions.workers import worker_tool_broker as broker_module
+from nexus.missions.workers.worker_tool_broker import WorkerToolBroker
+from nexus.safety import tool_executor as _tool_executor  # noqa: F401
 
 
 @dataclass

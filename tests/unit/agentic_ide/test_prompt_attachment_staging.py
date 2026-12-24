@@ -1,4 +1,4 @@
-"""Jarvis Bar drops become real attachments for the selected coding pane."""
+"""Nexus Bar drops become real attachments for the selected coding pane."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide import fanout
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.prompt_attachments import stage_items_for_prompt_target
-from jarvis.agentic_ide.session import Registry
-from jarvis.brain.drop_context import DroppedItem
+from nexus.agentic_ide import fanout
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.prompt_attachments import stage_items_for_prompt_target
+from nexus.agentic_ide.session import Registry
+from nexus.brain.drop_context import DroppedItem
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -96,4 +96,4 @@ async def test_bar_drop_without_visible_prompt_target_stays_unstaged(
     )
 
     assert staged is None
-    assert not (tmp_path / ".jarvis").exists()
+    assert not (tmp_path / ".nexus").exists()

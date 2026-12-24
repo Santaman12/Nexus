@@ -91,7 +91,7 @@ const TopOrb: React.FC<{ dur: number }> = ({ dur }) => {
             color: COLORS.textFaint,
           }}
         >
-          Personal Jarvis
+          Personal Nexus
         </span>
       </div>
     </AbsoluteFill>

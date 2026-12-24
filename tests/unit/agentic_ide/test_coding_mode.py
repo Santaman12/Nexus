@@ -1,4 +1,4 @@
-"""The one predicate that answers "is Jarvis an Agentic IDE right now?".
+"""The one predicate that answers "is Nexus an Agentic IDE right now?".
 
 Coding mode changes how the assistant answers on EVERY screen, so more than one
 layer has to agree about it: the app-wide indicator, the focus-mode context
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.session import (
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.session import (
     Registry,
     coding_mode_active,
     coding_mode_event,
@@ -108,7 +108,7 @@ async def test_event_reaches_the_ui_as_a_ws_envelope(
     wired: Registry, tmp_path: Path
 ) -> None:
     """The frontend keys off `event_name`; a rename would silently kill the badge."""
-    from jarvis.ui.web.schema import event_to_ws_envelope
+    from nexus.ui.web.schema import event_to_ws_envelope
 
     await wired.start(str(tmp_path), [{"agent": "claude"}])
     wired.set_focus_mode(True)

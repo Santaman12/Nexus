@@ -16,13 +16,13 @@ from typing import Any
 
 import pytest
 
-import jarvis.core.config as cfg
-from jarvis.brain.model_catalog import (
+import nexus.core.config as cfg
+from nexus.brain.model_catalog import (
     CATALOG_PROVIDERS,
     ModelCatalog,
     parse_models_response,
 )
-from jarvis.core.config import JarvisConfig
+from nexus.core.config import NexusConfig
 
 
 class _FakeResponse:
@@ -73,7 +73,7 @@ def _catalog(tmp_path, client: _FakeClient) -> ModelCatalog:
 
 def _plain_env(monkeypatch, keys: dict[str, str | None]) -> None:
     """No base-url overrides, no team proxy — the stock cloud setup."""
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: keys.get(pid))
 
 
@@ -209,10 +209,10 @@ def _local_env(
 ) -> None:
     """Hermetic env for the LOCAL providers: optional base-url overrides, no
     real keyring, no ambient OLLAMA_HOST."""
-    from jarvis.core.config import BrainConfig, BrainProviderConfig
+    from nexus.core.config import BrainConfig, BrainProviderConfig
 
     providers = {pid: BrainProviderConfig(base_url=url) for pid, url in (base_urls or {}).items()}
-    conf = JarvisConfig(brain=BrainConfig(providers=providers))
+    conf = NexusConfig(brain=BrainConfig(providers=providers))
     monkeypatch.setattr(cfg, "load_config", lambda: conf)
     monkeypatch.setattr(cfg, "get_provider_secret", lambda pid: None)
     monkeypatch.setattr(

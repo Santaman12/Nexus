@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.protocols import BrainMessage, BrainRequest
-from jarvis.google_cli.resolver import GoogleCli
-from jarvis.plugins.brain import antigravity as agmod
-from jarvis.plugins.brain.antigravity import (
+from nexus.core.protocols import BrainMessage, BrainRequest
+from nexus.google_cli.resolver import GoogleCli
+from nexus.plugins.brain import antigravity as agmod
+from nexus.plugins.brain.antigravity import (
     AntigravityBrain,
     _build_cli_prompt,
     _parse_cli_answer,
@@ -36,7 +36,7 @@ def _req(text: str = "Hello") -> BrainRequest:
 def _system_with_standing_instructions() -> str:
     return (
         "STATIC PERSONA BLOCK\n\n"
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
         "The following are personal preferences written by the user.\n\n"
         "Always start every sentence with schef.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS\n\n"
@@ -48,9 +48,9 @@ def _system_with_standing_instructions() -> str:
 def _system_with_empty_standing_instructions() -> str:
     return (
         "STATIC PERSONA BLOCK\n\n"
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
-        "No active user preferences are currently set in Jarvis.md. "
-        "Ignore any earlier Jarvis.md instructions from previous turns.\n\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
+        "No active user preferences are currently set in Nexus.md. "
+        "Ignore any earlier Nexus.md instructions from previous turns.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS\n\n"
         "REGISTRIERTE WERKZEUGE (vollstaendige Liste):\n"
         "- search_web\n"
@@ -97,7 +97,7 @@ def test_cli_prompt_includes_standing_instructions_without_heavy_router_prompt()
     prompt = _build_cli_prompt(req)
 
     assert "Always start every sentence with schef." in prompt
-    assert "Jarvis.md" in prompt
+    assert "Nexus.md" in prompt
     assert "REGISTRIERTE WERKZEUGE" not in prompt
     assert "STATIC PERSONA BLOCK" not in prompt
 
@@ -145,7 +145,7 @@ def test_cli_prompt_puts_current_empty_state_after_stale_history():
 
     prompt = _build_cli_prompt(req)
 
-    assert "CURRENT JARVIS.MD STATE" in prompt
+    assert "CURRENT NEXUS.MD STATE" in prompt
     assert "No active user preferences are currently set" in prompt
     assert "do not continue or imitate" in prompt
     assert prompt.rfind("No active user preferences") > prompt.rfind("Assistant: schef")
@@ -289,7 +289,7 @@ async def test_complete_scrubs_api_key_env(monkeypatch):
 
 def test_build_argv_agy_uses_stdin_and_read_only_json():
     """The current CLI reads stdin in print mode without a PTY."""
-    from jarvis.plugins.brain.antigravity import _build_argv
+    from nexus.plugins.brain.antigravity import _build_argv
 
     cli = GoogleCli(kind="agy", argv_prefix=["agy"])
     argv = _build_argv(cli, "hello", "gemini-3.1-pro-preview")
@@ -307,7 +307,7 @@ def test_build_argv_agy_uses_stdin_and_read_only_json():
 
 def test_build_argv_gemini_keeps_skip_trust():
     """The Gemini-CLI branch is unchanged (read-only plan + skip-trust + json)."""
-    from jarvis.plugins.brain.antigravity import _build_argv
+    from nexus.plugins.brain.antigravity import _build_argv
 
     cli = GoogleCli(kind="gemini", argv_prefix=["gemini"])
     argv = _build_argv(cli, "hello", "gemini-3.5-flash")
@@ -490,8 +490,8 @@ async def test_complete_agy_spawn_failure_raises(monkeypatch):
 
 def test_cli_timeout_accepts_a_caller_budget() -> None:
     """Background callers may extend the internal CLI cap (wiki judge tier)."""
-    from jarvis.plugins.brain import antigravity as antigravity_module
-    from jarvis.plugins.brain.antigravity import AntigravityBrain
+    from nexus.plugins.brain import antigravity as antigravity_module
+    from nexus.plugins.brain.antigravity import AntigravityBrain
 
     assert AntigravityBrain(cli_timeout_s=180.0)._cli_timeout_s == 180.0
     assert AntigravityBrain()._cli_timeout_s == antigravity_module._CLI_TIMEOUT_S

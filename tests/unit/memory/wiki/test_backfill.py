@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.memory.wiki.backfill import backfill_realtime_sessions
+from nexus.memory.wiki.backfill import backfill_realtime_sessions
 
 
 class _Store:
@@ -83,7 +83,7 @@ def _turn(turn_id: str, *, tier: str = "realtime", user_text: str = "A fact"):
         id=turn_id,
         tier=tier,
         user_text=user_text,
-        jarvis_text="Context only",
+        nexus_text="Context only",
     )
 
 

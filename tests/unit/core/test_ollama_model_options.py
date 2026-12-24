@@ -2,7 +2,7 @@
 
 Two properties matter here. First, AP-16: the table
 ``[brain.providers.ollama.models."<tag>"]`` is reachable by hand in
-``jarvis.toml``, so an out-of-range number is clamped and a value of the wrong
+``nexus.toml``, so an out-of-range number is clamped and a value of the wrong
 shape is dropped — never a ``ValidationError`` that costs a boot. Second, the
 writer: it is the only sanctioned way to touch the table (AP-7), it refuses
 keys outside the closed list, and what it writes is exactly what
@@ -15,15 +15,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     OLLAMA_MODEL_OPTION_KEYS,
     BrainProviderConfig,
-    JarvisConfig,
+    NexusConfig,
     OllamaModelOptions,
     load_config,
     ollama_hf_enabled,
 )
-from jarvis.core.config_writer import (
+from nexus.core.config_writer import (
     PROVIDER_FLAG_KEYS,
     clear_ollama_model_options,
     set_ollama_hf_enabled,
@@ -117,7 +117,7 @@ def test_provider_config_defaults_and_typo_tolerance() -> None:
 
 
 def test_a_config_written_before_the_feature_still_loads() -> None:
-    cfg = JarvisConfig(brain={"providers": {"ollama": {"model": "qwen3.5:9b"}}})
+    cfg = NexusConfig(brain={"providers": {"ollama": {"model": "qwen3.5:9b"}}})
     ollama = cfg.brain.providers["ollama"]
     assert ollama.model == "qwen3.5:9b"
     assert ollama.models == {}
@@ -131,7 +131,7 @@ def test_a_config_written_before_the_feature_still_loads() -> None:
 
 @pytest.fixture()
 def toml_file(tmp_path: Path) -> Path:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text(
         '﻿# keep me\n[brain]\nprimary = "ollama"\n\n'
         '[brain.providers.ollama]\nmodel = "qwen3.5:9b"\n',

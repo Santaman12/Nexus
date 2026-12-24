@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain import resolver
+from nexus.brain import resolver
 
 
 class _Blind:

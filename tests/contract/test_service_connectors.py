@@ -9,11 +9,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from jarvis.marketplace.bundled_rest_client import BundledRestMcpClient
-from jarvis.marketplace.catalog_data import _PACKAGE_SEED_PATH, load_catalog
-from jarvis.marketplace.token_store import Tokens
-from jarvis.plugins.tool.connected_operations import OPERATIONS
-from jarvis.plugins.tool.connected_server import ConnectedRestClient
+from nexus.marketplace.bundled_rest_client import BundledRestMcpClient
+from nexus.marketplace.catalog_data import _PACKAGE_SEED_PATH, load_catalog
+from nexus.marketplace.token_store import Tokens
+from nexus.plugins.tool.connected_operations import OPERATIONS
+from nexus.plugins.tool.connected_server import ConnectedRestClient
 
 CASES = [
     (
@@ -226,14 +226,14 @@ def test_new_packages_and_seed_match():
         pid = package["name"].replace("-", "_")
         spec = catalog.by_id(pid)
         assert spec is not None, pid
-        extension = package["extensions"]["io.github.personaljarvis"]
+        extension = package["extensions"]["io.github.personalnexus"]
         assert type(spec.auth).model_validate(extension["auth"]) == spec.auth
         assert extension["mcp_server"] == spec.mcp_server
         mcp = json.loads(path.with_name("mcp.json").read_text())
         assert "access_token" not in json.dumps(mcp)
         assert package["name"] in mcp["mcpServers"]
         assert (
-            Path(__file__).parents[2] / "jarvis/skills/builtin" / f"plugin-{pid}" / "SKILL.md"
+            Path(__file__).parents[2] / "nexus/skills/builtin" / f"plugin-{pid}" / "SKILL.md"
         ).exists()
 
 
@@ -241,7 +241,7 @@ def test_new_packages_and_seed_match():
 def test_amd_absence_degrades_without_importing_native_libraries(monkeypatch, platform):
     import sys
 
-    from jarvis.marketplace import amd_mcp
+    from nexus.marketplace import amd_mcp
 
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(amd_mcp.shutil, "which", lambda _: None)
@@ -250,8 +250,8 @@ def test_amd_absence_degrades_without_importing_native_libraries(monkeypatch, pl
 
 
 def test_amd_reads_only_fixed_json_commands(monkeypatch, tmp_path):
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
-    from jarvis.marketplace import amd_mcp
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.marketplace import amd_mcp
 
     calls = []
     monkeypatch.setattr(amd_mcp.sys, "platform", "linux")

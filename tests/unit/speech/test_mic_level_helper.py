@@ -9,10 +9,10 @@ propagates (carrying the permission layer's answer) and the CLI reports it.
 import numpy as np
 import pytest
 
-from jarvis.audio.capture import MicrophoneAccessError
-from jarvis.platform.permission_service import PermissionOutcome
-from jarvis.platform.permissions import PermissionId
-from jarvis.speech import diagnose
+from nexus.audio.capture import MicrophoneAccessError
+from nexus.platform.permission_service import PermissionOutcome
+from nexus.platform.permissions import PermissionId
+from nexus.speech import diagnose
 from tests.fakes.fake_permission_service import make_result
 
 
@@ -181,7 +181,7 @@ async def test_cli_mic_step_says_not_granted_and_returns_no_measurement(monkeypa
     assert level is None  # a permission answer, not a silent room
     assert "Microphone access is not granted" in out
     assert "NO audio" not in out  # never the "check your mic selection" advice
-    assert "turned off for Personal Jarvis" in out  # the layer's own sentence
+    assert "turned off for Personal Nexus" in out  # the layer's own sentence
 
 
 @pytest.mark.asyncio

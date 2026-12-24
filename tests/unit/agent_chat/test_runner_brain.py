@@ -1,4 +1,4 @@
-"""The Jarvis surface's brain runner — a whole typed turn through the service.
+"""The Nexus surface's brain runner — a whole typed turn through the service.
 
 A fake BrainManager (tests/fakes/fake_brain_manager.py) stands in for the
 harness; everything else is real: the store, the service, the event log, the
@@ -14,11 +14,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.agent_chat import runner_brain
-from jarvis.agent_chat.events import make_event
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core.bus import EventBus
+from nexus.agent_chat import runner_brain
+from nexus.agent_chat.events import make_event
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core.bus import EventBus
 from tests.fakes.fake_brain_manager import FakeBrainManager
 
 
@@ -38,14 +38,14 @@ def _service(bus: EventBus | None) -> AgentChatService:
     )
 
 
-def _jarvis_session(svc: AgentChatService, tmp_path: Path, **over: Any):
+def _nexus_session(svc: AgentChatService, tmp_path: Path, **over: Any):
     kwargs: dict[str, Any] = {
         "provider": "openai",
         "model": "gpt-x",
         "effort": "high",
         "cwd": str(tmp_path),
         "permission_mode": "ask",
-        "surface": "jarvis",
+        "surface": "nexus",
     }
     kwargs.update(over)
     return svc.create_session(**kwargs)
@@ -53,7 +53,7 @@ def _jarvis_session(svc: AgentChatService, tmp_path: Path, **over: Any):
 
 @pytest.fixture
 def no_cli(monkeypatch: pytest.MonkeyPatch):
-    from jarvis.agent_chat import service as svc_mod
+    from nexus.agent_chat import service as svc_mod
 
     monkeypatch.setattr(svc_mod, "_claude_cli_installed", lambda: False)
 
@@ -65,8 +65,8 @@ def no_cli(monkeypatch: pytest.MonkeyPatch):
 async def test_chat_pick_survives_a_different_global_worker(
     tmp_path, monkeypatch, provider, model, expected_runner
 ):
-    from jarvis.agent_chat import service as svc_mod
-    from jarvis.core import runtime_refs, task_agent
+    from nexus.agent_chat import service as svc_mod
+    from nexus.core import runtime_refs, task_agent
 
     global_manager = SimpleNamespace(
         _config=SimpleNamespace(brain=SimpleNamespace(worker=SimpleNamespace(
@@ -92,7 +92,7 @@ async def test_chat_pick_survives_a_different_global_worker(
     monkeypatch.setattr(svc_mod, "run_brain_turn", run)
     monkeypatch.setattr(svc_mod, "run_cli_turn", run)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path, provider=provider, model=model, effort="")
+    session = _nexus_session(svc, tmp_path, provider=provider, model=model, effort="")
     q = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "hi")
     events = await _drain(q, "turn_finished")
@@ -103,7 +103,7 @@ async def test_chat_pick_survives_a_different_global_worker(
     assert started["provider"] == provider
 
 
-async def test_a_jarvis_turn_runs_on_the_brain_with_the_sessions_pick(
+async def test_a_nexus_turn_runs_on_the_brain_with_the_sessions_pick(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_cli
 ):
     bus = EventBus()
@@ -111,7 +111,7 @@ async def test_a_jarvis_turn_runs_on_the_brain_with_the_sessions_pick(
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     monkeypatch.setattr(runner_brain, "_agent_secret", lambda _r, _p: "k-agent")
     svc = _service(bus)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     q = svc.subscribe(session.session_id)
 
     turn_id = await svc.send(session.session_id, "Open my notes please")
@@ -119,12 +119,12 @@ async def test_a_jarvis_turn_runs_on_the_brain_with_the_sessions_pick(
     kinds = [e["kind"] for e in events]
 
     started = next(e for e in events if e["kind"] == "turn_started")["payload"]
-    assert started["runner"] == "brain" and started["surface"] == "jarvis"
+    assert started["runner"] == "brain" and started["surface"] == "nexus"
     assert "reasoning_started" in kinds
     assert [e["payload"]["text"] for e in events if e["kind"] == "text_delta"] == [
         "Hello ",
         "from ",
-        "Jarvis",
+        "Nexus",
     ], "deltas are chunks, not the text so far"
     assert "reasoning_delta" in kinds and "tool_call" in kinds and "tool_result" in kinds
     call = next(e for e in events if e["kind"] == "tool_call")["payload"]
@@ -132,7 +132,7 @@ async def test_a_jarvis_turn_runs_on_the_brain_with_the_sessions_pick(
     assert call["name"] == "open-app" and call["input"] == {"name": "Notes"}
     assert result["call_id"] == call["call_id"] and result["output"] == "looked"
     final = next(e for e in events if e["kind"] == "assistant_text")["payload"]
-    assert final["text"] == "Hello from Jarvis"
+    assert final["text"] == "Hello from Nexus"
     finished = events[-1]["payload"]
     assert finished["turn_id"] == turn_id and finished["status"] == "done"
     assert finished["usage"] == {"input_tokens": 12, "output_tokens": 4, "cost_usd": 0.002}
@@ -170,7 +170,7 @@ async def test_history_is_the_sessions_own_log_in_prose(
     fake = FakeBrainManager(reply="second")
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     sid = session.session_id
     svc.store.append_event(sid, make_event("user_message", {"text": "first question"}))
     svc.store.append_event(sid, make_event("turn_started", {"turn_id": "t0"}))
@@ -211,7 +211,7 @@ async def test_plan_stance_offers_reading_hands_only(
     fake = FakeBrainManager()
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path, permission_mode="plan")
+    session = _nexus_session(svc, tmp_path, permission_mode="plan")
     q = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "what is in here?")
     await _drain(q, "turn_finished")
@@ -227,7 +227,7 @@ async def test_cancel_ends_a_running_brain_turn(
     fake = FakeBrainManager(hold=hold)
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     q = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "take your time")
     await _drain(q, "reasoning_started")
@@ -243,7 +243,7 @@ async def test_a_brain_error_ends_the_turn_honestly(
     fake = FakeBrainManager(fail=RuntimeError("provider down"))
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     q = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "hi")
     events = await _drain(q, "turn_finished")
@@ -267,7 +267,7 @@ async def test_guarded_reply_is_visible_but_never_finishes_as_done(
     monkeypatch.setattr(fake, "generate", guarded_generate)
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: fake)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     queue = svc.subscribe(session.session_id)
     try:
         await svc.send(session.session_id, "Create a folder named drafts.")
@@ -293,7 +293,7 @@ async def test_no_brain_yet_is_a_clear_error_not_a_hang(
 ):
     monkeypatch.setattr(runner_brain, "brain_manager", lambda: None)
     svc = _service(None)
-    session = _jarvis_session(svc, tmp_path)
+    session = _nexus_session(svc, tmp_path)
     q = svc.subscribe(session.session_id)
     await svc.send(session.session_id, "hi")
     events = await _drain(q, "turn_finished")
@@ -323,7 +323,7 @@ def test_step_mirror_ignores_another_turns_events():
     async def scenario() -> None:
         import uuid
 
-        from jarvis.core.events import ActionExecuted, ActionProposed
+        from nexus.core.events import ActionExecuted, ActionProposed
 
         bus = EventBus()
         mine, theirs = uuid.uuid4(), uuid.uuid4()

@@ -8,13 +8,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core import runtime_refs
-from jarvis.core.events import AnnouncementRequested, BrowserVoiceRequested
-from jarvis.live import runtime
-from jarvis.live.config import LiveConfig
-from jarvis.live.state import LiveLedger
-from jarvis.live.tools import LiveTools
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core import runtime_refs
+from nexus.core.events import AnnouncementRequested, BrowserVoiceRequested
+from nexus.live import runtime
+from nexus.live.config import LiveConfig
+from nexus.live.state import LiveLedger
+from nexus.live.tools import LiveTools
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 from tests.fakes.fake_subscription_session import (
     ScriptedSubscriptionReasoning,
     SubscriptionConnection,
@@ -73,7 +73,7 @@ async def _caption(session, segment, text, *, final=True, role="output") -> None
 
 @pytest.fixture
 async def browser_call(monkeypatch, tmp_path):
-    import jarvis.live.subscription as module
+    import nexus.live.subscription as module
 
     pipeline = _pipeline()
     monkeypatch.setattr(runtime_refs, "get_speech_pipeline", lambda: pipeline)

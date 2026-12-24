@@ -6,17 +6,17 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
-    JarvisConfig,
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import (
+    NexusConfig,
     SafetyBlacklistConfig,
     SafetyConfig,
     SafetyWhitelistConfig,
 )
-from jarvis.core.events import ActionExecuted, ActionProposed
-from jarvis.core.protocols import BrainDelta, ExecutionContext, ToolResult
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.core.events import ActionExecuted, ActionProposed
+from nexus.core.protocols import BrainDelta, ExecutionContext, ToolResult
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 from tests.fixtures.brain.fake_brain import FakeBrain, tool_call_delta
 
 
@@ -42,7 +42,7 @@ class _DummyTool:
 async def fake_infra(tmp_path, monkeypatch):
     """Builds a Bus+Manager with FakeBrain + DummyTool."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.safety = SafetyConfig(
         default_tier="safe",
         whitelist=SafetyWhitelistConfig(commands=[]),
@@ -124,7 +124,7 @@ async def test_brain_can_use_tool_and_finish(fake_infra):
 @pytest.mark.asyncio
 async def test_no_tool_call_just_text():
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     fake = FakeBrain(text_response="Hallo!")
     manager = BrainManager(config=config, bus=bus, tools={})
     # No tools → dispatcher uses the simple path

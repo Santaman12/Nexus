@@ -1,6 +1,6 @@
 """Live-streaming contract for CodexDirectWorker (2026-06-10 root cause).
 
-Live incident chain (missions 019eb27f + 019eb288, jarvis_desktop.log
+Live incident chain (missions 019eb27f + 019eb288, nexus_desktop.log
 19:24:12): the worker collected ALL stdout via ``communicate()`` until
 process exit, so during the whole run there was NO stream.jsonl on disk,
 NO translated events upstream, and NO visible progress. A gpt-5.5 xhigh
@@ -23,8 +23,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.missions.workers import codex_direct_worker as cdw
-from jarvis.missions.workers.codex_direct_worker import CodexDirectWorker
+from nexus.missions.workers import codex_direct_worker as cdw
+from nexus.missions.workers.codex_direct_worker import CodexDirectWorker
 
 
 class _LiveStream:

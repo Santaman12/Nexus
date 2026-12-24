@@ -6,18 +6,18 @@ the TOML would be rolled back by the drift-guard within 5 minutes — exactly
 the BUG that hit ``brain.primary`` before it became 3-layer. The worker
 switch must therefore write ALL THREE layers:
 
-  1. ``jarvis.toml`` ``[brain.worker] provider``                  (TOML)
+  1. ``nexus.toml`` ``[brain.worker] provider``                  (TOML)
   2. ``scripts/config-soll.json`` ``brain.worker.provider``       (drift-soll)  # i18n-allow
-  3. ``JARVIS__BRAIN__WORKER__PROVIDER`` User-scope ENV var       (boot override)
+  3. ``NEXUS__BRAIN__WORKER__PROVIDER`` User-scope ENV var       (boot override)
 
 Layers 2 + 3 are best-effort (cloud-first): graceful no-op on a headless VPS,
 never raise out of ``set_worker_provider``, never break the TOML write.
 
 Uses TEMP files + monkeypatch only — never touches the live config.
 
-Renamed from [brain.sub_jarvis] to [brain.worker] in the 2026-06-29
-Jarvis-Agents rename.  The old function names (set_sub_jarvis_provider,
-set_sub_jarvis_model) are back-compat aliases and still work; tests now use
+Renamed from [brain.sub_nexus] to [brain.worker] in the 2026-06-29
+Nexus-Agents rename.  The old function names (set_sub_nexus_provider,
+set_sub_nexus_model) are back-compat aliases and still work; tests now use
 the canonical new names.
 """
 from __future__ import annotations
@@ -27,15 +27,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [brain]
 primary = "gemini"
 
@@ -97,8 +97,8 @@ def test_writes_all_three_layers(
 
     # Layer 3: ENV var (new name post-rename).
     assert env_calls == [
-        ("JARVIS__BRAIN__WORKER__PROVIDER", "gemini"),
-        ("JARVIS__BRAIN__WORKER__MODEL", ""),
+        ("NEXUS__BRAIN__WORKER__PROVIDER", "gemini"),
+        ("NEXUS__BRAIN__WORKER__MODEL", ""),
     ]
 
 
@@ -138,7 +138,7 @@ def test_creates_worker_block_if_missing(
     tmp_path: Path, sample_soll: Path, monkeypatch: pytest.MonkeyPatch  # i18n-allow
 ) -> None:
     """A TOML with [brain] but no [brain.worker] gets the block created."""
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var", lambda name, value: None)
@@ -189,17 +189,17 @@ def test_updates_live_os_environ(
 ) -> None:
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda name, value: None)
-    monkeypatch.delenv("JARVIS__BRAIN__WORKER__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__WORKER__PROVIDER", raising=False)
 
     config_writer.set_worker_provider("openai", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__BRAIN__WORKER__PROVIDER") == "openai"
+    assert os.environ.get("NEXUS__BRAIN__WORKER__PROVIDER") == "openai"
 
 
 # ---------------------------------------------------------------------------
-# [brain.worker].model — the dedicated Jarvis-Agent LLM override (C2).
+# [brain.worker].model — the dedicated Nexus-Agent LLM override (C2).
 # Also pinned in config-soll.json, so the same 3-layer rule applies: a  # i18n-allow
 # TOML-only write would be reverted by the drift-guard within minutes.
 # ---------------------------------------------------------------------------
@@ -227,7 +227,7 @@ def test_set_model_writes_all_three_layers(
     assert soll["brain.worker"]["model"] == "claude-sonnet-4-6"  # i18n-allow
     assert soll["brain.worker"]["provider"] == "claude-api"  # i18n-allow
 
-    assert env_calls == [("JARVIS__BRAIN__WORKER__MODEL", "claude-sonnet-4-6")]
+    assert env_calls == [("NEXUS__BRAIN__WORKER__MODEL", "claude-sonnet-4-6")]
 
 
 def test_set_model_empty_string_resets_to_provider_default(
@@ -248,7 +248,7 @@ def test_set_model_empty_string_resets_to_provider_default(
     assert 'model = ""' in toml_raw
     soll = json.loads(sample_soll.read_text(encoding="utf-8"))  # i18n-allow
     assert soll["brain.worker"]["model"] == ""  # i18n-allow
-    assert env_calls[-1] == ("JARVIS__BRAIN__WORKER__MODEL", "")
+    assert env_calls[-1] == ("NEXUS__BRAIN__WORKER__MODEL", "")
 
 
 def test_set_model_missing_soll_does_not_break_toml(  # i18n-allow
@@ -258,7 +258,7 @@ def test_set_model_missing_soll_does_not_break_toml(  # i18n-allow
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: nonexistent)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var", lambda name, value: None)
 
-    config_writer.set_sub_jarvis_model("gemini-3.1-pro-preview", path=sample_toml)
+    config_writer.set_sub_nexus_model("gemini-3.1-pro-preview", path=sample_toml)
 
     assert 'model = "gemini-3.1-pro-preview"' in sample_toml.read_text(encoding="utf-8")
     assert not nonexistent.exists()

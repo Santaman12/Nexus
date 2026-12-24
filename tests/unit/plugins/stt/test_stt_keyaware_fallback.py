@@ -3,7 +3,7 @@ to the local, key-free faster-whisper instead of being constructed and then
 RuntimeError-ing on every utterance.
 
 Open-source resilience (AP-22): the shipped default STT is the cloud `groq-api`,
-but jarvis.toml is gitignored, so a fresh downloader whose single key is for any
+but nexus.toml is gitignored, so a fresh downloader whose single key is for any
 OTHER provider (OpenAI / OpenRouter / Claude / Gemini) would otherwise get a Groq
 instance that raises on the first transcription — bricking ALL voice input. The
 factory must consult "is there actually a key?" and cross over to local Whisper
@@ -13,10 +13,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import jarvis.core.config as cfg
-import jarvis.plugins.stt as stt_pkg
-import jarvis.plugins.stt.fwhisper as fwhisper
-from jarvis.core.config import ResolvedEndpoint, STTConfig
+import nexus.core.config as cfg
+import nexus.plugins.stt as stt_pkg
+import nexus.plugins.stt.fwhisper as fwhisper
+from nexus.core.config import ResolvedEndpoint, STTConfig
 
 
 class _FakeCloudSTT:
@@ -112,7 +112,7 @@ def test_resolver_keeps_provider_when_no_cloud_family_has_a_key(monkeypatch):
 def test_resolver_skips_a_keyed_but_unregistered_family(monkeypatch):
     """A family with a key but NO entry-point must be skipped, not promised.
 
-    openai has a candidate key slot but ships no jarvis.stt entry-point today, so
+    openai has a candidate key slot but ships no nexus.stt entry-point today, so
     an openai-only user still falls through to local whisper rather than getting a
     provider that cannot be built.
     """

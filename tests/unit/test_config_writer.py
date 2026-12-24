@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture(autouse=True)
@@ -13,8 +13,8 @@ def _isolate_provider_switch_side_effects(monkeypatch: pytest.MonkeyPatch) -> No
     """Neutralize the config-soll.json + ENV side-effects of the provider switches.  # i18n-allow
 
     ``set_brain_primary`` / ``set_tts_provider`` / ``set_stt_provider`` are the
-    authoritative writers of THREE persistence layers (jarvis.toml,
-    scripts/config-soll.json, JARVIS__*  ENV). The tests in this module only  # i18n-allow
+    authoritative writers of THREE persistence layers (nexus.toml,
+    scripts/config-soll.json, NEXUS__*  ENV). The tests in this module only  # i18n-allow
     exercise the TOML layer against a temp file, so we stub the best-effort syncs
     to no-ops — otherwise they would touch the LIVE scripts/config-soll.json and  # i18n-allow
     the LIVE Windows registry. The dedicated three-layer coverage lives in
@@ -33,11 +33,11 @@ def _isolate_provider_switch_side_effects(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    """jarvis.toml skeleton with comments we don't want to lose."""
-    p = tmp_path / "jarvis.toml"
+    """nexus.toml skeleton with comments we don't want to lose."""
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis — main configuration
+# Personal Nexus — main configuration
 # Comments survive the write (tomlkit).
 
 [brain]
@@ -66,7 +66,7 @@ def test_set_brain_primary_changes_value(sample_toml: Path) -> None:
 def test_set_brain_primary_preserves_comments(sample_toml: Path) -> None:
     config_writer.set_brain_primary("gemini", path=sample_toml)
     text = sample_toml.read_text(encoding="utf-8")
-    assert "# Personal Jarvis — main configuration" in text
+    assert "# Personal Nexus — main configuration" in text
     assert "# Active default provider" in text
     assert "# must NOT disappear" in text
 
@@ -124,7 +124,7 @@ def test_missing_config_raises(tmp_path: Path) -> None:
 
 
 def test_creates_brain_section_if_missing(tmp_path: Path) -> None:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text("[tts]\nprovider = \"gemini-flash-tts\"\n", encoding="utf-8")
     config_writer.set_brain_primary("openai", path=p)
     text = p.read_text(encoding="utf-8")
@@ -140,7 +140,7 @@ def test_roundtrip_keeps_value_stable(sample_toml: Path) -> None:
 
 
 def test_atomic_write_succeeds_on_read_only_target(sample_toml: Path) -> None:
-    """Read-only flag on jarvis.toml is the BUG-010 second defense layer.
+    """Read-only flag on nexus.toml is the BUG-010 second defense layer.
 
     A provider-switch must lift it for the duration of the write and restore
     it afterwards. Without this the User sees WinError 5 in the UI toast

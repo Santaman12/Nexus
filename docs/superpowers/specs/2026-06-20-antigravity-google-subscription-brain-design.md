@@ -1,25 +1,25 @@
-# Antigravity / Gemini-CLI over Google subscription — Brain + Jarvis-Agent provider
+# Antigravity / Gemini-CLI over Google subscription — Brain + Nexus-Agent provider
 
 **Date:** 2026-06-20
 **Status:** Design — awaiting maintainer review before implementation
-**Author:** Jarvis dev session (goal: bill Antigravity over the Google subscription, in the API-Keys section, for Brain Provider and Jarvis-Agents)
+**Author:** Nexus dev session (goal: bill Antigravity over the Google subscription, in the API-Keys section, for Brain Provider and Nexus-Agents)
 
 ---
 
 ## 1. Problem
 
-The user wants Jarvis to run its conversational **Brain** and its **Jarvis-Agents** against their **Google subscription** (the "Sign in with Google" / Google AI Pro/Ultra path), **without a paid Gemini API key** — and to select that path from the API-Keys section, the same way they pick any other provider.
+The user wants Nexus to run its conversational **Brain** and its **Nexus-Agents** against their **Google subscription** (the "Sign in with Google" / Google AI Pro/Ultra path), **without a paid Gemini API key** — and to select that path from the API-Keys section, the same way they pick any other provider.
 
 Today the only Google brain provider is `gemini`, which is **API-key only** (`GeminiBrain` raises if no `gemini_api_key` is set). There is no way to use the Google-account OAuth login that Antigravity / the Gemini CLI already use.
 
 ## 2. Key precedent (this is not new ground)
 
-`CodexBrain` (`jarvis/plugins/brain/codex.py`) already implements exactly the pattern we need: **one brain provider, two backends** —
+`CodexBrain` (`nexus/plugins/brain/codex.py`) already implements exactly the pattern we need: **one brain provider, two backends** —
 
 * **API key** → normal chat-completions stream.
 * **Subscription OAuth** → drive an external CLI (`codex exec`) as a subprocess over the login token stored on disk; no per-call API billing.
 
-`CodexAuthService` (`jarvis/codex_auth.py`) reports installed/connected/mode/email by reading the CLI's on-disk auth file. `provider_spec.py` carries `auth_mode="codex"` + `login_cli=("codex","login")`, and the UI renders a dedicated `CodexAuthWidget`. Backend routes `/api/codex/{status,login,logout,binary-path}` drive the flow.
+`CodexAuthService` (`nexus/codex_auth.py`) reports installed/connected/mode/email by reading the CLI's on-disk auth file. `provider_spec.py` carries `auth_mode="codex"` + `login_cli=("codex","login")`, and the UI renders a dedicated `CodexAuthWidget`. Backend routes `/api/codex/{status,login,logout,binary-path}` drive the flow.
 
 **We replicate this pattern for Google.** A new provider `antigravity` mirrors Codex end-to-end.
 
@@ -41,7 +41,7 @@ Today the only Google brain provider is `gemini`, which is **API-key only** (`Ge
 
 New provider id: **`antigravity`** (brain tier). It never has an API key; it is OAuth-only. Everything below is additive and mirrors the Codex provider.
 
-### 5.1 Binary resolver — `jarvis/google_cli/resolver.py` (new)
+### 5.1 Binary resolver — `nexus/google_cli/resolver.py` (new)
 
 Single source of truth for "which official Google CLI do we drive, and how".
 
@@ -57,7 +57,7 @@ Resolution order (capability-probed, cross-platform via `shutil.which` + known i
 3. Fallback: the npm-global Gemini bundle (`<npm root -g>/@google/gemini-cli/bundle/gemini.js`) → `argv_prefix=["node", "<bundle>"]`. (Covers the broken-shim case on this machine.)
 4. None → provider is "installed=false".
 
-### 5.2 Auth service — `jarvis/google_cli/auth_service.py` (new, mirror of `CodexAuthService`)
+### 5.2 Auth service — `nexus/google_cli/auth_service.py` (new, mirror of `CodexAuthService`)
 
 ```
 class GoogleCliAuthStatus:  # frozen
@@ -81,7 +81,7 @@ class GoogleCliAuthService:
 
 The email is read from `~/.gemini/google_accounts.json.active` (already confirmed to be a plain string) or the `id_token` JWT payload — display only.
 
-### 5.3 Brain plugin — `jarvis/plugins/brain/antigravity.py` (new, mirror of `CodexBrain`)
+### 5.3 Brain plugin — `nexus/plugins/brain/antigravity.py` (new, mirror of `CodexBrain`)
 
 `AntigravityBrain` implements the `Brain` protocol. **OAuth-only — no API-key path.**
 
@@ -93,19 +93,19 @@ The email is read from `~/.gemini/google_accounts.json.active` (already confirme
 * `--approval-mode plan` = read-only: the conversational brain cannot write files or run commands.
 * Default model: `gemini-3.1-pro-preview` (matches the user's settings; overridable via `[brain.providers.antigravity].model`).
 
-### 5.4 Jarvis-Agent (heavy worker) backend
+### 5.4 Nexus-Agent (heavy worker) backend
 
-The Jarvis-Agent path wants a CLI that *can act* (write files, run commands), so it uses **`--approval-mode yolo`** (or `auto_edit`) instead of `plan`, inside the existing Phase-6 worktree + Job-Object isolation (no change to isolation invariants). Wiring:
-* Add an `antigravity` row to the Jarvis-Agent provider mapping (`/api/jarvis-agent/status` → `SubagentMappingRow`), `key_set` driven by `GoogleCliAuthService.status().connected` (not by an API-key slot).
-* A `GoogleCliWorker` (mirror of `CodexWorker`, `jarvis/missions/workers/`) drives `<argv_prefix> -p … --approval-mode yolo -o stream-json` and streams `WorkerProgress`.
+The Nexus-Agent path wants a CLI that *can act* (write files, run commands), so it uses **`--approval-mode yolo`** (or `auto_edit`) instead of `plan`, inside the existing Phase-6 worktree + Job-Object isolation (no change to isolation invariants). Wiring:
+* Add an `antigravity` row to the Nexus-Agent provider mapping (`/api/nexus-agent/status` → `SubagentMappingRow`), `key_set` driven by `GoogleCliAuthService.status().connected` (not by an API-key slot).
+* A `GoogleCliWorker` (mirror of `CodexWorker`, `nexus/missions/workers/`) drives `<argv_prefix> -p … --approval-mode yolo -o stream-json` and streams `WorkerProgress`.
 * `PROVIDER_LABELS` in `SubagentSection.tsx` gets `"antigravity" → "Antigravity (Google-Abo)"`.
 
 ### 5.5 Provider spec + config
 
 * `provider_spec.py`: extend `AuthMode` to `Literal["api_key", "codex", "antigravity", "none"]`; add a `ProviderSpec(id="antigravity", label="Antigravity (Google-Abo)", tier="brain", auth_mode="antigravity", secret_keys=(), dashboard_url="https://antigravity.google", login_cli=("agy","login"), install_hint="curl -fsSL https://antigravity.google/cli/install.sh | bash  (or: already logged in via Gemini CLI)", credential_path_hint="~/.gemini/oauth_creds.json")`.
-* `pyproject.toml` `[project.entry-points."jarvis.brain"]`: `antigravity = "jarvis.plugins.brain.antigravity:AntigravityBrain"`. (Run `pip install -e . --no-deps` after.)
+* `pyproject.toml` `[project.entry-points."nexus.brain"]`: `antigravity = "nexus.plugins.brain.antigravity:AntigravityBrain"`. (Run `pip install -e . --no-deps` after.)
 * `PROVIDER_SECRET_CANDIDATES`: **no key slot for `antigravity`** (OAuth-only). `get_provider_secret("antigravity")` returns `None` by design.
-* `[brain.providers.antigravity]` in `jarvis.toml`: `auth_mode="oauth"`, `model="gemini-3.1-pro-preview"`.
+* `[brain.providers.antigravity]` in `nexus.toml`: `auth_mode="oauth"`, `model="gemini-3.1-pro-preview"`.
 
 ### 5.6 Catalog / Frontier (no live `/v1/models`)
 
@@ -117,7 +117,7 @@ Like Codex, `antigravity` is **excluded from `CATALOG_PROVIDERS`** (`model_catal
 * `POST /api/antigravity/login` → `start_login()` (spawns the official CLI login in a visible console).
 * `POST /api/antigravity/logout` → `logout_blocking()`.
 * `POST /api/antigravity/binary-path` → optional manual path override.
-* The existing brain/Jarvis-Agent switch routes (`/api/brain/switch`, `/api/subagent/switch`) work unchanged once `antigravity` is a registered provider.
+* The existing brain/Nexus-Agent switch routes (`/api/brain/switch`, `/api/subagent/switch`) work unchanged once `antigravity` is a registered provider.
 
 ### 5.8 Frontend (mirror `CodexAuthWidget` + reuse the CLI-connect coach)
 
@@ -129,7 +129,7 @@ Like Codex, `antigravity` is **excluded from `CATALOG_PROVIDERS`** (`model_catal
 
 **Brain turn:** voice/chat → `BrainManager` (active provider `antigravity`) → `AntigravityBrain.complete` → resolve CLI → `agy/gemini -p … --approval-mode plan -o json` subprocess → parse JSON → `BrainDelta` stream → TTS/chat. Billed against the Google subscription; no API key.
 
-**Jarvis-Agent turn:** mission dispatch → `GoogleCliWorker` → `agy/gemini -p … --approval-mode yolo` inside the worktree → streamed `WorkerProgress` → Critic/Kontrollierer → deliverable.
+**Nexus-Agent turn:** mission dispatch → `GoogleCliWorker` → `agy/gemini -p … --approval-mode yolo` inside the worktree → streamed `WorkerProgress` → Critic/Kontrollierer → deliverable.
 
 ## 7. Error handling & honesty
 
@@ -172,16 +172,16 @@ Each unit is independently testable with fakes; the brain and worker share the r
 Branch `feat/antigravity-google-subscription`. TDD throughout; 114 tests green.
 
 **Committed (fully owned, clean files):**
-* `jarvis/google_cli/resolver.py` — binary resolver (agy > gemini > npm bundle). **Fixed a real Windows bug live:** `npm root -g` fails (npm is a `.cmd`), so it now probes `%APPDATA%/npm/node_modules` directly.
-* `jarvis/google_cli/auth_service.py` — `GoogleCliAuthService` (status/login/logout from `~/.gemini`, never reads the token).
-* `jarvis/plugins/brain/antigravity.py` + `pyproject.toml` entry point — OAuth-only brain via the CLI.
-* `jarvis/ui/web/provider_spec.py` — `antigravity` provider entry (auth_mode, no secret).
-* `jarvis/ui/web/antigravity_routes.py` — `/api/antigravity/{status,login,logout}` (own router module).
-* `jarvis/missions/worker_runtime/provider_map.py` — `ANTIGRAVITY_SUBAGENT_SLUGS` SSoT.
-* `jarvis/missions/init.py` — selector hard-lock + factory branch + env force-OAuth.
-* `jarvis/missions/workers/gemini_worker.py` — hardened binary resolution (same Windows fix).
+* `nexus/google_cli/resolver.py` — binary resolver (agy > gemini > npm bundle). **Fixed a real Windows bug live:** `npm root -g` fails (npm is a `.cmd`), so it now probes `%APPDATA%/npm/node_modules` directly.
+* `nexus/google_cli/auth_service.py` — `GoogleCliAuthService` (status/login/logout from `~/.gemini`, never reads the token).
+* `nexus/plugins/brain/antigravity.py` + `pyproject.toml` entry point — OAuth-only brain via the CLI.
+* `nexus/ui/web/provider_spec.py` — `antigravity` provider entry (auth_mode, no secret).
+* `nexus/ui/web/antigravity_routes.py` — `/api/antigravity/{status,login,logout}` (own router module).
+* `nexus/missions/worker_runtime/provider_map.py` — `ANTIGRAVITY_SUBAGENT_SLUGS` SSoT.
+* `nexus/missions/init.py` — selector hard-lock + factory branch + env force-OAuth.
+* `nexus/missions/workers/gemini_worker.py` — hardened binary resolution (same Windows fix).
 
-**Live-verified (read-only, no billed call):** `resolve_google_cli()` → `node <bundle>`; `status()` → installed=True, connected=True, mode=oauth-personal, account `maintainer@example.com`. The brain registers in the plugin registry; the Jarvis-Agent worker resolves the CLI.
+**Live-verified (read-only, no billed call):** `resolve_google_cli()` → `node <bundle>`; `status()` → installed=True, connected=True, mode=oauth-personal, account `maintainer@example.com`. The brain registers in the plugin registry; the Nexus-Agent worker resolves the CLI.
 
 **Uncommitted riders** (functional live via the editable install; they live in files a parallel session is actively rewriting — the per-provider model picker — so committing them would sweep that foreign work):
 * `server.py` — mount of the antigravity router.

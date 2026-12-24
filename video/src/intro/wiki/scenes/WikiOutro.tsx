@@ -41,7 +41,7 @@ export const WikiOutro: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
           That&apos;s how I remember.
         </Title>
         <Subtitle delay={14} size={28}>
-          Personal Jarvis — your assistant&apos;s long-term memory.
+          Personal Nexus — your assistant&apos;s long-term memory.
         </Subtitle>
         <Tagline delay={tag} />
       </div>

@@ -24,10 +24,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
-from jarvis.core.protocols import AudioChunk
-from jarvis.speech.pipeline import SpeechPipeline, TurnTakingState
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
+from nexus.core.protocols import AudioChunk
+from nexus.speech.pipeline import SpeechPipeline, TurnTakingState
 
 
 @dataclass
@@ -242,7 +242,7 @@ async def test_grounded_ack_dropped_when_answer_arrives_during_grace() -> None:
 
     async def _answer_quickly() -> None:
         await asyncio.sleep(0.02)
-        pipeline._turn_state = TurnTakingState.JARVIS_SPEAKING  # type: ignore[attr-defined]
+        pipeline._turn_state = TurnTakingState.NEXUS_SPEAKING  # type: ignore[attr-defined]
 
     flip = asyncio.create_task(_answer_quickly())
     await bus.publish(

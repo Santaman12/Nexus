@@ -1,6 +1,6 @@
-"""Tests for the Board usage-category mapping (``jarvis/board/categories.py``).
+"""Tests for the Board usage-category mapping (``nexus/board/categories.py``).
 
-The six categories answer "what did you use Jarvis FOR" and are derived from
+The six categories answer "what did you use Nexus FOR" and are derived from
 the tools that actually ran. These tests pin the mapping for the real tool
 names observed in ``data/sessions.db`` so a future rename of a tool surfaces
 here instead of silently mis-bucketing usage.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.board.categories import (
+from nexus.board.categories import (
     BOARD_CATEGORY_KEYS,
     categorize_tool,
 )
@@ -31,7 +31,7 @@ def test_six_stable_keys_in_order() -> None:
     [
         # Agents — dispatch + worker execution (the dominant real bucket).
         ("spawn_openclaw", "agents"),
-        ("spawn_sub_jarvis", "agents"),
+        ("spawn_sub_nexus", "agents"),
         ("spawn_worker", "agents"),
         ("multi_spawn", "agents"),
         ("dispatch_to_harness", "agents"),

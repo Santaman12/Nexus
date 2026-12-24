@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import drops
+from nexus.agentic_ide import drops
 
 
 @pytest.fixture()
@@ -36,7 +36,7 @@ def test_a_dropped_file_lands_in_the_workspace(workspace: Path) -> None:
 def test_the_drop_directory_hides_itself_from_git(workspace: Path) -> None:
     """A dropped screenshot must never appear in the user's `git status`."""
     drops.store(workspace, [("shot.png", b"data")])
-    ignore = workspace / ".jarvis" / ".gitignore"
+    ignore = workspace / ".nexus" / ".gitignore"
     assert ignore.is_file()
     assert ignore.read_text(encoding="utf-8").strip() == "*"
 
@@ -140,8 +140,8 @@ def test_a_file_outside_the_workspace_is_recognised_as_outside(
 @pytest.mark.parametrize(
     ("agent", "path", "expected"),
     [
-        ("claude", ".jarvis/drops/shot.png", "@.jarvis/drops/shot.png"),
-        ("codex", ".jarvis/drops/shot.png", '".jarvis/drops/shot.png"'),
+        ("claude", ".nexus/drops/shot.png", "@.nexus/drops/shot.png"),
+        ("codex", ".nexus/drops/shot.png", '".nexus/drops/shot.png"'),
         # A space would end an @reference early, so it is quoted plainly instead
         # of shipping a half-reference the agent resolves to the wrong file.
         ("claude", "my docs/shot.png", '"my docs/shot.png"'),

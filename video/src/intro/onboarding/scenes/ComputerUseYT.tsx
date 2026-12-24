@@ -10,7 +10,7 @@ import { line, TimelineScene } from "../timeline";
 const W = 900;
 const H = 340;
 
-/** Feature 01 — speak a command, watch Jarvis drive the browser. */
+/** Feature 01 — speak a command, watch Nexus drive the browser. */
 export const ComputerUseYT: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
   const cmd = line(scene, "cu_3");
   const commandAt = cmd.localStart;

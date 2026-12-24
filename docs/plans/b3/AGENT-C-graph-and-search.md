@@ -1,6 +1,6 @@
 # Agent C — Graph & Search
 
-You are Agent C on Phase B3 of Personal Jarvis. **Read `00-OVERVIEW.md` first**, then this. You build the Memory Map (force-directed graph) and the Ctrl-K full-text search bar that plug into Agent B's `WikiView.tsx`. You do not touch the tree, the page renderer, the backend, or live-reload — those are A, B, and D's areas.
+You are Agent C on Phase B3 of Personal Nexus. **Read `00-OVERVIEW.md` first**, then this. You build the Memory Map (force-directed graph) and the Ctrl-K full-text search bar that plug into Agent B's `WikiView.tsx`. You do not touch the tree, the page renderer, the backend, or live-reload — those are A, B, and D's areas.
 
 The visual contract is `<USER_HOME>\Desktop\b3-wiki-view-mockup.html`. Graph node colours and search bar styling there are binding.
 
@@ -10,11 +10,11 @@ The visual contract is `<USER_HOME>\Desktop\b3-wiki-view-mockup.html`. Graph nod
 
 | File | Status | Purpose |
 |---|---|---|
-| `jarvis/ui/web/frontend/src/components/wiki/WikiGraph.tsx` | **NEW** | Force-directed 2D graph of wikilink connections |
-| `jarvis/ui/web/frontend/src/components/wiki/WikiSearch.tsx` | **NEW** | Ctrl-K search bar with dropdown results |
-| `jarvis/ui/web/frontend/src/lib/wikiGraph.ts` | **NEW** | Pure-function helpers: data normalisation, node colour map |
-| `jarvis/ui/web/frontend/src/components/wiki/WikiGraph.test.tsx` | **NEW** | Component test |
-| `jarvis/ui/web/frontend/src/components/wiki/WikiSearch.test.tsx` | **NEW** | Component test |
+| `nexus/ui/web/frontend/src/components/wiki/WikiGraph.tsx` | **NEW** | Force-directed 2D graph of wikilink connections |
+| `nexus/ui/web/frontend/src/components/wiki/WikiSearch.tsx` | **NEW** | Ctrl-K search bar with dropdown results |
+| `nexus/ui/web/frontend/src/lib/wikiGraph.ts` | **NEW** | Pure-function helpers: data normalisation, node colour map |
+| `nexus/ui/web/frontend/src/components/wiki/WikiGraph.test.tsx` | **NEW** | Component test |
+| `nexus/ui/web/frontend/src/components/wiki/WikiSearch.test.tsx` | **NEW** | Component test |
 
 No backend, no other component files. If you find yourself editing `WikiView.tsx` (B's), `wiki_routes.py` (A's), or anywhere outside `frontend/src/components/wiki/` and `frontend/src/lib/` — stop.
 
@@ -100,7 +100,7 @@ Node radius scales with backlink count (use a simple `Math.max(8, Math.min(24, 8
 
 ### 4.4 Empty state
 
-If `nodes.length === 0`: render a centred message — `Your memory graph is still empty. As soon as Jarvis creates notes, the nodes will connect here automatically.` No graph component, just text.
+If `nodes.length === 0`: render a centred message — `Your memory graph is still empty. As soon as Nexus creates notes, the nodes will connect here automatically.` No graph component, just text.
 
 ### 4.5 Performance
 
@@ -151,7 +151,7 @@ Use `cmdk`'s `<Command.Dialog>` for the modal. It handles keyboard nav out of th
 ### 6.2 Build gate
 
 ```powershell
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm install               # picks up the two new deps
 npm run build             # graph chunk should be ~150 KB after splitting
 npx tsc --noEmit -p .     # zero TS errors

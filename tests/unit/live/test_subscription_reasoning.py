@@ -7,10 +7,10 @@ import json
 import httpx
 import pytest
 
-from jarvis.core.http_pool import HttpClientPool
-from jarvis.core.protocols import Brain, BrainMessage, BrainRequest, ImageBlock
-from jarvis.live.subscription_auth import SubscriptionCredentials
-from jarvis.live.subscription_reasoning import (
+from nexus.core.http_pool import HttpClientPool
+from nexus.core.protocols import Brain, BrainMessage, BrainRequest, ImageBlock
+from nexus.live.subscription_auth import SubscriptionCredentials
+from nexus.live.subscription_reasoning import (
     SubscriptionReasoning,
     SubscriptionReasoningBrain,
     SubscriptionReasoningError,
@@ -134,7 +134,7 @@ async def test_hosted_tool_is_rejected_before_auth_or_network():
         pytest.fail("Hosted tools must fail before opening a request")
 
     reasoning, credentials = _reasoning(forbidden)
-    with pytest.raises(SubscriptionReasoningError, match="Jarvis function"):
+    with pytest.raises(SubscriptionReasoningError, match="Nexus function"):
         async for _ in reasoning.stream(
             model="chosen", input=[], instructions="", tools=[{"type": "computer"}]
         ):

@@ -16,10 +16,10 @@ import types
 
 import pytest
 
-from jarvis.marketplace import discord_connect as dc
-from jarvis.marketplace import oauth_discord as do
-from jarvis.marketplace.catalog import OAuthPkceLoopbackAuth, PatPasteAuth, PluginSpec
-from jarvis.ui.web import marketplace_routes as mr
+from nexus.marketplace import discord_connect as dc
+from nexus.marketplace import oauth_discord as do
+from nexus.marketplace.catalog import OAuthPkceLoopbackAuth, PatPasteAuth, PluginSpec
+from nexus.ui.web import marketplace_routes as mr
 
 
 def _discord_spec() -> PluginSpec:
@@ -242,7 +242,7 @@ def _pkce_discord_spec(client_id: str) -> PluginSpec:
 def _token_store(access: str | None):
     tokens = None
     if access is not None:
-        from jarvis.marketplace.token_store import Tokens
+        from nexus.marketplace.token_store import Tokens
 
         tokens = Tokens(access=access)
     return type("S", (), {"load": lambda self, _pid: tokens})()
@@ -309,7 +309,7 @@ async def test_discord_invite_returns_guild_picker_url(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_discord_invite_409_while_client_pending(monkeypatch):
-    spec = _pkce_discord_spec("REPLACE_WITH_JARVIS_DISCORD_APP_CLIENT_ID")
+    spec = _pkce_discord_spec("REPLACE_WITH_NEXUS_DISCORD_APP_CLIENT_ID")
     monkeypatch.setattr(
         mr, "load_catalog", lambda: type("C", (), {"by_id": lambda self, _: spec})()
     )

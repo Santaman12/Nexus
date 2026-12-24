@@ -4,9 +4,9 @@
  *
  * WHY THIS EXISTS. The built-in picker lists what `git ls-files` returns, so a
  * git-ignored folder is invisible to `@` even though it is right there on
- * disk. `personaljarvisweb/` is ignored ON PURPOSE (see .gitignore: it is its
+ * disk. `personalnexusweb/` is ignored ON PURPOSE (see .gitignore: it is its
  * own repository and must never be staged from here), and it must still be
- * reachable by `@personaljarvisweb/...`. Turning `respectGitignore` off is not
+ * reachable by `@personalnexusweb/...`. Turning `respectGitignore` off is not
  * an option: it swaps git for a raw ripgrep walk that surfaces ~200k ignored
  * files (node_modules, data, venvs). This script keeps git as the source of
  * truth and simply asks the nested repository for its own list.
@@ -25,7 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 /** Git repositories nested inside this checkout that the parent ignores. */
-const NESTED_REPOS = ["personaljarvisweb"];
+const NESTED_REPOS = ["personalnexusweb"];
 
 const MAX_RESULTS = 100;
 

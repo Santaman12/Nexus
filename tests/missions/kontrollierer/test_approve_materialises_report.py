@@ -9,7 +9,7 @@ Outputs view is never empty. A code mission that already wrote a file must NOT
 get a duplicate report.
 
 ``deliver_to_user_folder`` is stubbed so the test never writes into the real
-``~/Downloads/Jarvis-Outputs``; everything else runs through the real method.
+``~/Downloads/Nexus-Outputs``; everything else runs through the real method.
 """
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.missions.kontrollierer.deliverable as deliv_mod
-import jarvis.missions.kontrollierer.orchestrator as orch_mod
-from jarvis.missions.events import MissionApproved
-from jarvis.missions.kontrollierer.orchestrator import Kontrollierer
+import nexus.missions.kontrollierer.deliverable as deliv_mod
+import nexus.missions.kontrollierer.orchestrator as orch_mod
+from nexus.missions.events import MissionApproved
+from nexus.missions.kontrollierer.orchestrator import Kontrollierer
 
 _LONG_ANSWER = (
     "To relocate to San Francisco you need a work visa, housing secured early, "
@@ -58,7 +58,7 @@ def _build_orch(
     """A bare Kontrollierer with only the state _approve_mission touches.
 
     ``stub_deliver`` replaces ``deliver_to_user_folder`` with a no-op so a unit
-    test never writes into the real ``~/Downloads/Jarvis-Outputs``. The
+    test never writes into the real ``~/Downloads/Nexus-Outputs``. The
     integration test sets it False to exercise the real mirror path (with
     ``resolve_deliverables_dir`` redirected to a tmp dir instead).
     """

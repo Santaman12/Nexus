@@ -1,4 +1,4 @@
-from jarvis.runs.model import (
+from nexus.runs.model import (
     Run, RunTurn, RunListItem, ToolCall, LatencyEntry,
     DecisionStep, ErrorEntry, TurnExtras, RunAnalytics, MissionRef,
 )

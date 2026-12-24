@@ -33,7 +33,7 @@ export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Composition
-        id="JarvisVoice"
+        id="NexusVoice"
         component={VoiceVideo}
         durationInFrames={TL_VOICE.totalFrames}
         fps={VIDEO.fps}
@@ -41,7 +41,7 @@ export const RemotionRoot: React.FC = () => {
         height={VIDEO.height}
       />
       <Composition
-        id="JarvisTutorial"
+        id="NexusTutorial"
         component={TutorialVideo}
         durationInFrames={TL_TUT.totalFrames}
         fps={VIDEO.fps}

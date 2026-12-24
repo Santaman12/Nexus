@@ -1,13 +1,13 @@
-"""The shared native/web Jarvis-presence drop routing."""
+"""The shared native/web Nexus-presence drop routing."""
 
 from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import prompt_attachments
-from jarvis.agentic_ide.prompt_attachments import StagedPromptAttachments
-from jarvis.brain.drop_context import DroppedItem
-from jarvis.ui.drop_intake import capture_presence_drop
+from nexus.agentic_ide import prompt_attachments
+from nexus.agentic_ide.prompt_attachments import StagedPromptAttachments
+from nexus.brain.drop_context import DroppedItem
+from nexus.ui.drop_intake import capture_presence_drop
 
 
 class _Brain:

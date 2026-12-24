@@ -6,7 +6,7 @@ Why this test exists
 F6 / BUG-019 — on 2026-05-15, 49 occurrences of
 ``sqlite3.IntegrityError: CHECK constraint failed: role IN
 ('user','assistant','system','tool')`` appeared in a single day's
-``data/jarvis_desktop.log``. Producers had grown new role values
+``data/nexus_desktop.log``. Producers had grown new role values
 (``computer_use`` and ``announcement``) while the SQL CHECK had not.
 Migration 0003 makes the F6 fix a permanent part of the schema so the
 same constraint trap is not re-discovered.
@@ -16,13 +16,13 @@ This file follows the five-layer anti-drift pattern documented in
 ``HangupReason`` in ``tests/unit/sessions/test_hangup_reason_parity.py``.
 The layers checked:
 
-1. **Python tuple** — ``jarvis.memory.constants.ALLOWED_ROLES``
-2. **typing.Literal** — ``jarvis.memory.constants.MessageRole``
+1. **Python tuple** — ``nexus.memory.constants.ALLOWED_ROLES``
+2. **typing.Literal** — ``nexus.memory.constants.MessageRole``
 3. **Recorder allowlist** — ``message_recorder._RECALL_ALLOWED_ROLES``
-4. **SQL CHECK constraint** — ``jarvis/memory/schema.sql`` + the
-   forward migration ``jarvis/memory/migrations/0003_expand_role_check.sql``
+4. **SQL CHECK constraint** — ``nexus/memory/schema.sql`` + the
+   forward migration ``nexus/memory/migrations/0003_expand_role_check.sql``
 5. **SQL doc-comment** — the ``messages`` table comment in
-   ``jarvis/memory/schema.sql``
+   ``nexus/memory/schema.sql``
 
 Plus a behavioural pair:
 
@@ -44,23 +44,23 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.memory import constants
-from jarvis.memory.constants import (
+from nexus.memory import constants
+from nexus.memory.constants import (
     ALLOWED_ROLES,
     ALLOWED_ROLES_FROZENSET,
     MessageRole,
 )
-from jarvis.memory.message_recorder import _RECALL_ALLOWED_ROLES
-from jarvis.memory.migration_runner import (
+from nexus.memory.message_recorder import _RECALL_ALLOWED_ROLES
+from nexus.memory.migration_runner import (
     MIGRATIONS_DIR,
     run_migrations_sync,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCHEMA_SQL_PATH = REPO_ROOT / "jarvis" / "memory" / "schema.sql"
+SCHEMA_SQL_PATH = REPO_ROOT / "nexus" / "memory" / "schema.sql"
 MIGRATION_SQL_PATH = (
     REPO_ROOT
-    / "jarvis"
+    / "nexus"
     / "memory"
     / "migrations"
     / "0003_expand_role_check.sql"

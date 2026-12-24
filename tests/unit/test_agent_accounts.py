@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import agent_accounts
-from jarvis.agent_accounts import AccountError
+from nexus import agent_accounts
+from nexus.agent_accounts import AccountError
 
 
 @pytest.fixture(autouse=True)

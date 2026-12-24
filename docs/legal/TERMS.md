@@ -1,6 +1,6 @@
-# Personal Jarvis — Terms of Use & Disclaimer (v1.0)
+# Personal Nexus — Terms of Use & Disclaimer (v1.0)
 
-Personal Jarvis is free, open-source software provided "as is", without warranty of any
+Personal Nexus is free, open-source software provided "as is", without warranty of any
 kind. By using it you agree:
 
 1. **Your responsibility.** You alone are responsible for how you configure and use this

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.ui import native_drag
+from nexus.ui import native_drag
 
 
 @pytest.mark.parametrize(
@@ -15,16 +15,16 @@ from jarvis.ui import native_drag
     [
         (
             [
-                "jarvis-file-drag",
+                "nexus-file-drag",
                 {"files": ["/Downloads/one.txt", "/Downloads/two.txt"]},
             ],
             ["/Downloads/one.txt", "/Downloads/two.txt"],
         ),
         (
-            '["jarvis-file-drag", {"files": ["/Downloads/one.txt"]}]',
+            '["nexus-file-drag", {"files": ["/Downloads/one.txt"]}]',
             ["/Downloads/one.txt"],
         ),
-        (["jarvis-file-drag", {"files": "not-a-list"}], []),
+        (["nexus-file-drag", {"files": "not-a-list"}], []),
         (["another-message", {"files": ["/Downloads/one.txt"]}], None),
         ("not-json", None),
     ],
@@ -237,7 +237,7 @@ def test_macos_bridge_intercepts_only_fresh_physical_drag_messages(
     host = FakeHost()
     browser = FakeBrowserView(host)
     handler = host.handlers[native_drag.MACOS_MESSAGE_HANDLER]
-    assert browser._jarvis_drag_message_handler is handler  # type: ignore[attr-defined]
+    assert browser._nexus_drag_message_handler is handler  # type: ignore[attr-defined]
     mouse_event = object()
     assert host.mouseDown_(mouse_event) == "mouse-down"
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 async def main() -> None:
     root = Path(__file__).resolve().parents[2]
-    sys.path.insert(0, str(root / "jarvis" / "society" / "browser"))
+    sys.path.insert(0, str(root / "nexus" / "society" / "browser"))
     from native_window import NativeWindow
     from playwright.async_api import async_playwright
 
@@ -34,7 +34,7 @@ async def main() -> None:
             native = NativeWindow(int(pid))
             assert await asyncio.to_thread(native.ready.wait, 5)
             native.park()
-            badge = await asyncio.to_thread(native.brand, str(root / "jarvis/assets/icons/jarvis.ico"))
+            badge = await asyncio.to_thread(native.brand, str(root / "nexus/assets/icons/nexus.ico"))
             await asyncio.sleep(0.5)
             u = native.user32
             u.EnumChildWindows.argtypes = [wintypes.HWND, native.callback_type, wintypes.LPARAM]
@@ -66,9 +66,9 @@ async def main() -> None:
             assert native.input_hwnd != native.hwnd
             assert badge
             native.input("click", {"x": 300 * scale, "y": y * 0.72})
-            native.input("text", {"text": "about:blank#jarvis-input-probe"})
+            native.input("text", {"text": "about:blank#nexus-input-probe"})
             native.input("key", {"key": "Enter"})
-            await page.wait_for_url("about:blank#jarvis-input-probe", timeout=5000)
+            await page.wait_for_url("about:blank#nexus-input-probe", timeout=5000)
             print(json.dumps({"typed": value, "badge": badge, "address": page.url}))
         finally:
             if native:

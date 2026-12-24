@@ -1,4 +1,4 @@
-"""Smoke test: confirm the main Jarvis brain runs through Gemini 3.5 Flash.
+"""Smoke test: confirm the main Nexus brain runs through Gemini 3.5 Flash.
 
 Builds the production brain callback the way the voice pipeline does and
 prints both the resolved config model IDs and the live reply.
@@ -9,13 +9,13 @@ import asyncio
 import sys
 import time
 
-from jarvis.core.config import load_config
-from jarvis.brain.factory import build_default_brain
+from nexus.core.config import load_config
+from nexus.brain.factory import build_default_brain
 
 
 async def main() -> int:
     cfg = load_config()
-    print(f"[cfg] jarvis pkg                = {sys.modules['jarvis'].__file__}")
+    print(f"[cfg] nexus pkg                = {sys.modules['nexus'].__file__}")
     print(f"[cfg] brain.routing_model       = {cfg.brain.routing_model!r}")
     print(f"[cfg] brain.router.model        = {cfg.brain.router.model!r}")
     providers = cfg.brain.providers

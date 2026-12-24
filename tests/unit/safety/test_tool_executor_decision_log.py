@@ -14,13 +14,13 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig
-from jarvis.core.events import ActionExecuted, ActionProposed
-from jarvis.core.protocols import ExecutionContext, ToolResult
-from jarvis.safety.approval import ApprovalWorkflow
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.safety.tool_executor import ToolExecutor
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig
+from nexus.core.events import ActionExecuted, ActionProposed
+from nexus.core.protocols import ExecutionContext, ToolResult
+from nexus.safety.approval import ApprovalWorkflow
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.safety.tool_executor import ToolExecutor
 
 
 class _SafeTool:

@@ -7,8 +7,8 @@ pinned by monkeypatching the platform probes.
 """
 from __future__ import annotations
 
-from jarvis.platform import window_state as ws
-from jarvis.platform.window_state import WindowInfo
+from nexus.platform import window_state as ws
+from nexus.platform.window_state import WindowInfo
 
 # --- pure: window_is_on_monitor ----------------------------------------------
 

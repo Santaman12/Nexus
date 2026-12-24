@@ -7,9 +7,9 @@ import sys
 
 import pytest
 
-from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
-from jarvis.society.browser.live import LiveSession, LiveUpdates
-from jarvis.society.runtime import SocietyRuntime, current_runtime
+from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
+from nexus.society.browser.live import LiveSession, LiveUpdates
+from nexus.society.runtime import SocietyRuntime, current_runtime
 from tests.fakes.fake_society_shutdown import RecordingProcessTree, society_shutdown_server
 
 
@@ -113,7 +113,7 @@ async def test_server_deadline_reaps_live_and_one_shot_browser_children(tmp_path
 
 
 async def test_lingering_rpc_keeps_session_handle_for_cleanup_retry(tmp_path, monkeypatch):
-    from jarvis.society.browser import live as live_module
+    from nexus.society.browser import live as live_module
 
     session, _updates = await live_session()
     await reap(session.proc)

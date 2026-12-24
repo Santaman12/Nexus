@@ -14,13 +14,13 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.curator import WikiCurator
-from jarvis.memory.wiki.curator_llm import WikiCuratorLLM
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.profile import PROFILE_SECTIONS, ensure_profile_skeleton
-from jarvis.memory.wiki.vault_index import VaultIndex
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.curator import WikiCurator
+from nexus.memory.wiki.curator_llm import WikiCuratorLLM
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.profile import PROFILE_SECTIONS, ensure_profile_skeleton
+from nexus.memory.wiki.vault_index import VaultIndex
 
 SEED_BODY = (
     "---\n"
@@ -44,7 +44,7 @@ SEED_BODY = (
     "\n"
     "## Relationships\n"
     "\n"
-    "- [[personal-jarvis]] — owner\n"
+    "- [[personal-nexus]] — owner\n"
     "\n"
     "## Sources\n"
     "\n"
@@ -60,9 +60,9 @@ async def stack(tmp_path: Path):
     (vault_root / "schema.md").write_text("# stub\n", encoding="utf-8")
     (vault_root / "index.md").write_text("# Index\n", encoding="utf-8")
     (vault_root / "log.md").write_text("# Wiki Log\n", encoding="utf-8")
-    (vault_root / "projects" / "personal-jarvis.md").write_text(
-        "---\ntype: project\nslug: personal-jarvis\nstatus: active\n---\n"
-        "# Personal Jarvis\n\n## Goal\n\nBuild it.\n",
+    (vault_root / "projects" / "personal-nexus.md").write_text(
+        "---\ntype: project\nslug: personal-nexus\nstatus: active\n---\n"
+        "# Personal Nexus\n\n## Goal\n\nBuild it.\n",
         encoding="utf-8",
     )
 

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.appshot import service as appshot_service
-from jarvis.appshot.effect import placement
-from jarvis.appshot.gesture import BothAltWatcher
-from jarvis.appshot.hotkey import normalize_hotkey
-from jarvis.appshot.store import Appshot, AppshotStore, get_store
-from jarvis.brain.manager import _takes_pending_appshot
-from jarvis.screen_context.models import (
+from nexus.appshot import service as appshot_service
+from nexus.appshot.effect import placement
+from nexus.appshot.gesture import BothAltWatcher
+from nexus.appshot.hotkey import normalize_hotkey
+from nexus.appshot.store import Appshot, AppshotStore, get_store
+from nexus.brain.manager import _takes_pending_appshot
+from nexus.screen_context.models import (
     CaptureTarget,
     IntentVerdict,
     ScreenContext,
@@ -24,8 +24,8 @@ from jarvis.screen_context.models import (
     VisualIntent,
     WindowFacts,
 )
-from jarvis.screen_context.service import CaptureOutcome
-from jarvis.screen_context.turn import screen_context_for_turn
+from nexus.screen_context.service import CaptureOutcome
+from nexus.screen_context.turn import screen_context_for_turn
 
 
 class Clock:
@@ -111,7 +111,7 @@ class Keys:
 
 
 def test_both_alt_fires_once_per_press_and_rearms_on_release(monkeypatch) -> None:
-    import jarvis.platform.self_input as self_input
+    import nexus.platform.self_input as self_input
 
     monkeypatch.setattr(self_input, "synthetic_input_recent", lambda *a, **k: False)
     keys, clock, fired = Keys(), Clock(), []
@@ -131,7 +131,7 @@ def test_both_alt_fires_once_per_press_and_rearms_on_release(monkeypatch) -> Non
 
 
 def test_both_alt_ignores_a_bounce_and_synthetic_input(monkeypatch) -> None:
-    import jarvis.platform.self_input as self_input
+    import nexus.platform.self_input as self_input
 
     keys, clock, fired = Keys(), Clock(), []
     watcher = BothAltWatcher(lambda: fired.append(1), probe=keys, clock=clock)
@@ -149,7 +149,7 @@ def test_both_alt_ignores_a_bounce_and_synthetic_input(monkeypatch) -> None:
     clock.now += 5
     monkeypatch.setattr(self_input, "synthetic_input_recent", lambda *a, **k: True)
     keys.state = (True, True)
-    assert not watcher.step(), "Jarvis's own keystrokes never take an appshot"
+    assert not watcher.step(), "Nexus's own keystrokes never take an appshot"
     assert len(fired) == 1
 
 
@@ -333,8 +333,8 @@ class Bus:
 
 @pytest.fixture
 def wired(monkeypatch, clean_store):
-    import jarvis.appshot.delivery as delivery
-    import jarvis.screen_context.turn as turn
+    import nexus.appshot.delivery as delivery
+    import nexus.screen_context.turn as turn
 
     service = FakeCaptureService()
     config = Config()

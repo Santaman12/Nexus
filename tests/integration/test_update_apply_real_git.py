@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.ui.web.update_routes as u
+import nexus.ui.web.update_routes as u
 
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None, reason="git binary required"
@@ -39,7 +39,7 @@ def _git_output(args: list[str], cwd: Path) -> str:
 def _make_upstream_and_install(tmp_path: Path) -> tuple[Path, Path, Path]:
     # The upstream path deliberately contains the official slug so the real
     # origin-URL guard passes against a purely local remote.
-    upstream = tmp_path / "PersonalJarvis" / "PersonalJarvis.git"
+    upstream = tmp_path / "PersonalNexus" / "PersonalJarvis.git"
     upstream.parent.mkdir(parents=True)
     _git(["init", "--bare", "-b", "main", str(upstream)], tmp_path)
 
@@ -47,8 +47,8 @@ def _make_upstream_and_install(tmp_path: Path) -> tuple[Path, Path, Path]:
     _git(["clone", str(upstream), str(seed)], tmp_path)
     _git(["config", "user.email", "t@example.com"], seed)
     _git(["config", "user.name", "Tester"], seed)
-    (seed / "jarvis").mkdir()
-    init_py = seed / "jarvis" / "__init__.py"
+    (seed / "nexus").mkdir()
+    init_py = seed / "nexus" / "__init__.py"
     init_py.write_text('__version__ = "9.9.9"\n', encoding="utf-8")
     (seed / "requirements.txt").write_text("pkg==1\n", encoding="utf-8")
     _git(["add", "-A"], seed)
@@ -57,7 +57,7 @@ def _make_upstream_and_install(tmp_path: Path) -> tuple[Path, Path, Path]:
 
     install = tmp_path / "install"
     _git(["clone", str(upstream), str(install)], tmp_path)
-    (install / ".jarvis-managed-install").write_text("{}\n", encoding="utf-8")
+    (install / ".nexus-managed-install").write_text("{}\n", encoding="utf-8")
     return upstream, seed, install
 
 
@@ -70,7 +70,7 @@ def test_managed_guard_passes_with_real_git(
     assert resolved == install
 
     # Remove the marker → guard must fail-closed even though origin is official.
-    (install / ".jarvis-managed-install").unlink()
+    (install / ".nexus-managed-install").unlink()
     assert asyncio.run(u._resolve_managed_repo()) is None
 
 
@@ -80,7 +80,7 @@ def test_real_apply_fetches_and_pins_without_mutating_live_head(
     _upstream, seed, install = _make_upstream_and_install(tmp_path)
 
     # Publish a new upstream commit B (bumped version).
-    (seed / "jarvis" / "__init__.py").write_text('__version__ = "9.9.10"\n', encoding="utf-8")
+    (seed / "nexus" / "__init__.py").write_text('__version__ = "9.9.10"\n', encoding="utf-8")
     _git(["add", "-A"], seed)
     _git(["commit", "-m", "B"], seed)
     _git(["tag", "v9.9.10"], seed)
@@ -88,7 +88,7 @@ def test_real_apply_fetches_and_pins_without_mutating_live_head(
     _git(["push", "origin", "v9.9.10"], seed)
 
     # Before: the installed checkout is still on A.
-    assert '9.9.9' in (install / "jarvis" / "__init__.py").read_text(encoding="utf-8")
+    assert '9.9.9' in (install / "nexus" / "__init__.py").read_text(encoding="utf-8")
 
     monkeypatch.setattr(u, "_repo_root", lambda: install)
     monkeypatch.setattr(u, "_running_version", lambda: "9.9.9")
@@ -105,7 +105,7 @@ def test_real_apply_fetches_and_pins_without_mutating_live_head(
     assert result["restart_required"] is True
     assert result["version"] == "9.9.10"
     # The running checkout stays on A until the old process has exited.
-    assert '9.9.9' in (install / "jarvis" / "__init__.py").read_text(encoding="utf-8")
+    assert '9.9.9' in (install / "nexus" / "__init__.py").read_text(encoding="utf-8")
     pending = (install / u._PENDING_UPDATE_NAME).read_text(encoding="utf-8")
     assert _git_output(["rev-parse", "HEAD"], install) in pending
     assert _git_output(["rev-parse", "FETCH_HEAD^{commit}"], install) in pending

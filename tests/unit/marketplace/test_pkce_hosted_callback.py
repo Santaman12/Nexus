@@ -7,7 +7,7 @@ the desktop loopback still passes the plugin's registered fixed port + callback 
 """
 from __future__ import annotations
 
-import jarvis.marketplace.hosted_callback as hc
+import nexus.marketplace.hosted_callback as hc
 
 
 def test_make_callback_server_forwards_callback_path_to_loopback(monkeypatch):
@@ -25,6 +25,6 @@ def test_make_callback_server_forwards_callback_path_to_loopback(monkeypatch):
 
 
 def test_make_callback_server_hosted_when_public_base_url_set(monkeypatch):
-    monkeypatch.setattr(hc, "get_public_callback_base_url", lambda: "https://jarvis.example.com")
+    monkeypatch.setattr(hc, "get_public_callback_base_url", lambda: "https://nexus.example.com")
     srv = hc.make_callback_server("state-1", timeout_seconds=300, fixed_port=3118, callback_path="/slack/oauth")
     assert type(srv).__name__ == "HostedCallbackServer"

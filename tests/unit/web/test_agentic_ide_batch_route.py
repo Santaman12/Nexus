@@ -14,8 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide.session import SessionError
-from jarvis.ui.web import agentic_ide_routes as routes
+from nexus.agentic_ide.session import SessionError
+from nexus.ui.web import agentic_ide_routes as routes
 
 
 class FakeBus:
@@ -206,4 +206,4 @@ def test_close_batch_route_is_marked_dangerous() -> None:
         for route in routes.router.routes
         if getattr(route, "path", "") == "/api/agentic-ide/terminals/close-batch"
     )
-    assert route.openapi_extra == {"x-jarvis-dangerous": True}
+    assert route.openapi_extra == {"x-nexus-dangerous": True}

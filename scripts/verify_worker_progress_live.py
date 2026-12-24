@@ -10,7 +10,7 @@ app_shutdown). Two changes deliver it:
 
 THE PROOF this script provides: it drives the REAL mission pipeline
 (`manager.dispatch` -> `kontrollierer.run_mission`) with the REAL live config
-(whatever `[brain.sub_jarvis].provider` is set to) against an ISOLATED temp DB,
+(whatever `[brain.sub_nexus].provider` is set to) against an ISOLATED temp DB,
 spawning a REAL worker subprocess, and asserts that WorkerProgress events with
 human-readable notes were written to the store DURING the run. Zero
 WorkerProgress = the feature is NOT live -> FAIL.
@@ -34,8 +34,8 @@ if sys.stdout.encoding != "utf-8":
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jarvis.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
-from jarvis.missions.state_machine import MissionState  # noqa: E402
+from nexus.missions.init import bootstrap_missions, shutdown_missions  # noqa: E402
+from nexus.missions.state_machine import MissionState  # noqa: E402
 
 OK = "[OK]"
 FAIL = "[FAIL]"
@@ -57,7 +57,7 @@ RUN_TIMEOUT_S = 200.0
 
 async def verify() -> int:
     repo_root = Path(__file__).resolve().parent.parent
-    with tempfile.TemporaryDirectory(prefix="jarvis-progress-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nexus-progress-") as tmp:
         tmp_path = Path(tmp)
         db_path = tmp_path / "missions.db"
         isolation_root = tmp_path / "outputs"
@@ -73,11 +73,11 @@ async def verify() -> int:
         kontrollierer = result["kontrollierer"]
 
         try:
-            from jarvis.core.config import load_config
+            from nexus.core.config import load_config
 
             cfg = load_config()
-            sub = getattr(cfg.brain, "sub_jarvis", None)
-            print(f"{INFO} sub_jarvis.provider="
+            sub = getattr(cfg.brain, "sub_nexus", None)
+            print(f"{INFO} sub_nexus.provider="
                   f"{getattr(sub, 'provider', None)!r} (the real worker backend).")
         except Exception as exc:  # noqa: BLE001
             print(f"{INFO} (config echo failed: {exc})")

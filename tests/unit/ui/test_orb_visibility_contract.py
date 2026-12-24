@@ -215,10 +215,10 @@ def test_post_condition_helper_silent_under_escape_hatch():
     reason="real-Tk visibility check is Win32-only (uses EnumDisplayMonitors)",
 )
 @pytest.mark.skipif(
-    not os.environ.get("JARVIS_GUI_TESTS"),
+    not os.environ.get("NEXUS_GUI_TESTS"),
     reason=(
         "Opens a REAL on-screen Tk mascot window. Opt-in only via "
-        "JARVIS_GUI_TESTS=1 so a routine `pytest tests/unit/` run never "
+        "NEXUS_GUI_TESTS=1 so a routine `pytest tests/unit/` run never "
         "pops a mascot onto the developer's desktop — the window would "
         "linger until the pytest process exits, and parallel runs stack up "
         "multiple mascots regardless of the user's chosen overlay style."
@@ -226,7 +226,7 @@ def test_post_condition_helper_silent_under_escape_hatch():
 )
 def test_real_tk_orb_lands_on_a_known_screen(tmp_path, monkeypatch):
     """End-to-end: a real ``OrbOverlay`` instance, with a fresh empty
-    jarvis.toml, must spawn on a monitor returned by ``screens_from_tk``
+    nexus.toml, must spawn on a monitor returned by ``screens_from_tk``
     and report ``winfo_viewable() == 1`` after ``orb.show()``.
 
     The test does not require any particular geometry — only that the
@@ -234,7 +234,7 @@ def test_real_tk_orb_lands_on_a_known_screen(tmp_path, monkeypatch):
     detected screen. This is the deepest end-to-end contract we can
     assert without running a graphics-comparison harness.
 
-    Opt-in (``JARVIS_GUI_TESTS=1``): it puts a genuine window on screen, so
+    Opt-in (``NEXUS_GUI_TESTS=1``): it puts a genuine window on screen, so
     it must NOT run in routine/parallel suites — see the skip reason above.
     """
     import time
@@ -243,10 +243,10 @@ def test_real_tk_orb_lands_on_a_known_screen(tmp_path, monkeypatch):
     from ui.orb.drag_persistence import screens_from_tk
     from ui.orb.overlay import OrbOverlay
 
-    # Patch the TOML path so we don't write into the real jarvis.toml.
-    fake_toml = tmp_path / "jarvis.toml"
+    # Patch the TOML path so we don't write into the real nexus.toml.
+    fake_toml = tmp_path / "nexus.toml"
     fake_toml.write_text("[profile]\nname = 'test'\n", encoding="utf-8")
-    monkeypatch.setattr(overlay_mod, "JARVIS_TOML_PATH", fake_toml)
+    monkeypatch.setattr(overlay_mod, "NEXUS_TOML_PATH", fake_toml)
 
     orb = OrbOverlay(sticky=False, mic_reactive=False, style="orb")
     orb.start_in_thread(timeout=5.0)
@@ -314,10 +314,10 @@ def test_drag_threshold_boundary_15_does_not_move(tmp_path, monkeypatch):
     ov._comment_bubble = MagicMock()
     ov._mascot_x = 1796
     ov._mascot_y = 940
-    fake_toml = tmp_path / "jarvis.toml"
+    fake_toml = tmp_path / "nexus.toml"
     fake_toml.write_text("", encoding="utf-8")
     import ui.orb.overlay as overlay_mod
-    monkeypatch.setattr(overlay_mod, "JARVIS_TOML_PATH", fake_toml)
+    monkeypatch.setattr(overlay_mod, "NEXUS_TOML_PATH", fake_toml)
     monkeypatch.setattr(
         overlay_mod,
         "screens_from_tk",
@@ -352,10 +352,10 @@ def test_drag_threshold_boundary_17_does_move(tmp_path, monkeypatch):
     ov._comment_bubble = MagicMock()
     ov._mascot_x = 1796
     ov._mascot_y = 940
-    fake_toml = tmp_path / "jarvis.toml"
+    fake_toml = tmp_path / "nexus.toml"
     fake_toml.write_text("", encoding="utf-8")
     import ui.orb.overlay as overlay_mod
-    monkeypatch.setattr(overlay_mod, "JARVIS_TOML_PATH", fake_toml)
+    monkeypatch.setattr(overlay_mod, "NEXUS_TOML_PATH", fake_toml)
     monkeypatch.setattr(
         overlay_mod,
         "screens_from_tk",

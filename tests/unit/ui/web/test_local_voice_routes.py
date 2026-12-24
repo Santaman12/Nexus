@@ -1,4 +1,4 @@
-"""Routes behind the Local voice card (``jarvis/ui/web/local_voice_routes.py``).
+"""Routes behind the Local voice card (``nexus/ui/web/local_voice_routes.py``).
 
 Pins: the status read never starts anything, the self-test refuses honestly
 before setup, settings land in ``[voice_engine]`` through the config writer and
@@ -13,19 +13,19 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.brain import ollama_pull
-from jarvis.core import config_writer
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.plugins.realtime.local_voice import LocalVoiceProvider
-from jarvis.realtime import local_voice_setup as setup
-from jarvis.ui.web.local_voice_routes import router
+from nexus.brain import ollama_pull
+from nexus.core import config_writer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.plugins.realtime.local_voice import LocalVoiceProvider
+from nexus.realtime import local_voice_setup as setup
+from nexus.ui.web.local_voice_routes import router
 
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     engine_home = tmp_path / "engine"
-    monkeypatch.setenv("JARVIS_VOICE_ENGINE_HOME", str(engine_home))
+    monkeypatch.setenv("NEXUS_VOICE_ENGINE_HOME", str(engine_home))
     monkeypatch.setattr(setup, "machine_class", lambda probe=None: "cpu")
 
     async def installed() -> tuple[set[str], str | None]:
@@ -43,7 +43,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def client(home: Path) -> TestClient:
     app = FastAPI()
     app.include_router(router)
-    app.state.config = JarvisConfig()
+    app.state.config = NexusConfig()
     return TestClient(app)
 
 
@@ -66,7 +66,7 @@ def test_selftest_refuses_before_setup(client: TestClient) -> None:
 
 
 def test_settings_are_written_and_applied(client: TestClient, tmp_path: Path) -> None:
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text("[brain]\nprimary = \"ollama\"\n", encoding="utf-8")
     original = config_writer.set_voice_engine_settings
 
@@ -96,10 +96,10 @@ def test_an_unknown_voice_is_rejected(client: TestClient) -> None:
 def test_the_provider_list_carries_the_voice_engine_probe(
     home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.ui.web.server import WebServer
+    from nexus.ui.web.server import WebServer
 
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
-    cfg = JarvisConfig()
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     srv = WebServer(cfg, bus=EventBus())
     srv.app.state.config = cfg

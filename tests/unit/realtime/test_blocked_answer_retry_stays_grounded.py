@@ -16,7 +16,7 @@ the declared tool set. The same recovery drifted on 2 of 3 blocked turns that
 morning (10:25:21 answered a calendar + mail briefing with a report about
 background missions).
 
-The rule these tests pin: whenever Jarvis still holds the turn's evidence, it
+The rule these tests pin: whenever Nexus still holds the turn's evidence, it
 travels WITH the retry request. A prompt may not point at provider state it
 cannot guarantee.
 """
@@ -25,7 +25,7 @@ import asyncio
 
 import pytest
 
-from jarvis.realtime.session import (
+from nexus.realtime.session import (
     RealtimeVoiceSession,
     _direct_tool_result_retry_prompt,
     _output_language_retry_prompt,

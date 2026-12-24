@@ -10,25 +10,25 @@
     Working-Tree-Dirty-Check: Bricht ab, damit nichts uncommittetes "verpasst" wird.
     Detached HEAD wird uebersprungen. main wird nie geforced.
 
-    Phase 11 (Welle 4 Backstop): Worktrees mit aktiver Jarvis-Agent-Session
+    Phase 11 (Welle 4 Backstop): Worktrees mit aktiver Nexus-Agent-Session
     (.openclaw_state\<sid>\openclaw_state\ existiert UND wurde innerhalb der
-    letzten -JarvisAgentActiveMinutes geaendert) werden vom Push uebersprungen,
+    letzten -NexusAgentActiveMinutes geaendert) werden vom Push uebersprungen,
     damit ein laufender Sub-Agent nicht mitten im Run einen halben Stand
-    upstream pusht. Mit -JarvisAgentWarnOnly wird nur gewarnt statt geskippt.
+    upstream pusht. Mit -NexusAgentWarnOnly wird nur gewarnt statt geskippt.
 
 .PARAMETER RepoRoot
-    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Jarvis
+    Pfad zum Repo-Root. Default: C:\Users\Administrator\Desktop\Personal Nexus
 
 .PARAMETER DryRun
     Nur loggen was getan wuerde, kein Tag und kein Push.
 
-.PARAMETER JarvisAgentActiveMinutes
-    Schwellwert fuer "aktive" Jarvis-Agent-Session: Modify-Time juenger als X
-    Minuten. Default: 30. Setze auf 0 um die Jarvis-Agent-Erkennung komplett zu
+.PARAMETER NexusAgentActiveMinutes
+    Schwellwert fuer "aktive" Nexus-Agent-Session: Modify-Time juenger als X
+    Minuten. Default: 30. Setze auf 0 um die Nexus-Agent-Erkennung komplett zu
     deaktivieren.
 
-.PARAMETER JarvisAgentWarnOnly
-    Wenn gesetzt: aktive Jarvis-Agent-Worktrees werden nur geloggt aber trotzdem
+.PARAMETER NexusAgentWarnOnly
+    Wenn gesetzt: aktive Nexus-Agent-Worktrees werden nur geloggt aber trotzdem
     gepusht. Ohne diesen Switch wird der zugehoerige Branch geskippt.
 
 .EXAMPLE
@@ -40,10 +40,10 @@
 
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = "C:\Users\Administrator\Desktop\Personal Jarvis",
+    [string]$RepoRoot = "C:\Users\Administrator\Desktop\Personal Nexus",
     [switch]$DryRun,
-    [int]$JarvisAgentActiveMinutes = 30,
-    [switch]$JarvisAgentWarnOnly
+    [int]$NexusAgentActiveMinutes = 30,
+    [switch]$NexusAgentWarnOnly
 )
 
 # ---------- Setup ----------
@@ -150,20 +150,20 @@ if ([string]::IsNullOrWhiteSpace($branchInfo)) {
 $branches = $branchInfo -split "`n" | Where-Object { $_ -match '\S' }
 Write-Log "INFO" "$($branches.Count) lokale Branch(es) gefunden."
 
-# ---------- Phase-11-Backstop: aktive Jarvis-Agent-Worktrees ----------
+# ---------- Phase-11-Backstop: aktive Nexus-Agent-Worktrees ----------
 # Idee: Worktree hat .openclaw_state\<session>\openclaw_state\ und das Verzeichnis
-# wurde innerhalb der letzten -JarvisAgentActiveMinutes geaendert (Subprocess
+# wurde innerhalb der letzten -NexusAgentActiveMinutes geaendert (Subprocess
 # schreibt run.log + state-Files). Solange die Welle laeuft, wuerde ein push
 # einen halben Stand spiegeln. Skip dieser Branches (oder warn-only).
 
-$jarvisAgentBlockedBranches = @{}  # Hash<branch, reason>
-if ($JarvisAgentActiveMinutes -gt 0) {
-    Write-Log "INFO" "Jarvis-Agent-Backstop aktiv (Schwelle: $JarvisAgentActiveMinutes Min, Modus: $(if ($JarvisAgentWarnOnly) { 'WARN' } else { 'SKIP' }))."
+$nexusAgentBlockedBranches = @{}  # Hash<branch, reason>
+if ($NexusAgentActiveMinutes -gt 0) {
+    Write-Log "INFO" "Nexus-Agent-Backstop aktiv (Schwelle: $NexusAgentActiveMinutes Min, Modus: $(if ($NexusAgentWarnOnly) { 'WARN' } else { 'SKIP' }))."
 
     $worktreeRaw = git worktree list --porcelain 2>$null
     if (-not [string]::IsNullOrWhiteSpace($worktreeRaw)) {
         $worktreeLines = $worktreeRaw -split "`n"
-        $cutoff = (Get-Date).AddMinutes(-1 * $JarvisAgentActiveMinutes)
+        $cutoff = (Get-Date).AddMinutes(-1 * $NexusAgentActiveMinutes)
         $currentWt = ""
         $currentBranch = ""
 
@@ -187,7 +187,7 @@ if ($JarvisAgentActiveMinutes -gt 0) {
                             Select-Object -First 1
                         if ($recentSession) {
                             $age = [int]((Get-Date) - $recentSession.LastWriteTime).TotalMinutes
-                            $jarvisAgentBlockedBranches[$currentBranch] = "active Jarvis-Agent session in $($recentSession.Name) (age: ${age}min, worktree: $currentWt)"
+                            $nexusAgentBlockedBranches[$currentBranch] = "active Nexus-Agent session in $($recentSession.Name) (age: ${age}min, worktree: $currentWt)"
                         }
                     }
                 }
@@ -204,18 +204,18 @@ if ($JarvisAgentActiveMinutes -gt 0) {
                     Select-Object -First 1
                 if ($recentSession) {
                     $age = [int]((Get-Date) - $recentSession.LastWriteTime).TotalMinutes
-                    $jarvisAgentBlockedBranches[$currentBranch] = "active Jarvis-Agent session in $($recentSession.Name) (age: ${age}min, worktree: $currentWt)"
+                    $nexusAgentBlockedBranches[$currentBranch] = "active Nexus-Agent session in $($recentSession.Name) (age: ${age}min, worktree: $currentWt)"
                 }
             }
         }
     }
 
-    if ($jarvisAgentBlockedBranches.Count -eq 0) {
-        Write-Log "INFO" "Keine aktiven Jarvis-Agent-Sessions in irgendeinem Worktree gefunden."
+    if ($nexusAgentBlockedBranches.Count -eq 0) {
+        Write-Log "INFO" "Keine aktiven Nexus-Agent-Sessions in irgendeinem Worktree gefunden."
     } else {
-        $action = if ($JarvisAgentWarnOnly) { "WARN" } else { "SKIP" }
-        foreach ($entry in $jarvisAgentBlockedBranches.GetEnumerator()) {
-            Write-Log $action "Jarvis-Agent-Backstop trifft Branch '$($entry.Key)': $($entry.Value)"
+        $action = if ($NexusAgentWarnOnly) { "WARN" } else { "SKIP" }
+        foreach ($entry in $nexusAgentBlockedBranches.GetEnumerator()) {
+            Write-Log $action "Nexus-Agent-Backstop trifft Branch '$($entry.Key)': $($entry.Value)"
         }
     }
 }
@@ -232,9 +232,9 @@ foreach ($entry in $branches) {
 
     Write-Log "INFO" "--- Branch: $branch (upstream: $(if ($hasUpstream) { $upstream } else { '<none>' })) ---"
 
-    # Phase-11-Backstop: aktive Jarvis-Agent-Session?
-    if ($jarvisAgentBlockedBranches.ContainsKey($branch) -and -not $JarvisAgentWarnOnly) {
-        Write-Log "SKIP" "Branch '$branch' uebersprungen: $($jarvisAgentBlockedBranches[$branch])"
+    # Phase-11-Backstop: aktive Nexus-Agent-Session?
+    if ($nexusAgentBlockedBranches.ContainsKey($branch) -and -not $NexusAgentWarnOnly) {
+        Write-Log "SKIP" "Branch '$branch' uebersprungen: $($nexusAgentBlockedBranches[$branch])"
         $skippedCount++
         continue
     }
@@ -337,7 +337,7 @@ $toastMsg = "Auto-Push ${runMode}: $pushedCount/$total gespiegelt, $failedCount 
 try {
     if (Get-Module -ListAvailable -Name BurntToast -ErrorAction SilentlyContinue) {
         Import-Module BurntToast -ErrorAction Stop
-        New-BurntToastNotification -Text "Personal Jarvis EoD-Push", $toastMsg | Out-Null
+        New-BurntToastNotification -Text "Personal Nexus EoD-Push", $toastMsg | Out-Null
     } else {
         # Fallback: Windows-Forms-MessageBox NUR wenn UI-Session vorhanden ist
         # (Task Scheduler ohne UI ueberspringt das implizit ueber den Catch)
@@ -347,7 +347,7 @@ try {
         if ([Environment]::UserInteractive) {
             [System.Windows.Forms.MessageBox]::Show(
                 $toastMsg,
-                "Personal Jarvis EoD-Push",
+                "Personal Nexus EoD-Push",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
                 [System.Windows.Forms.MessageBoxIcon]::Information,
                 [System.Windows.Forms.MessageBoxDefaultButton]::Button1,

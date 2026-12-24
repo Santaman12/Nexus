@@ -21,11 +21,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import DictationConfig
-from jarvis.core.events import DictationCompleted
-from jarvis.dictation.segment import next_quality_window, quality_windows
-from jarvis.speech.pipeline import SpeechPipeline
-from jarvis.speech.stt_fallback import FallbackSTT
+from nexus.core.config import DictationConfig
+from nexus.core.events import DictationCompleted
+from nexus.dictation.segment import next_quality_window, quality_windows
+from nexus.speech.pipeline import SpeechPipeline
+from nexus.speech.stt_fallback import FallbackSTT
 
 # 16 kHz mono int16 — the capture contract every dictation records under.
 BYTES_PER_SECOND = 16_000 * 2
@@ -170,8 +170,8 @@ def _audit(events: list[object], key: str) -> int:
 def _no_preview(monkeypatch: pytest.MonkeyPatch) -> None:
     """No on-device engine and no cloud preview budget: every provider call in
     these tests belongs to the final pass."""
-    import jarvis.dictation.local_preview as local_preview
-    import jarvis.dictation.preview_budget as preview_budget
+    import nexus.dictation.local_preview as local_preview
+    import nexus.dictation.preview_budget as preview_budget
 
     monkeypatch.setattr(local_preview, "local_preview", lambda: None)
     monkeypatch.setattr(

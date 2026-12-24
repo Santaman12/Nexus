@@ -5,7 +5,7 @@
 **Depends on:** [community-registry.md](community-registry.md) (shipped registry),
 [public-marketplace-analysis.md](public-marketplace-analysis.md) (D1–D9 decisions)
 
-The goal under analysis: **a "Sign in with GitHub" gate on the Jarvis
+The goal under analysis: **a "Sign in with GitHub" gate on the Nexus
 marketplace — GitHub is the only identity provider, and only a signed-in
 account can upload a skill or a plugin.** No email/password, no second
 account system.
@@ -28,7 +28,7 @@ Everything in §1 was measured against the live repos and the live site on
 | Storefront | Private Astro 6 repo, **static build, no adapter, no server routes**. `src/pages/` has the landing page, docs, `de/`, `es/`, legal pages — **no `/marketplace` and no `/marketplace/submit`**. |
 | Live site | `https://personaljarvis.ai` answers 200 **through Cloudflare**. `/marketplace` and `/marketplace/submit` both answer **404** — the paths the registry README already advertises do not exist yet. |
 | App-side | Browse + install + consent dialog are shipped (`marketplace_routes.py`, `PluginsCommunity.tsx`). There is **no publish path in the app at all**. |
-| GitHub auth substrate | `jarvis/marketplace/auth/oauth_device.py` is a complete, working **OAuth Device Flow** handler (start, poll, refresh, all four GitHub error codes). It is currently unused for GitHub: the shipped `github` plugin uses `pat_paste`. **No OAuth App or GitHub App is registered for the project.** |
+| GitHub auth substrate | `nexus/marketplace/auth/oauth_device.py` is a complete, working **OAuth Device Flow** handler (start, poll, refresh, all four GitHub error codes). It is currently unused for GitHub: the shipped `github` plugin uses `pat_paste`. **No OAuth App or GitHub App is registered for the project.** |
 
 Two consequences fall straight out of this table:
 
@@ -118,7 +118,7 @@ the PR as the user.
 
 ### L2 — GitHub App + bot opens the PR *(recommended)*
 
-A GitHub App registered under the `PersonalJarvis` org, installed **only on
+A GitHub App registered under the `PersonalNexus` org, installed **only on
 the registry repo**. Login uses the App's web flow purely to answer *"who are
 you"* — the consent screen asks for **no repository access on the user's
 side**. The server then writes `submissions/<name>.json` to a branch **in the
@@ -179,11 +179,11 @@ such on the submit page.
 
 ## 6. What we need from GitHub — the concrete checklist
 
-One GitHub App, created in the `PersonalJarvis` organisation. Cost: **€0**.
+One GitHub App, created in the `PersonalNexus` organisation. Cost: **€0**.
 
 | Setting | Value | Why |
 |---|---|---|
-| App name | `Personal Jarvis Marketplace` | Shown on the consent screen. |
+| App name | `Personal Nexus Marketplace` | Shown on the consent screen. |
 | Homepage URL | `https://personaljarvis.ai` | — |
 | Callback URL | `https://personaljarvis.ai/api/auth/github/callback` | Exact match required; add a `localhost` second callback for development. |
 | Request user authorization (OAuth) during installation | **off** | Users never install the App; they only log in. |
@@ -195,7 +195,7 @@ One GitHub App, created in the `PersonalJarvis` organisation. Cost: **€0**.
 | Installed on | `PersonalJarvis/marketplace` only | Blast radius = one repo. |
 
 Credentials it produces, all of which live **only** in the Cloudflare
-project's secret store — never in a repo, never in `jarvis.toml`:
+project's secret store — never in a repo, never in `nexus.toml`:
 
 * `GITHUB_APP_ID`, `GITHUB_APP_CLIENT_ID` (not secret, but keep them together)
 * `GITHUB_APP_CLIENT_SECRET` — the web-flow exchange
@@ -259,7 +259,7 @@ stalls if it is wrong.
 
 The desktop app should not use the website's login. It has a better one
 already written: `oauth_device.py`. With device flow enabled on the same
-GitHub App, publishing from inside Jarvis is: show the user code → user
+GitHub App, publishing from inside Nexus is: show the user code → user
 approves in a browser → the app holds a user token in the existing keyring
 `TokenStore` → the app POSTs the submission plus that token to the same
 `/api/marketplace/submit` endpoint, which verifies the token belongs to our

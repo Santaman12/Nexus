@@ -11,9 +11,9 @@ Each one runs where its mechanism exists and skips honestly elsewhere:
   detached by the real handover;
 * Windows — the real Inno Setup script, compiled twice, installed, then
   upgraded over a RUNNING copy through the exact command the app sends. This
-  one installs software, so it runs only when ``JARVIS_INSTALLER_E2E=1`` (the
+  one installs software, so it runs only when ``NEXUS_INSTALLER_E2E=1`` (the
   CI updater lane sets it). It uses its own AppId and a throwaway folder, so
-  even a local run can never touch a real Personal Jarvis install.
+  even a local run can never touch a real Personal Nexus install.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.core.installer_update as iu
-from jarvis.core.installer_update import (
+import nexus.core.installer_update as iu
+from nexus.core.installer_update import (
     SubprocessCommandRunner,
     apply_installer,
 )
@@ -60,7 +60,7 @@ def test_the_real_runner_reports_exit_code_and_output() -> None:
 
 def test_the_real_runner_reports_a_missing_binary() -> None:
     rc, _out, err = SubprocessCommandRunner().run(
-        ["jarvis-no-such-binary-for-the-updater"], timeout_s=10
+        ["nexus-no-such-binary-for-the-updater"], timeout_s=10
     )
     assert rc == -1
     assert "not available" in err
@@ -88,7 +88,7 @@ def test_the_real_runner_never_waits_for_input() -> None:
 def test_a_detached_child_gets_a_fresh_pyinstaller_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("_PYI_ARCHIVE_FILE", str(tmp_path / "old" / "PersonalJarvis"))
+    monkeypatch.setenv("_PYI_ARCHIVE_FILE", str(tmp_path / "old" / "PersonalNexus"))
     record = tmp_path / "env.txt"
     script = tmp_path / "child.py"
     script.write_text(
@@ -120,12 +120,12 @@ def test_appimage_handover_swaps_and_relaunches_after_the_old_app_exits(
     monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/local/lib/from-the-user")
 
     record = tmp_path / "relaunched.txt"
-    live = tmp_path / "My Apps" / "Personal Jarvis.AppImage"
+    live = tmp_path / "My Apps" / "Personal Nexus.AppImage"
     live.parent.mkdir()
     live.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     live.chmod(0o755)
 
-    downloaded = tmp_path / "download" / "PersonalJarvis-Linux-x86_64.AppImage"
+    downloaded = tmp_path / "download" / "PersonalNexus-Linux-x86_64.AppImage"
     downloaded.parent.mkdir()
     downloaded.write_text(
         textwrap.dedent(
@@ -184,7 +184,7 @@ def _make_dmg(source: Path, dmg: Path) -> None:
                 "hdiutil",
                 "create",
                 "-volname",
-                "Personal Jarvis",
+                "Personal Nexus",
                 "-srcfolder",
                 str(source),
                 "-format",
@@ -206,20 +206,20 @@ def _make_dmg(source: Path, dmg: Path) -> None:
 @pytest.mark.skipif(not _HAS_HDIUTIL, reason="real disk images exist on macOS only")
 def test_macos_handover_swaps_the_bundle_out_of_a_real_disk_image(tmp_path: Path) -> None:
     source = tmp_path / "dmg-root"
-    bundle = source / "Personal Jarvis.app" / "Contents"
+    bundle = source / "Personal Nexus.app" / "Contents"
     (bundle / "MacOS").mkdir(parents=True)
-    (bundle / "MacOS" / "PersonalJarvis").write_text("new", encoding="utf-8")
+    (bundle / "MacOS" / "PersonalNexus").write_text("new", encoding="utf-8")
     (bundle / "Frameworks").mkdir()
     # Framework bundles are full of relative symlinks; they must survive the copy.
-    os.symlink("../MacOS/PersonalJarvis", bundle / "Frameworks" / "Current")
+    os.symlink("../MacOS/PersonalNexus", bundle / "Frameworks" / "Current")
     # Real DMGs carry a drag-to-install link next to the app.
     os.symlink("/Applications", source / "Applications")
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     _make_dmg(source, dmg)
 
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents" / "MacOS").mkdir(parents=True)
-    (app / "Contents" / "MacOS" / "PersonalJarvis").write_text("old", encoding="utf-8")
+    (app / "Contents" / "MacOS" / "PersonalNexus").write_text("old", encoding="utf-8")
     (app / "Contents" / "stale-from-the-old-version.txt").write_text("x", encoding="utf-8")
 
     message = apply_installer(
@@ -231,26 +231,26 @@ def test_macos_handover_swaps_the_bundle_out_of_a_real_disk_image(tmp_path: Path
     )
 
     assert "replaced" in message
-    assert (app / "Contents" / "MacOS" / "PersonalJarvis").read_text(encoding="utf-8") == "new"
+    assert (app / "Contents" / "MacOS" / "PersonalNexus").read_text(encoding="utf-8") == "new"
     assert not (app / "Contents" / "stale-from-the-old-version.txt").exists()
     link = app / "Contents" / "Frameworks" / "Current"
     assert link.is_symlink()
     assert link.read_text(encoding="utf-8") == "new"
-    assert not (app.parent / ".Personal Jarvis.app.old").exists()
-    assert not (app.parent / ".Personal Jarvis.app.new").exists()
+    assert not (app.parent / ".Personal Nexus.app.old").exists()
+    assert not (app.parent / ".Personal Nexus.app.new").exists()
     # The volume was released: no mount of ours is left behind.
     info = subprocess.run(
         ["hdiutil", "info"], capture_output=True, text=True, timeout=60, check=False
     )
-    assert "jarvis-dmg-" not in info.stdout
+    assert "nexus-dmg-" not in info.stdout
 
 
 # --------------------------------------------------------------------------- #
 # Windows: the real Inno Setup upgrade over a running app
 # --------------------------------------------------------------------------- #
-_E2E = os.environ.get("JARVIS_INSTALLER_E2E") == "1"
+_E2E = os.environ.get("NEXUS_INSTALLER_E2E") == "1"
 # NOT the product's AppId: this throwaway install must never upgrade, or be
-# uninstalled as, a real Personal Jarvis.
+# uninstalled as, a real Personal Nexus.
 TEST_APP_GUID = "D0C7E2A1-5F4B-4E1C-9A3D-7E6B5C4A3F21"
 
 _FAKE_APP_SOURCE = r"""
@@ -258,7 +258,7 @@ using System;
 using System.IO;
 using System.Threading;
 
-class FakeJarvis {
+class FakeNexus {
     static int Main(string[] args) {
         string home = AppDomain.CurrentDomain.BaseDirectory;
         if (args.Length == 2 && args[0] == "hold") {
@@ -325,14 +325,14 @@ def _build_setup(iscc: Path, fake_exe: Path, version: str, work: Path) -> Path:
         check=True,
         timeout=600,
     )
-    setup = out / "PersonalJarvis-Setup-x64.exe"
+    setup = out / "PersonalNexus-Setup-x64.exe"
     assert setup.is_file()
     return setup
 
 
 @pytest.mark.skipif(
     sys.platform != "win32" or not _E2E,
-    reason="installs software: Windows only, opt in with JARVIS_INSTALLER_E2E=1",
+    reason="installs software: Windows only, opt in with NEXUS_INSTALLER_E2E=1",
 )
 def test_windows_installer_upgrades_a_running_app_and_brings_it_back(tmp_path: Path) -> None:
     iscc, csc = _iscc(), _csc()
@@ -341,17 +341,17 @@ def test_windows_installer_upgrades_a_running_app_and_brings_it_back(tmp_path: P
 
     work = tmp_path / "work"
     work.mkdir()
-    (work / "FakeJarvis.cs").write_text(_FAKE_APP_SOURCE, encoding="utf-8")
-    fake_exe = work / "FakeJarvis.exe"
+    (work / "FakeNexus.cs").write_text(_FAKE_APP_SOURCE, encoding="utf-8")
+    fake_exe = work / "FakeNexus.exe"
     subprocess.run(
-        [str(csc), "/nologo", "/target:winexe", f"/out:{fake_exe}", str(work / "FakeJarvis.cs")],
+        [str(csc), "/nologo", "/target:winexe", f"/out:{fake_exe}", str(work / "FakeNexus.cs")],
         check=True,
         timeout=300,
     )
     setup_v1 = _build_setup(iscc, fake_exe, "1.0.0", work)
     setup_v2 = _build_setup(iscc, fake_exe, "2.0.0", work)
 
-    app_dir = tmp_path / "Personal Jarvis Test"
+    app_dir = tmp_path / "Personal Nexus Test"
     logs = tmp_path / "log dir"  # a space: the /LOG= argument must survive quoting
     logs.mkdir()
     holder: subprocess.Popen[bytes] | None = None

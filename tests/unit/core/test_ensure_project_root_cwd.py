@@ -13,7 +13,7 @@ CWD-relative path is deterministic.
 import sys
 from pathlib import Path
 
-from jarvis.core import config
+from nexus.core import config
 
 
 def test_ensure_project_root_cwd_pins_from_foreign_cwd(monkeypatch, tmp_path):
@@ -39,11 +39,11 @@ def test_ensure_project_root_cwd_adds_root_to_sys_path(monkeypatch, tmp_path):
     """The repo root must land in ``sys.path``, not just the CWD.
 
     Root packages ``ui`` and ``conductor`` live OUTSIDE the editable-installed
-    ``jarvis`` package, so they import only when the repo root is on
+    ``nexus`` package, so they import only when the repo root is on
     ``sys.path``. ``python -m`` seeds ``sys.path[0]`` from the *start-time* CWD;
     a later ``os.chdir`` does NOT fix it. A manual start / restart-app inheriting
     the user home therefore left ``ui`` unimportable, and the on-screen overlay
-    (jarvis-bar) silently failed to start ("No module named 'ui'"). Pinning the
+    (nexus-bar) silently failed to start ("No module named 'ui'"). Pinning the
     CWD is not enough — the root must be put on the import path too.
     """
     root = str(config.PROJECT_ROOT)

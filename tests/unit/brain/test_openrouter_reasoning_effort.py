@@ -22,9 +22,9 @@ from typing import Any
 
 import pytest
 
-import jarvis.plugins.brain.openrouter as openrouter_mod
-from jarvis.core.protocols import BrainDelta, BrainMessage, BrainRequest
-from jarvis.plugins.brain.openrouter import OpenRouterBrain
+import nexus.plugins.brain.openrouter as openrouter_mod
+from nexus.core.protocols import BrainDelta, BrainMessage, BrainRequest
+from nexus.plugins.brain.openrouter import OpenRouterBrain
 
 
 def _req(reasoning_effort: Any = None) -> BrainRequest:

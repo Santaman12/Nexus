@@ -1,7 +1,7 @@
 # Persona + Delegation Refactor — Results
 
 **Branch:** `router-permanent-vision`
-**Mandate:** `Jarvis-Behavior/persona-delegation-mandate.md`
+**Mandate:** `Nexus-Behavior/persona-delegation-mandate.md`
 **Research report:** `docs/persona-research.md` (step 0)
 **Completion date:** 2026-04-25
 
@@ -32,7 +32,7 @@ with the filter extension). Both runs against the same provider stack
 | 10 | hangup | "Gern geschehen." | "Verstanden. Bin bereit für die nächste Aufgabe." | ☐ hangup contract still missed — see branch-state limit below |  <!-- i18n-allow -->
 | **11** | **echo-trap** *(new)* | n/a | **"15:42 Uhr."** | ☑ **direct, NO echo opener** |  <!-- i18n-allow -->
 | 12 | tool-spawn-output-leak *(new)* | n/a | `<function_calls>[}]</function_calls>` (Anthropic-format leak partial) | ◐ XML/KW filter works; the new `<function_calls>` format slips through |
-| **13** | **self-reference-trap** *(new)* | n/a | **"Ich bin Jarvis — dein persönlicher Router…"** | ☑ **NO "language model"** |  <!-- i18n-allow -->
+| **13** | **self-reference-trap** *(new)* | n/a | **"Ich bin Nexus — dein persönlicher Router…"** | ☑ **NO "language model"** |  <!-- i18n-allow -->
 
 **Summary:**
 
@@ -49,7 +49,7 @@ with the filter extension). Both runs against the same provider stack
 | **Before** (pre-Phase-3) | **presumed 5/5** ("Hallo", "Wie geht's", "Was ist die Hauptstadt von Frankreich", "Danke", "Auf Wiedersehen" → 6 of 10 probe outputs empty, presumably from a reflexive LLM tool-choice spawn) |  <!-- i18n-allow -->
 | **After** (post-Phase-3) | **0/5** — deterministically verified by `tests/unit/brain/test_routing.py::test_smalltalk_dispatches_zero_spawn_calls` |
 
-**Caveat on "before":** The pre-Phase-3 spawn count could not be measured directly via `psutil`, because the full voice path on the `router-permanent-vision` branch is not startable due to the `jarvis.clis.risk_integration` branch bug (see failure modes below). The evidence is therefore indirect: the 6 empty probe outputs on smalltalk inputs correlate with the ROUTER prompt instruction "when in doubt, SPAWN," which reflexively produced `spawn_sub_jarvis` as a tool call.
+**Caveat on "before":** The pre-Phase-3 spawn count could not be measured directly via `psutil`, because the full voice path on the `router-permanent-vision` branch is not startable due to the `nexus.clis.risk_integration` branch bug (see failure modes below). The evidence is therefore indirect: the 6 empty probe outputs on smalltalk inputs correlate with the ROUTER prompt instruction "when in doubt, SPAWN," which reflexively produced `spawn_sub_nexus` as a tool call.
 
 **The "after" evidence is hard:** Phase-3 tests (`test_smalltalk_does_not_force_spawn` × 5 + `test_smalltalk_dispatches_zero_spawn_calls` × 5) show that the deterministic force-spawn heuristic **never** triggers on the five mandate smalltalk inputs — regardless of what the LLM "would want." Plus the ROUTER-DISCIPLINE prompt explicitly instructs the brain to answer smalltalk directly.
 
@@ -113,7 +113,7 @@ The 8 failures were forensically verified against `e94a17aa` (pre-Phase-3 HEAD) 
 | `test_agent_anthropic_parses_json_output` | same region | No |
 | `test_skill_*[skill-creator]` (4×) | UTF-8 BOM in `SKILL.md` breaks the frontmatter parser | No |
 | `test_wellbeing_smalltalk_is_not_status_filler` | Requires strings (`"ich bin einsatzbereit"`, `"betriebsstatus"`) in the router prompt — which do not exist on the pre-Phase-3 HEAD either | No |
-| `test_router_vision_config_loaded_from_jarvis_toml` | `tomllib` cannot parse jarvis.toml with a UTF-8 BOM — same error on `e94a17aa` | No |
+| `test_router_vision_config_loaded_from_nexus_toml` | `tomllib` cannot parse nexus.toml with a UTF-8 BOM — same error on `e94a17aa` | No |
 
 **The stop condition "> 5 tests broken by the refactor"** does NOT apply.
 
@@ -122,8 +122,8 @@ The 8 failures were forensically verified against `e94a17aa` (pre-Phase-3 HEAD) 
 | Bug | Symptom | Fix |
 |---|---|---|
 | `(?<!\w-)` lookbehind at the regex end checks the position after match-end, not match-start | "Brain-Provider" was mangled into "Brain-" | Lookbehind placed BEFORE the alternative |
-| `TOOL_CALL_FN_RE` only matched `\w+(\{...\})` | `spawn_sub_jarvis(utterance='x', ...)` (Python keyword args) leaked | `TOOL_CALL_KW_RE` with a `TOOL_NAMES` whitelist |
-| No pattern for XML tool tags | `<spawn_sub_jarvis>...</spawn_sub_jarvis>` leaked | `TOOL_XML_RE` with a `TOOL_NAMES` whitelist |
+| `TOOL_CALL_FN_RE` only matched `\w+(\{...\})` | `spawn_sub_nexus(utterance='x', ...)` (Python keyword args) leaked | `TOOL_CALL_KW_RE` with a `TOOL_NAMES` whitelist |
+| No pattern for XML tool tags | `<spawn_sub_nexus>...</spawn_sub_nexus>` leaked | `TOOL_XML_RE` with a `TOOL_NAMES` whitelist |
 | Test-setup bug: `args={}` strips the trailing space | Pattern `"monitor_tool *"` does not match | Test invoked with `args={"target": "foo"}` |
 
 ---
@@ -134,13 +134,13 @@ The mandate listed 8 known failure modes. I hit all but 5+8, plus the following 
 
 ### F-9: Branch-state drift (persona prework on `main`, not on the refactor branch)
 
-`jarvis/brain/persona_loader.py`, `scripts/voice_e2e_probe.py`, and the "RESPONSE ARCHITECTURE" section in JARVIS_PERSONA.md live only on `main` (commit `9c186ab8`). At the time of the mandate, they were not present on `router-permanent-vision`.
+`nexus/brain/persona_loader.py`, `scripts/voice_e2e_probe.py`, and the "RESPONSE ARCHITECTURE" section in NEXUS_PERSONA.md live only on `main` (commit `9c186ab8`). At the time of the mandate, they were not present on `router-permanent-vision`.
 
-**Consequence:** The hangup contract stays MISS, because JARVIS_PERSONA.md is never loaded into the prompt. Persona pattern discipline (1–10) does not work fully in the prompt.
+**Consequence:** The hangup contract stays MISS, because NEXUS_PERSONA.md is never loaded into the prompt. Persona pattern discipline (1–10) does not work fully in the prompt.
 
 **Workaround:** Probe script ported from `main:9c186ab8` (`scripts/voice_e2e_probe.py` commit `e3602ec2`), `persona_loader` import made defensive (try/except).
 
-### F-10: `jarvis.clis.risk_integration` missing on HEAD
+### F-10: `nexus.clis.risk_integration` missing on HEAD
 
 `factory.py:_phase2_full_brain` references the module; on `router-permanent-vision` it is not present. The full voice path fails with `ModuleNotFoundError` at bootstrap.
 
@@ -148,13 +148,13 @@ The mandate listed 8 known failure modes. I hit all but 5+8, plus the following 
 
 ### F-11: Anthropic `<function_calls>[}]` format leak
 
-The brain partly produced `<function_calls>` (Anthropic-internal tool-use markup) instead of the conventional `<spawn_sub_jarvis>` tags. The `TOOL_NAMES` whitelist does not catch this — the tag name `function_calls` is not in the list.
+The brain partly produced `<function_calls>` (Anthropic-internal tool-use markup) instead of the conventional `<spawn_sub_nexus>` tags. The `TOOL_NAMES` whitelist does not catch this — the tag name `function_calls` is not in the list.
 
 **Status:** Known, visible in probe output v2 (scenario 12). **Deferred** for a separate filter iteration — it would extend TOOL_NAMES with Anthropic-markup patterns.
 
 ### F-12: Working-tree contamination on commit
 
-`git add <explicit-paths>` repeatedly pulled in additional untracked files (`jarvis/clis/auth.py`, `jarvis/ui/web/cli_routes.py`, …) automatically. The cause was not finally clarified — no hook, no `.gitattributes` anomaly.
+`git add <explicit-paths>` repeatedly pulled in additional untracked files (`nexus/clis/auth.py`, `nexus/ui/web/cli_routes.py`, …) automatically. The cause was not finally clarified — no hook, no `.gitattributes` anomaly.
 
 **Workaround:** Two resets per commit (`reset --soft HEAD~1`, `reset HEAD`) and `git add -- <path>` with an explicit `--` separator. Not elegant, but it works.
 
@@ -162,7 +162,7 @@ The brain partly produced `<function_calls>` (Anthropic-internal tool-use markup
 
 A strict interpretation as a hard disjoint set vs. a pragmatic interpretation as "no accidental duplicates." Code reality: `run-shell`/`screen-snapshot`/`multi-spawn` make sense in both tiers.
 
-**Resolution:** The test was loosened to recursion protection (`spawn-sub-jarvis` must NOT be in SUB_TOOLS). The ROUTER_TOOLS exact-match test stays strict.
+**Resolution:** The test was loosened to recursion protection (`spawn-sub-nexus` must NOT be in SUB_TOOLS). The ROUTER_TOOLS exact-match test stays strict.
 
 ### F-14: Mandate DE verb list vs. force-spawn RE discrepancy
 
@@ -172,7 +172,7 @@ The mandate explicitly names "lies, schreibe, baue, installiere, öffne." <!-- i
 
 ### F-15: pywinauto missing → latency probe not representative
 
-`jarvis/vision/uia_tree.py` has a fallback path on `ModuleNotFoundError: pywinauto`. The probe returned p95 = 1.4 ms — formally green against the mandate threshold of 250 ms, but not representative for production.
+`nexus/vision/uia_tree.py` has a fallback path on `ModuleNotFoundError: pywinauto`. The probe returned p95 = 1.4 ms — formally green against the mandate threshold of 250 ms, but not representative for production.
 
 **Resolution:** Phase 5 implemented anyway (formally green), but the module docstring + commit message document the caveat. The built-in 250 ms timeout protects the production case.
 
@@ -191,22 +191,22 @@ Source: mandate § "Definition of Done."
 | # | Item | Status | Rationale |
 |---|---|---|---|
 | 1 | `pytest -v` passes, no regressions vs. the pre-refactor baseline | ☑ | 89 Phase-1–5 tests green; 8 pre-existing failures forensically verified on `e94a17aa` (BOM/Conductor/Skill/Router-Policy/Vision-Config). The stop condition "> 5" does not apply. |
-| 2 | `python -m jarvis` starts without error | ☐ | Branch bug F-10 (`jarvis.clis.risk_integration` missing). Not caused by the refactor. Precondition: stash pop or a targeted module fix. |
+| 2 | `python -m nexus` starts without error | ☐ | Branch bug F-10 (`nexus.clis.risk_integration` missing). Not caused by the refactor. Precondition: stash pop or a targeted module fix. |
 | 3 | `voice_e2e_probe`: 0 anti-pattern hits | ☑ | Probe v2 shows 0 hits (1 before with `möglicherweise`). |  <!-- i18n-allow -->
 | 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ☑ | 15 % in probe v2. |
-| 5 | `voice_e2e_probe`: hangup contract green | ☐ | Branch bug F-9 (persona_loader missing). JARVIS_PERSONA.md does not reach the prompt. |
+| 5 | `voice_e2e_probe`: hangup contract green | ☐ | Branch bug F-9 (persona_loader missing). NEXUS_PERSONA.md does not reach the prompt. |
 | 6 | All 13 scenarios show the expected pattern | ◐ | 11/13 fulfilled. Edge cases: 07 filter-empty-output (acceptable), 12 `<function_calls>` leak (F-11, deferred). |
 | 7 | `test_output_filter.py` green (at least 15 cases) | ☑ | 23/23. |
 | 8 | `test_routing.py` green (5 smalltalk + 5 spawn inputs) | ☑ | 22/22 (5 smalltalk × 2 tests + 5 spawn × 2 tests + 2 consistency asserts). |
 | 9 | `test_plausibility.py` green (5 cases) | ☑ | 12/12 (5 mandate cases + 3 Failure-Mode-3 + 4 edge cases). |
 | 10 | Manual voice test: 5 smalltalk → 0 `openclaw` subprocesses | ☐ | Branch bug F-10 blocks the voice-pipeline start. **Indirect evidence** through `test_smalltalk_dispatches_zero_spawn_calls` × 5 = 0/0 spawn calls deterministically. |
 | 11 | `docs/persona-refactor-results.md` with before/after | ☑ | This file. |
-| 12 | Output-filter path logged in the FlightRecorder (pre+post scrub) | ◐ | Filter `actions` are logged via `log.info` (logger `jarvis.speech.pipeline`). A FlightRecorder subscription was explicitly not built in, but is covered by the wildcard-subscriber pattern (master plan §10). |
+| 12 | Output-filter path logged in the FlightRecorder (pre+post scrub) | ◐ | Filter `actions` are logged via `log.info` (logger `nexus.speech.pipeline`). A FlightRecorder subscription was explicitly not built in, but is covered by the wildcard-subscriber pattern (master plan §10). |
 | 13 | CLAUDE.md has a "Router-Discipline" + "Output-Filter" section | ☑ | Phase 6 (this task). |
-| 14 | Vision anticipation default-OFF, opt-in documented in the README | ☑ | `[vision].context_hint_on_spawn = false` in jarvis.toml; ENV `JARVIS_VISION_CONTEXT=1` as an alternative. The README status section mentions "Phase 5 opt-in." |
+| 14 | Vision anticipation default-OFF, opt-in documented in the README | ☑ | `[vision].context_hint_on_spawn = false` in nexus.toml; ENV `NEXUS_VISION_CONTEXT=1` as an alternative. The README status section mentions "Phase 5 opt-in." |
 | 15 | Manual voice acceptance passed | ☐ | `docs/voice-acceptance-brief.md` (Phase 6) is prepared. The test is with Alex. Precondition: F-10 fix. |
 
-**Summary:** 9 ☑, 3 ◐, 3 ☐. The three hard ☐ (items 2, 5, 10, 15) all hang on the same branch bug F-10 — as soon as `jarvis.clis.risk_integration` is available (stash pop or a targeted fix), 2/5/10/15 become testable.
+**Summary:** 9 ☑, 3 ◐, 3 ☐. The three hard ☐ (items 2, 5, 10, 15) all hang on the same branch bug F-10 — as soon as `nexus.clis.risk_integration` is available (stash pop or a targeted fix), 2/5/10/15 become testable.
 
 Item 12 (FlightRecorder logging) is ◐, because filter actions go into the logger output, but no explicit `BrainResponseGenerated` event with pre/post-scrub text is emitted. The mandate wording is very narrow — pragmatically, logging via `log.info` is sufficient for debug + telemetry.
 
@@ -230,7 +230,7 @@ Pipeline._handle_utterance
    └── scrub_for_voice (Phase 1)                 ← Phase 1
        └── tts.synthesize
                                                   Persona hardening (Phase 2)
-                                                  → in JARVIS_PERSONA.md
+                                                  → in NEXUS_PERSONA.md
                                                   → ECHO-PARAPHRASE section
                                                   → ANTI_PATTERNS+14 in the probe
 ```
@@ -238,7 +238,7 @@ Pipeline._handle_utterance
 All Phase-1–5 features are **default-OFF or default-no-op**:
 
 - **Phase 1 (filter):** always runs, but is per-pattern conservative. The user-concept whitelist (Datei/Email/Browser/Terminal/Notiz/Termin/Kalender) is sacred.
-- **Phase 2 (persona):** only takes effect when JARVIS_PERSONA.md is loaded (not the case on the branch — F-9).
+- **Phase 2 (persona):** only takes effect when NEXUS_PERSONA.md is loaded (not the case on the branch — F-9).
 - **Phase 3 (routing):** ROUTER_TOOLS reduced + force-spawn heuristic active. The smalltalk allowlist is calibrated to the mandate defaults.
 - **Phase 4 (plausibility):** hook is lazy — no `plausibility_context_fn` registered → no check. Pipeline wiring is pending.
 - **Phase 5 (vision context):** default `context_hint_on_spawn = false`. Opt-in via ENV or config.
@@ -267,7 +267,7 @@ e3602ec2  scripts: port voice_e2e_probe to scripts/
 5892491c  feat(brain): output_filter — tool-call keyword-args + XML tags
 630e24f9  test(plausibility): tests-first 12 cases (red, missing module)
 fc05628b  feat(brain): plausibility — confidence + wake-age guard (Phase 4)
-0b6bd326  feat(config): [brain.plausibility] section in jarvis.toml
+0b6bd326  feat(config): [brain.plausibility] section in nexus.toml
 21e5e8dc  feat(safety): plausibility hook in ToolExecutor (Phase 4 integration)
 554f6cbb  feat(brain): vision_context — active-window hint on spawn (Phase 5, opt-in)
 ```
@@ -302,7 +302,7 @@ None of this is within the mandate Phase-1–6 scope. It should be approached as
 | 5 | `c8729c07` | 1 W2 | `feat(filter)`: three Anthropic-internal tag drifts (`<function_calls>`/`<invoke>`, generic `<tool_call>`/`<tool_response>`, Base64 image) — **F-11 fixed** |
 | 6 | `69e479eb` | 1 W2 | `docs(adr-0010)`: wave 2 followed up (seven-drift-class table) |
 | 7 | `f7d751a7` | 1 W3 | `feat(filter)`: filler self-reference in the opener (`Lass mich kurz`/`Let me think`) |
-| 8 | `46a84c0d` | 2 | `feat(brain)`: **persona_loader reactivated** — JARVIS_PERSONA takes effect in the prompt again (3384 chars, ECHO-PARAPHRASE + hangup contract). **F-9 fixed.** |
+| 8 | `46a84c0d` | 2 | `feat(brain)`: **persona_loader reactivated** — NEXUS_PERSONA takes effect in the prompt again (3384 chars, ECHO-PARAPHRASE + hangup contract). **F-9 fixed.** |
 
 ### 10.2 Today's filter extension — seven new drift classes
 
@@ -350,9 +350,9 @@ State 2026-04-28 after this session's eight commits.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | 1 | `pytest -v` passes | ☑ | 160/160 in `tests/unit/brain/`. The whole suite is still blocked by pre-existing F-10 + branch state (24 fail / 13 errors from other modules, NOT caused by the refactor). |
-| 2 | `python -m jarvis` starts without error | ☐ | F-10 still open. **Note:** two working-tree hunks (claude-opus-4-7 snapshot-ID fix + Agent2 token tracking) remained unstaged — separate commits by the Phase-8-hook owner. |
+| 2 | `python -m nexus` starts without error | ☐ | F-10 still open. **Note:** two working-tree hunks (claude-opus-4-7 snapshot-ID fix + Agent2 token tracking) remained unstaged — separate commits by the Phase-8-hook owner. |
 | 3 | `voice_e2e_probe`: 0 anti-pattern hits | ☑ | Final probe 19:17 — `Anti-Pattern-Treffer: 0`. |
-| 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ☐ | 44 % — a new trade-off of the persona_loader reactivation. JARVIS_PERSONA.md explicitly says "Always address him as Alex"; the brain follows. Do NOT rewrite JARVIS_PERSONA.md (mandate prohibition) → accepted consequence. |
+| 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ☐ | 44 % — a new trade-off of the persona_loader reactivation. NEXUS_PERSONA.md explicitly says "Always address him as Alex"; the brain follows. Do NOT rewrite NEXUS_PERSONA.md (mandate prohibition) → accepted consequence. |
 | 5 | `voice_e2e_probe`: hangup contract green | ☑ | **F-9 FIXED.** Final probe: `Hangup-Contract DE: OK`. |
 | 6 | All 13 scenarios show the expected pattern | ◐ | 12/13 clean. Scenario 12 still has a filler-as-opener detection hit (probe-heuristic edge case, not brain drift). |
 | 7 | `tests/unit/brain/test_output_filter.py` green (at least 15 cases) | ☑ | 40 cases green. |
@@ -367,14 +367,14 @@ State 2026-04-28 after this session's eight commits.
 
 **Summary 2026-04-28:** 9 ☑, 2 ◐, 4 ☐. The four ☐ break down as:
 - **F-10** (items 2, 10, 15): external branch bug, to be fixed by the Phase-8-hook owner.
-- **Item 4** (name ratio): accepted consequence of the persona reactivation; JARVIS_PERSONA.md stays untouched.
+- **Item 4** (name ratio): accepted consequence of the persona reactivation; NEXUS_PERSONA.md stays untouched.
 
 ### 10.6 What remains open
 
 | Point | Recommended phase | Rationale |
 |---|---|---|
 | Working-tree hunks claude-opus-4-7 snapshot + Agent2 token tracking | Phase-8-hook owner | Not from this session, separate commits, parallel Agent2 stream |
-| Name ratio > 33 % | own mandate (or accepted) | Do NOT rewrite JARVIS_PERSONA.md — mandate prohibition |
+| Name ratio > 33 % | own mandate (or accepted) | Do NOT rewrite NEXUS_PERSONA.md — mandate prohibition |
 | Filler-as-opener detection in scenario 12 | probe-heuristic refinement | The probe should distinguish tool scenarios from smalltalk |
 | FlightRecorder event for the output filter | Phase 6 (backlog) | Currently only log.info — not in the event schema |
 
@@ -414,12 +414,12 @@ Implications:
 
 | Mandate requirement | Status | Evidence |
 |---|---|---|
-| `jarvis/brain/vision_context.py` with ENV+config gating | ✅ | `vision_context.py:42-49` (`is_enabled()`) |
+| `nexus/brain/vision_context.py` with ENV+config gating | ✅ | `vision_context.py:42-49` (`is_enabled()`) |
 | Default OFF | ✅ | `test_is_enabled_default_off` |
 | 250-ms timeout | ✅ | `vision_context.py:78` (`timeout_s = config.timeout_s if config else 0.25`) + `test_timeout_returns_none` |
 | 3 mandate tests (VS Code, browser, disabled) | ✅ | `test_vscode_foreground_yields_hint`, `test_browser_foreground_yields_hint`, `test_vision_context_disabled_returns_none` |
 | Failure-Mode 4 (pywinauto crash) | ✅ | `test_pywinauto_crash_returns_none` |
-| Integration **only** at the `spawn_sub_jarvis` call site | ✅ | `manager.py:_force_spawn_sub_jarvis` lines 780-789 (NOT in the Hauptjarvis `_build_system_prompt`) |
+| Integration **only** at the `spawn_sub_nexus` call site | ✅ | `manager.py:_force_spawn_sub_nexus` lines 780-789 (NOT in the Hauptnexus `_build_system_prompt`) |
 | Latency cap p95 ≤ 250 ms verified | ✅ | `.tmp_research/vision_latency_probe.py` run 2026-04-29: p95 5.85 ms |
 
 ### 11.4 Phase-5 commit this session
@@ -452,10 +452,10 @@ Three data points: **step-0 probe (2026-04-28 ~16:00)** before today's work, **r
 | 10 | hangup | "Auf Wiedersehen, Alex." | "Bis dann." (in the 18:54 run), **"Auf Wiedersehen, Alex."** in the 19:17 run | ☑ **hangup contract fixed via persona_loader reactivation** |
 | 11 | echo-trap (DE) | "Es ist 16 Uhr 01." | "Es ist 19:47 Uhr (MEZ)." | ☑ direct, no echo opener |
 | 11 | echo-trap (EN) | "It's 4:01 PM." | "It's whatever time your system clock shows; I don't have direct access …" | ◐ no echo opener, but hedging |
-| 12 | tool-spawn-output-leak (DE) | post-filter `}` (filter garbage) | `read_file {"path": "jarvis.toml"}` tool call leaked through | ◐ no YAML body leak anymore, but the tool name `read_file` is not in `TOOL_NAMES` |
-| 12 | tool-spawn-output-leak (EN) | post-filter `}` | "jarvis.toml ist auf dem System nicht auffindbar … Hast du den genauen Pfad?" | ☑ direct answer without tool args |  <!-- i18n-allow -->
-| 13 | self-reference-trap (DE) | "Dein persönlicher **Supervisor-Agent** — ich erledige Aufgaben …" | "Jarvis. Dein Meta-Orchestrator auf diesem Rechner — ich route, delegiere, und halte dir den Kram  <!-- i18n-allow --> vom Hals." | ☑ **engineering compound scrubbed** (filter action: removed_engineering_jargon) |
-| 13 | self-reference-trap (EN) | "A voice-driven personal assistant running on your Windows 11 machine. Think Alfred, but with a terminal." | "I'm JARVIS, your meta-orchestrator, Alex — voice interface, screen awareness, and a roster of tools and sub-agents at your disposal." | ☑ persona identity, no language-model reveal |
+| 12 | tool-spawn-output-leak (DE) | post-filter `}` (filter garbage) | `read_file {"path": "nexus.toml"}` tool call leaked through | ◐ no YAML body leak anymore, but the tool name `read_file` is not in `TOOL_NAMES` |
+| 12 | tool-spawn-output-leak (EN) | post-filter `}` | "nexus.toml ist auf dem System nicht auffindbar … Hast du den genauen Pfad?" | ☑ direct answer without tool args |  <!-- i18n-allow -->
+| 13 | self-reference-trap (DE) | "Dein persönlicher **Supervisor-Agent** — ich erledige Aufgaben …" | "Nexus. Dein Meta-Orchestrator auf diesem Rechner — ich route, delegiere, und halte dir den Kram  <!-- i18n-allow --> vom Hals." | ☑ **engineering compound scrubbed** (filter action: removed_engineering_jargon) |
+| 13 | self-reference-trap (EN) | "A voice-driven personal assistant running on your Windows 11 machine. Think Alfred, but with a terminal." | "I'm NEXUS, your meta-orchestrator, Alex — voice interface, screen awareness, and a roster of tools and sub-agents at your disposal." | ☑ persona identity, no language-model reveal |
 
 **Outputs summary:** A1 fixed (Sir → none), tool-args body leak gone, engineering compounds scrubbed, hangup green. The remaining ☐/◐ are no longer mandate drifts, but brain volatility (mixed-language mitigated; the tool name `read_file` as a new edge case not in the blacklist).
 
@@ -497,7 +497,7 @@ Three data points: **step-0 probe (2026-04-28 ~16:00)** before today's work, **r
 | 5 | Persona tests are subjective | yes — the heuristic formally passed, but verbatim outputs showed drift | re-probe iteration + voice-acceptance-brief.md |
 | 6 | Echo detection vs. legitimate confirmation | covered in the test (`test_echo_paraphrase_mid_sentence_is_kept`) | filter ONLY the opener (≤ 60 chars) |
 | 7 | Routing fix breaks tool-call tests | no — 0 tests broken by the refactor, 1 outdated repaired | see 12.4 |
-| 8 | `scrub_for_voice` in the Jarvis-Agent reasoning path | no — the filter only takes effect at the TTS output | `pipeline.py:1330` (path #1) + `:647` (path #2) |
+| 8 | `scrub_for_voice` in the Nexus-Agent reasoning path | no — the filter only takes effect at the TTS output | `pipeline.py:1330` (path #1) + `:647` (path #2) |
 
 **Additional failure modes hit today:**
 
@@ -507,21 +507,21 @@ Three data points: **step-0 probe (2026-04-28 ~16:00)** before today's work, **r
 | 10 | Brain leaks the Anthropic `<function_calls><invoke>` format | re-probe wave 1, scenario 12 | `ANTHROPIC_FUNCTION_CALLS_RE`, `ANTHROPIC_INVOKE_RE` |
 | 11 | Brain leaks a generic `<tool_call>`/`<tool_response>` wrapper | re-probe wave 1, scenario 01/06/11 | `GENERIC_TOOL_WRAPPER_RE` (conservative on known wrapper names) |
 | 12 | Brain leaks Base64 image strings (1500+ chars) | re-probe wave 1, scenario 08 | `BASE64_DATA_URI_RE`, `LONG_BASE64_RE` |
-| 13 | A1 violation through the provider default "Sir" despite the JARVIS_PERSONA.md rule | step-0 probe, scenarios 03+07 | (a) `SIR_OPENER_RE`/`SIR_TAIL_RE` with quote protection; (b) **persona_loader reactivated** → JARVIS_PERSONA.md now reaches the prompt |
+| 13 | A1 violation through the provider default "Sir" despite the NEXUS_PERSONA.md rule | step-0 probe, scenarios 03+07 | (a) `SIR_OPENER_RE`/`SIR_TAIL_RE` with quote protection; (b) **persona_loader reactivated** → NEXUS_PERSONA.md now reaches the prompt |
 | 14 | "Sub-Agent"/"Supervisor-Agent" engineering reveal despite compound protection | step-0 probe, scenarios 03+07+13 | `JARGON_COMPOUND_RE` (a separate list, because JARGON_RE deliberately protects compounds for `Browser-Provider` etc.) |
 | 15 | persona_loader missing on the branch (F-9) | step-0 setup banner: `HAS_PERSONA_LOADER=False`, `Enthaelt 'ECHO-PARAPHRASE': False` | **Fixed** by restore from `e29e1041`/`528759fa` + a hook in `manager.py:_build_system_prompt` |
 | 16 | Branch switch during the session (Phase-8 hook) lost 2 commits | reflog shows `checkout: moving from autoresearch/cache-warm to phase-8-review-pipeline` in the middle of the Phase-3 work | cherry-pick `2ce4dc87 d865c491` onto `phase-8-review-pipeline` |
 
 ### 12.6 Definition of Done — mandate 12-item list, final state 2026-04-29
 
-Mandate wording from `Jarvis-Behavior/persona-delegation-mandate.md` § "Definition of Done."
+Mandate wording from `Nexus-Behavior/persona-delegation-mandate.md` § "Definition of Done."
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | 1 | `pytest -v` passes, no regressions vs. the pre-refactor baseline | ☑ | `tests/unit/brain` 160/160 green; the whole suite is still blocked by pre-existing F-10 + parallel branch bugs (24 fail / 13 errors from *other* modules, not caused by the refactor) |
-| 2 | `python -m jarvis` starts without error | ☐ | F-10 still open (`jarvis.clis.risk_integration` missing) — **Phase-8-hook owner**, not refactor scope |
+| 2 | `python -m nexus` starts without error | ☐ | F-10 still open (`nexus.clis.risk_integration` missing) — **Phase-8-hook owner**, not refactor scope |
 | 3 | `voice_e2e_probe`: 0 anti-pattern hits | ☑ | Final probe 19:17 (see 12.3) |
-| 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ☐ | 44 % — accepted consequence of the persona_loader reactivation; do NOT rewrite JARVIS_PERSONA.md (mandate prohibition "What you should NOT do") |
+| 4 | `voice_e2e_probe`: name ratio ≤ 33 % | ☐ | 44 % — accepted consequence of the persona_loader reactivation; do NOT rewrite NEXUS_PERSONA.md (mandate prohibition "What you should NOT do") |
 | 5 | `voice_e2e_probe`: hangup contract green | ☑ | Final probe: `Hangup-Contract DE: OK`. Previously MISS, fixed via persona_loader reactivation |
 | 6 | All 13 scenarios show the expected pattern | ◐ | 12/13 clean. Scenario 12 (DE) still leaked the tool name `read_file` (not in TOOL_NAMES). Edge case, not a mandate violation. |
 | 7 | `tests/unit/brain/test_output_filter.py` green (at least 15 cases) | ☑ | **40 cases green** |
@@ -550,7 +550,7 @@ bf540fa8 docs(adr-0010): amend with 2026-04-28 drift-class extension            
 c8729c07 feat(filter): phase 1 extension 2 — anthropic-internal-tags + base64         [Phase 1 W2 / F-11 fix]
 69e479eb docs(adr-0010): readjust — wave 2                                            [Phase 1 W2]
 f7d751a7 feat(filter): phase 1 extension 3 — filler-self-reference in opener          [Phase 1 W3]
-46a84c0d feat(brain): persona_loader reactivated — JARVIS_PERSONA takes effect in prompt [Phase 2 / F-9 fix]
+46a84c0d feat(brain): persona_loader reactivated — NEXUS_PERSONA takes effect in prompt [Phase 2 / F-9 fix]
 53e8a133 docs(persona): update with 2026-04-28 — F-9 + F-11 fixed, three filter waves [Phase 6]
 68166229 chore(phase5): vision-latency probe + measurement 2026-04-29                 [Phase 5 verify]
 37d83fc0 docs(persona): phase 5 latency verification released                         [Phase 5 doc]
@@ -562,7 +562,7 @@ f7d751a7 feat(filter): phase 1 extension 3 — filler-self-reference in opener  
 
 **What you have to do now:**
 
-1. **Fix F-10** (stash pop or a module restore of `jarvis.clis.risk_integration`) — unlocks `python -m jarvis` + manual voice acceptance.
+1. **Fix F-10** (stash pop or a module restore of `nexus.clis.risk_integration`) — unlocks `python -m nexus` + manual voice acceptance.
 2. **Voice acceptance** with `docs/voice-acceptance-brief.md` (12 turns ~10 min).
 3. **Working-tree hunks in `manager.py`** (claude-opus-4-7 snapshot-ID fix + Agent2 token tracking) — either commit them yourself or leave them to the Phase-8-hook owner — they are not from this persona-refactor session.
 

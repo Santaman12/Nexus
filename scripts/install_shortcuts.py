@@ -1,23 +1,23 @@
-"""Creates the Jarvis icon + desktop shortcut + autostart shortcut.
+"""Creates the Nexus icon + desktop shortcut + autostart shortcut.
 
 Run once:
 
     python scripts/install_shortcuts.py
 
 Result:
-  1. assets/icons/jarvis.ico — multi-size Windows icon (black + signal yellow)
-  2. Desktop\\Personal Jarvis.lnk — double-click opens the window
-  3. shell:startup\\Personal Jarvis.lnk — starts Jarvis at Windows login
+  1. assets/icons/nexus.ico — multi-size Windows icon (black + signal yellow)
+  2. Desktop\\Personal Nexus.lnk — double-click opens the window
+  3. shell:startup\\Personal Nexus.lnk — starts Nexus at Windows login
 
 Both shortcuts point to run.bat in the project folder. run.bat uses
 pythonw.exe, so no console window pops up.
 
 Dev instance (a second, freely restartable desktop app — see
-``jarvis/core/instance.py``):
+``nexus/core/instance.py``):
 
     python scripts/install_shortcuts.py --dev
 
-  → Desktop\\Personal Jarvis Dev.lnk (DEV-badged icon, ``--instance dev``);
+  → Desktop\\Personal Nexus Dev.lnk (DEV-badged icon, ``--instance dev``);
     never touches autostart.
 
 Uninstall:
@@ -38,18 +38,18 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from jarvis.core.branding import (  # noqa: E402 - script source path above
+from nexus.core.branding import (  # noqa: E402 - script source path above
     PRODUCT_NAME,
     WINDOWS_APP_USER_MODEL_ID,
     WINDOWS_SHORTCUT_FILE_NAME,
 )
-from jarvis.core.instance import (  # noqa: E402 - script source path above
+from nexus.core.instance import (  # noqa: E402 - script source path above
     DEV_INSTANCE_NAME,
     InstanceIdentity,
 )
 
 ICON_DIR = PROJECT_ROOT / "assets" / "icons"
-ICON_PATH = ICON_DIR / "jarvis.ico"
+ICON_PATH = ICON_DIR / "nexus.ico"
 DEV_INSTANCE = InstanceIdentity(DEV_INSTANCE_NAME)
 DEV_ICON_PATH = ICON_DIR / DEV_INSTANCE.icon_file_name
 DEV_SHORTCUT_NAME = DEV_INSTANCE.windows_shortcut_file_name
@@ -60,8 +60,8 @@ SHORTCUT_NAME = WINDOWS_SHORTCUT_FILE_NAME
 APP_USER_MODEL_ID = WINDOWS_APP_USER_MODEL_ID
 DESCRIPTION = f"{PRODUCT_NAME} — voice-controlled meta-orchestrator"
 
-# Jarvis launcher module (pywebview window, no console)
-LAUNCHER_MODULE = "jarvis.ui.web.launcher"
+# Nexus launcher module (pywebview window, no console)
+LAUNCHER_MODULE = "nexus.ui.web.launcher"
 
 
 def desktop_path() -> Path:
@@ -85,7 +85,7 @@ def startup_path() -> Path:
 
 
 def generate_icon() -> None:
-    """Jarvis icon: matte black circle, yellow signal sparkle, soft glow.
+    """Nexus icon: matte black circle, yellow signal sparkle, soft glow.
 
     The design matches the frontend theme (#0A0A0A + #FFD60A).
     """
@@ -240,15 +240,15 @@ def create_shortcut(
 
 
 def _enable_autostart_via_port() -> None:
-    """Delegate login-autostart to the cross-platform ``jarvis.autostart`` port.
+    """Delegate login-autostart to the cross-platform ``nexus.autostart`` port.
 
     Collapses the two historical Windows autostart mechanisms (this script's own
-    ``create_shortcut(startup_path())`` + the wizard's ``Jarvis.bat`` hack) into
+    ``create_shortcut(startup_path())`` + the wizard's ``Nexus.bat`` hack) into
     the single port implementation, and persists ``[autostart].enabled = true``.
     """
-    from jarvis.autostart import make_autostart_manager, resolve_launch_spec
-    from jarvis.core import config_writer
-    from jarvis.platform.capabilities import detect_capabilities
+    from nexus.autostart import make_autostart_manager, resolve_launch_spec
+    from nexus.core import config_writer
+    from nexus.platform.capabilities import detect_capabilities
 
     try:
         config_writer.set_autostart(True)
@@ -265,9 +265,9 @@ def _enable_autostart_via_port() -> None:
 
 
 def _disable_autostart_via_port() -> None:
-    from jarvis.autostart import make_autostart_manager
-    from jarvis.core import config_writer
-    from jarvis.platform.capabilities import detect_capabilities
+    from nexus.autostart import make_autostart_manager
+    from nexus.core import config_writer
+    from nexus.platform.capabilities import detect_capabilities
 
     try:
         config_writer.set_autostart(False)
@@ -321,7 +321,7 @@ def uninstall() -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Install Jarvis shortcuts")
+    parser = argparse.ArgumentParser(description="Install Nexus shortcuts")
     parser.add_argument(
         "--uninstall",
         action="store_true",
@@ -336,7 +336,7 @@ def main() -> int:
         "--dev",
         action="store_true",
         help=(
-            "Create the 'Personal Jarvis Dev' desktop shortcut (second, restartable "
+            "Create the 'Personal Nexus Dev' desktop shortcut (second, restartable "
             "instance) instead of the regular one; never touches autostart"
         ),
     )
@@ -383,8 +383,8 @@ def main() -> int:
         _disable_autostart_via_port()
         print("\nAutostart skipped — desktop shortcut created only.")
 
-    print(f"\nDouble-clicking '{SHORTCUT_NAME}' on the desktop starts Jarvis.")
-    print("(pythonw.exe -> no console window, just the Jarvis app)")
+    print(f"\nDouble-clicking '{SHORTCUT_NAME}' on the desktop starts Nexus.")
+    print("(pythonw.exe -> no console window, just the Nexus app)")
     return 0
 
 

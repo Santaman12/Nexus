@@ -17,8 +17,8 @@
   ],
   "compositions": [
     {
-      "id": "JarvisOrchestrator",
-      "file": "jarvis-orchestrator-v4",
+      "id": "NexusOrchestrator",
+      "file": "nexus-orchestrator-v4",
       "poster": 840,
       "durationInFrames": 1080,
       "gifLoop": false,
@@ -35,8 +35,8 @@
       ]
     },
     {
-      "id": "JarvisAgents",
-      "file": "jarvis-agents-v4",
+      "id": "NexusAgents",
+      "file": "nexus-agents-v4",
       "poster": 720,
       "durationInFrames": 840,
       "gifLoop": false,

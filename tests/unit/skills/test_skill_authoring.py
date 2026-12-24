@@ -2,7 +2,7 @@
 
 Plan acceptance criteria §7.5:
 - Spawn produces a valid SKILL.md in draft state
-- state=draft is forced even when a Jarvis-Agent wrongly writes `active`
+- state=draft is forced even when a Nexus-Agent wrongly writes `active`
 - Validation retry works with concrete Pydantic feedback
 - Name clash produces a suffix, no overwrite
 - Draft skill doesn't trigger (negative test with TriggerMatcher)
@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from jarvis.core.self_mod import SelfModAudit
-from jarvis.skills.authoring import (
+from nexus.core.self_mod import SelfModAudit
+from nexus.skills.authoring import (
     AuthoringFailure,
     AuthoringSuccess,
     SkillAuthoringRunner,
@@ -26,7 +26,7 @@ from jarvis.skills.authoring import (
     safe_lint_skill_body,
     write_draft,
 )
-from jarvis.skills.authoring.draft_writer import SlugError
+from nexus.skills.authoring.draft_writer import SlugError
 
 # ----------------------------------------------------------------------
 # Fixtures
@@ -132,7 +132,7 @@ class TestWriteDraft:
     def test_state_active_in_draft_is_forced_to_draft(
         self, user_skills_root: Path
     ) -> None:
-        """Plan-§AD-8: Jarvis-Agent output state="active" is unconditionally
+        """Plan-§AD-8: Nexus-Agent output state="active" is unconditionally
         overwritten to "draft" when writing.
         """
         draft = _draft(state="active")
@@ -164,7 +164,7 @@ class TestPathTraversalDefense:
     def test_resolved_target_blocks_traversal(
         self, user_skills_root: Path
     ) -> None:
-        from jarvis.skills.authoring.draft_writer import _resolved_target
+        from nexus.skills.authoring.draft_writer import _resolved_target
 
         with pytest.raises(SlugError):
             _resolved_target("../etc/passwd", root=user_skills_root)
@@ -172,7 +172,7 @@ class TestPathTraversalDefense:
     def test_traversal_via_dotdot_in_resolved(
         self, user_skills_root: Path
     ) -> None:
-        from jarvis.skills.authoring.draft_writer import _resolved_target
+        from nexus.skills.authoring.draft_writer import _resolved_target
 
         with pytest.raises(SlugError):
             _resolved_target("..\\..\\windows\\system32", root=user_skills_root)
@@ -274,7 +274,7 @@ class TestSafeLint:
 
 
 # ----------------------------------------------------------------------
-# SkillAuthoringRunner — Jarvis-Agent mock + validation loop
+# SkillAuthoringRunner — Nexus-Agent mock + validation loop
 # ----------------------------------------------------------------------
 
 
@@ -320,10 +320,10 @@ class TestRunnerHappyPath:
 
 
 class TestRunnerForcedStateOverride:
-    def test_jarvis_agent_active_yields_forced_override_audit(
+    def test_nexus_agent_active_yields_forced_override_audit(
         self, user_skills_root: Path, audit: SelfModAudit
     ) -> None:
-        """Plan-AC §7.5: state=draft is forced when a Jarvis-Agent returns 'active'."""
+        """Plan-AC §7.5: state=draft is forced when a Nexus-Agent returns 'active'."""
         async def fake_spawn(prompt: str) -> str:
             return _good_response_json(state="active")
 
@@ -431,7 +431,7 @@ class TestRunnerUnsafeBody:
 
 class TestSpawnSkillAuthorTool:
     def test_tool_schema_strict_mode(self) -> None:
-        from jarvis.brain.tools import SpawnSkillAuthorTool
+        from nexus.brain.tools import SpawnSkillAuthorTool
 
         schema = SpawnSkillAuthorTool.schema
         assert schema["strict"] is True
@@ -448,8 +448,8 @@ class TestSpawnSkillAuthorTool:
     ) -> None:
         from uuid import uuid4
 
-        from jarvis.brain.tools import SpawnSkillAuthorTool
-        from jarvis.core.protocols import ExecutionContext
+        from nexus.brain.tools import SpawnSkillAuthorTool
+        from nexus.core.protocols import ExecutionContext
 
         async def fake_spawn(prompt: str) -> str:
             return _good_response_json()
@@ -483,8 +483,8 @@ class TestSpawnSkillAuthorTool:
     def test_tool_rejects_empty_intent(self) -> None:
         from uuid import uuid4
 
-        from jarvis.brain.tools import SpawnSkillAuthorTool
-        from jarvis.core.protocols import ExecutionContext
+        from nexus.brain.tools import SpawnSkillAuthorTool
+        from nexus.core.protocols import ExecutionContext
 
         async def fake_spawn(prompt: str) -> str:
             return _good_response_json()

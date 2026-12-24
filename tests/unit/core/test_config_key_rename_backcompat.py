@@ -1,11 +1,11 @@
-"""Back-compat tests for the 2026-06-29 Jarvis-Agents config-key rename.
+"""Back-compat tests for the 2026-06-29 Nexus-Agents config-key rename.
 
-Verifies that existing installs whose jarvis.toml / env-vars still use the OLD
-key names ([brain.sub_jarvis], [harness.openclaw], [sub_agents]) continue to
-populate the new fields (brain.worker, harness.jarvis_agent, jarvis_agents)
+Verifies that existing installs whose nexus.toml / env-vars still use the OLD
+key names ([brain.sub_nexus], [harness.openclaw], [sub_agents]) continue to
+populate the new fields (brain.worker, harness.nexus_agent, nexus_agents)
 after the rename.  Also verifies that the NEW key names work.
 
-These tests do NOT touch the real jarvis.toml on disk.
+These tests do NOT touch the real nexus.toml on disk.
 """
 from __future__ import annotations
 
@@ -13,67 +13,67 @@ import os
 
 import pytest
 
-from jarvis.core.config import BrainConfig, HarnessConfig, JarvisConfig
+from nexus.core.config import BrainConfig, HarnessConfig, NexusConfig
 
 
 # ---------------------------------------------------------------------------
-# 6a — [sub_agents] → [jarvis_agents]
+# 6a — [sub_agents] → [nexus_agents]
 # ---------------------------------------------------------------------------
 
 
-def test_jarvis_agents_populated_from_old_sub_agents_key() -> None:
-    """Old [sub_agents] TOML key populates the new jarvis_agents field."""
-    cfg = JarvisConfig(**{"sub_agents": {"output_dir": "old-path"}})
-    assert cfg.jarvis_agents is not None
+def test_nexus_agents_populated_from_old_sub_agents_key() -> None:
+    """Old [sub_agents] TOML key populates the new nexus_agents field."""
+    cfg = NexusConfig(**{"sub_agents": {"output_dir": "old-path"}})
+    assert cfg.nexus_agents is not None
 
 
-def test_jarvis_agents_populated_from_new_key() -> None:
-    """New [jarvis_agents] TOML key populates jarvis_agents field."""
-    cfg = JarvisConfig(**{"jarvis_agents": {"output_dir": "new-path"}})
-    assert cfg.jarvis_agents is not None
+def test_nexus_agents_populated_from_new_key() -> None:
+    """New [nexus_agents] TOML key populates nexus_agents field."""
+    cfg = NexusConfig(**{"nexus_agents": {"output_dir": "new-path"}})
+    assert cfg.nexus_agents is not None
 
 
-def test_jarvis_agents_default_when_absent() -> None:
-    """Absent [jarvis_agents] / [sub_agents] block yields the default."""
-    cfg = JarvisConfig()
-    assert cfg.jarvis_agents is not None  # default_factory
+def test_nexus_agents_default_when_absent() -> None:
+    """Absent [nexus_agents] / [sub_agents] block yields the default."""
+    cfg = NexusConfig()
+    assert cfg.nexus_agents is not None  # default_factory
 
 
 # ---------------------------------------------------------------------------
-# 6b — [harness.openclaw] → [harness.jarvis_agent]
+# 6b — [harness.openclaw] → [harness.nexus_agent]
 # ---------------------------------------------------------------------------
 
 
-def test_harness_jarvis_agent_from_old_openclaw_key() -> None:
-    """Old [harness.openclaw] TOML key populates the new jarvis_agent field."""
+def test_harness_nexus_agent_from_old_openclaw_key() -> None:
+    """Old [harness.openclaw] TOML key populates the new nexus_agent field."""
     cfg = HarnessConfig(**{"openclaw": {"version": "1.0.0", "enabled": True}})
-    assert cfg.jarvis_agent is not None
-    assert cfg.jarvis_agent.version == "1.0.0"
-    assert cfg.jarvis_agent.enabled is True
+    assert cfg.nexus_agent is not None
+    assert cfg.nexus_agent.version == "1.0.0"
+    assert cfg.nexus_agent.enabled is True
 
 
-def test_harness_jarvis_agent_from_new_key() -> None:
-    """New [harness.jarvis_agent] TOML key populates jarvis_agent field."""
-    cfg = HarnessConfig(**{"jarvis_agent": {"version": "2.0.0", "enabled": False}})
-    assert cfg.jarvis_agent is not None
-    assert cfg.jarvis_agent.version == "2.0.0"
+def test_harness_nexus_agent_from_new_key() -> None:
+    """New [harness.nexus_agent] TOML key populates nexus_agent field."""
+    cfg = HarnessConfig(**{"nexus_agent": {"version": "2.0.0", "enabled": False}})
+    assert cfg.nexus_agent is not None
+    assert cfg.nexus_agent.version == "2.0.0"
 
 
-def test_harness_jarvis_agent_none_when_absent() -> None:
-    """Absent harness block leaves jarvis_agent as None."""
+def test_harness_nexus_agent_none_when_absent() -> None:
+    """Absent harness block leaves nexus_agent as None."""
     cfg = HarnessConfig()
-    assert cfg.jarvis_agent is None
+    assert cfg.nexus_agent is None
 
 
 # ---------------------------------------------------------------------------
-# 6c — [brain.sub_jarvis] → [brain.worker]   (highest risk)
+# 6c — [brain.sub_nexus] → [brain.worker]   (highest risk)
 # ---------------------------------------------------------------------------
 
 
-def test_brain_worker_from_old_sub_jarvis_key() -> None:
-    """Old [brain.sub_jarvis] TOML key populates the new brain.worker field."""
+def test_brain_worker_from_old_sub_nexus_key() -> None:
+    """Old [brain.sub_nexus] TOML key populates the new brain.worker field."""
     cfg = BrainConfig(
-        **{"sub_jarvis": {"provider": "antigravity", "model": "claude-opus-4-8"}}
+        **{"sub_nexus": {"provider": "antigravity", "model": "claude-opus-4-8"}}
     )
     assert cfg.worker is not None
     assert cfg.worker.provider == "antigravity"
@@ -91,7 +91,7 @@ def test_brain_worker_from_new_key() -> None:
 
 
 def test_brain_worker_none_when_absent() -> None:
-    """Absent [brain.worker] / [brain.sub_jarvis] block leaves worker as None."""
+    """Absent [brain.worker] / [brain.sub_nexus] block leaves worker as None."""
     cfg = BrainConfig()
     assert cfg.worker is None
 
@@ -100,7 +100,7 @@ def test_brain_worker_fallback_chain_preserved() -> None:
     """Fallback fields on the old block come through intact."""
     cfg = BrainConfig(
         **{
-            "sub_jarvis": {
+            "sub_nexus": {
                 "provider": "antigravity",
                 "model": "claude-opus-4-8",
                 "fallback_provider": "gemini",
@@ -114,15 +114,15 @@ def test_brain_worker_fallback_chain_preserved() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Full round-trip via JarvisConfig (as load_config constructs it)
+# Full round-trip via NexusConfig (as load_config constructs it)
 # ---------------------------------------------------------------------------
 
 
 def test_full_config_old_keys_round_trip() -> None:
-    """JarvisConfig(**raw_dict_with_old_keys) populates all three renamed fields."""
+    """NexusConfig(**raw_dict_with_old_keys) populates all three renamed fields."""
     raw = {
         "brain": {
-            "sub_jarvis": {
+            "sub_nexus": {
                 "provider": "antigravity",
                 "model": "claude-opus-4-8",
             }
@@ -135,23 +135,23 @@ def test_full_config_old_keys_round_trip() -> None:
         },
         "sub_agents": {},
     }
-    cfg = JarvisConfig(**raw)
+    cfg = NexusConfig(**raw)
 
-    # brain.worker (was brain.sub_jarvis)
+    # brain.worker (was brain.sub_nexus)
     assert cfg.brain.worker is not None
     assert cfg.brain.worker.provider == "antigravity"
     assert cfg.brain.worker.model == "claude-opus-4-8"
 
-    # harness.jarvis_agent (was harness.openclaw)
-    assert cfg.harness.jarvis_agent is not None
-    assert cfg.harness.jarvis_agent.version == "1.0.0"
+    # harness.nexus_agent (was harness.openclaw)
+    assert cfg.harness.nexus_agent is not None
+    assert cfg.harness.nexus_agent.version == "1.0.0"
 
-    # jarvis_agents (was sub_agents)
-    assert cfg.jarvis_agents is not None
+    # nexus_agents (was sub_agents)
+    assert cfg.nexus_agents is not None
 
 
 def test_full_config_new_keys_round_trip() -> None:
-    """JarvisConfig(**raw_dict_with_new_keys) also populates all three fields."""
+    """NexusConfig(**raw_dict_with_new_keys) also populates all three fields."""
     raw = {
         "brain": {
             "worker": {
@@ -160,22 +160,22 @@ def test_full_config_new_keys_round_trip() -> None:
             }
         },
         "harness": {
-            "jarvis_agent": {
+            "nexus_agent": {
                 "version": "2.0.0",
                 "enabled": False,
             }
         },
-        "jarvis_agents": {},
+        "nexus_agents": {},
     }
-    cfg = JarvisConfig(**raw)
+    cfg = NexusConfig(**raw)
 
     assert cfg.brain.worker is not None
     assert cfg.brain.worker.provider == "gemini"
 
-    assert cfg.harness.jarvis_agent is not None
-    assert cfg.harness.jarvis_agent.version == "2.0.0"
+    assert cfg.harness.nexus_agent is not None
+    assert cfg.harness.nexus_agent.version == "2.0.0"
 
-    assert cfg.jarvis_agents is not None
+    assert cfg.nexus_agents is not None
 
 
 # ---------------------------------------------------------------------------
@@ -186,40 +186,40 @@ def test_full_config_new_keys_round_trip() -> None:
 def test_migrate_worker_env_vars_copies_old_to_new(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Old JARVIS__BRAIN__SUB_JARVIS__PROVIDER is copied to the new name."""
-    from jarvis.core.config import _migrate_worker_env_vars
+    """Old NEXUS__BRAIN__SUB_NEXUS__PROVIDER is copied to the new name."""
+    from nexus.core.config import _migrate_worker_env_vars
 
-    monkeypatch.setenv("JARVIS__BRAIN__SUB_JARVIS__PROVIDER", "antigravity")
-    monkeypatch.delenv("JARVIS__BRAIN__WORKER__PROVIDER", raising=False)
+    monkeypatch.setenv("NEXUS__BRAIN__SUB_NEXUS__PROVIDER", "antigravity")
+    monkeypatch.delenv("NEXUS__BRAIN__WORKER__PROVIDER", raising=False)
 
     _migrate_worker_env_vars()
 
-    assert os.environ["JARVIS__BRAIN__WORKER__PROVIDER"] == "antigravity"
+    assert os.environ["NEXUS__BRAIN__WORKER__PROVIDER"] == "antigravity"
 
 
 def test_migrate_worker_env_vars_does_not_overwrite_new(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Does not overwrite JARVIS__BRAIN__WORKER__PROVIDER if already set."""
-    from jarvis.core.config import _migrate_worker_env_vars
+    """Does not overwrite NEXUS__BRAIN__WORKER__PROVIDER if already set."""
+    from nexus.core.config import _migrate_worker_env_vars
 
-    monkeypatch.setenv("JARVIS__BRAIN__SUB_JARVIS__PROVIDER", "old-value")
-    monkeypatch.setenv("JARVIS__BRAIN__WORKER__PROVIDER", "gemini")
+    monkeypatch.setenv("NEXUS__BRAIN__SUB_NEXUS__PROVIDER", "old-value")
+    monkeypatch.setenv("NEXUS__BRAIN__WORKER__PROVIDER", "gemini")
 
     _migrate_worker_env_vars()
 
-    assert os.environ["JARVIS__BRAIN__WORKER__PROVIDER"] == "gemini"  # unchanged
+    assert os.environ["NEXUS__BRAIN__WORKER__PROVIDER"] == "gemini"  # unchanged
 
 
 def test_migrate_worker_env_vars_noop_when_old_absent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """No-op when neither old nor new is set."""
-    from jarvis.core.config import _migrate_worker_env_vars
+    from nexus.core.config import _migrate_worker_env_vars
 
-    monkeypatch.delenv("JARVIS__BRAIN__SUB_JARVIS__PROVIDER", raising=False)
-    monkeypatch.delenv("JARVIS__BRAIN__WORKER__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__SUB_NEXUS__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__WORKER__PROVIDER", raising=False)
 
     _migrate_worker_env_vars()  # must not raise
 
-    assert "JARVIS__BRAIN__WORKER__PROVIDER" not in os.environ
+    assert "NEXUS__BRAIN__WORKER__PROVIDER" not in os.environ

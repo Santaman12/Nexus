@@ -11,17 +11,17 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.brain import ollama_runtime
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.brain import ollama_runtime
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 @pytest.fixture
 def server(tmp_path, monkeypatch: pytest.MonkeyPatch) -> WebServer:
-    monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path))
     ollama_runtime._reset_for_tests()
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     srv = WebServer(cfg, bus=EventBus())
     srv.app.state.config = cfg
@@ -81,7 +81,7 @@ def test_install_route_is_dangerous_flagged(server: WebServer) -> None:
     op = schema["paths"]["/api/providers/{provider_id}/ollama-runtime/install"][
         "post"
     ]
-    assert op.get("x-jarvis-dangerous") is True
+    assert op.get("x-nexus-dangerous") is True
 
 
 def test_start_answers_409_with_the_honest_reason(

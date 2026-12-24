@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from jarvis.platform import open_path
-from jarvis.ui.web import agentic_ide_routes as routes
+from nexus.platform import open_path
+from nexus.ui.web import agentic_ide_routes as routes
 
 
 def _request(*, native: bool = True) -> SimpleNamespace:

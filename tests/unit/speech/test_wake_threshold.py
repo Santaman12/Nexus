@@ -6,10 +6,10 @@ The OpenWakeWord threshold has drifted four times (0.40 -> 0.15 -> 0.10 ->
 ambient speech band, firing on bare "Hallo" and room noise.
 
 The score bands below are the empirically observed values from this project's
-quiet-mic hardware (data/jarvis_desktop.log, 2026-05-24):
+quiet-mic hardware (data/nexus_desktop.log, 2026-05-24):
 
   * ambient speech / bare "Hallo" false-fires: 0.05 - 0.11
-  * genuine "Hey Jarvis" utterance peaks:       0.15 - 0.23
+  * genuine "Hey Nexus" utterance peaks:       0.15 - 0.23
 
 These tests pin the production threshold so a future "make it more sensitive"
 edit cannot silently drop OWW back into the ambient band.
@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.plugins.wake.openwakeword_provider import (
+from nexus.core.protocols import AudioChunk
+from nexus.plugins.wake.openwakeword_provider import (
     OWW_FRAME_SAMPLES,
     PRODUCTION_WAKE_THRESHOLD,
     OpenWakeWordProvider,
@@ -27,7 +27,7 @@ from jarvis.plugins.wake.openwakeword_provider import (
 
 # Observed false-fire scores that popped the orb from IDLE at threshold 0.06.
 _AMBIENT_FALSE_FIRE_SCORES = (0.077, 0.069, 0.061, 0.091, 0.109, 0.113)
-# Observed genuine "Hey Jarvis" burst peaks.
+# Observed genuine "Hey Nexus" burst peaks.
 _GENUINE_WAKE_SCORES = (0.150, 0.163, 0.204, 0.232)
 
 

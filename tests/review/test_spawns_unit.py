@@ -14,15 +14,15 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.protocols import HarnessResult, HarnessTask
-from jarvis.core.review.errors import (
+from nexus.core.protocols import HarnessResult, HarnessTask
+from nexus.core.review.errors import (
     HarnessUnavailable,
     ReviewerUnavailable,
     VerdictParseError,
     WorkerSpawnError,
 )
-from jarvis.core.review.io import RunDirectory
-from jarvis.core.review.spawns import (
+from nexus.core.review.io import RunDirectory
+from nexus.core.review.spawns import (
     DEFAULT_REVIEWER_BUDGET_USD,
     DEFAULT_REVIEWER_TOOLS,
     DEFAULT_WORKER_BUDGET_USD,
@@ -31,8 +31,8 @@ from jarvis.core.review.spawns import (
     WorkerSpawner,
     _extract_verdict_json,
 )
-from jarvis.core.review.state import RunState
-from jarvis.core.review.verdict import ReviewStatus
+from nexus.core.review.state import RunState
+from nexus.core.review.verdict import ReviewStatus
 
 # ----------------------------------------------------------------------
 # Fake HarnessManager
@@ -49,7 +49,7 @@ class FakeHarnessManager:
     `registered` mirrors `HarnessManager.available()` — the spawners check
     this before dispatching (AP-23 wave-2 finding 5), so tests exercising
     the real spawn path must include the harness name they expect to be
-    picked. Default: `["jarvis_agent"]`, the canonical Jarvis-Agent worker
+    picked. Default: `["nexus_agent"]`, the canonical Nexus-Agent worker
     harness name (see spawns.py `_WORKER_HARNESS_CANDIDATES`).
     """
 
@@ -62,7 +62,7 @@ class FakeHarnessManager:
         # script: {"stdout": "...", "stderr": "...", "exit_code": 0, "duration_ms": 42}
         self._scripts: list[dict[str, Any]] = list(scripts or [])
         self.calls: list[tuple[str, HarnessTask]] = []
-        self._registered = ["jarvis_agent"] if registered is None else list(registered)
+        self._registered = ["nexus_agent"] if registered is None else list(registered)
 
     def available(self) -> list[str]:
         return list(self._registered)
@@ -111,12 +111,12 @@ def _valid_verdict_dict(*, status: str = "pass") -> dict:
 # ======================================================================
 
 
-def test_worker_spawner_calls_registered_jarvis_agent_harness(tmp_path: Path) -> None:
-    """Auto-resolves the canonical `jarvis_agent` harness name — never a
+def test_worker_spawner_calls_registered_nexus_agent_harness(tmp_path: Path) -> None:
+    """Auto-resolves the canonical `nexus_agent` harness name — never a
     hardcoded literal (AP-21/AP-23 wave-2 finding 5)."""
     fake = FakeHarnessManager(
         [{"stdout": "wrote artifact.\n", "exit_code": 0, "duration_ms": 100}],
-        registered=["jarvis_agent"],
+        registered=["nexus_agent"],
     )
     spawner = WorkerSpawner(harness_manager=fake, runs_root=tmp_path / "runs")
     state = _make_state()
@@ -125,7 +125,7 @@ def test_worker_spawner_calls_registered_jarvis_agent_harness(tmp_path: Path) ->
 
     assert len(fake.calls) == 1
     name, task = fake.calls[0]
-    assert name == "jarvis_agent"
+    assert name == "nexus_agent"
     assert isinstance(task, HarnessTask)
     assert "Original task" in task.prompt
     assert state.task in task.prompt
@@ -156,7 +156,7 @@ def test_worker_spawner_raises_honest_unavailable_when_no_harness_registered(
     tmp_path: Path,
 ) -> None:
     """The AP-23 wave-2 finding 5 regression test: when neither
-    ``jarvis_agent`` nor ``openclaw`` is registered (true of every install
+    ``nexus_agent`` nor ``openclaw`` is registered (true of every install
     today — Welle-4 removed the old subprocess bridge), the spawner must
     raise the honest ``HarnessUnavailable`` — never a raw ``KeyError`` and
     never a message containing the dead internal harness name."""
@@ -219,7 +219,7 @@ def test_worker_spawner_raises_on_nonzero_exit(tmp_path: Path) -> None:
 
 def test_worker_spawner_includes_feedback_block_on_iter2(tmp_path: Path) -> None:
     """Iter-2 spawn must include the feedback block from iter 1."""
-    from jarvis.core.review.verdict import ReviewIssue, ReviewVerdict
+    from nexus.core.review.verdict import ReviewIssue, ReviewVerdict
     fake = FakeHarnessManager([
         {"stdout": "summary\n", "exit_code": 0}
     ])
@@ -260,7 +260,7 @@ def test_worker_spawner_includes_feedback_block_on_iter2(tmp_path: Path) -> None
 def test_reviewer_spawner_passes_schema_and_low_effort(tmp_path: Path) -> None:
     fake = FakeHarnessManager(
         [{"stdout": json.dumps(_valid_verdict_dict()), "exit_code": 0}],
-        registered=["jarvis_agent"],
+        registered=["nexus_agent"],
     )
     runs_root = tmp_path / "runs"
     # worker.out must exist for the reviewer prompt path — it's written by
@@ -273,7 +273,7 @@ def test_reviewer_spawner_passes_schema_and_low_effort(tmp_path: Path) -> None:
     asyncio.run(spawner.spawn(state, "ignored", iteration=1))
 
     name, task = fake.calls[0]
-    assert name == "jarvis_agent"
+    assert name == "nexus_agent"
     assert task.timeout_s == 120
     assert "verdict_schema.json" in task.prompt
 

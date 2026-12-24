@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.agentic_ide import remote, resume_store
-from jarvis.agentic_ide import session as ide
-from jarvis.computers import remote_os, remote_terminal
+from nexus.agentic_ide import remote, resume_store
+from nexus.agentic_ide import session as ide
+from nexus.computers import remote_os, remote_terminal
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -55,7 +55,7 @@ def pools(monkeypatch: pytest.MonkeyPatch) -> tuple[FakePtyManager, RemotePool, 
 
     async def push_code(_pool: object, folder: Path) -> remote.Placement:
         moves.append(("push", folder))
-        return remote.Placement("/home/u/jarvis-workspaces/app-abc123", "f" * 40)
+        return remote.Placement("/home/u/nexus-workspaces/app-abc123", "f" * 40)
 
     async def push_conversation(
         _pool: object, agent: str, cid: str | None, cwd: str, home: object
@@ -65,7 +65,7 @@ def pools(monkeypatch: pytest.MonkeyPatch) -> tuple[FakePtyManager, RemotePool, 
 
     async def pull_code(_pool: object, folder: Path, rf: str, snap: str | None, name: str) -> Any:
         moves.append(("pull", rf, snap))
-        return remote.Return(branch="jarvis/vps/1", applied=True, message="back")
+        return remote.Return(branch="nexus/vps/1", applied=True, message="back")
 
     async def pull_conversation(
         _pool: object, agent: str, cid: str | None, cwd: Path, home: object
@@ -107,9 +107,9 @@ async def test_a_live_pane_moves_to_the_computer_and_continues_its_chat(
     spawn = far.spawns[-1]
     assert spawn["argv"][0] == "claude", "the server's own binary, not C:/tools"
     assert "--resume" in spawn["argv"] and conversation in spawn["argv"]
-    assert spawn["cwd"] == "/home/u/jarvis-workspaces/app-abc123"
+    assert spawn["cwd"] == "/home/u/nexus-workspaces/app-abc123"
     assert spawn.get("meta", {}).get("history_id") == term.history_id
-    assert ("chat-up", "claude", conversation, "/home/u/jarvis-workspaces/app-abc123") in moves
+    assert ("chat-up", "claude", conversation, "/home/u/nexus-workspaces/app-abc123") in moves
 
     # Input and resize for this pane now go to the computer.
     registry.write(term.key, "x", session.id)
@@ -130,7 +130,7 @@ async def test_placement_survives_a_restart(
 
     assert again is not None
     assert again.computer_id == "c_1"
-    assert again.remote_folder == "/home/u/jarvis-workspaces/app-abc123"
+    assert again.remote_folder == "/home/u/nexus-workspaces/app-abc123"
     assert again.offload_snapshot == "f" * 40
 
 
@@ -166,7 +166,7 @@ async def test_bringing_back_kills_the_remote_agent_and_runs_here_again(
     assert remote_id in far.closed
     assert term.computer_id == "" and term.remote_folder == ""
     assert local.spawns[-1]["argv"][0] == "C:/tools/claude.exe"
-    assert ("pull", "/home/u/jarvis-workspaces/app-abc123", "f" * 40) in moves
+    assert ("pull", "/home/u/nexus-workspaces/app-abc123", "f" * 40) in moves
 
 
 def test_remote_argv_uses_the_command_name_only() -> None:
@@ -200,7 +200,7 @@ async def test_a_workspace_opened_on_a_computer_needs_no_local_cli_and_copies_on
     await registry.attach(term.key, 100, 30, _sink, _gone, workspace_id=session.id)
     assert local.spawns == [], "nothing starts on this machine"
     assert far.spawns[-1]["argv"][0] == "claude"
-    assert far.spawns[-1]["cwd"] == "/home/u/jarvis-workspaces/app-abc123"
+    assert far.spawns[-1]["cwd"] == "/home/u/nexus-workspaces/app-abc123"
 
 
 async def test_a_viewer_that_attaches_during_the_copy_is_told_to_wait(
@@ -360,7 +360,7 @@ async def test_keep_working_on_quit_moves_running_workspaces(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from jarvis.agentic_ide import offload_on_quit
+    from nexus.agentic_ide import offload_on_quit
 
     local, far, _moves = pools
     monkeypatch.setattr(offload_on_quit, "target", lambda: "c_1")
@@ -391,7 +391,7 @@ async def test_a_subfolder_of_the_same_repo_joins_the_running_copy(
     )
 
     assert len(_pushes(moves)) == 1, "one repo, one copy — a second send reset it"
-    assert inner.remote_folder == "/home/u/jarvis-workspaces/app-abc123/pkg"
+    assert inner.remote_folder == "/home/u/nexus-workspaces/app-abc123/pkg"
 
 
 # -- bringing panes back (#252, #253) and forking on a computer (#254) ------------
@@ -412,7 +412,7 @@ async def test_one_failed_return_does_not_strand_the_other_panes(
         moves.append(("pull", folder))
         if folder == Path(str(tmp_path)):
             raise remote.MoveError("The server's copy of this folder is gone.")
-        return remote.Return(branch="jarvis/vps/1", applied=True, message="back")
+        return remote.Return(branch="nexus/vps/1", applied=True, message="back")
 
     monkeypatch.setattr(remote, "pull_code", pull_code)
     registry = ide.Registry(pty_manager=local)
@@ -471,7 +471,7 @@ async def test_bringing_back_one_pane_of_a_shared_copy_brings_back_all_sharers(
     result = await registry.place_terminal(first.key, workspace_id=session.id, computer_id=None)
 
     assert [m for m in moves if m[0] == "pull"] == [
-        ("pull", "/home/u/jarvis-workspaces/app-abc123", "f" * 40)
+        ("pull", "/home/u/nexus-workspaces/app-abc123", "f" * 40)
     ], "one return for the one copy"
     assert first.computer_id == second.computer_id == third.computer_id == ""
     assert second_remote in far.closed, "the sharer stopped before its copy was packed"
@@ -495,7 +495,7 @@ async def test_a_new_pane_never_joins_a_copy_older_than_the_folder(
     async def push_code(_pool: object, folder: Path) -> remote.Placement:
         moves.append(("push", folder))
         snap, _tree, _held = remote.snapshot_commit(folder, "offload")
-        return remote.Placement("/home/u/jarvis-workspaces/app-abc123", snap)
+        return remote.Placement("/home/u/nexus-workspaces/app-abc123", snap)
 
     monkeypatch.setattr(remote, "push_code", push_code)
     registry = ide.Registry(pty_manager=local)
@@ -518,7 +518,7 @@ async def test_a_fork_on_a_computer_is_a_fork_before_its_gate_opens(
     """#254: ``_place_new`` opens the ``placing`` gate and awaits a persist
     before ``add_terminal`` returns; a viewer attaching there spawned the fork
     as a fresh chat."""
-    from jarvis.agentic_ide.agent_sessions import ResumeHandle
+    from nexus.agentic_ide.agent_sessions import ResumeHandle
 
     local, _far, _moves = pools
     registry = ide.Registry(pty_manager=local)

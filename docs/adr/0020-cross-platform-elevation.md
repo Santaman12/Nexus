@@ -20,8 +20,8 @@ supersedes: adr-0001-ipc-named-pipe-hmac
 ## Context
 
 ADR-0001 chose a **Windows Named Pipe + HMAC-SHA256 + Nonce** for the IPC between
-the `asInvoker` Jarvis app and the UAC-elevated admin helper, and declared the
-design "not portable on Linux/Mac — not relevant: Jarvis is Windows-first." The
+the `asInvoker` Nexus app and the UAC-elevated admin helper, and declared the
+design "not portable on Linux/Mac — not relevant: Nexus is Windows-first." The
 cloud-first doctrine (`docs/PHILOSOPHY.md`) reversed that assumption: macOS and
 Linux are now **primary** runtime targets, not afterthoughts. The cross-platform
 port (`_FROZEN-DECISIONS.md`) commits to porting **all six** desktop power-user
@@ -61,11 +61,11 @@ timestamp window. Specifically unchanged:
 - `_canonical_args_json`, `_compute_hmac`, `_decode_request` (with its 5-step
   ordering: parse → timestamp window → nonce-replay → HMAC verify → schema
   validate), `_encode_response`, the nonce LRU, and the
-  `_TIMESTAMP_WINDOW_NS` / `_NONCE_LRU_SIZE` constants (`jarvis/admin/ipc.py`).
+  `_TIMESTAMP_WINDOW_NS` / `_NONCE_LRU_SIZE` constants (`nexus/admin/ipc.py`).
 - `_AdminOpBase` (`frozen=True`, `extra="forbid"`) and the discriminated
-  `AdminOperation` union (`jarvis/admin/schema.py`).
+  `AdminOperation` union (`nexus/admin/schema.py`).
 - The `AdminExecutor._run_subprocess` list-argv + `shell=False` +
-  `NO_WINDOW_CREATIONFLAGS` contract (`jarvis/admin/executor.py`).
+  `NO_WINDOW_CREATIONFLAGS` contract (`nexus/admin/executor.py`).
 
 **The regression guard that protects this core is
 `tests/unit/admin/test_hmac_replay.py`** — it exercises `_decode_request` at the
@@ -74,7 +74,7 @@ refactor.
 
 ### 2. `AdminTransport` seam (transport swap)
 
-A new `AdminTransport` protocol (`jarvis/admin/transport.py`) carries raw bytes:
+A new `AdminTransport` protocol (`nexus/admin/transport.py`) carries raw bytes:
 
 - Server: `async def serve(handler)` where `handler: Callable[[bytes],
   Awaitable[bytes]]` is the reused `_decode_request → executor.execute →
@@ -84,11 +84,11 @@ A new `AdminTransport` protocol (`jarvis/admin/transport.py`) carries raw bytes:
 Per-OS implementations:
 
 - **`NamedPipeTransport` (Windows)** — the relocated ADR-0001 pipe code,
-  behavior-identical: pipe name `\\.\pipe\jarvis-admin-<user-SID>`, SDDL-ACL
+  behavior-identical: pipe name `\\.\pipe\nexus-admin-<user-SID>`, SDDL-ACL
   `D:(A;;FA;;;<SID>)` (owner-only Full Access), MESSAGE-mode read. Grandfathered
   untouched (AD-7).
 - **`UnixSocketTransport` (macOS + Linux)** — an `AF_UNIX` `SOCK_STREAM` socket
-  at `$XDG_RUNTIME_DIR/jarvis-admin-<uid>.sock` (fallback: a `0700` dir under
+  at `$XDG_RUNTIME_DIR/nexus-admin-<uid>.sock` (fallback: a `0700` dir under
   `/run/user/<uid>/` or `tempfile.mkdtemp(mode=0o700)`); the socket file is
   `0600`, the containing dir `0700`. **The filesystem ACL replaces the Windows
   SDDL-ACL.** On accept, the peer UID is read via `SO_PEERCRED` (Linux) or
@@ -103,7 +103,7 @@ Per-OS implementations:
 
 ### 3. `Elevator` seam (privilege acquisition)
 
-A new `Elevator` protocol (`jarvis/admin/elevator.py`) spawns/authorizes the
+A new `Elevator` protocol (`nexus/admin/elevator.py`) spawns/authorizes the
 helper bound to the transport address:
 
 - **`UacElevator` (Windows):** the existing `ShellExecuteW("runas", …)` flow,
@@ -133,7 +133,7 @@ defenses for convenience. The helper still runs every op through the reused
 
 All 13 ADR-0001-era ops are Windows-native (winget/sc/netsh/winreg/schtasks).
 "Port all" means a **new** per-OS op vocabulary, defined in
-`jarvis/admin/schema_unix.py`. Every new model subclasses `_AdminOpBase`
+`nexus/admin/schema_unix.py`. Every new model subclasses `_AdminOpBase`
 (`frozen=True`, `extra="forbid"`) so it inherits the exact same strict
 validation, and every user-controlled field is **pattern-validated argv only** —
 a malicious payload such as `package="git; rm -rf /"` fails the regex before any
@@ -216,16 +216,16 @@ per-action prompt even at autonomy level `trusted`).
 - Regression guard (unmoved security core):
   `tests/unit/admin/test_hmac_replay.py`.
 - Implementation:
-  - `jarvis/admin/transport.py` (`AdminTransport`, `NamedPipeTransport`,
+  - `nexus/admin/transport.py` (`AdminTransport`, `NamedPipeTransport`,
     `make_admin_transport`) — sub-task 3.1.
-  - `jarvis/admin/unix_socket.py` (`UnixSocketTransport`) — sub-task 3.2.
-  - `jarvis/admin/schema_unix.py` (per-OS op vocabulary) — sub-task 3.3.
-  - `jarvis/admin/executor.py` (per-OS argv builders) — sub-task 3.3.
-  - `jarvis/admin/elevator.py` (`Elevator`, `UacElevator`, `PolkitElevator`,
+  - `nexus/admin/unix_socket.py` (`UnixSocketTransport`) — sub-task 3.2.
+  - `nexus/admin/schema_unix.py` (per-OS op vocabulary) — sub-task 3.3.
+  - `nexus/admin/executor.py` (per-OS argv builders) — sub-task 3.3.
+  - `nexus/admin/elevator.py` (`Elevator`, `UacElevator`, `PolkitElevator`,
     `SudoElevator`, `MacAuthElevator`, `NullElevator`, `make_elevator`) —
     sub-task 3.4.
-  - `jarvis/admin/client.py` / `jarvis/admin/helper.py` (seam wiring) —
+  - `nexus/admin/client.py` / `nexus/admin/helper.py` (seam wiring) —
     sub-task 3.6.
 - Fakes: `tests/fakes/fake_admin_transport.py`, `tests/fakes/fake_elevator.py`.
-- Safety mandate: `jarvis/admin/schema.py` module docstring (§Safety); CLAUDE.md
+- Safety mandate: `nexus/admin/schema.py` module docstring (§Safety); CLAUDE.md
   AP-1/AP-2/AP-3 (subprocess hygiene, no-secrets-via-voice, ToolExecutor-only).

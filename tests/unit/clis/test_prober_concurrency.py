@@ -15,9 +15,9 @@ import asyncio
 
 import pytest
 
-from jarvis.clis import prober as prober_mod
-from jarvis.clis.prober import CliStatusProber
-from jarvis.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
+from nexus.clis import prober as prober_mod
+from nexus.clis.prober import CliStatusProber
+from nexus.clis.spec import AuthConfig, CliSpec, CliStatus, InstallMethods, RiskConfig
 
 
 def _spec(name: str) -> CliSpec:

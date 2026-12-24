@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.setup import macos_app_bundle, macos_search_index
-from jarvis.ui import icon_utils
+from nexus.setup import macos_app_bundle, macos_search_index
+from nexus.ui import icon_utils
 
 
 def _entry(applications_dir: Path) -> Path:
-    return applications_dir / "personal-jarvis.desktop"
+    return applications_dir / "personal-nexus.desktop"
 
 
 def test_linux_entry_carries_search_keywords(tmp_path: Path) -> None:
@@ -34,7 +34,7 @@ def test_linux_entry_carries_search_keywords(tmp_path: Path) -> None:
     keywords = next(
         line.split("=", 1)[1] for line in content.splitlines() if line.startswith("Keywords=")
     )
-    assert "jarvis" in keywords
+    assert "nexus" in keywords
     assert keywords.endswith(";")
 
 
@@ -128,7 +128,7 @@ def test_launch_services_registration_is_a_noop_off_macos() -> None:
     if sys.platform == "darwin":
         pytest.skip("this asserts the non-macOS branch")
 
-    assert macos_app_bundle.register_with_launch_services(Path("/x/Personal Jarvis.app")) is False
+    assert macos_app_bundle.register_with_launch_services(Path("/x/Personal Nexus.app")) is False
 
 
 def test_launch_services_registration_forces_the_bundle(
@@ -149,7 +149,7 @@ def test_launch_services_registration_forces_the_bundle(
         return _Result()
 
     monkeypatch.setattr(subprocess, "run", _run)
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
 
     assert macos_app_bundle.register_with_launch_services(bundle) is True
     assert calls[0][1:] == ["-f", str(bundle)]

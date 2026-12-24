@@ -19,11 +19,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat import attachments as chat_attachments
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.agentic_ide import drop_analysis
-from jarvis.ui.web.agent_chat_routes import router
+from nexus.agent_chat import attachments as chat_attachments
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.agentic_ide import drop_analysis
+from nexus.ui.web.agent_chat_routes import router
 
 # A one-pixel PNG — real bytes, so the store and the mime guess behave.
 PNG = bytes.fromhex(
@@ -69,7 +69,7 @@ def test_attach_stores_the_bytes_and_returns_what_was_read(tmp_path: Path, descr
         res = client.post(
             "/api/agent-chat/attachments",
             files=[("files", ("shot.png", PNG, "image/png"))],
-            data={"cwd": str(tmp_path), "surface": "jarvis"},
+            data={"cwd": str(tmp_path), "surface": "nexus"},
         )
         assert res.status_code == 200, res.text
         body = res.json()
@@ -79,7 +79,7 @@ def test_attach_stores_the_bytes_and_returns_what_was_read(tmp_path: Path, descr
     assert row["described_by"] == "vision"
     assert "composer" in row["detail"]
     # The copy landed in the chat's own folder, where the agent can open it.
-    copies = list((tmp_path / ".jarvis" / "drops").glob("*.png"))
+    copies = list((tmp_path / ".nexus" / "drops").glob("*.png"))
     assert len(copies) == 1
     assert copies[0].read_bytes() == PNG
 
@@ -123,7 +123,7 @@ def test_a_path_inside_the_folder_is_referenced_where_it_lies(
     assert res.status_code == 200, res.text
     (row,) = res.json()["attachments"]
     assert "notes.png" in row["reference"]
-    assert not (tmp_path / ".jarvis" / "drops").exists()
+    assert not (tmp_path / ".nexus" / "drops").exists()
 
 
 # ------------------------------------------------------------- composition

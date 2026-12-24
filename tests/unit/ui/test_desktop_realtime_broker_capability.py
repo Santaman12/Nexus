@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
-from jarvis.ui.desktop_app import DesktopApp
+from nexus.ui.desktop_app import DesktopApp
 
 
 def test_desktop_injects_distinct_realtime_broker_capability(monkeypatch) -> None:
@@ -19,7 +19,7 @@ def test_desktop_injects_distinct_realtime_broker_capability(monkeypatch) -> Non
     monkeypatch.setattr(app, "_start_desktop_integration_repair", lambda: None)
     monkeypatch.setitem(
         sys.modules,
-        "jarvis.ui.icon_utils",
+        "nexus.ui.icon_utils",
         SimpleNamespace(
             project_icon_path=lambda: "unused",
             set_window_icon_by_title=lambda *_args: None,
@@ -31,5 +31,5 @@ def test_desktop_injects_distinct_realtime_broker_capability(monkeypatch) -> Non
     assert len(scripts) == 1
     assert "ordinary-ui-session" in scripts[0]
     assert "desktop-broker-capability" in scripts[0]
-    assert "__JARVIS_EMBEDDED_DESKTOP" in scripts[0]
-    assert "__JARVIS_REALTIME_BROKER_TOKEN" in scripts[0]
+    assert "__NEXUS_EMBEDDED_DESKTOP" in scripts[0]
+    assert "__NEXUS_REALTIME_BROKER_TOKEN" in scripts[0]

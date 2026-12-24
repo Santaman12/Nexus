@@ -5,7 +5,7 @@ data, so a new case is a few lines of YAML rather than a new test function. Each
 one is driven through the REAL :class:`RealtimeVoiceSession`; no model runs, so
 this is deterministic and costs nothing.
 
-This is the guard that replaces phoning Jarvis to find out whether a turn
+This is the guard that replaces phoning Nexus to find out whether a turn
 behaved (maintainer 2026-08-20: "das ganz manuelle Testen ist sehr nervig").
 """  # i18n-allow: quoted maintainer utterance
 

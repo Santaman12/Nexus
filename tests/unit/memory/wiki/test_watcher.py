@@ -1,4 +1,4 @@
-"""Unit tests for :class:`jarvis.memory.wiki.watcher.WikiWatcher`.
+"""Unit tests for :class:`nexus.memory.wiki.watcher.WikiWatcher`.
 
 These tests drive a real :class:`watchdog.observers.Observer` against a
 temporary on-disk vault. The tests are mildly timing-sensitive: each
@@ -21,9 +21,9 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import WikiPageChanged
-from jarvis.memory.wiki.watcher import WikiWatcher
+from nexus.core.bus import EventBus
+from nexus.core.events import WikiPageChanged
+from nexus.memory.wiki.watcher import WikiWatcher
 
 # Plenty of slack — Windows ReadDirectoryChangesW is usually <50 ms but
 # we have seen the test runner pause much longer under load.
@@ -223,7 +223,7 @@ async def test_burst_modifications_are_debounced(watcher_stack):
 async def test_manual_create_modify_delete_maintains_fts(tmp_path: Path):
     """Manual vault edits update and remove their FTS row without restart."""
     vault = _make_vault(tmp_path / "vault")
-    db_path = tmp_path / "data" / "jarvis.db"
+    db_path = tmp_path / "data" / "nexus.db"
     bus = EventBus()
     watcher = WikiWatcher(
         vault_root=vault,
@@ -285,7 +285,7 @@ async def test_manual_create_modify_delete_maintains_fts(tmp_path: Path):
 async def test_visible_root_page_is_indexed_without_ui_event(tmp_path: Path):
     """Full-index pages outside content folders stay searchable but stay quiet."""
     vault = _make_vault(tmp_path / "vault")
-    db_path = tmp_path / "data" / "jarvis.db"
+    db_path = tmp_path / "data" / "nexus.db"
     bus = EventBus()
     watcher = WikiWatcher(
         vault_root=vault,

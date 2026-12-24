@@ -4,13 +4,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 def test_tool_model_selection_writes_canonical_fields_and_mirrors(
     tmp_path: Path, monkeypatch
 ) -> None:
-    config_path = tmp_path / "jarvis.toml"
+    config_path = tmp_path / "nexus.toml"
     config_path.write_text(
         """[brain]\nprimary = \"gemini\"\n\n[brain.computer_use]\nprovider = \"openai\"\n""",
         encoding="utf-8",
@@ -38,11 +38,11 @@ def test_tool_model_selection_writes_canonical_fields_and_mirrors(
     soll = json.loads(soll_path.read_text(encoding="utf-8"))  # i18n-allow
     assert soll["brain.tool_model"]["provider"] == "gemini"  # i18n-allow
     assert soll["brain.providers.gemini"]["tool_model"] == "gemini-tool"  # i18n-allow
-    assert env_calls == [("JARVIS__BRAIN__TOOL_MODEL__PROVIDER", "gemini")]
+    assert env_calls == [("NEXUS__BRAIN__TOOL_MODEL__PROVIDER", "gemini")]
 
 
 def test_auto_selection_rejects_a_model_pin(tmp_path: Path) -> None:
-    path = tmp_path / "jarvis.toml"
+    path = tmp_path / "nexus.toml"
     path.write_text("[brain]\n", encoding="utf-8")
 
     try:

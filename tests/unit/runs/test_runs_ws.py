@@ -9,7 +9,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.runs.runs_ws import router as runs_ws_router
+from nexus.runs.runs_ws import router as runs_ws_router
 
 
 # ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ With a mocked FrontierResolver we verify:
 2. On the same model: no mutation, no event, no pending.
 3. On a resolver crash: no mutation, no event, no pending —
    silent fallback to the TOML default.
-4. The Sub-Jarvis override (`[brain.sub_jarvis] model = "..."`) stays
+4. The Sub-Nexus override (`[brain.sub_nexus] model = "..."`) stays
    untouched.
 """
 from __future__ import annotations
@@ -15,14 +15,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.frontier_autoswitch import (
+from nexus.brain.frontier_autoswitch import (
     ack_pending_switches,
     apply_frontier_resolution,
     get_pending_switches,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import FrontierModelSwitched
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import FrontierModelSwitched
 
 
 class _StubResolver:
@@ -44,9 +44,9 @@ class _CrashingResolver:
         raise RuntimeError("simulated provider down")
 
 
-def _make_config_with_old_models() -> JarvisConfig:
-    """Builds a JarvisConfig with old Hauptjarvis models + a Sub-Jarvis pin."""
-    cfg = JarvisConfig.model_validate({
+def _make_config_with_old_models() -> NexusConfig:
+    """Builds a NexusConfig with old Hauptnexus models + a Sub-Nexus pin."""
+    cfg = NexusConfig.model_validate({
         "brain": {
             "primary": "claude-api",
             # The auto-switch is opt-in (default False); these tests exercise the
@@ -63,8 +63,8 @@ def _make_config_with_old_models() -> JarvisConfig:
                     "deep_model": "claude-opus-4-7",
                 },
             },
-            # Sub-Jarvis-Pin: explizites Override
-            "sub_jarvis": {
+            # Sub-Nexus-Pin: explizites Override
+            "sub_nexus": {
                 "provider": "gemini",
                 "model": "gemini-2.5-pro",
             },
@@ -83,7 +83,7 @@ def _clear_pending_between_tests() -> Any:
 
 @pytest.fixture(autouse=True)
 def _mock_toml_persist(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, str | None]]]:
-    """Prevents tests from writing the real jarvis.toml.
+    """Prevents tests from writing the real nexus.toml.
 
     Returns the list of calls so tests can verify that
     persist was actually invoked.
@@ -95,7 +95,7 @@ def _mock_toml_persist(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[
         calls.append((provider, {"model": model, "deep_model": deep_model}))
 
     monkeypatch.setattr(
-        "jarvis.brain.frontier_autoswitch.set_brain_provider_model", _stub,
+        "nexus.brain.frontier_autoswitch.set_brain_provider_model", _stub,
     )
     return calls
 
@@ -135,7 +135,7 @@ async def test_apply_switches_when_resolver_returns_newer_models(
     assert cfg.brain.providers["gemini"].deep_model == "gemini-3.1-pro-preview"
     assert cfg.brain.providers["openai"].model == "gpt-5.5"
 
-    # Sub-Jarvis-Override unangetastet
+    # Sub-Nexus-Override unangetastet
     assert cfg.brain.worker is not None
     assert cfg.brain.worker.model == "gemini-2.5-pro"
 

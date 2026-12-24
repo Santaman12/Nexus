@@ -1,4 +1,4 @@
-"""``jarvis.core.installer_update`` — the frozen-install self-update.
+"""``nexus.core.installer_update`` — the frozen-install self-update.
 
 The whole point of these tests is that the dangerous half of an updater is
 provable offline: which asset a machine picks, whether a mismatching SHA-256
@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.core.installer_update as iu
-from jarvis.core.installer_update import (
+import nexus.core.installer_update as iu
+from nexus.core.installer_update import (
     CHECKSUMS_ASSET_NAME,
     MACOS_OPEN,
     WINDOWS_RELAUNCH_PARAM,
@@ -72,12 +72,12 @@ def _release_assets(*names: str) -> list[dict[str, object]]:
 @pytest.mark.parametrize(
     ("platform_name", "machine", "expected"),
     [
-        ("win32", "AMD64", "PersonalJarvis-Setup-x64.exe"),
-        ("win32", "x86_64", "PersonalJarvis-Setup-x64.exe"),
-        ("darwin", "arm64", "PersonalJarvis-macOS-arm64.dmg"),
-        ("darwin", "x86_64", "PersonalJarvis-macOS-x64.dmg"),
-        ("linux", "x86_64", "PersonalJarvis-Linux-x86_64.AppImage"),
-        ("linux2", "AMD64", "PersonalJarvis-Linux-x86_64.AppImage"),
+        ("win32", "AMD64", "PersonalNexus-Setup-x64.exe"),
+        ("win32", "x86_64", "PersonalNexus-Setup-x64.exe"),
+        ("darwin", "arm64", "PersonalNexus-macOS-arm64.dmg"),
+        ("darwin", "x86_64", "PersonalNexus-macOS-x64.dmg"),
+        ("linux", "x86_64", "PersonalNexus-Linux-x86_64.AppImage"),
+        ("linux2", "AMD64", "PersonalNexus-Linux-x86_64.AppImage"),
     ],
 )
 def test_installer_asset_name_matches_the_release_contract(
@@ -102,13 +102,13 @@ def test_unsupported_platforms_have_no_asset(platform_name: str, machine: str) -
 
 def test_select_installer_asset_picks_this_machines_file() -> None:
     assets = _release_assets(
-        "PersonalJarvis-Setup-x64.exe",
-        "PersonalJarvis-macOS-arm64.dmg",
+        "PersonalNexus-Setup-x64.exe",
+        "PersonalNexus-macOS-arm64.dmg",
         CHECKSUMS_ASSET_NAME,
     )
     picked = select_installer_asset(assets, platform_name="darwin", machine="arm64")
     assert picked is not None
-    assert picked.name == "PersonalJarvis-macOS-arm64.dmg"
+    assert picked.name == "PersonalNexus-macOS-arm64.dmg"
 
 
 def test_select_asset_rejects_a_non_https_url() -> None:
@@ -128,26 +128,26 @@ def test_select_asset_ignores_malformed_entries() -> None:
 # --------------------------------------------------------------------------- #
 def test_parse_sha256sums_handles_both_sha256sum_markers() -> None:
     text = (
-        f"{PAYLOAD_SHA256}  PersonalJarvis-Setup-x64.exe\n"
-        f"{PAYLOAD_SHA256} *PersonalJarvis-Linux-x86_64.AppImage\n"
+        f"{PAYLOAD_SHA256}  PersonalNexus-Setup-x64.exe\n"
+        f"{PAYLOAD_SHA256} *PersonalNexus-Linux-x86_64.AppImage\n"
     )
     parsed = parse_sha256sums(text)
-    assert parsed["PersonalJarvis-Setup-x64.exe"] == PAYLOAD_SHA256
-    assert parsed["PersonalJarvis-Linux-x86_64.AppImage"] == PAYLOAD_SHA256
+    assert parsed["PersonalNexus-Setup-x64.exe"] == PAYLOAD_SHA256
+    assert parsed["PersonalNexus-Linux-x86_64.AppImage"] == PAYLOAD_SHA256
 
 
 def test_parse_sha256sums_skips_junk_without_losing_good_lines() -> None:
     text = (
         "# a comment\n"
         "\n"
-        "not-a-digest  PersonalJarvis-Setup-x64.exe\n"
+        "not-a-digest  PersonalNexus-Setup-x64.exe\n"
         "zz" + "0" * 62 + "  bad-hex.exe\n"
-        f"{PAYLOAD_SHA256}  dist/installers/PersonalJarvis-Setup-x64.exe\n"
+        f"{PAYLOAD_SHA256}  dist/installers/PersonalNexus-Setup-x64.exe\n"
     )
     parsed = parse_sha256sums(text)
     # The path prefix is stripped so a manifest produced inside a directory
     # still matches the flat asset name.
-    assert parsed == {"PersonalJarvis-Setup-x64.exe": PAYLOAD_SHA256}
+    assert parsed == {"PersonalNexus-Setup-x64.exe": PAYLOAD_SHA256}
 
 
 # --------------------------------------------------------------------------- #
@@ -156,7 +156,7 @@ def test_parse_sha256sums_skips_junk_without_losing_good_lines() -> None:
 async def test_download_and_verify_returns_the_file_on_a_matching_digest(
     tmp_path: Path,
 ) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = FakeAssetFetcher(manifest=f"{PAYLOAD_SHA256}  {asset.name}\n", payload=PAYLOAD)
     result = await download_and_verify(
         asset, _asset(CHECKSUMS_ASSET_NAME), dest_dir=tmp_path, fetcher=fetcher
@@ -166,7 +166,7 @@ async def test_download_and_verify_returns_the_file_on_a_matching_digest(
 
 
 async def test_download_and_verify_refuses_a_mismatching_digest(tmp_path: Path) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     wrong = hashlib.sha256(b"something else entirely").hexdigest()
     fetcher = FakeAssetFetcher(manifest=f"{wrong}  {asset.name}\n", payload=PAYLOAD)
 
@@ -181,9 +181,9 @@ async def test_download_and_verify_refuses_a_mismatching_digest(tmp_path: Path) 
 async def test_download_and_verify_refuses_when_the_manifest_omits_the_asset(
     tmp_path: Path,
 ) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = FakeAssetFetcher(
-        manifest=f"{PAYLOAD_SHA256}  PersonalJarvis-macOS-arm64.dmg\n", payload=PAYLOAD
+        manifest=f"{PAYLOAD_SHA256}  PersonalNexus-macOS-arm64.dmg\n", payload=PAYLOAD
     )
     with pytest.raises(InstallerUpdateError, match="no entry"):
         await download_and_verify(
@@ -192,7 +192,7 @@ async def test_download_and_verify_refuses_when_the_manifest_omits_the_asset(
 
 
 async def test_download_and_verify_refuses_an_oversized_asset(tmp_path: Path) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe", size=10_000)
+    asset = _asset("PersonalNexus-Setup-x64.exe", size=10_000)
     fetcher = FakeAssetFetcher(manifest=f"{PAYLOAD_SHA256}  {asset.name}\n", payload=PAYLOAD)
     with pytest.raises(InstallerUpdateError, match="cap"):
         await download_and_verify(
@@ -206,7 +206,7 @@ async def test_download_and_verify_refuses_an_oversized_asset(tmp_path: Path) ->
 
 
 async def test_download_and_verify_reports_a_transport_failure(tmp_path: Path) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = FakeAssetFetcher(
         manifest=f"{PAYLOAD_SHA256}  {asset.name}\n",
         payload=PAYLOAD,
@@ -219,7 +219,7 @@ async def test_download_and_verify_reports_a_transport_failure(tmp_path: Path) -
 
 
 async def test_download_and_verify_reports_a_missing_manifest(tmp_path: Path) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = FakeAssetFetcher(fail_text=OSError("404"), payload=PAYLOAD)
     with pytest.raises(InstallerUpdateError, match=CHECKSUMS_ASSET_NAME):
         await download_and_verify(
@@ -231,7 +231,7 @@ async def test_download_and_verify_reports_a_missing_manifest(tmp_path: Path) ->
 # Windows handover
 # --------------------------------------------------------------------------- #
 def test_windows_handover_runs_the_silent_in_place_upgrade(tmp_path: Path) -> None:
-    installer = tmp_path / "PersonalJarvis-Setup-x64.exe"
+    installer = tmp_path / "PersonalNexus-Setup-x64.exe"
     installer.write_bytes(PAYLOAD)
     runner = FakeCommandRunner()
 
@@ -261,7 +261,7 @@ def test_windows_handover_runs_the_silent_in_place_upgrade(tmp_path: Path) -> No
 def test_windows_handover_never_relies_on_restart_manager_relaunch(tmp_path: Path) -> None:
     """/RESTARTAPPLICATIONS needs RegisterApplicationRestart, which the app never
     calls — it promised a relaunch that never happened."""
-    installer = tmp_path / "PersonalJarvis-Setup-x64.exe"
+    installer = tmp_path / "PersonalNexus-Setup-x64.exe"
     installer.write_bytes(PAYLOAD)
     runner = FakeCommandRunner()
     apply_installer(installer, platform_name="win32", runner=runner)
@@ -316,7 +316,7 @@ def _mounting_runner(app_name: str, payload: str) -> FakeCommandRunner:
         mountpoint = Path(command[command.index("-mountpoint") + 1])
         bundle = mountpoint / app_name / "Contents" / "MacOS"
         bundle.mkdir(parents=True, exist_ok=True)
-        (bundle / "PersonalJarvis").write_text(payload, encoding="utf-8")
+        (bundle / "PersonalNexus").write_text(payload, encoding="utf-8")
 
     def _detach(command: list[str]) -> None:
         # A real detach empties the mountpoint; the updater then removes the
@@ -335,18 +335,18 @@ def _mounting_runner(app_name: str, payload: str) -> FakeCommandRunner:
 def test_macos_handover_replaces_the_running_app_and_relaunches(
     tmp_path: Path,
 ) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents" / "MacOS").mkdir(parents=True)
-    (app / "Contents" / "MacOS" / "PersonalJarvis").write_text("old", encoding="utf-8")
+    (app / "Contents" / "MacOS" / "PersonalNexus").write_text("old", encoding="utf-8")
 
-    runner = _mounting_runner("Personal Jarvis.app", "new")
+    runner = _mounting_runner("Personal Nexus.app", "new")
     message = apply_installer(
         dmg, platform_name="darwin", runner=runner, app_path=app, wait_for_pid=4242
     )
 
-    assert (app / "Contents" / "MacOS" / "PersonalJarvis").read_text(encoding="utf-8") == "new"
+    assert (app / "Contents" / "MacOS" / "PersonalNexus").read_text(encoding="utf-8") == "new"
     # The relaunch waits for the old app: started earlier it would bounce off
     # the single-instance lock and leave the user on the old version.
     assert runner.spawned == [relaunch_after_exit_command(4242, [MACOS_OPEN, "-n", str(app)])]
@@ -354,15 +354,15 @@ def test_macos_handover_replaces_the_running_app_and_relaunches(
     assert any(cmd[:2] == ["hdiutil", "detach"] for cmd in runner.ran)
     assert "replaced" in message
     # No rollback copy is left behind on success.
-    assert not (app.parent / ".Personal Jarvis.app.old").exists()
+    assert not (app.parent / ".Personal Nexus.app.old").exists()
 
 
 def test_macos_handover_keeps_the_old_app_when_the_mount_fails(tmp_path: Path) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents" / "MacOS").mkdir(parents=True)
-    (app / "Contents" / "MacOS" / "PersonalJarvis").write_text("old", encoding="utf-8")
+    (app / "Contents" / "MacOS" / "PersonalNexus").write_text("old", encoding="utf-8")
 
     runner = FakeCommandRunner(
         results={"hdiutil attach": RunResult(returncode=1, stderr="no mountable file")}
@@ -370,12 +370,12 @@ def test_macos_handover_keeps_the_old_app_when_the_mount_fails(tmp_path: Path) -
     with pytest.raises(InstallerUpdateError, match="could not mount"):
         apply_installer(dmg, platform_name="darwin", runner=runner, app_path=app)
 
-    assert (app / "Contents" / "MacOS" / "PersonalJarvis").read_text(encoding="utf-8") == "old"
+    assert (app / "Contents" / "MacOS" / "PersonalNexus").read_text(encoding="utf-8") == "old"
     assert runner.spawned == []
 
 
 def test_macos_handover_refuses_without_a_resolvable_app(tmp_path: Path) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
     with pytest.raises(InstallerUpdateError, match="locate the running"):
         apply_installer(
@@ -389,23 +389,23 @@ def test_macos_handover_refuses_without_a_resolvable_app(tmp_path: Path) -> None
 def test_macos_handover_falls_back_to_the_only_bundle_on_the_volume(
     tmp_path: Path,
 ) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-x64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-x64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents").mkdir(parents=True)
 
     # The DMG names the bundle differently from the installed one; there is
     # still exactly one, so the swap is unambiguous.
-    runner = _mounting_runner("Personal Jarvis 2.app", "new")
+    runner = _mounting_runner("Personal Nexus 2.app", "new")
     apply_installer(dmg, platform_name="darwin", runner=runner, app_path=app)
-    assert (app / "Contents" / "MacOS" / "PersonalJarvis").read_text(encoding="utf-8") == "new"
+    assert (app / "Contents" / "MacOS" / "PersonalNexus").read_text(encoding="utf-8") == "new"
 
 
 # --------------------------------------------------------------------------- #
 # Linux handover
 # --------------------------------------------------------------------------- #
 def test_linux_handover_replaces_the_appimage_in_place(tmp_path: Path) -> None:
-    downloaded = tmp_path / "download" / "PersonalJarvis-Linux-x86_64.AppImage"
+    downloaded = tmp_path / "download" / "PersonalNexus-Linux-x86_64.AppImage"
     downloaded.parent.mkdir()
     downloaded.write_bytes(b"new appimage")
     live = tmp_path / "opt" / "PersonalJarvis.AppImage"
@@ -425,7 +425,7 @@ def test_linux_handover_replaces_the_appimage_in_place(tmp_path: Path) -> None:
 
 
 def test_linux_handover_refuses_outside_an_appimage(tmp_path: Path) -> None:
-    downloaded = tmp_path / "PersonalJarvis-Linux-x86_64.AppImage"
+    downloaded = tmp_path / "PersonalNexus-Linux-x86_64.AppImage"
     downloaded.write_bytes(b"new appimage")
     with pytest.raises(InstallerUpdateError, match=r"\$APPIMAGE"):
         apply_installer(
@@ -484,11 +484,11 @@ def test_linux_handover_leaves_the_appimage_executable(tmp_path: Path) -> None:
 def test_macos_handover_rolls_back_when_the_swap_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents" / "MacOS").mkdir(parents=True)
-    (app / "Contents" / "MacOS" / "PersonalJarvis").write_text("old", encoding="utf-8")
+    (app / "Contents" / "MacOS" / "PersonalNexus").write_text("old", encoding="utf-8")
 
     real_replace = os.replace
 
@@ -499,13 +499,13 @@ def test_macos_handover_rolls_back_when_the_swap_fails(
         real_replace(src, dst)
 
     monkeypatch.setattr(os, "replace", _flaky_replace)
-    runner = _mounting_runner("Personal Jarvis.app", "new")
+    runner = _mounting_runner("Personal Nexus.app", "new")
 
     with pytest.raises(InstallerUpdateError, match="could not replace"):
         apply_installer(dmg, platform_name="darwin", runner=runner, app_path=app)
 
     # The app is never left missing, and nothing was relaunched.
-    assert (app / "Contents" / "MacOS" / "PersonalJarvis").read_text(encoding="utf-8") == "old"
+    assert (app / "Contents" / "MacOS" / "PersonalNexus").read_text(encoding="utf-8") == "old"
     assert runner.spawned == []
 
 
@@ -518,7 +518,7 @@ _HAS_SH = os.name == "posix" and Path("/bin/sh").exists()
 def test_relaunch_waiter_command_shape() -> None:
     command = relaunch_after_exit_command(123, ["open", "-n", "/Applications/X.app"])
     assert command[:2] == ["/bin/sh", "-c"]
-    assert command[3:] == ["jarvis-relaunch", "123", "open", "-n", "/Applications/X.app"]
+    assert command[3:] == ["nexus-relaunch", "123", "open", "-n", "/Applications/X.app"]
 
 
 @pytest.mark.skipif(not _HAS_SH, reason="the waiter is a POSIX sh script (macOS/Linux)")
@@ -564,7 +564,7 @@ def test_relaunch_waiter_starts_at_once_when_the_old_process_is_gone(tmp_path: P
 
 @pytest.mark.skipif(not _HAS_SH, reason="the waiter is a POSIX sh script (macOS/Linux)")
 def test_relaunch_waiter_passes_paths_with_spaces_verbatim(tmp_path: Path) -> None:
-    target = tmp_path / "Personal Jarvis.app" / "argv.txt"
+    target = tmp_path / "Personal Nexus.app" / "argv.txt"
     target.parent.mkdir()
     script = tmp_path / "record argv.py"
     script.write_text(
@@ -588,7 +588,7 @@ def test_relaunch_waiter_passes_paths_with_spaces_verbatim(tmp_path: Path) -> No
 def test_an_intel_build_under_rosetta_updates_to_the_native_arm64_dmg() -> None:
     machine = machine_for_update("darwin", "x86_64", translated=lambda: True)
     assert machine == "arm64"
-    assert installer_asset_name("darwin", machine) == "PersonalJarvis-macOS-arm64.dmg"
+    assert installer_asset_name("darwin", machine) == "PersonalNexus-macOS-arm64.dmg"
 
 
 def test_a_real_intel_mac_keeps_the_intel_dmg() -> None:
@@ -619,7 +619,7 @@ def test_the_rosetta_probe_answers_on_every_ci_host() -> None:
 # The environment the handover hands on
 # --------------------------------------------------------------------------- #
 def test_handover_env_starts_the_new_build_as_a_fresh_pyinstaller_process() -> None:
-    base = {"PATH": "/usr/bin", "_PYI_ARCHIVE_FILE": "/old/PersonalJarvis"}
+    base = {"PATH": "/usr/bin", "_PYI_ARCHIVE_FILE": "/old/PersonalNexus"}
     env = handover_env(base, frozen=True)
     assert env["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
     assert env["PATH"] == "/usr/bin"
@@ -629,7 +629,7 @@ def test_handover_env_starts_the_new_build_as_a_fresh_pyinstaller_process() -> N
 def test_handover_env_restores_the_users_library_path_in_a_frozen_build() -> None:
     env = handover_env(
         {
-            "LD_LIBRARY_PATH": "/run/user/1000/.mount_Jarvis/usr/bin/_internal:/opt/lib",
+            "LD_LIBRARY_PATH": "/run/user/1000/.mount_Nexus/usr/bin/_internal:/opt/lib",
             "LD_LIBRARY_PATH_ORIG": "/opt/lib",
         },
         frozen=True,
@@ -639,7 +639,7 @@ def test_handover_env_restores_the_users_library_path_in_a_frozen_build() -> Non
 
 
 def test_handover_env_drops_a_library_path_only_the_bundle_set() -> None:
-    bundle_only = "/run/user/1000/.mount_Jarvis/usr/bin/_internal"
+    bundle_only = "/run/user/1000/.mount_Nexus/usr/bin/_internal"
     env = handover_env({"LD_LIBRARY_PATH": bundle_only}, frozen=True)
     assert "LD_LIBRARY_PATH" not in env
 
@@ -656,7 +656,7 @@ def test_windows_handover_waits_for_this_process_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(iu, "_windows_installer_log", lambda: None)
-    installer = tmp_path / "PersonalJarvis-Setup-x64.exe"
+    installer = tmp_path / "PersonalNexus-Setup-x64.exe"
     installer.write_bytes(PAYLOAD)
     runner = FakeCommandRunner()
 
@@ -670,7 +670,7 @@ def test_windows_handover_waits_for_this_process_by_default(
 def test_windows_installer_log_lives_in_the_user_log_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.core.paths import user_logs_dir
+    from nexus.core.paths import user_logs_dir
 
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -680,7 +680,7 @@ def test_windows_installer_log_lives_in_the_user_log_directory(
 
 
 def test_windows_handover_reports_an_installer_that_cannot_start(tmp_path: Path) -> None:
-    installer = tmp_path / "PersonalJarvis-Setup-x64.exe"
+    installer = tmp_path / "PersonalNexus-Setup-x64.exe"
     installer.write_bytes(PAYLOAD)
     runner = FakeCommandRunner(spawn_error=OSError("blocked by policy"))
     with pytest.raises(InstallerUpdateError, match="blocked by policy"):
@@ -705,11 +705,11 @@ def test_windows_installer_script_waits_for_the_replaced_app() -> None:
     init = text.split("function InitializeSetup", 1)[1].split("\nend;", 1)[0]
     assert "WaitForReplacedApp" in init
     wait = text.split("procedure WaitForReplacedApp", 1)[1].split("\nend;", 1)[0]
-    assert "JarvisOpenProcess" in wait
-    assert "JarvisWaitForSingleObject" in wait
-    assert "JarvisCloseHandle" in wait
+    assert "NexusOpenProcess" in wait
+    assert "NexusWaitForSingleObject" in wait
+    assert "NexusCloseHandle" in wait
     # Bounded: a pid that never exits must not keep Setup waiting forever.
-    assert "JarvisWaitForAppMs = 120000;" in text
+    assert "NexusWaitForAppMs = 120000;" in text
 
 
 def test_windows_installer_identity_never_changes() -> None:
@@ -744,7 +744,7 @@ class _StallingFetcher(FakeAssetFetcher):
 
 
 async def test_download_and_verify_gives_up_on_a_stalled_download(tmp_path: Path) -> None:
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = _StallingFetcher(manifest=f"{PAYLOAD_SHA256}  {asset.name}\n", payload=PAYLOAD)
     started = time.monotonic()
     with pytest.raises(InstallerUpdateError, match="did not finish downloading"):
@@ -764,7 +764,7 @@ async def test_download_and_verify_gives_up_on_a_stalled_manifest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(iu, "READ_TIMEOUT_S", 0.3)
-    asset = _asset("PersonalJarvis-Setup-x64.exe")
+    asset = _asset("PersonalNexus-Setup-x64.exe")
     fetcher = _StallingFetcher(manifest=f"{PAYLOAD_SHA256}  {asset.name}\n", payload=PAYLOAD)
     fetcher.stall_manifest = True
     with pytest.raises(InstallerUpdateError, match=CHECKSUMS_ASSET_NAME):
@@ -781,9 +781,9 @@ def test_macos_handover_releases_a_volume_hdiutil_mounted_while_failing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """hdiutil can mount the image and still report failure (or time out)."""
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents").mkdir(parents=True)
     monkeypatch.setattr(iu, "_is_mounted", lambda _path: True)
     runner = FakeCommandRunner(
@@ -799,15 +799,15 @@ def test_macos_handover_releases_a_volume_hdiutil_mounted_while_failing(
 def test_macos_handover_never_deletes_inside_a_volume_it_could_not_detach(
     tmp_path: Path,
 ) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents").mkdir(parents=True)
 
     def _mount_only(command: list[str]) -> None:
         if command[1] == "attach":
             mountpoint = Path(command[command.index("-mountpoint") + 1])
-            (mountpoint / "Personal Jarvis.app" / "Contents").mkdir(parents=True)
+            (mountpoint / "Personal Nexus.app" / "Contents").mkdir(parents=True)
 
     runner = FakeCommandRunner(
         on_run=_mount_only,
@@ -819,17 +819,17 @@ def test_macos_handover_never_deletes_inside_a_volume_it_could_not_detach(
     mountpoint = Path(attach[attach.index("-mountpoint") + 1])
     try:
         # Still "mounted": its contents must be exactly as the volume left them.
-        assert (mountpoint / "Personal Jarvis.app" / "Contents").is_dir()
+        assert (mountpoint / "Personal Nexus.app" / "Contents").is_dir()
     finally:
         shutil.rmtree(mountpoint, ignore_errors=True)
 
 
 def test_macos_handover_removes_its_mountpoint_after_a_clean_detach(tmp_path: Path) -> None:
-    dmg = tmp_path / "PersonalJarvis-macOS-arm64.dmg"
+    dmg = tmp_path / "PersonalNexus-macOS-arm64.dmg"
     dmg.write_bytes(PAYLOAD)
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     (app / "Contents").mkdir(parents=True)
-    runner = _mounting_runner("Personal Jarvis.app", "new")
+    runner = _mounting_runner("Personal Nexus.app", "new")
 
     apply_installer(dmg, platform_name="darwin", runner=runner, app_path=app, relaunch=False)
 
@@ -842,13 +842,13 @@ def test_macos_handover_removes_its_mountpoint_after_a_clean_detach(tmp_path: Pa
 # Preflight — refuse BEFORE downloading what cannot be installed here
 # --------------------------------------------------------------------------- #
 def test_update_blocker_lets_a_writable_app_bundle_update(tmp_path: Path) -> None:
-    app = tmp_path / "Applications" / "Personal Jarvis.app"
+    app = tmp_path / "Applications" / "Personal Nexus.app"
     app.mkdir(parents=True)
     assert update_blocker("darwin", app_path=app) is None
 
 
 def test_update_blocker_explains_app_translocation() -> None:
-    app = Path("/private/var/folders/xy/T/AppTranslocation/0A1B/d/Personal Jarvis.app")
+    app = Path("/private/var/folders/xy/T/AppTranslocation/0A1B/d/Personal Nexus.app")
     reason = update_blocker("darwin", app_path=app)
     assert reason is not None
     assert "Applications folder" in reason
@@ -858,7 +858,7 @@ def test_update_blocker_refuses_a_read_only_app_location(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(iu, "_can_write", lambda _folder: False)
-    app = tmp_path / "Volumes" / "Personal Jarvis" / "Personal Jarvis.app"
+    app = tmp_path / "Volumes" / "Personal Nexus" / "Personal Nexus.app"
     reason = update_blocker("darwin", app_path=app)
     assert reason is not None
     assert str(app.parent) in reason
@@ -925,15 +925,15 @@ def _age(path: Path, seconds: float) -> None:
 
 
 def test_sweep_removes_only_old_update_downloads(tmp_path: Path) -> None:
-    old = tmp_path / "jarvis-update-old"
+    old = tmp_path / "nexus-update-old"
     old.mkdir()
-    (old / "PersonalJarvis-Setup-x64.exe").write_bytes(b"x")
-    fresh = tmp_path / "jarvis-update-fresh"
+    (old / "PersonalNexus-Setup-x64.exe").write_bytes(b"x")
+    fresh = tmp_path / "nexus-update-fresh"
     fresh.mkdir()
-    (fresh / "PersonalJarvis-Setup-x64.exe").write_bytes(b"x")
+    (fresh / "PersonalNexus-Setup-x64.exe").write_bytes(b"x")
     stranger = tmp_path / "someone-elses-folder"
     stranger.mkdir()
-    for path in (old / "PersonalJarvis-Setup-x64.exe", old, stranger):
+    for path in (old / "PersonalNexus-Setup-x64.exe", old, stranger):
         _age(path, 7 * 3600)
 
     assert sweep_stale_downloads(tmp_path) == 1
@@ -943,9 +943,9 @@ def test_sweep_removes_only_old_update_downloads(tmp_path: Path) -> None:
 
 
 def test_sweep_keeps_a_folder_whose_download_is_still_growing(tmp_path: Path) -> None:
-    folder = tmp_path / "jarvis-update-busy"
+    folder = tmp_path / "nexus-update-busy"
     folder.mkdir()
-    (folder / "PersonalJarvis-Setup-x64.exe").write_bytes(b"x")
+    (folder / "PersonalNexus-Setup-x64.exe").write_bytes(b"x")
     _age(folder, 7 * 3600)  # the folder is old, the file inside is not
     assert sweep_stale_downloads(tmp_path) == 0
     assert folder.exists()
@@ -957,9 +957,9 @@ def test_sweep_never_raises_on_a_missing_temp_root(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows refuses to delete an open file")
 def test_sweep_leaves_an_installer_that_is_still_open(tmp_path: Path) -> None:
-    folder = tmp_path / "jarvis-update-running"
+    folder = tmp_path / "nexus-update-running"
     folder.mkdir()
-    exe = folder / "PersonalJarvis-Setup-x64.exe"
+    exe = folder / "PersonalNexus-Setup-x64.exe"
     exe.write_bytes(b"x")
     _age(exe, 7 * 3600)
     _age(folder, 7 * 3600)

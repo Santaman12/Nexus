@@ -7,7 +7,7 @@ and ``finish_reason="suppress_response"``.
 Previously: the empty-response guard in ``BrainManager.generate``
 misinterpreted this as a safety block and fell back to the next provider.
 Every provider in the chain then called ``spawn_worker`` again, and the
-second/third call hit the ``JARVIS_DEPTH`` recursion guard.
+second/third call hit the ``NEXUS_DEPTH`` recursion guard.
 
 Fix: empty text + tool calls + ``finish_reason="suppress_response"`` is a
 LEGITIMATE turn completion, not a fallback trigger.
@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import BrainProviderConfig, JarvisConfig
-from jarvis.core.protocols import BrainDelta, ExecutionContext, ToolResult
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import BrainProviderConfig, NexusConfig
+from nexus.core.protocols import BrainDelta, ExecutionContext, ToolResult
 from tests.fixtures.brain.fake_brain import FakeBrain, tool_call_delta
 
 
@@ -52,7 +52,7 @@ async def test_suppress_response_does_not_trigger_fallback():
     """Brain calls spawn_worker (suppress_response=True). The empty-text guard
     must NOT try the next provider in the chain."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",
@@ -62,8 +62,8 @@ async def test_suppress_response_does_not_trigger_fallback():
     spawn_tool = _SuppressResponseTool()
 
     # Build manager with ToolExecutor wired up so spawn_worker can execute.
-    from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
-    from jarvis.core.config import SafetyConfig
+    from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+    from nexus.core.config import SafetyConfig
 
     safety = SafetyConfig()
     evaluator = RiskTierEvaluator(safety)
@@ -129,7 +129,7 @@ async def test_suppress_response_does_not_trigger_fallback():
     )
 
     # Result may be empty (suppress_response) — the UI gets a
-    # JarvisAgentAnnouncement via the bus, not via the BrainManager return value.
+    # NexusAgentAnnouncement via the bus, not via the BrainManager return value.
     assert isinstance(result, str)
     # Critical: the result must NOT contain the "all failed" message,
     # even when the text is empty (suppress_response is NOT a failure).
@@ -143,7 +143,7 @@ async def test_truly_empty_response_still_triggers_fallback():
     """Backward compatibility: a brain that TRULY does nothing (no text,
     no tool calls, no suppress_response) may still fall back."""
     bus = EventBus()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.primary = "claude-subscription"
     config.brain.providers["claude-subscription"] = BrainProviderConfig(
         model="haiku-model",

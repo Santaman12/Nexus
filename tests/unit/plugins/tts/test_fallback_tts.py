@@ -1,6 +1,6 @@
 """Tests for the provider-level TTS fallback (``FallbackTTS`` + factory wiring).
 
-Background (2026-05-31): "Jarvis hears + thinks but never answers." The primary
+Background (2026-05-31): "Nexus hears + thinks but never answers." The primary
 TTS (gemini-flash-tts via Vertex) raised inside ``_ensure_client`` on every
 sentence because the project was empty — and nothing fell back, so the user got
 total silence. Root cause #2: ``[tts].fallback = "grok-voice"`` was DEAD config,
@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.tts import build_tts_from_config
-from jarvis.plugins.tts.fallback_tts import FallbackTTS
-from jarvis.plugins.tts.gemini_flash_tts import GeminiFlashTTS
-from jarvis.plugins.tts.grok_voice_tts import GrokVoiceTTS
+from nexus.plugins.tts import build_tts_from_config
+from nexus.plugins.tts.fallback_tts import FallbackTTS
+from nexus.plugins.tts.gemini_flash_tts import GeminiFlashTTS
+from nexus.plugins.tts.grok_voice_tts import GrokVoiceTTS
 
 
 # --- Fakes ------------------------------------------------------------------
@@ -182,7 +182,7 @@ def test_factory_does_not_wrap_when_fallback_equals_primary():
 
 
 def test_factory_degrades_to_primary_when_fallback_unbuildable(monkeypatch):
-    import jarvis.plugins.tts as factory
+    import nexus.plugins.tts as factory
     orig = factory._build_provider
 
     def _boom(cfg, provider):

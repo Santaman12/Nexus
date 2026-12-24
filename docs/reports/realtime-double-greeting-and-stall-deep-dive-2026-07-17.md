@@ -3,7 +3,7 @@
 **Status:** draft for maintainer review — analysis verified, fix not yet implemented.
 **Session:** `364fce33-0613-4a73-bd32-db8e85b9a18a`, 2026-07-17 15:11:16–15:12:12, desktop realtime,
 provider `gemini-live`, model `gemini-3.1-flash-live-preview`, tool mode `delegate`, 2 turns, ended by hotkey.
-**Evidence sources:** `data/jarvis_desktop.log`, `data/sessions.db` (`voice_turns`, `voice_events`),
+**Evidence sources:** `data/nexus_desktop.log`, `data/sessions.db` (`voice_turns`, `voice_events`),
 `data/flight_recorder/2026-07-17.jsonl`.
 
 ## TL;DR
@@ -15,7 +15,7 @@ fully verified defects**:
 
 1. **Doubled greeting (repetition bug).** The delegate brain's reply already opens with a
    salutation, and the live model prepends its *own* salutation when reading the injected
-   `spoken_reply` back. Proof: the stored `jarvis_text` is exactly 237 chars =
+   `spoken_reply` back. Proof: the stored `nexus_text` is exactly 237 chars =
    `"Servas Alex,"` (13 chars, live model's own opener) + the delegate brain's reply
    (exactly 224 chars per `BrainTurnCompleted.text_len`), which itself starts with
    `"Servas Alex, i hätt …"`. <!-- i18n-allow: forensic quote of the spoken product-surface output under analysis -->
@@ -65,7 +65,7 @@ generation**. This rules out a barge-in/regeneration explanation: no `interrupte
 Two layers each add a salutation, and nothing removes either one:
 
 1. **The delegate brain greets mid-conversation.** `_run_deterministic_delegate`
-   (`jarvis/realtime/session.py:3403`) dispatches the router brain; the persona-shaped reply opens
+   (`nexus/realtime/session.py:3403`) dispatches the router brain; the persona-shaped reply opens
    with `"Servas Alex,"` even though the conversation already exchanged greetings in turn 1. <!-- i18n-allow: forensic quote of the spoken product-surface output under analysis -->
    The delegate prompt includes recent history (`_DELEGATE_HISTORY_MAX_MESSAGES`), but nothing
    instructs or enforces "no fresh salutation mid-conversation".
@@ -77,7 +77,7 @@ Two layers each add a salutation, and nothing removes either one:
    open with an address. Gemini rendered: own greeting + the 224-char reply **verbatim** (the
    known 1:1 readback behavior).
 3. **No de-duplication exists on this path.** The pipeline's salutation scrub
-   (`removed_anrede_drift`, `jarvis/brain/output_filter.py:614-638`) only strips the "Sir" <!-- i18n-allow: established telemetry action-name identifier (ADR-0010), not prose -->
+   (`removed_anrede_drift`, `nexus/brain/output_filter.py:614-638`) only strips the "Sir" <!-- i18n-allow: established telemetry action-name identifier (ADR-0010), not prose -->
    honorific — it does not catch a repeated `"<greeting> <name>,"` opener, and in realtime the
    audio is the provider's native voice anyway: once the text reaches the model, the double
    greeting is already in the audio and cannot be scrubbed out.
@@ -87,7 +87,7 @@ deterministic and land *before* injection.
 
 ## Root cause B — the 10 s silence
 
-`ScrubHoldGate` (`jarvis/realtime/scrub_gate.py`) is fail-closed by design (AP-11 / ADR-0010):
+`ScrubHoldGate` (`nexus/realtime/scrub_gate.py`) is fail-closed by design (AP-11 / ADR-0010):
 audio buffers until the matching transcript region has passed `scrub_for_voice`. Release is a
 coverage budget — each vetted transcript char funds 55 ms of audio (BUG-069 redesign). The gate
 therefore inherits the provider's transcription pacing:
@@ -162,7 +162,7 @@ contract for un-vetted content.
   tests, existing `scrub_gate` suite stays green.
 - Live: re-run the same two-turn script (greeting turn, then an action question that routes
   `path=orchestrator`) and assert in the log: no `scrub-gate hold` over ~1 s during the readback,
-  and a single salutation in the recorded `jarvis_text`.
+  and a single salutation in the recorded `nexus_text`.
 
 ## Open questions for the maintainer
 

@@ -1,5 +1,5 @@
 # === F-FRIENDS [F1] · feature/friends-section · ruben-2026-04-30 ===
-"""Unit tests for :class:`jarvis.channels.telegram.TelegramChannel`.
+"""Unit tests for :class:`nexus.channels.telegram.TelegramChannel`.
 
 Strategy: no real ``python-telegram-bot`` lib needed in the test path —
 we test with mock update/bot objects and manual instantiation.
@@ -15,13 +15,13 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from jarvis.channels.manager import ChannelContext
-from jarvis.channels.telegram import InflightMap, TelegramChannel
-from jarvis.core.bus import EventBus
-from jarvis.core.config import TelegramConfig
-from jarvis.core.events import ResponseGenerated
-from jarvis.friends.models import Friend, FriendChannel
-from jarvis.friends.registry import FriendRegistry
+from nexus.channels.manager import ChannelContext
+from nexus.channels.telegram import InflightMap, TelegramChannel
+from nexus.core.bus import EventBus
+from nexus.core.config import TelegramConfig
+from nexus.core.events import ResponseGenerated
+from nexus.friends.models import Friend, FriendChannel
+from nexus.friends.registry import FriendRegistry
 
 
 def _make_update(
@@ -44,7 +44,7 @@ def _make_update(
 def _make_channel(
     cfg: TelegramConfig,
     *,
-    bot_username: str = "jarvis_test_bot",
+    bot_username: str = "nexus_test_bot",
     registry: FriendRegistry | None = None,
 ) -> TelegramChannel:
     bus = EventBus()
@@ -88,7 +88,7 @@ def test_inflightmap_expires_after_ttl(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_time_ns() -> int:
         return fake_now[0]
 
-    monkeypatch.setattr("jarvis.channels.telegram.time.time_ns", _fake_time_ns)
+    monkeypatch.setattr("nexus.channels.telegram.time.time_ns", _fake_time_ns)
     m.set(tid, 99)
     assert m.get(tid) == 99
     fake_now[0] += 2_000_000_000
@@ -153,7 +153,7 @@ def test_is_allowed_require_mention_drops_no_mention() -> None:
         allowed_chat_ids=[-999],
         require_mention=True,
     )
-    ch = _make_channel(cfg, bot_username="jarvis_test_bot")
+    ch = _make_channel(cfg, bot_username="nexus_test_bot")
     upd = _make_update(user_id=100, chat_id=-999, chat_type="group", text="hallo")
     assert ch._is_allowed(upd) is False  # noqa: SLF001
 
@@ -166,12 +166,12 @@ def test_is_allowed_require_mention_passes_with_mention() -> None:
         allowed_chat_ids=[-999],
         require_mention=True,
     )
-    ch = _make_channel(cfg, bot_username="jarvis_test_bot")
+    ch = _make_channel(cfg, bot_username="nexus_test_bot")
     upd = _make_update(
         user_id=100,
         chat_id=-999,
         chat_type="group",
-        text="@jarvis_test_bot was geht?",
+        text="@nexus_test_bot was geht?",
     )
     assert ch._is_allowed(upd) is True  # noqa: SLF001
 
@@ -206,19 +206,19 @@ async def test_on_msg_pairs_first_private_user_and_inserts_inbox(
 ) -> None:
     paired: list[int] = []
     monkeypatch.setattr(
-        "jarvis.core.config_writer.add_telegram_allowed_user_id",
+        "nexus.core.config_writer.add_telegram_allowed_user_id",
         lambda user_id: paired.append(user_id),
     )
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[])
     ch = _make_channel(cfg)
-    upd = _make_update(user_id=999, chat_id=999, text="Hello Jarvis")
+    upd = _make_update(user_id=999, chat_id=999, text="Hello Nexus")
 
     await ch._on_telegram_msg(upd, _ctx=None)  # noqa: SLF001
 
     assert paired == [999]
     assert ch._cfg.allowed_user_ids == [999]  # noqa: SLF001
     msg = await ch._inbox.get()  # noqa: SLF001
-    assert msg.content == "Hello Jarvis"
+    assert msg.content == "Hello Nexus"
     assert msg.metadata["telegram_chat_id"] == 999
 
 
@@ -230,7 +230,7 @@ async def test_on_msg_refuses_first_contact_after_the_pairing_window(
     finds the public bot later must not become its owner."""
     paired: list[int] = []
     monkeypatch.setattr(
-        "jarvis.core.config_writer.add_telegram_allowed_user_id",
+        "nexus.core.config_writer.add_telegram_allowed_user_id",
         lambda user_id: paired.append(user_id),
     )
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[])
@@ -247,7 +247,7 @@ async def test_start_command_replies_without_entering_inbox(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "jarvis.core.config_writer.add_telegram_allowed_user_id",
+        "nexus.core.config_writer.add_telegram_allowed_user_id",
         lambda user_id: None,
     )
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[])
@@ -264,11 +264,11 @@ async def test_start_command_replies_without_entering_inbox(
 async def test_on_msg_inserts_inbox_and_inflight() -> None:
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[100])
     ch = _make_channel(cfg)
-    upd = _make_update(user_id=100, chat_id=100, text="Hallo Jarvis")
+    upd = _make_update(user_id=100, chat_id=100, text="Hallo Nexus")
     await ch._on_telegram_msg(upd, _ctx=None)  # noqa: SLF001
     assert ch._inbox.qsize() == 1  # noqa: SLF001
     msg = await ch._inbox.get()  # noqa: SLF001
-    assert msg.content == "Hallo Jarvis"
+    assert msg.content == "Hallo Nexus"
     assert msg.metadata["telegram_chat_id"] == 100
     assert ch._inflight.get(msg.trace_id) == 100  # noqa: SLF001
 
@@ -357,7 +357,7 @@ async def test_send_text_aborts_when_app_not_started() -> None:
 async def test_send_message_drops_without_chat_id() -> None:
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[100])
     ch = _make_channel(cfg)
-    from jarvis.channels.base import ChannelMessage
+    from nexus.channels.base import ChannelMessage
 
     msg = ChannelMessage(session_id=uuid4(), kind="text", content="x", metadata={})
     await ch.send_message(msg)
@@ -372,7 +372,7 @@ async def test_on_bus_event_ignores_non_response_generated() -> None:
     cfg = TelegramConfig(enabled=True, allowed_user_ids=[100])
     ch = _make_channel(cfg)
 
-    from jarvis.core.events import SystemStateChanged
+    from nexus.core.events import SystemStateChanged
 
     evt = SystemStateChanged(new_state="IDLE")
     await ch._on_bus_event(evt)  # noqa: SLF001

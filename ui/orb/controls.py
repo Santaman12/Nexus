@@ -16,7 +16,7 @@ Two constraints shape the implementation, and neither is cosmetic:
   Same rule as ``ui.orb.voice_orb``.
 * **Supersampled glyphs.** A 4 px stroke drawn directly at 28 px aliases into a
   staircase. Glyphs are drawn at 4x on their own layer and downscaled with
-  LANCZOS, exactly as ``jarvis.ui.jarvisbar.renderer`` does for its mic.
+  LANCZOS, exactly as ``nexus.ui.nexusbar.renderer`` does for its mic.
 
 The palette is the app's dark theme (``frontend/src/index.css``) resolved
 against the opaque background the app composites onto, because Tk has no
@@ -101,8 +101,8 @@ def hit_test(x: float, y: float, count: int = len(ACTIONS)) -> str | None:
 
     The gaps deliberately resolve to nothing. Every one of these buttons does
     something the user would rather not undo by a near-miss — hanging up is the
-    obvious one — so a click has to land ON a disc, the same rule the Jarvis
-    Bar applies to its close-X (``jarvis.ui.jarvisbar.interaction``).
+    obvious one — so a click has to land ON a disc, the same rule the Nexus
+    Bar applies to its close-X (``nexus.ui.nexusbar.interaction``).
     """
     radius = BUTTON_SIZE / 2.0
     cy = ROW_PADDING + radius
@@ -370,7 +370,7 @@ def render_row(
 # a bell in its own filled disc, then ONE filled
 # pill holding microphone mute, the talk orb and the speaker, with thin
 # low-contrast dividers, then the phone in its own disc — quiet at rest, and
-# under the pointer green to call Jarvis or red to hang up, the colours every
+# under the pointer green to call Nexus or red to hang up, the colours every
 # phone app uses for exactly those two. Same
 # hard-edge rules as the row above: every silhouette that meets the colour key
 # goes through a binary mask, every glyph and the orb's gradient are drawn at
@@ -404,7 +404,7 @@ PET_ICON_STROKE = 2.0
 #: enough to read as "moving with the voice" and bounds the cached frames.
 PET_LEVEL_STEPS = 6
 
-#: The talk control is three upright strokes — the Jarvis bar's equalizer
+#: The talk control is three upright strokes — the Nexus bar's equalizer
 #: vocabulary, cut down to three. Geometry as shares of the pill's height:
 #: stroke centre spacing, stroke half-width, and the shortest / tallest stroke.
 PET_INDICATOR_BARS = 3
@@ -420,7 +420,7 @@ PET_INDICATOR_REST_GLOW = 0.78
 #: Animation steps per cycle. Voice: the strokes wobble around the level in
 #: ``PET_VOICE_PHASES`` steps of ``PET_VOICE_STEP_S``. Thinking: a highlight
 #: travels across the three in ``PET_THINK_PHASES`` steps per pass of
-#: ``PET_THINK_PERIOD_S`` (the Jarvis bar's sweep period).
+#: ``PET_THINK_PERIOD_S`` (the Nexus bar's sweep period).
 PET_VOICE_PHASES = 8
 PET_VOICE_STEP_S = 0.1
 PET_THINK_PHASES = 12
@@ -432,7 +432,7 @@ PET_THINK_PEAK_V = 0.93
 PET_THINK_DIM = 0.5
 
 #: What the indicator is showing. ``rest``: nothing running. ``voice``: the
-#: microphone or Jarvis's voice is live and the strokes follow its level.
+#: microphone or Nexus's voice is live and the strokes follow its level.
 #: ``think``: work is in flight with no signal to measure, so a highlight
 #: travels — motion, never a fake level.
 PET_MOTIONS: tuple[str, ...] = ("rest", "voice", "think")
@@ -476,7 +476,7 @@ PET_RING_DEG = 16.0
 
 #: At rest the phone disc wears the bell disc's fill and glyph colour — the
 #: strip is one quiet family. Only under the pointer does it take a phone app's
-#: colour: green when a click would call Jarvis, red when it would hang up.
+#: colour: green when a click would call Nexus, red when it would hang up.
 PET_CALL_HOVER_START = (22, 163, 74)
 PET_CALL_HOVER_HANGUP = (220, 38, 38)
 PET_CALL_HOVER_ICON = (255, 255, 255)
@@ -617,7 +617,7 @@ def quantize_level(level: float | None) -> int:
 class PetStripState:
     """Everything the pet strip needs to paint itself truthfully."""
 
-    #: Jarvis's microphone is muted (``VoiceMuteChanged``).
+    #: Nexus's microphone is muted (``VoiceMuteChanged``).
     mic_muted: bool = False
     #: The assistant's voice is muted for this session.
     speaker_muted: bool = False
@@ -1136,8 +1136,8 @@ def toggle_speaker_mute(source: str = "orb") -> bool | None:
     """Mute / unmute the assistant's voice for this session. Returns the new state.
 
     Session-only by design, exactly like the in-app speaker button: a mute the
-    user forgot about must not survive a restart and leave Jarvis mysteriously
-    silent tomorrow. Nothing is written to ``jarvis.toml``.
+    user forgot about must not survive a restart and leave Nexus mysteriously
+    silent tomorrow. Nothing is written to ``nexus.toml``.
 
     ``source`` names the control for the pipeline's ``VoiceSpeakerMuteChanged``
     broadcast (``"orb"``, ``"pet"``).
@@ -1147,7 +1147,7 @@ def toggle_speaker_mute(source: str = "orb") -> bool | None:
     lying about a mute that never happened.
     """
     try:
-        from jarvis.core.runtime_refs import get_speech_pipeline
+        from nexus.core.runtime_refs import get_speech_pipeline
     except Exception:  # noqa: BLE001 — importable everywhere in practice
         return None
     pipeline = get_speech_pipeline()
@@ -1198,7 +1198,7 @@ def _current_tts_volume(pipeline: object) -> float:
         try:
             return max(0.0, min(1.0, float(getter())))
         except Exception:  # noqa: BLE001 — a refusing getter is not a failure
-            logging.getLogger("jarvis.orb").debug(
+            logging.getLogger("nexus.orb").debug(
                 "pipeline.get_tts_volume raised; probing the attribute instead",
                 exc_info=True,
             )
@@ -1236,7 +1236,7 @@ def _remembered_volume(pipeline: object) -> float:
 def speaker_is_muted() -> bool:
     """Best-effort read of "the assistant's voice is currently silenced"."""
     try:
-        from jarvis.core.runtime_refs import get_speech_pipeline
+        from nexus.core.runtime_refs import get_speech_pipeline
     except Exception:  # noqa: BLE001
         return False
     pipeline = get_speech_pipeline()
@@ -1257,7 +1257,7 @@ def pick_and_dispatch_files(parent: object, on_error: Callable[[str], None] | No
     # Same guard as ``OrbOverlay.start``: a modal file chooser opened by a test
     # run blocks the whole suite until somebody notices and closes it by hand.
     # Dead code in the live app — pytest is never imported there.
-    if "pytest" in sys.modules and not os.environ.get("JARVIS_GUI_TESTS"):
+    if "pytest" in sys.modules and not os.environ.get("NEXUS_GUI_TESTS"):
         return 0
     try:
         from tkinter import filedialog
@@ -1275,7 +1275,7 @@ def pick_and_dispatch_files(parent: object, on_error: Callable[[str], None] | No
     if not paths:
         return 0
     try:
-        from jarvis.overlay.drop_bridge import dispatch_drop
+        from nexus.overlay.drop_bridge import dispatch_drop
 
         dispatch_drop(paths, "")
     except Exception as exc:  # noqa: BLE001

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.skills.loader import parse_skill
-from jarvis.skills.validator import validate_skill
+from nexus.skills.loader import parse_skill
+from nexus.skills.validator import validate_skill
 
 
 GOOD_SKILL = """---

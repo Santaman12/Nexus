@@ -1,7 +1,7 @@
 """Regression: Tk-thread orb gestures must marshal their ``bus.publish`` onto
 the *captured backend asyncio loop*, never a throwaway ``asyncio.run`` loop.
 
-Forensic (2026-06-28, ``data/jarvis_desktop.log`` 16:59:47): an orb
+Forensic (2026-06-28, ``data/nexus_desktop.log`` 16:59:47): an orb
 double-click mute fired ``_publish_mute_toggle`` on the overlay's Tk thread,
 which has no asyncio loop. The old code fell back to ``asyncio.run(coro)`` —
 spinning a throwaway loop — and ``bus.publish`` then dispatched the per-WS-client

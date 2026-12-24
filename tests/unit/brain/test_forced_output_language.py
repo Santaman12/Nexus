@@ -1,8 +1,8 @@
 """Realtime-delegate output-language override (live forensic 2026-07-23).
 
 Root cause this guards against: a realtime voice conversation resolved to
-English (the realtime session's own model reply and the recorded ``jarvis_lang``
-both said ``en``), but a ``jarvis_action`` turn was delegated to the classic
+English (the realtime session's own model reply and the recorded ``nexus_lang``
+both said ``en``), but a ``nexus_action`` turn was delegated to the classic
 BrainManager, which RE-DERIVED the language from the transcript. On a memory-
 save turn the German-only router prompt then made it answer "Notiert ..." in
 German — two layers, one turn, two languages (the "no layer re-derives the
@@ -20,11 +20,11 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainDelta, BrainRequest
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainDelta, BrainRequest
 
 # A statement whose text alone detects as German, and one that detects as
 # English — the two sides of the code-switch that made the delegate diverge.
@@ -56,7 +56,7 @@ class _RecordingDispatcher:
 
 
 def _manager(reply_language: str = "auto") -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     cfg.brain.reply_language = reply_language
     m = BrainManager(config=cfg, bus=EventBus(), tools={})
@@ -125,7 +125,7 @@ def test_router_note_prefix_is_language_relative() -> None:
     memory-save turns (the other half of the 2026-07-23 bug). The router
     instruction now names the acknowledgement word in every supported language.
     """
-    from jarvis.brain.router import SYSTEM_PROMPT
+    from nexus.brain.router import SYSTEM_PROMPT
 
     assert "Noted" in SYSTEM_PROMPT
     assert "Anotado" in SYSTEM_PROMPT
@@ -140,7 +140,7 @@ def test_ack_keywords_cover_all_supported_languages() -> None:
     is English/Spanish the word is not "notiert", so the detector must know the
     other languages' words too, or a non-German memory-save would be missed.
     """
-    from jarvis.memory.wiki.voice_bridge import _ACK_KEYWORDS
+    from nexus.memory.wiki.voice_bridge import _ACK_KEYWORDS
 
     assert "notiert" in _ACK_KEYWORDS  # de
     assert "noted" in _ACK_KEYWORDS  # en

@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
-from jarvis.speech.wake_phrase import compile_wake_matcher
-from jarvis.speech.wake_verifier import (
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.speech.wake_phrase import compile_wake_matcher
+from nexus.speech.wake_verifier import (
     transcript_has_hey_prefix,
     verify_wake_with_stt,
 )
@@ -31,10 +31,10 @@ def test_rolling_whisper_accepts_a_custom_matcher() -> None:
 # Verifier: a matcher confirms its own phrase; no matcher fails OPEN.
 # --------------------------------------------------------------------------
 
-def test_verifier_with_jarvis_matcher_keeps_bug009_guard() -> None:
-    matcher = compile_wake_matcher("Hey Jarvis")
-    assert transcript_has_hey_prefix("hey jarvis", matcher=matcher) is True
-    assert transcript_has_hey_prefix("jarvis", matcher=matcher) is False
+def test_verifier_with_nexus_matcher_keeps_bug009_guard() -> None:
+    matcher = compile_wake_matcher("Hey Nexus")
+    assert transcript_has_hey_prefix("hey nexus", matcher=matcher) is True
+    assert transcript_has_hey_prefix("nexus", matcher=matcher) is False
 
 
 def test_verifier_without_matcher_fails_open() -> None:
@@ -48,8 +48,8 @@ def test_verifier_with_custom_matcher_matches_phrase() -> None:
     matcher = compile_wake_matcher("Computer")
     assert transcript_has_hey_prefix("hey computer", matcher=matcher) is True
     assert transcript_has_hey_prefix("computer", matcher=matcher) is True
-    # A jarvis transcript must NOT satisfy a "Computer" wake.
-    assert transcript_has_hey_prefix("hey jarvis", matcher=matcher) is False
+    # A nexus transcript must NOT satisfy a "Computer" wake.
+    assert transcript_has_hey_prefix("hey nexus", matcher=matcher) is False
 
 
 class _FakeSTT:
@@ -71,10 +71,10 @@ async def test_verify_with_stt_honours_custom_matcher() -> None:
     assert "computer" in text.lower()
 
 
-async def test_verify_with_stt_jarvis_matcher_rejects_bare_word() -> None:
-    matcher = compile_wake_matcher("Hey Jarvis")
+async def test_verify_with_stt_nexus_matcher_rejects_bare_word() -> None:
+    matcher = compile_wake_matcher("Hey Nexus")
     matched, _ = await verify_wake_with_stt(
-        _FakeSTT("Jarvis"), b"\x00\x00" * 100, matcher=matcher
+        _FakeSTT("Nexus"), b"\x00\x00" * 100, matcher=matcher
     )
     assert matched is False
 
@@ -89,7 +89,7 @@ import asyncio  # noqa: E402
 
 import numpy as np  # noqa: E402
 
-from jarvis.core.protocols import AudioChunk  # noqa: E402
+from nexus.core.protocols import AudioChunk  # noqa: E402
 
 
 class _ScriptedSTT:

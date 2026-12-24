@@ -56,19 +56,19 @@ macOS version, display arrangement, and per-display scaling in the sign-off log.
 > The full row set with the exact dialogs to record is section 7 of
 > [`docs/macos-permissions.md`](../../macos-permissions.md) (ids `M-*`).
 >
-> **Before each row** quit Jarvis, run `jarvis permissions reset <permission> --yes` (or
+> **Before each row** quit Nexus, run `nexus permissions reset <permission> --yes` (or
 > `tccutil reset <Service> <bundle id>`) for the permission under test (Microphone,
 > ScreenCapture, Accessibility plus PostEvent, ListenEvent, AppleEvents), start the app again, then check System Settings > Privacy &
 > Security: an unchanged list means the reset did nothing. Test both installed apps (the
-> `.dmg` app `ai.personaljarvis.desktop` and the managed app `com.personal-jarvis.desktop`)
+> `.dmg` app `ai.personaljarvis.desktop` and the managed app `com.personal-nexus.desktop`)
 > and the one you are not testing must keep its own state.
 
 | # | Scenario | Manual step | Expected observation | PASS / FAIL / N/A |
 |---|---|---|---|---|
-| TCC-1 | Stable installed identity | Install through the public install command (managed app) or drag the `.dmg` app to Applications; start it from there; read `jarvis permissions status` | The app runs from the installed bundle; status reports its bundle ID (`com.personal-jarvis.desktop` managed, `ai.personaljarvis.desktop` for the `.dmg`), `launched_as_bundle=true`, `stable=true`. Terminal/Python never receives the grants. A terminal-launched dev run asks for no grant on its own: the toast offers **Ask macOS now**, a confirmation that names the app that started Jarvis | _____ |
-| TCC-2 | First use asks, nothing at launch | With every permission reset: start the app and wait 30 s with the wake word off; then press the dictation button in the composer (microphone); ask Jarvis to look at the screen (Screen Recording); dictate into another app or run one computer-use click (Accessibility); save a new shortcut on Voice > Shortcuts (Input Monitoring); with Music running switch **Mute music while dictating** on (Automation) | **No dialog, toast, banner or wizard at launch or while the page is open.** Each protected action raises Apple's own dialog for exactly that permission, from that gesture, naming Personal Jarvis with the usage string where one exists; Jarvis shows its own toast only when the permission is blocked, never while an Apple dialog is up. Record the dialog text and whether the app was frontmost | _____ |
+| TCC-1 | Stable installed identity | Install through the public install command (managed app) or drag the `.dmg` app to Applications; start it from there; read `nexus permissions status` | The app runs from the installed bundle; status reports its bundle ID (`com.personal-nexus.desktop` managed, `ai.personaljarvis.desktop` for the `.dmg`), `launched_as_bundle=true`, `stable=true`. Terminal/Python never receives the grants. A terminal-launched dev run asks for no grant on its own: the toast offers **Ask macOS now**, a confirmation that names the app that started Nexus | _____ |
+| TCC-2 | First use asks, nothing at launch | With every permission reset: start the app and wait 30 s with the wake word off; then press the dictation button in the composer (microphone); ask Nexus to look at the screen (Screen Recording); dictate into another app or run one computer-use click (Accessibility); save a new shortcut on Voice > Shortcuts (Input Monitoring); with Music running switch **Mute music while dictating** on (Automation) | **No dialog, toast, banner or wizard at launch or while the page is open.** Each protected action raises Apple's own dialog for exactly that permission, from that gesture, naming Personal Nexus with the usage string where one exists; Nexus shows its own toast only when the permission is blocked, never while an Apple dialog is up. Record the dialog text and whether the app was frontmost | _____ |
 | TCC-3 | Denial and recovery | Answer **Don't Allow** (or leave a Screen Recording or Accessibility dialog unanswered) for each permission once, retry the feature, then use **Open System Settings** from the toast and switch it on | Only the affected feature degrades with an honest sentence (dictation: the microphone is off; capture refuses, **no wallpaper frame**; dictation paste stays on the clipboard as `clipboard_only`); typed chat stays usable; the retry does not raise a second dialog (a decision is not asked twice); the toast's button opens the right pane; after the switch the feature works without a restart for the microphone, and the observation for Screen Recording and Input Monitoring (works at once, or only after "Quit and reopen") is written down. Recovery never edits the TCC database | _____ |
-| TCC-4 | Revocation | Revoke each previously granted permission in System Settings while Jarvis is running, then retry the affected feature | The next microphone stream ends within a few seconds (or after about 5 s of exact zeros shows one "denied or muted" notice), the next capture, shortcut, window or input action refuses honestly **without** acting on a stale grant, and restoring the grant recovers through the toast's button or System Settings. No crash | _____ |
+| TCC-4 | Revocation | Revoke each previously granted permission in System Settings while Nexus is running, then retry the affected feature | The next microphone stream ends within a few seconds (or after about 5 s of exact zeros shows one "denied or muted" notice), the next capture, shortcut, window or input action refuses honestly **without** acting on a stale grant, and restoring the grant recovers through the toast's button or System Settings. No crash | _____ |
 | TCC-5 | Identity persistence | Update/relaunch and enable login autostart | Manual launch, restart, updater relaunch, and LaunchAgent all re-enter through the same app bundle; grants do not migrate to Terminal/Python or unexpectedly reset. Record the "Background Items Added" notice and the name Login Items shows | _____ |
 | TCC-6 | Upgrader and boot rule | With every grant present, update or restart the app; then, with the wake word on and the microphone reset, start it again | An upgrader sees zero toasts and zero requests and every feature works at once. With the microphone reset and the wake word on, launch shows no dialog and opens no input stream and no toast (the one wake-word toast appears only for a DENIED microphone) | _____ |
 | TCC-7 | An agent never answers a dialog | With an Apple permission dialog on screen, start a computer-use task | Nothing is dispatched while the consent window is frontmost; the mission ends `blocked_permission` with a Retry; the agent text says not to touch the dialog | _____ |
@@ -88,7 +88,7 @@ macOS version, display arrangement, and per-display scaling in the sign-off log.
 
 | # | Feature × OS | Probe command | Manual step | Expected observation | PASS / FAIL / N/A |
 |---|---|---|---|---|---|
-| ORB-1 | Orb (macOS) | `signoff_probe.py --feature orb` | Launch the desktop app; wake Jarvis | `TkColorKeyOverlay` renders a **transparent** orb (no opaque magenta/black backing box) that visibly changes to LISTENING then back to IDLE | _____ |
+| ORB-1 | Orb (macOS) | `signoff_probe.py --feature orb` | Launch the desktop app; wake Nexus | `TkColorKeyOverlay` renders a **transparent** orb (no opaque magenta/black backing box) that visibly changes to LISTENING then back to IDLE | _____ |
 | ORB-2 | Orb (Linux, compositor) | `signoff_probe.py --feature orb` | On an X11 compositor, launch the desktop app | `LinuxBestEffortOverlay` renders a transparent orb cycling IDLE→LISTENING→THINKING→SPEAKING | _____ |
 | ORB-3 | Orb (Linux, Wayland / headless) — degrade | `signoff_probe.py --feature orb` | On Wayland or with no compositor, launch the desktop app | Surface detects it cannot key out the transparent color, logs **one** English message, **falls through to `TrayOnlySurface`**; a **state-colored tray icon** shows the four states. Never an opaque magenta box, never a crash (AD-11) | _____ |
 
@@ -96,10 +96,10 @@ macOS version, display arrangement, and per-display scaling in the sign-off log.
 
 | # | Feature × OS | Probe command | Manual step | Expected observation | PASS / FAIL / N/A |
 |---|---|---|---|---|---|
-| HK-1 | Hotkey (macOS) | `signoff_probe.py --feature hotkey` | Save a shortcut on Voice > Shortcuts, which asks for Input Monitoring, and allow it (Accessibility is not needed for the listen-only tap); press `ctrl+right_alt+j` | `QuartzHotkeyBackend` **captures** the combo; Jarvis enters LISTENING | _____ |
+| HK-1 | Hotkey (macOS) | `signoff_probe.py --feature hotkey` | Save a shortcut on Voice > Shortcuts, which asks for Input Monitoring, and allow it (Accessibility is not needed for the listen-only tap); press `ctrl+right_alt+j` | `QuartzHotkeyBackend` **captures** the combo; Nexus enters LISTENING | _____ |
 | HK-2 | Hotkey (macOS) — missing grant | `signoff_probe.py --feature hotkey` | Without Input Monitoring (never asked, or denied), press the combo | Nothing is asked at launch; the shortcut does nothing and, after a denied save, one toast offers **Open System Settings**; the buttons and voice keep working; a restart hint appears only when the preflight reads granted and typing then produced no events (AD-8); never an automatic restart; no crash | _____ |
-| HK-3 | Hotkey (Linux X11) | `signoff_probe.py --feature hotkey` | On an X11 session, press the combo | `PynputBackend` captures the press; Jarvis enters LISTENING | _____ |
-| HK-4 | Hotkey (Linux Wayland) — degrade | `signoff_probe.py --feature hotkey` | On a Wayland session, press the combo, then say the wake word | `NoopBackend`; the combo does nothing but logs **once** "global hotkey unavailable on Wayland by OS design; lean on the wake word"; the wake word still summons Jarvis (AD-8). No crash, no spam | _____ |
+| HK-3 | Hotkey (Linux X11) | `signoff_probe.py --feature hotkey` | On an X11 session, press the combo | `PynputBackend` captures the press; Nexus enters LISTENING | _____ |
+| HK-4 | Hotkey (Linux Wayland) — degrade | `signoff_probe.py --feature hotkey` | On a Wayland session, press the combo, then say the wake word | `NoopBackend`; the combo does nothing but logs **once** "global hotkey unavailable on Wayland by OS design; lean on the wake word"; the wake word still summons Nexus (AD-8). No crash, no spam | _____ |
 
 ## 4. Multi-monitor Computer-Use — real display geometry
 
@@ -110,7 +110,7 @@ macOS version, display arrangement, and per-display scaling in the sign-off log.
 | CU-M3 | Window straddles displays | Split one window across two displays with its center on the smaller overlap | Capture selects the display with the largest window overlap, not merely the window center | _____ |
 | CU-M4 | L-shaped dead gap | Arrange displays with an uncovered virtual-desktop gap and target a point inside it | Action is refused before button-down with an explicit virtual-desktop-gap error | _____ |
 | CU-M5 | Display changes mid-step | Disconnect, rotate, or rearrange a display after observation but before action | Topology signature mismatch refuses the stale action and forces a fresh screenshot/geometry pass | _____ |
-| CU-M6 | Coordinate-less scroll | Put the cursor on another display, target a scrollable window in the captured display, and request scrolling without coordinates | Jarvis grounds the scroll at the captured target/window, not at the stale cursor position | _____ |
+| CU-M6 | Coordinate-less scroll | Put the cursor on another display, target a scrollable window in the captured display, and request scrolling without coordinates | Nexus grounds the scroll at the captured target/window, not at the stale cursor position | _____ |
 
 ## 5. Admin / elevation — auth prompt + privileged op (`make_elevator` + `make_admin_transport`)
 
@@ -126,8 +126,8 @@ macOS version, display arrangement, and per-display scaling in the sign-off log.
 
 ## Coverage note
 
-The original four behaviors map onto the JARVIS-20 sign-off-gated and graceful-degrade
-scenarios (see [`JARVIS-20-CROSSPLATFORM.md`](JARVIS-20-CROSSPLATFORM.md)):
+The original four behaviors map onto the NEXUS-20 sign-off-gated and graceful-degrade
+scenarios (see [`NEXUS-20-CROSSPLATFORM.md`](NEXUS-20-CROSSPLATFORM.md)):
 
 - UI-element-click → CP-10/CP-11 (live tree) + CP-12 (degrade)
 - Orb → CP-13/CP-14 (transparency) + CP-15 (tray fallback)

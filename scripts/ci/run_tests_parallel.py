@@ -247,7 +247,7 @@ class Runner:
         ]
         env = dict(os.environ)
         env.setdefault("PYTHONUTF8", "1")
-        env["JARVIS_TEST_RUNNER_ISOLATED"] = "1"
+        env["NEXUS_TEST_RUNNER_ISOLATED"] = "1"
         popen_kwargs: dict[str, object] = {}
         if os.name == "nt":
             popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     batches = make_batches(mine, durations)
     started = time.monotonic()
-    workdir = Path(tempfile.mkdtemp(prefix="jarvis-tests-"))
+    workdir = Path(tempfile.mkdtemp(prefix="nexus-tests-"))
     runner = Runner(args, durations, workdir)
     all_runs: list[RunResult] = []
     flaky: list[str] = []

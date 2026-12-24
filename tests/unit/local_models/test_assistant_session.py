@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agent_chat.service import AgentChatService
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core.config import BrainProviderConfig, BrainTierConfig, JarvisConfig
-from jarvis.local_models import assistant_session as policy
+from nexus.agent_chat.service import AgentChatService
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core.config import BrainProviderConfig, BrainTierConfig, NexusConfig
+from nexus.local_models import assistant_session as policy
 
 
-def _cfg(provider: str = "openai", model: str = "gpt-x", **fallback: str) -> JarvisConfig:
-    cfg = JarvisConfig()
+def _cfg(provider: str = "openai", model: str = "gpt-x", **fallback: str) -> NexusConfig:
+    cfg = NexusConfig()
     cfg.brain.worker = BrainTierConfig(provider=provider, model=model, **fallback)
     return cfg
 
@@ -52,7 +52,7 @@ def test_the_real_antigravity_plugin_reports_no_tools() -> None:
 
 
 def test_no_worker_tier_is_not_ready() -> None:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.worker = None
     tier = policy.agents_tier(cfg, usable=lambda _p: True)
     assert tier.ready is False and tier.reason == policy.NOT_READY
@@ -111,7 +111,7 @@ def test_a_pair_the_live_probe_refuses_yields_to_the_next_and_names_the_reason()
 
 @pytest.mark.asyncio
 async def test_probe_live_classifies_with_the_provider_test_and_caches() -> None:
-    from jarvis.brain.provider_test import ProviderTestResult
+    from nexus.brain.provider_test import ProviderTestResult
 
     policy._reset_for_tests()
     calls: list[tuple[str, str | None]] = []

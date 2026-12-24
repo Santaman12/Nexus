@@ -19,9 +19,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
 
 
 class FakeSession:
@@ -283,7 +283,7 @@ async def test_echo_followed_by_tool_call_never_opens_empty_turn():
             RealtimeEvent(
                 type="tool_call",
                 call_id="echo-call",
-                tool_name="jarvis_action",
+                tool_name="nexus_action",
                 tool_args={},
             ),
             RealtimeEvent(type="turn_complete"),
@@ -312,7 +312,7 @@ async def test_echo_followed_by_tool_call_never_opens_empty_turn():
     assert provider.session.tool_results == [
         (
             "echo-call",
-            "jarvis_action",
+            "nexus_action",
             {
                 "success": False,
                 "error": (

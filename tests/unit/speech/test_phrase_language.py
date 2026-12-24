@@ -1,6 +1,6 @@
 """Canned-phrase language picking must survive full Whisper language NAMES.
 
-Live bug 2026-06-09 ("Jarvis answers almost every turn with an English
+Live bug 2026-06-09 ("Nexus answers almost every turn with an English
 standard phrase like 'could you explain that more'"): the utterance language
 flows from the STT transcript as a full lowercased language NAME —
 ``lang = (transcript.language or "en").lower()`` yields ``"german"`` for Groq
@@ -21,8 +21,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from jarvis.speech import pipeline as pipeline_mod
-from jarvis.speech.pipeline import (
+from nexus.speech import pipeline as pipeline_mod
+from nexus.speech.pipeline import (
     _ACTION_DONE_PHRASE,
     _BRAIN_UNAVAILABLE_PHRASE,
     _CLARIFY_QUESTION_PHRASE,

@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.schema import SkillLifecycleState
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.schema import SkillLifecycleState
 
 
 @pytest.fixture

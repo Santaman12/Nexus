@@ -8,12 +8,12 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.brain.streaming import StreamingAggregate
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainDelta, BrainRequest, ImageBlock
-from jarvis.screen_context.turn import TurnScreenContext
+from nexus.brain.manager import BrainManager
+from nexus.brain.streaming import StreamingAggregate
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainDelta, BrainRequest, ImageBlock
+from nexus.screen_context.turn import TurnScreenContext
 
 
 class _FakeBrain:
@@ -54,7 +54,7 @@ class _RecordingDispatcher:
 def _manager(
     *, chain: list[tuple[str, str]] | None = None
 ) -> tuple[BrainManager, _RecordingDispatcher]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools={})
     recorder = _RecordingDispatcher()
@@ -77,7 +77,7 @@ def _patch_screen(
         return result
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _fake
+        "nexus.screen_context.turn.screen_context_for_turn", _fake
     )
 
 
@@ -126,7 +126,7 @@ async def test_ambiguous_request_is_confirmed_on_the_same_surface(
         return TurnScreenContext(status="clarify", question="Should I look?")
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _fake
+        "nexus.screen_context.turn.screen_context_for_turn", _fake
     )
     manager, recorder = _manager()
 
@@ -159,7 +159,7 @@ async def test_screen_consent_is_isolated_by_conversation(
         return TurnScreenContext(status="none")
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _fake
+        "nexus.screen_context.turn.screen_context_for_turn", _fake
     )
     manager, recorder = _manager()
 
@@ -223,7 +223,7 @@ async def test_screen_capture_receives_the_turn_trace_id(
         return TurnScreenContext(status="none")
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _fake
+        "nexus.screen_context.turn.screen_context_for_turn", _fake
     )
     manager, _recorder = _manager()
     trace_id = uuid4()
@@ -263,7 +263,7 @@ async def test_stop_vetoes_pending_screen_consent_before_global_cancel(
         return TurnScreenContext(status="none")
 
     monkeypatch.setattr(
-        "jarvis.screen_context.turn.screen_context_for_turn", _screen
+        "nexus.screen_context.turn.screen_context_for_turn", _screen
     )
     manager, recorder = _manager()
     cancel_calls: list[bool] = []
@@ -361,7 +361,7 @@ class _ScriptedDispatcher:
 def _scripted_manager(
     *results: StreamingAggregate, chain: list[tuple[str, str]]
 ) -> tuple[BrainManager, _ScriptedDispatcher]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools={})
     dispatcher = _ScriptedDispatcher(*results)

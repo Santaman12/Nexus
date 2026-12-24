@@ -5,7 +5,7 @@ On open speakers next to a built-in mic (the Intel-Mac test machine,
 transcribed (garbled) and come back as a "user" turn — which the brain then
 answers, spiralling into a multi-turn conversation with itself. These tests
 pin the text-level guard: an utterance that is (fuzzily) nothing but words
-Jarvis itself just voiced is dropped; anything that adds novel content is
+Nexus itself just voiced is dropped; anything that adds novel content is
 kept (fail-open). German fixture strings quote the runtime voice product
 surface (the actual Mac transcript).
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import time
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _pipeline() -> SpeechPipeline:
@@ -62,7 +62,7 @@ def test_short_commands_are_never_judged() -> None:
 
 
 def test_guard_lapses_outside_the_activity_window() -> None:
-    # Long after playback the user may echo Jarvis verbatim all they want.
+    # Long after playback the user may echo Nexus verbatim all they want.
     p = _pipeline()
     p._register_assistant_speech("Das freut mich zu hören.")  # i18n-allow: voice fixture
     p._assistant_speech_activity_ns = time.time_ns() - int(60e9)

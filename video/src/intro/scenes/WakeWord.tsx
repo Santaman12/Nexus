@@ -22,7 +22,7 @@ export const WakeWord: React.FC = () => {
         </Title>
         <Subtitle delay={20}>Just say it out loud — “Hey”, then your word. No typing.</Subtitle>
 
-        {/* The personalised example — deliberately NOT "Hey Jarvis". */}
+        {/* The personalised example — deliberately NOT "Hey Nexus". */}
         <Sequence from={64} layout="none">
           <WakeDemo />
         </Sequence>
@@ -57,7 +57,7 @@ const WakeDemo: React.FC = () => {
       </div>
       <SpokenCommand text="Hey Ruben…" speaker="user" size={46} />
       <Sequence from={54} layout="none">
-        <SpokenCommand text="Yes? I’m listening." speaker="jarvis" size={32} />
+        <SpokenCommand text="Yes? I’m listening." speaker="nexus" size={32} />
       </Sequence>
     </div>
   );

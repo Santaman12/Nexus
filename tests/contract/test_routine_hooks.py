@@ -11,23 +11,23 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
-from jarvis.core.bus import EventBus
-from jarvis.tasks import webhook_auth
-from jarvis.tasks.hook_inbox import MAX_PAYLOAD_BYTES, encode_payload, matches
-from jarvis.tasks.runner import TaskRunner
-from jarvis.tasks.scheduler import TaskScheduler
-from jarvis.tasks.schema import (
+from nexus.core.bus import EventBus
+from nexus.tasks import webhook_auth
+from nexus.tasks.hook_inbox import MAX_PAYLOAD_BYTES, encode_payload, matches
+from nexus.tasks.runner import TaskRunner
+from nexus.tasks.scheduler import TaskScheduler
+from nexus.tasks.schema import (
     AgentAction,
     TaskSpec,
     TriggerEventHook,
     TriggerOnEvent,
     TriggerWebhook,
 )
-from jarvis.tasks.store import TaskStore
-from jarvis.ui.web.control_auth import require_control_key_or_session
-from jarvis.ui.web.routine_hooks_routes import router as hooks_router
-from jarvis.ui.web.surface_security import SurfaceSecurity
-from jarvis.ui.web.tasks_routes import router
+from nexus.tasks.store import TaskStore
+from nexus.ui.web.control_auth import require_control_key_or_session
+from nexus.ui.web.routine_hooks_routes import router as hooks_router
+from nexus.ui.web.surface_security import SurfaceSecurity
+from nexus.ui.web.tasks_routes import router
 
 
 class Brain:
@@ -67,12 +67,12 @@ async def world(tmp_path, monkeypatch):
     app.dependency_overrides[require_control_key_or_session] = authenticated_ui
     secured = SurfaceSecurity(
         app,
-        public_urls="https://jarvis.example",
+        public_urls="https://nexus.example",
         control_key_validator=lambda token: token == "test-control",  # noqa: S105 - fixture
         session_validator=lambda token: False,
     )
     transport = httpx.ASGITransport(app=secured, client=("198.51.100.10", 54321))
-    async with httpx.AsyncClient(transport=transport, base_url="https://jarvis.example") as client:
+    async with httpx.AsyncClient(transport=transport, base_url="https://nexus.example") as client:
         try:
             yield store, scheduler, brain, client, keys
         finally:

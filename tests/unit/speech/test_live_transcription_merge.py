@@ -1,7 +1,7 @@
 import pytest
 
-from jarvis.core.protocols import Transcript
-from jarvis.speech.pipeline import SpeechPipeline, _merge_partial_transcript
+from nexus.core.protocols import Transcript
+from nexus.speech.pipeline import SpeechPipeline, _merge_partial_transcript
 
 
 def test_merge_partial_transcript_appends_non_overlapping_tail() -> None:

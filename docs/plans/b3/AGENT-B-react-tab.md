@@ -1,6 +1,6 @@
 # Agent B — React Tab (`WikiView.tsx`)
 
-You are Agent B on Phase B3 of Personal Jarvis. **Read `00-OVERVIEW.md` first**, then this. You replace the legacy `MemoryView.tsx` (`data/core_memory.json` flat memory) with a new `WikiView.tsx` backed by the on-disk Obsidian vault. You own the tree + page-render half of the tab. You do **not** own the graph (Agent C), the search bar (Agent C), the live-reload hook (Agent D), or the Obsidian button (Agent D) — your tab integrates their components but does not build them.
+You are Agent B on Phase B3 of Personal Nexus. **Read `00-OVERVIEW.md` first**, then this. You replace the legacy `MemoryView.tsx` (`data/core_memory.json` flat memory) with a new `WikiView.tsx` backed by the on-disk Obsidian vault. You own the tree + page-render half of the tab. You do **not** own the graph (Agent C), the search bar (Agent C), the live-reload hook (Agent D), or the Obsidian button (Agent D) — your tab integrates their components but does not build them.
 
 The visual contract is `<USER_HOME>\Desktop\b3-wiki-view-mockup.html`. Open it; match it.
 
@@ -10,15 +10,15 @@ The visual contract is `<USER_HOME>\Desktop\b3-wiki-view-mockup.html`. Open it; 
 
 | File | Status | Purpose |
 |---|---|---|
-| `jarvis/ui/web/frontend/src/views/WikiView.tsx` | **NEW** | Top-level tab component, three-column layout, tree on left, page in middle |
-| `jarvis/ui/web/frontend/src/components/wiki/TreeSidebar.tsx` | **NEW** | Folder tree, collapsible, click selects |
-| `jarvis/ui/web/frontend/src/components/wiki/PageRenderer.tsx` | **NEW** | Markdown render with `[[wikilink]]` resolution |
-| `jarvis/ui/web/frontend/src/components/wiki/PageHeader.tsx` | **NEW** | Title + crumb + frontmatter pills + Obsidian-button slot (provided by D) |
-| `jarvis/ui/web/frontend/src/components/wiki/BacklinksPanel.tsx` | **NEW** | Right-column backlinks card |
-| `jarvis/ui/web/frontend/src/lib/wikiApi.ts` | **NEW** | Typed fetchers for Agent A's endpoints (one function per route) |
-| `jarvis/ui/web/frontend/src/components/layout/Sidebar.tsx` | **MODIFY** | Change `labelKey: "nav.memory"` → `labelKey: "nav.wiki"`; icon stays `Notebook` for now |
-| `jarvis/ui/web/frontend/src/components/layout/MainView.tsx` | **MODIFY** | Replace `<MemoryView />` mount with `<WikiView />` |
-| `jarvis/ui/web/frontend/src/views/MemoryView.tsx` | **DELETE** | Legacy view, obsolete |
+| `nexus/ui/web/frontend/src/views/WikiView.tsx` | **NEW** | Top-level tab component, three-column layout, tree on left, page in middle |
+| `nexus/ui/web/frontend/src/components/wiki/TreeSidebar.tsx` | **NEW** | Folder tree, collapsible, click selects |
+| `nexus/ui/web/frontend/src/components/wiki/PageRenderer.tsx` | **NEW** | Markdown render with `[[wikilink]]` resolution |
+| `nexus/ui/web/frontend/src/components/wiki/PageHeader.tsx` | **NEW** | Title + crumb + frontmatter pills + Obsidian-button slot (provided by D) |
+| `nexus/ui/web/frontend/src/components/wiki/BacklinksPanel.tsx` | **NEW** | Right-column backlinks card |
+| `nexus/ui/web/frontend/src/lib/wikiApi.ts` | **NEW** | Typed fetchers for Agent A's endpoints (one function per route) |
+| `nexus/ui/web/frontend/src/components/layout/Sidebar.tsx` | **MODIFY** | Change `labelKey: "nav.memory"` → `labelKey: "nav.wiki"`; icon stays `Notebook` for now |
+| `nexus/ui/web/frontend/src/components/layout/MainView.tsx` | **MODIFY** | Replace `<MemoryView />` mount with `<WikiView />` |
+| `nexus/ui/web/frontend/src/views/MemoryView.tsx` | **DELETE** | Legacy view, obsolete |
 
 No backend changes. No CSS framework changes (existing Tailwind config is fine). No new npm dependencies unless documented under §3.
 
@@ -134,7 +134,7 @@ Skip `slug` (already in breadcrumb), skip `aliases` (could be very long), skip a
 If `/api/wiki/tree` returns `total_pages: 0`, show a centred empty-state card:
 
 > *Your wiki is still empty.*
-> *As soon as Jarvis picks up something important in a conversation, it lands here — people, projects, preferences, appointments.*
+> *As soon as Nexus picks up something important in a conversation, it lands here — people, projects, preferences, appointments.*
 > *You can also drop a `.md` file into `wiki/obsidian-vault/entities/` yourself at any time.*
 
 German user-facing strings are OK in UI labels (precedent: existing `MemoryView.tsx`). Code/comments/logs stay English.
@@ -153,7 +153,7 @@ While `react-query` is pending, render Tailwind skeleton bars (`animate-pulse bg
 
 ### 5.1 Component tests (Vitest + Testing Library)
 
-Add a test file `jarvis/ui/web/frontend/src/views/WikiView.test.tsx`. Run with `npm test`.
+Add a test file `nexus/ui/web/frontend/src/views/WikiView.test.tsx`. Run with `npm test`.
 
 Minimum 6 cases (mock fetch via MSW or `vi.fn`):
 
@@ -167,7 +167,7 @@ Minimum 6 cases (mock fetch via MSW or `vi.fn`):
 ### 5.2 Build gate
 
 ```powershell
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm install               # if package.json changed
 npm run build             # must succeed, no warnings about react-markdown
 npx tsc --noEmit -p .     # zero TypeScript errors

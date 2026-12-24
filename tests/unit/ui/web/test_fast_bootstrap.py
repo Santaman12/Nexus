@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.ui.web.fast_bootstrap import FastBootstrap
-from jarvis.ui.web.surface_security import COOKIE_NAME, SurfaceSecurity
+from nexus.ui.web.fast_bootstrap import FastBootstrap
+from nexus.ui.web.surface_security import COOKIE_NAME, SurfaceSecurity
 
 _TOKEN = "fast-bootstrap-test-session"  # noqa: S105
 
@@ -152,7 +152,7 @@ def _seed_dist(tmp_path) -> object:
         "<script src=/assets/app.js></script></body></html>",
         encoding="utf-8",
     )
-    (dist / "assets" / "app.js").write_text("console.log('jarvis ui')", encoding="utf-8")
+    (dist / "assets" / "app.js").write_text("console.log('nexus ui')", encoding="utf-8")
     return dist
 
 
@@ -211,7 +211,7 @@ async def test_serves_static_asset_immediately_before_app_ready(tmp_path) -> Non
     bs = FastBootstrap(dist_dir=_seed_dist(tmp_path), session_token=_TOKEN)
     sent = await _drive(bs.app, _http("/assets/app.js"))
     assert _status(sent) == 200
-    assert b"jarvis ui" in _body(sent)
+    assert b"nexus ui" in _body(sent)
     ctype = next(
         v for (k, v) in next(m for m in sent if m["type"] == "http.response.start")["headers"]
         if k == b"content-type"
@@ -240,7 +240,7 @@ async def test_missing_asset_is_held_never_answered_with_index_html(tmp_path) ->
         dist_dir=_seed_dist(tmp_path), hold_timeout=0.05, session_token=_TOKEN
     )
     cookie = await _exchange(bs)
-    sent = await _drive(bs.app, _http("/jarvis-logo.png", cookie=cookie))
+    sent = await _drive(bs.app, _http("/nexus-logo.png", cookie=cookie))
     assert _status(sent) == 503  # held → warming timeout, never index.html 200
     assert b"<div id=root>" not in _body(sent)
 
@@ -286,11 +286,11 @@ async def test_shell_paint_requires_browser_ack_not_just_js_bytes(tmp_path) -> N
 
 def test_boot_page_acknowledges_after_two_frames() -> None:
     repo_root = Path(__file__).resolve().parents[4]
-    page = repo_root / "jarvis/ui/web/frontend/index.html"
+    page = repo_root / "nexus/ui/web/frontend/index.html"
     html = page.read_text(encoding="utf-8")
     assert "/api/ui/shell-painted" in html
     assert html.count("requestAnimationFrame") >= 2
-    assert '<link rel="icon" href="/jarvis.ico"' in html
+    assert '<link rel="icon" href="/nexus.ico"' in html
 
 
 # --- listener self-healing (the lock-zombie root cause) ---------------------

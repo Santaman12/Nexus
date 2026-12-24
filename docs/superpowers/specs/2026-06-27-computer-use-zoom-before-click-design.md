@@ -2,7 +2,7 @@
 
 - **Date:** 2026-06-27
 - **Status:** Design (approved for spec)
-- **Area:** OS-level Computer-Use (`jarvis/harness/screenshot_only_loop.py`)
+- **Area:** OS-level Computer-Use (`nexus/harness/screenshot_only_loop.py`)
 - **Volume:** small, opt-in, non-invasive (first iteration)
 
 ## Problem
@@ -90,7 +90,7 @@ the silent wrong-element click into a re-plan.
 
 ### Configuration
 
-Add to `ComputerUseConfig` (`jarvis/core/config.py`):
+Add to `ComputerUseConfig` (`nexus/core/config.py`):
 
 ```python
 zoom_before_click: bool = False
@@ -98,7 +98,7 @@ zoom_before_click: bool = False
 
 - Default `False` (requirement 2).
 - Inherits the existing whole-config voice-mutability — no extra UI/route work
-  (the entire `JarvisConfig` is already voice-editable with honest readback).
+  (the entire `NexusConfig` is already voice-editable with honest readback).
 - Documented in the field as: *"Proactively zoom-refine each click target before
   clicking (one extra model call per click; default off). Internal screenshot
   crop only — invisible on screen."*
@@ -184,9 +184,9 @@ happens *inside* attempt 0 and does not add an attempt.
 - **macOS** needs the Screen-Recording TCC permission, which is already probed
   (`screen_recording_granted`); without it, capture returns and the step
   degrades to the coarse click.
-  *(Annotation 2026-10-02: `screen_recording_granted` in `jarvis/platform/probes.py`
+  *(Annotation 2026-10-02: `screen_recording_granted` in `nexus/platform/probes.py`
   has since been deleted. The state is now read through
-  `jarvis/platform/screen_access.py` and `jarvis/platform/permission_service.py`
+  `nexus/platform/screen_access.py` and `nexus/platform/permission_service.py`
   (ADR-0038, `docs/macos-permissions.md`); the capture a person starts is where
   macOS is asked. The design above is otherwise unchanged.)*
 - **Linux/Wayland** screenshot restrictions are already handled by the graceful
@@ -220,10 +220,10 @@ Unit tests around `_click_with_refine` using the repo's fakes (no `unittest.mock
 
 ## Files touched (anticipated)
 
-- `jarvis/core/config.py` — new `ComputerUseConfig.zoom_before_click` field.
+- `nexus/core/config.py` — new `ComputerUseConfig.zoom_before_click` field.
 - the Computer-Use context construction site — thread the flag onto
   `ComputerUseContext`.
-- `jarvis/harness/screenshot_only_loop.py` — the gate change in
+- `nexus/harness/screenshot_only_loop.py` — the gate change in
   `_click_with_refine`.
 - `tests/unit/...` — the six tests above.
 

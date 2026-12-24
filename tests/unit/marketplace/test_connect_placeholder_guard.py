@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 from fastapi import BackgroundTasks, HTTPException
 
-from jarvis.ui.web import marketplace_routes as mr
+from nexus.ui.web import marketplace_routes as mr
 
 
 class _Catalog:
@@ -56,11 +56,11 @@ class _StubPkceHandler:
 
 
 async def test_connect_start_rejects_placeholder_client(monkeypatch):
-    spec = _pkce_spec("REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID")
+    spec = _pkce_spec("REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID")
     monkeypatch.setattr(mr, "load_catalog", lambda: _Catalog([spec]))
     # Model a fresh downloader even when this test host has a publisher client.
     monkeypatch.setattr(
-        "jarvis.marketplace.connect_helpers.resolve_pkce_client",
+        "nexus.marketplace.connect_helpers.resolve_pkce_client",
         lambda _pid, cid, csec: (cid, csec),
     )
     with pytest.raises(HTTPException) as exc_info:
@@ -72,10 +72,10 @@ async def test_connect_start_rejects_placeholder_client(monkeypatch):
 
 async def test_connect_start_secret_override_beats_placeholder(monkeypatch):
     """A downloader-supplied <family>_oauth_client_id must pass the guard."""
-    spec = _pkce_spec("REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID")
+    spec = _pkce_spec("REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID")
     monkeypatch.setattr(mr, "load_catalog", lambda: _Catalog([spec]))
     monkeypatch.setattr(
-        "jarvis.marketplace.connect_helpers.resolve_pkce_client",
+        "nexus.marketplace.connect_helpers.resolve_pkce_client",
         lambda pid, cid, csec: ("real-client-id.apps.example", None),
     )
     monkeypatch.setattr(mr, "PkceLoopbackHandler", _StubPkceHandler)

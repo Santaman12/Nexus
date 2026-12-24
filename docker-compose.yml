@@ -1,4 +1,4 @@
-# Personal Jarvis — headless server, the cloud-first / VPS path.
+# Personal Nexus — headless server, the cloud-first / VPS path.
 #
 #   docker compose up --build      # build the image and start the server
 #   # then open http://localhost:8000
@@ -7,23 +7,23 @@
 # (compose loads it automatically). Nothing is bundled.
 
 services:
-  jarvis:
+  nexus:
     build: .
-    image: personal-jarvis:local
+    image: personal-nexus:local
     # Bind to the host loopback only — the published port is NOT exposed to the
     # LAN. The Control-API key is the security boundary on the container's
-    # 0.0.0.0 bind (JARVIS_BIND_HOST in the image).
+    # 0.0.0.0 bind (NEXUS_BIND_HOST in the image).
     ports:
       - "127.0.0.1:8000:8000"
     environment:
       # The Control-API key authorises the non-loopback (0.0.0.0) bind — it is
       # the only boundary protecting the control surface. No default is
       # shipped: compose refuses to start until you export a fresh random
-      # value (e.g. `export JARVIS_CONTROL_API_KEY=$(openssl rand -hex 32)`),
+      # value (e.g. `export NEXUS_CONTROL_API_KEY=$(openssl rand -hex 32)`),
       # so a copy-pasted deployment can never end up on a world-known key. The
       # app itself also refuses the old shipped literal if it is ever set
       # again, treating it as if no key were configured.
-      JARVIS_CONTROL_API_KEY: "${JARVIS_CONTROL_API_KEY:?set a fresh random control key}"
+      NEXUS_CONTROL_API_KEY: "${NEXUS_CONTROL_API_KEY:?set a fresh random control key}"
       # Provider keys — set your OWN keys. At least one brain provider is needed
       # for a real reply; the server still boots and serves the UI without them.
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
@@ -33,8 +33,8 @@ services:
     volumes:
       # Persist runtime state (config, dbs, flight recorder) across restarts,
       # isolated from the host — never touches the maintainer's data/ folder.
-      # The image points both JARVIS_CONFIG and JARVIS_DATA_DIR at this mount.
-      - jarvis-data:/app/data
+      # The image points both NEXUS_CONFIG and NEXUS_DATA_DIR at this mount.
+      - nexus-data:/app/data
 
 volumes:
-  jarvis-data:
+  nexus-data:

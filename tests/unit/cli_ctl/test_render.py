@@ -1,7 +1,7 @@
 # tests/unit/cli_ctl/test_render.py
 import json
 
-from jarvis.cli_ctl import render
+from nexus.cli_ctl import render
 
 
 def test_emit_json_mode_prints_raw_json(capsys):
@@ -62,7 +62,7 @@ def test_field_wraps_the_value_under_its_own_column(capsys):
 
 
 def test_field_keeps_a_long_path_in_one_piece(capsys):
-    path = r"C:\Users\someone\AppData\Local\Jarvis\skills\three-bullet-brief\SKILL.md"
+    path = r"C:\Users\someone\AppData\Local\Nexus\skills\three-bullet-brief\SKILL.md"
     render.field("File", path)
     assert path in capsys.readouterr().out.replace("\n", "")
 

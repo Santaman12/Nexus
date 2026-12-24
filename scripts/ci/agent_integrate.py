@@ -47,17 +47,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FRONTEND = "jarvis/ui/web/frontend"
+FRONTEND = "nexus/ui/web/frontend"
 
 # (glob, regenerator key). Main's copy is taken, then the key regenerates it.
 GENERATED: tuple[tuple[str, str], ...] = (
-    ("jarvis/ui/web/dist/*", "frontend-build"),
+    ("nexus/ui/web/dist/*", "frontend-build"),
     # AGENTS.md and .agents/ are hand-written sources, never taken from main.
     (".claude/agents/*", "mirrors"),
     (".claude/commands/*", "mirrors"),
     (".claude/skills/*", "mirrors"),
     (".codex/agents/*", "mirrors"),
-    ("docs/jarvis-cli-reference.md", "reference-docs"),
+    ("docs/nexus-cli-reference.md", "reference-docs"),
     ("docs/commands-reference.md", "reference-docs"),
     (f"{FRONTEND}/package-lock.json", "npm-lock"),
     ("uv.lock", "uv-lock"),
@@ -289,7 +289,7 @@ def build_prompt(paths: list[str], main_side: str) -> str:
     branch_side = "theirs" if main_side == "ours" else "ours"
     listing = "\n".join(f"- {p}" for p in paths)
     return (
-        "You are resolving git merge conflicts in the Personal Jarvis repository. "
+        "You are resolving git merge conflicts in the Personal Nexus repository. "
         "The files below contain conflict markers. For each file, edit it in place so "
         "that it keeps the intent of BOTH sides: the main branch "
         f"(git side '{main_side}') is the latest shared state; the feature branch "
@@ -524,7 +524,7 @@ def train(repo: str, max_updates: int, resolver_cmd: str, dry_run: bool, token_i
                 git("merge", "--abort", check=False)
                 git("rebase", "--abort", check=False)
                 git("reset", "-q", "--hard", check=False)
-                git("clean", "-fdq", "--", "jarvis/ui/web/dist", check=False)
+                git("clean", "-fdq", "--", "nexus/ui/web/dist", check=False)
             summary.append(f"#{number}: {outcome}")
         elif action == "merge":
             if dry_run:

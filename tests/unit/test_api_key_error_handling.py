@@ -16,14 +16,14 @@ Drei zusammenhaengende Defekte gefixt:
 
 from __future__ import annotations
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     _classify_provider_error,
     _format_provider_chain_error,
     _is_account_blocked_exc,
     _is_invalid_model_exc,
     _is_missing_key_exc,
 )
-from jarvis.plugins.brain.gemini import (
+from nexus.plugins.brain.gemini import (
     _GEMINI_FORBIDDEN_SCHEMA_KEYS,
     _gemini_tool_name_map,
     _sanitize_for_gemini,
@@ -97,7 +97,7 @@ class TestGeminiSchemaSanitize:
         tools = (
             {
                 "name": "set_config_value",
-                "description": "Patcht jarvis.toml.",
+                "description": "Patcht nexus.toml.",
                 "input_schema": {
                     "type": "object",
                     "strict": True,
@@ -228,7 +228,7 @@ class TestGeminiSdkAcceptsSanitizedSchema:
 # MCP/marketplace plugin tools carry names Gemini rejects ("Invalid function
 # name. Must start with a letter or an underscore. Must be alphameric
 # (a-z, A-Z, 0-9), underscores (_), dots (.), colons (:), or dashes (-),
-# with a maximum length of 128."). The live log (data/jarvis_desktop.log,
+# with a maximum length of 128."). The live log (data/nexus_desktop.log,
 # 2026-06-01 23:34:57) shows function_declarations[18..54] rejected → the
 # whole turn fell through to claude-api (401) + grok (403) and the chain-
 # error diagnostic was spoken aloud. The sanitizer must coerce names to the

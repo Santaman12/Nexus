@@ -21,9 +21,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager, _looks_like_pc_control
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.brain.manager import BrainManager, _looks_like_pc_control
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _FakeSpawn:
@@ -42,7 +42,7 @@ class _Inert:
 
 
 def _manager() -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.routing.force_spawn_mode = "strict"
     return BrainManager(
         config=cfg,

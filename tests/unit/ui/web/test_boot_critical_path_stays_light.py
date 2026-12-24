@@ -2,9 +2,9 @@
 
 The desktop/headless serve-first boot only stays fast because the
 ``FastBootstrap`` can bind the port and serve the UI shell BEFORE the heavy
-imports (``fastapi``, the ``jarvis.brain`` graph, ``jarvis.core.config`` with
+imports (``fastapi``, the ``nexus.brain`` graph, ``nexus.core.config`` with
 its brain pulls) are paid. If a future change makes
-``jarvis.ui.web.fast_bootstrap`` transitively import any of those, the bind
+``nexus.ui.web.fast_bootstrap`` transitively import any of those, the bind
 moves back behind the heavy work and the boot silently regresses — the exact
 "it keeps getting slower as I add features" rot this guards against.
 
@@ -20,13 +20,13 @@ import sys
 
 # Modules that must NOT be pulled in merely by importing the bootstrap. Each is a
 # multi-hundred-ms import that the serve-first boot deliberately defers.
-_FORBIDDEN = ("fastapi", "jarvis.brain", "jarvis.core.config")
+_FORBIDDEN = ("fastapi", "nexus.brain", "nexus.core.config")
 
 
 def test_fast_bootstrap_import_stays_light() -> None:
     code = (
         "import sys\n"
-        "import jarvis.ui.web.fast_bootstrap  # noqa: F401\n"
+        "import nexus.ui.web.fast_bootstrap  # noqa: F401\n"
         "bad = [m for m in %r if m in sys.modules]\n"
         "print('LEAKED=' + ','.join(bad))\n"
         "sys.exit(1 if bad else 0)\n"

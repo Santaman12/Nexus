@@ -79,11 +79,11 @@ class _Fire:
 
 
 async def main() -> int:
-    from jarvis.brain.factory import build_default_brain
-    from jarvis.core.bus import EventBus
-    from jarvis.skills.prompt_injection import render_available_skills_section
-    from jarvis.skills.schema import SkillInvoked
-    from jarvis.skills.skill_context import try_get_skill_context
+    from nexus.brain.factory import build_default_brain
+    from nexus.core.bus import EventBus
+    from nexus.skills.prompt_injection import render_available_skills_section
+    from nexus.skills.schema import SkillInvoked
+    from nexus.skills.skill_context import try_get_skill_context
 
     print("=" * 72)
     print("Skill-routing eval — does the router pick run-skill on a paraphrase?")

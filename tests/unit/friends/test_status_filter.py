@@ -1,8 +1,8 @@
 # === F-FRIENDS [F4] · feature/friends-section · ruben-2026-05-01 ===
-"""Unit tests for :class:`jarvis.friends.status_filter.StatusFilter`.
+"""Unit tests for :class:`nexus.friends.status_filter.StatusFilter`.
 
 Branch-portable: the real bus events (VoiceSessionStarted, MissionStarted,
-JarvisAgentTaskStarted, ...) may not exist yet on this branch.
+NexusAgentTaskStarted, ...) may not exist yet on this branch.
 We build fake dataclass events with matching class names — the filter
 works via ``type(event).__name__`` + ``hasattr``, so that's enough.
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from jarvis.friends.status_filter import HARD_BLACKLIST, PROFILES, StatusFilter
+from nexus.friends.status_filter import HARD_BLACKLIST, PROFILES, StatusFilter
 
 # ----------------------------------------------------------------------
 # Fake events: class name matches real bus event names, fields per plan.
@@ -52,7 +52,7 @@ class MemoryUpdated:
 @dataclass
 class VoiceSessionStarted:
     timestamp_ns: int = 1_000
-    wake_keyword: str = "jarvis"
+    wake_keyword: str = "nexus"
 
 
 @dataclass
@@ -76,7 +76,7 @@ class MissionCompleted:
 
 
 @dataclass
-class JarvisAgentTaskStarted:
+class NexusAgentTaskStarted:
     timestamp_ns: int = 5_000
     summary: str = "Implementiert F4-Pipeline"
     utterance: str = "leak me"  # must NOT pass through
@@ -84,7 +84,7 @@ class JarvisAgentTaskStarted:
 
 
 @dataclass
-class JarvisAgentTaskCompleted:
+class NexusAgentTaskCompleted:
     timestamp_ns: int = 6_000
     summary: str = "Done"
     success: bool = True
@@ -184,9 +184,9 @@ def test_minimal_blocks_mission_started() -> None:
     assert result is None
 
 
-def test_minimal_blocks_jarvis_agent() -> None:
-    """'minimal' blocks Jarvis-Agent events (only allowed from 'detailed')."""
-    event = JarvisAgentTaskStarted()
+def test_minimal_blocks_nexus_agent() -> None:
+    """'minimal' blocks Nexus-Agent events (only allowed from 'detailed')."""
+    event = NexusAgentTaskStarted()
     result = StatusFilter.filter(event, "minimal")
     assert result is None
 
@@ -213,22 +213,22 @@ def test_standard_passes_mission_completed_with_success() -> None:
     assert "cost_usd" not in result.fields
 
 
-def test_standard_blocks_jarvis_agent() -> None:
-    """'standard' blocks JarvisAgentTaskStarted."""
-    event = JarvisAgentTaskStarted()
+def test_standard_blocks_nexus_agent() -> None:
+    """'standard' blocks NexusAgentTaskStarted."""
+    event = NexusAgentTaskStarted()
     result = StatusFilter.filter(event, "standard")
     assert result is None
 
 
-def test_detailed_passes_jarvis_agent_with_summary_only() -> None:
-    """'detailed' lets JarvisAgentTaskStarted through, BUT only the summary field.
+def test_detailed_passes_nexus_agent_with_summary_only() -> None:
+    """'detailed' lets NexusAgentTaskStarted through, BUT only the summary field.
 
     CRITICAL: utterance + private_secret on the event must NOT pass through.
     """
-    event = JarvisAgentTaskStarted()
+    event = NexusAgentTaskStarted()
     result = StatusFilter.filter(event, "detailed")
     assert result is not None
-    assert result.event_type == "JarvisAgentTaskStarted"
+    assert result.event_type == "NexusAgentTaskStarted"
     assert result.fields == {"summary": "Implementiert F4-Pipeline"}
     assert "utterance" not in result.fields
     assert "private_secret" not in result.fields
@@ -236,7 +236,7 @@ def test_detailed_passes_jarvis_agent_with_summary_only() -> None:
 
 def test_no_data_leak_via_unknown_field() -> None:
     """Made-up fields on the event do NOT leak — the filter is whitelist-only."""
-    event = JarvisAgentTaskStarted()
+    event = NexusAgentTaskStarted()
     result = StatusFilter.filter(event, "detailed")
     assert result is not None
     # Only summary may pass through
@@ -251,8 +251,8 @@ def test_detailed_passes_voice_session_ended() -> None:
     assert result.timestamp_ns == 2_000
 
 
-def test_detailed_passes_jarvis_agent_completed() -> None:
-    event = JarvisAgentTaskCompleted()
+def test_detailed_passes_nexus_agent_completed() -> None:
+    event = NexusAgentTaskCompleted()
     result = StatusFilter.filter(event, "detailed")
     assert result is not None
     assert result.fields == {"summary": "Done", "success": True}

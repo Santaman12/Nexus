@@ -17,7 +17,7 @@ essentials), AP-21/AP-22 (capability gating, cross-family fallback).
 
 **Do not add a second provider system. Add user-defined provider *instances*
 that are synthesized into the four registries the codebase already treats as
-single sources of truth.** A custom provider is a row in a new `jarvis.toml`
+single sources of truth.** A custom provider is a row in a new `nexus.toml`
 table, `[brain.custom_providers.<id>]`, that names an **adapter kind** (which
 wire protocol to speak), a **base URL**, and a **credential slot**. Six small
 "overlay" seams make every existing lookup — `get_spec()`,
@@ -47,18 +47,18 @@ brain reads.
 
 | # | Gate | Location | Failure when the id is unknown |
 |---|------|----------|-------------------------------|
-| G1 | `PROVIDERS` frozen tuple → `get_spec()` | `jarvis/ui/web/provider_spec.py:520+` | `get_spec()` → `None`; `PUT /api/tool-model` 404 `unknown_provider`; `PUT /providers/{id}/base-url` 404; card never rendered |
-| G2 | `ALLOWED_SECRET_KEYS` (derived from `jarvis.setup.wizard.SECRETS`) | `jarvis/ui/web/provider_routes.py:54` | `POST /api/secrets/{key}` 404 — the key cannot even be stored |
-| G3 | `PROVIDER_SECRET_CANDIDATES` dict | `jarvis/core/config.py:132` | `get_provider_secret(custom_id)` → `""`; `resolve_provider_endpoint()` returns a credential-less endpoint |
-| G4 | entry-point registries (`jarvis.brain`, `jarvis.realtime`) | `jarvis/brain/provider_registry.py`, `jarvis/core/registry.py` | `BrainProviderRegistry.instantiate()` raises `KeyError`; realtime `list_plugins()` never yields the id. Entry points are fixed at `pip install` time — a user cannot add one at runtime |
+| G1 | `PROVIDERS` frozen tuple → `get_spec()` | `nexus/ui/web/provider_spec.py:520+` | `get_spec()` → `None`; `PUT /api/tool-model` 404 `unknown_provider`; `PUT /providers/{id}/base-url` 404; card never rendered |
+| G2 | `ALLOWED_SECRET_KEYS` (derived from `nexus.setup.wizard.SECRETS`) | `nexus/ui/web/provider_routes.py:54` | `POST /api/secrets/{key}` 404 — the key cannot even be stored |
+| G3 | `PROVIDER_SECRET_CANDIDATES` dict | `nexus/core/config.py:132` | `get_provider_secret(custom_id)` → `""`; `resolve_provider_endpoint()` returns a credential-less endpoint |
+| G4 | entry-point registries (`nexus.brain`, `nexus.realtime`) | `nexus/brain/provider_registry.py`, `nexus/core/registry.py` | `BrainProviderRegistry.instantiate()` raises `KeyError`; realtime `list_plugins()` never yields the id. Entry points are fixed at `pip install` time — a user cannot add one at runtime |
 
 Two more surfaces reject it *by construction*, not by lookup:
 
-- `jarvis/missions/workers/api_agent_worker.py:97-112` — `_BRAIN_BY_PROVIDER` is
+- `nexus/missions/workers/api_agent_worker.py:97-112` — `_BRAIN_BY_PROVIDER` is
   a literal dict; `supports_api_agent_worker()` returns `False` for anything
   else, so a custom provider silently cannot run a mission worker.
-- `jarvis/plugins/realtime/openai_realtime.py:1052` and
-  `jarvis/plugins/realtime/gemini_live.py:452` — both construct their SDK client
+- `nexus/plugins/realtime/openai_realtime.py:1052` and
+  `nexus/plugins/realtime/gemini_live.py:452` — both construct their SDK client
   with `api_key=` only. There is **no** `base_url` parameter anywhere on the
   realtime path, and `resolve_provider_endpoint()` is never called there. The
   realtime tier is the one tier with zero endpoint indirection today.
@@ -76,11 +76,11 @@ has no alias entry — which is exactly the custom case.
 ## 3. The model: a custom provider is an *instance of an adapter*
 
 A user does not write a plugin. They pick one of a small closed set of **adapter
-kinds** — the wire protocols Jarvis already implements — and supply the
+kinds** — the wire protocols Nexus already implements — and supply the
 instance data.
 
 ```
-adapter kind (closed enum, ships with Jarvis)   +   instance data (user)
+adapter kind (closed enum, ships with Nexus)   +   instance data (user)
 ─────────────────────────────────────────────       ────────────────────
 openai-chat        → _openai_base.stream_complete   id, label
 anthropic-messages → _anthropic_base                base_url
@@ -98,7 +98,7 @@ the declared capabilities. A custom provider called `acme-proxy` speaking
 **Why an enum and not "just a URL":** the four wire protocols differ in
 authentication header, base-URL convention (`/v1` included or not), streaming
 frame shape, and tool-call encoding. `_ENDPOINTS` in
-`jarvis/brain/model_catalog.py:110` already documents these conventions per
+`nexus/brain/model_catalog.py:110` already documents these conventions per
 provider; the adapter kind is that knowledge made selectable.
 
 ### 3.1 Adapter kind is a five-layer value — treat it as one
@@ -109,7 +109,7 @@ the five-layer pattern **preemptively** (AGENTS.md §5), with one source of trut
 and a parity test:
 
 ```
-jarvis/core/provider_adapters.py :: ADAPTERS          (Python, canonical)
+nexus/core/provider_adapters.py :: ADAPTERS          (Python, canonical)
     ↓ exported by GET /api/providers/custom/adapters   (REST)
     ↓ typed in  src/lib/customProviderApi.ts           (TS union, generated-checked)
     ↓ rendered  CustomProviderDialog                   (UI select)
@@ -120,10 +120,10 @@ tests/unit/core/test_adapter_kind_parity.py            (parity gate)
 
 ## 4. State schema
 
-### 4.1 Python — `jarvis/core/config.py`
+### 4.1 Python — `nexus/core/config.py`
 
 ```python
-# jarvis/core/provider_adapters.py  (new, tiny, import-light — AP-26)
+# nexus/core/provider_adapters.py  (new, tiny, import-light — AP-26)
 AdapterKind = Literal[
     "openai-chat",         # OpenAI Chat-Completions wire format (vLLM, LM Studio,
                            # LiteLLM, Together, DeepSeek, Fireworks, most proxies)
@@ -150,7 +150,7 @@ class AdapterDescriptor:
 ```
 
 ```python
-# jarvis/core/config.py
+# nexus/core/config.py
 class CustomProviderConfig(BaseModel):
     """One user-registered provider instance."""
     model_config = ConfigDict(extra="allow")   # AP-16: forward-compatible
@@ -274,11 +274,11 @@ import or on the startup critical path (AP-26).
 
 ### S1 — Spec overlay: `get_spec()` sees custom rows
 
-`jarvis/ui/web/provider_spec.py` gets a synthesizer. `PROVIDERS` stays exactly as
+`nexus/ui/web/provider_spec.py` gets a synthesizer. `PROVIDERS` stays exactly as
 it is; every *consumer* moves from the tuple to a function.
 
 ```python
-# jarvis/ui/web/provider_spec.py
+# nexus/ui/web/provider_spec.py
 def custom_specs(config=None) -> tuple[ProviderSpec, ...]:
     """Synthesize a ProviderSpec for every enabled [brain.custom_providers.*]."""
     out = []
@@ -294,9 +294,9 @@ def custom_specs(config=None) -> tuple[ProviderSpec, ...]:
             secret_keys=(row.secret_slot,) if row.secret_slot else (),
             dashboard_url=None,
             credential_help=(
-                f"Your own {ad.label} endpoint. Jarvis sends requests to the "
+                f"Your own {ad.label} endpoint. Nexus sends requests to the "
                 f"server URL below using the {ad.label} wire format. The API key "
-                f"is stored in your OS credential store, never in jarvis.toml."
+                f"is stored in your OS credential store, never in nexus.toml."
             ),
             brain_switchable=(row.tier == "brain"),
             supports_base_url=True,                   # always editable
@@ -334,7 +334,7 @@ rows store their URL in `cfg.brain.custom_providers[id].base_url`. Two options;
 row when the id is custom, and the resolver falls back:
 
 ```python
-# jarvis/core/config.py :: resolve_provider_endpoint, after the team-proxy branch
+# nexus/core/config.py :: resolve_provider_endpoint, after the team-proxy branch
     override = None
     prov = cfg_obj.brain.providers.get(provider_id)
     if prov is not None and prov.base_url:
@@ -357,7 +357,7 @@ listed in `team_proxy.local_providers`.
 one. Keep the dict as the built-in table; add a resolver:
 
 ```python
-# jarvis/core/config.py
+# nexus/core/config.py
 def provider_secret_candidates(provider: str, config=None) -> tuple[tuple[str, str], ...]:
     builtin = PROVIDER_SECRET_CANDIDATES.get(provider)
     if builtin:
@@ -376,7 +376,7 @@ def get_provider_secret(provider: str) -> str:
 And G2 opens by widening the allowlist to spec-derived slots:
 
 ```python
-# jarvis/ui/web/provider_routes.py
+# nexus/ui/web/provider_routes.py
 def _allowed_secret_keys() -> frozenset[str]:
     """Wizard slots + every slot declared by a spec, incl. custom rows."""
     return frozenset(s.key for s in WIZARD_SECRETS) | all_secret_keys()
@@ -419,7 +419,7 @@ class LocalOpenAIBrain:
 Then the registry resolves custom ids to a *bound* adapter:
 
 ```python
-# jarvis/brain/provider_registry.py
+# nexus/brain/provider_registry.py
 class BrainProviderRegistry:
     def available(self) -> list[str]:
         self._load()
@@ -462,7 +462,7 @@ the base class declares.
 This is the largest genuinely-new piece, because the realtime tier has no
 endpoint indirection at all today.
 
-**`jarvis/plugins/realtime/openai_realtime.py`:**
+**`nexus/plugins/realtime/openai_realtime.py`:**
 
 ```python
 class OpenAIRealtimeProvider:
@@ -502,11 +502,11 @@ and `client`, never a hostname. The session's rebuild path
 the custom endpoint survives a mid-call transport rebuild — verify this
 explicitly in test, it is the subtle failure mode.
 
-**`jarvis/plugins/realtime/gemini_live.py`:** same shape, different SDK call —
+**`nexus/plugins/realtime/gemini_live.py`:** same shape, different SDK call —
 `genai.Client(api_key=..., http_options=types.HttpOptions(base_url=ep.base_url))`.
 
-**`jarvis/realtime/factory.py`:** `_configured_provider_ids` currently intersects
-with `list_plugins("jarvis.realtime")`, which is entry-point-only. Widen it:
+**`nexus/realtime/factory.py`:** `_configured_provider_ids` currently intersects
+with `list_plugins("nexus.realtime")`, which is entry-point-only. Widen it:
 
 ```python
 def _installed_realtime_ids(cfg) -> list[str]:
@@ -594,30 +594,30 @@ model field in the UI — honest, not broken.
 
 ## 6. REST surface
 
-New router section in `jarvis/ui/web/provider_routes.py` (keeps the existing
+New router section in `nexus/ui/web/provider_routes.py` (keeps the existing
 `providers` tag, so CLI coverage is automatic per the CLI-first mandate):
 
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
 | `GET` | `/api/providers/custom/adapters` | The adapter catalog (the enum + its help text) | Powers the UI dropdown; the parity source for the TS union |
 | `GET` | `/api/providers/custom` | List custom rows (never returns key values) | Masked preview via existing `masked_secret_preview` |
-| `POST` | `/api/providers/custom` | Create a row | `x-jarvis-dangerous: True` |
-| `PATCH` | `/api/providers/custom/{id}` | Update label / base URL / models / capabilities | `x-jarvis-dangerous: True` |
-| `DELETE` | `/api/providers/custom/{id}` | Remove the row **and** its keyring slot | `x-jarvis-dangerous: True`; 409 if the id is an active tier |
+| `POST` | `/api/providers/custom` | Create a row | `x-nexus-dangerous: True` |
+| `PATCH` | `/api/providers/custom/{id}` | Update label / base URL / models / capabilities | `x-nexus-dangerous: True` |
+| `DELETE` | `/api/providers/custom/{id}` | Remove the row **and** its keyring slot | `x-nexus-dangerous: True`; 409 if the id is an active tier |
 | `POST` | `/api/providers/custom/{id}/probe` | One live round-trip against the endpoint | Reuses the existing `POST /providers/{id}/test` machinery |
 
 The existing `POST /api/secrets/{slot}` handles the key — no new secret route.
 
-**Curated CLI commands** (`docs/jarvis-cli.md`, per the generate-cli-command
+**Curated CLI commands** (`docs/nexus-cli.md`, per the generate-cli-command
 checklist):
 
 ```
-jarvis provider custom list
-jarvis provider custom add --id acme-proxy --adapter openai-chat \
+nexus provider custom list
+nexus provider custom add --id acme-proxy --adapter openai-chat \
        --base-url https://llm.acme.internal/v1 --label "Acme internal gateway"
-jarvis provider custom set-key acme-proxy      # prompts; never an argv value
-jarvis provider custom probe acme-proxy
-jarvis provider custom remove acme-proxy
+nexus provider custom set-key acme-proxy      # prompts; never an argv value
+nexus provider custom probe acme-proxy
+nexus provider custom remove acme-proxy
 ```
 
 `set-key` reads the secret from a TTY prompt or stdin, never from `argv` — an
@@ -802,7 +802,7 @@ New i18n keys (English source, all supported locales per §1 of AGENTS.md):
 | Realtime model + voice pick | `PUT /providers/{id}/realtime-options` | S1 |
 | Wiki / awareness provider chain | `memory/wiki/provider_chain.py` | S2, S3 (already calls `resolve_provider_endpoint`) |
 
-Note the brain tier stays **locked against Jarvis-initiated switching**
+Note the brain tier stays **locked against Nexus-initiated switching**
 (`switch_provider.py:102-121`) — a custom provider does not change that. The user
 selects it in the app or via the CLI; the assistant never switches its own brain.
 
@@ -813,7 +813,7 @@ selects it in the app or via the CLI; the assistant never switches its own brain
 | Concern | Decision |
 |---|---|
 | **AP-2** — no secrets via voice/chat | Custom provider CRUD is REST/UI/CLI only. The `switch-provider` tool may *select* a custom provider (it already only takes an id); it may never create one or set a key. Nothing in the tool broker exports the custom-provider routes to a worker (config-mutation tools are never exported, ADR-0025). |
-| **AP-12** — no keys in `jarvis.toml` | The row stores a slot *name*; the value goes through `set_secret` → keyring → ENV → `.env` → 0600 file. A `POST /providers/custom` body carrying an `api_key` field is rejected at the schema level, not silently persisted. |
+| **AP-12** — no keys in `nexus.toml` | The row stores a slot *name*; the value goes through `set_secret` → keyring → ENV → `.env` → 0600 file. A `POST /providers/custom` body carrying an `api_key` field is rejected at the schema level, not silently persisted. |
 | **AP-7** — atomic config writes | All writes go through a new `config_writer.set_custom_provider()` / `delete_custom_provider()` following the existing lock + tempfile + BOM discipline. Never a direct TOML write. |
 | **AP-16** — self-mod pre-validate | `CustomProviderConfig` carries `ConfigDict(extra="allow")`, and `BrainConfig.custom_providers` is a plain dict field, so an unknown future key never fails pre-validate and bricks boot. |
 | **AP-21 / AP-22** | The runtime branches on `adapter` + declared capabilities, never on the custom id. A custom provider participates in the normal key-aware fallback chain and can be crossed *from* and *to*. The UI warns when a custom provider is the sole entry across primary/deep/router (same-family brick). |
@@ -847,7 +847,7 @@ selects it in the app or via the CLI; the assistant never switches its own brain
 | `tests/unit/core/test_adapter_kind_parity.py` | Python enum ≡ REST payload ≡ TS union ≡ UI options (BUG-008 class, five-layer) |
 | `tests/unit/core/test_custom_provider_config.py` | id regex, collision with built-ins, base-URL validation, header denylist, `extra="allow"` round-trip |
 | `tests/unit/core/test_provider_endpoint.py` (extend) | custom `base_url` override; team proxy still wins; `local_providers` opt-out |
-| `tests/unit/web/test_custom_provider_routes.py` | CRUD, 409 on active-tier delete, secret slot allowlist widening, `x-jarvis-dangerous` metadata |
+| `tests/unit/web/test_custom_provider_routes.py` | CRUD, 409 on active-tier delete, secret slot allowlist widening, `x-nexus-dangerous` metadata |
 | `tests/unit/brain/test_custom_provider_registry.py` | `available()` / `get_class()` / `instantiate()` for custom ids; capability flags reach the instance |
 | `tests/unit/brain/test_routing.py` (extend) | a custom provider as tool model / router tier; `ROUTER_TOOLS` unchanged (ADR-0011) |
 | `tests/unit/realtime/test_custom_realtime_endpoint.py` | `base_url` reaches `AsyncOpenAI` / `genai.Client`; **survives `_rebuild_transport`**; keyless custom realtime is skipped, not crashed |
@@ -883,7 +883,7 @@ the honest tool-incapable failure preserved.
 
 **W5 — Frontend + CLI + docs.** `customProviderApi.ts`,
 `CustomProviderDialog`, `ApiKeysView` hooks, i18n keys in all locales, curated
-CLI commands, `docs/jarvis-cli.md` + `docs/commands-reference.md` regeneration,
+CLI commands, `docs/nexus-cli.md` + `docs/commands-reference.md` regeneration,
 and an ADR (next free number: **ADR-0032**) recording the adapter-instance
 decision and the rejected alternatives.
 
@@ -895,10 +895,10 @@ protocol risk, because it is the first endpoint indirection on the realtime path
 
 ## 12. Explicitly out of scope
 
-- `jarvis/missions/workers/api_agent_tools.py` — worker tool security stays as
+- `nexus/missions/workers/api_agent_tools.py` — worker tool security stays as
   is; custom providers change *which model* runs the loop, never *which tools*
   it may call.
-- `jarvis/realtime/tools.py` — realtime tool dispatch is credential-free and
+- `nexus/realtime/tools.py` — realtime tool dispatch is credential-free and
   provider-neutral; it needs no change and must not learn about custom
   credentials.
 - Refactoring the built-in `PROVIDERS` tuple into config. The static catalog

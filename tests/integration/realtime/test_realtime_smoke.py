@@ -1,6 +1,6 @@
 """Task 10 — end-to-end smoke test for the realtime provider.
 
-Requires explicit JARVIS_RUN_LIVE_REALTIME_TESTS=1 opt-in before reading a key.
+Requires explicit NEXUS_RUN_LIVE_REALTIME_TESTS=1 opt-in before reading a key.
 Self-skips cleanly when no OpenAI key is configured (CI / a fresh install
 without a key must never fail here — AP-23). With a key present it opens a
 real duplex session, drains one event with a timeout, and closes cleanly.
@@ -12,12 +12,12 @@ import os
 
 import pytest
 
-from jarvis.core.config import get_provider_secret
+from nexus.core.config import get_provider_secret
 
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        os.environ.get("JARVIS_RUN_LIVE_REALTIME_TESTS") != "1",
+        os.environ.get("NEXUS_RUN_LIVE_REALTIME_TESTS") != "1",
         reason="live realtime calls require explicit opt-in",
     ),
 ]
@@ -26,7 +26,7 @@ pytestmark = [
 @pytest.mark.asyncio
 async def test_can_open_duplex_session_returns_a_bool():
     """Keyless-safe: the capability probe must never raise, key or no key."""
-    from jarvis.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
+    from nexus.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
 
     prov = OpenAIRealtimeProvider(api_key=get_provider_secret("openai"))
     assert isinstance(await prov.can_open_duplex_session(), bool)
@@ -34,8 +34,8 @@ async def test_can_open_duplex_session_returns_a_bool():
 
 @pytest.mark.asyncio
 async def test_open_and_close_a_real_session():
-    from jarvis.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
-    from jarvis.realtime.protocol import RealtimeSessionConfig
+    from nexus.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
+    from nexus.realtime.protocol import RealtimeSessionConfig
 
     key = get_provider_secret("openai")
     if not key:

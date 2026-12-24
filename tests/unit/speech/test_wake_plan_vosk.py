@@ -14,8 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.speech.wake_constants import resolve_vosk_model_path
-from jarvis.speech.wake_phrase import resolve_wake_plan
+from nexus.speech.wake_constants import resolve_vosk_model_path
+from nexus.speech.wake_phrase import resolve_wake_plan
 
 
 @dataclass
@@ -43,7 +43,7 @@ def _cfg(phrase: str = "Hey Nova", engine: str = "auto", custom: str = "") -> Si
 @pytest.fixture()
 def vosk_model_dir(tmp_path, monkeypatch) -> Path:
     """A minimal on-disk layout resolve_vosk_model_path accepts (am/ subdir)."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     model = tmp_path / "wake_models" / "vosk" / "de" / "vosk-model-small-de-0.15"
     (model / "am").mkdir(parents=True)
     return model
@@ -70,11 +70,11 @@ def test_auto_picks_vosk_for_arbitrary_phrase(vosk_model_dir) -> None:
     assert plan.verify_prefix is False  # the provider's own confirm handles it
 
 
-def test_jarvis_phrase_runs_on_vosk_like_any_other_word(vosk_model_dir) -> None:
-    # Design 2026-07-07: no bundled model exists — "Hey Jarvis" is served by
+def test_nexus_phrase_runs_on_vosk_like_any_other_word(vosk_model_dir) -> None:
+    # Design 2026-07-07: no bundled model exists — "Hey Nexus" is served by
     # the same any-word vosk engine as every other phrase.
     plan = resolve_wake_plan(
-        _cfg(phrase="Hey Jarvis"),
+        _cfg(phrase="Hey Nexus"),
         local_whisper_available=True,
         language="de",
         vosk_available=True,
@@ -84,7 +84,7 @@ def test_jarvis_phrase_runs_on_vosk_like_any_other_word(vosk_model_dir) -> None:
 
 def test_explicit_vosk_engine_forces_vosk(vosk_model_dir) -> None:
     plan = resolve_wake_plan(
-        _cfg(phrase="Hey Jarvis", engine="vosk_kws"),
+        _cfg(phrase="Hey Nexus", engine="vosk_kws"),
         local_whisper_available=True,
         language="de",
         vosk_available=True,
@@ -151,9 +151,9 @@ def test_set_wake_plan_vosk_keeps_unverified_candidates_internal(
     vosk_model_dir,
 ) -> None:
     """Live-apply must not expose noisy grammar hits to the visible overlay."""
-    from jarvis.core.bus import EventBus
-    from jarvis.plugins.wake.vosk_kws_provider import VoskKwsProvider
-    from jarvis.speech.pipeline import SpeechPipeline
+    from nexus.core.bus import EventBus
+    from nexus.plugins.wake.vosk_kws_provider import VoskKwsProvider
+    from nexus.speech.pipeline import SpeechPipeline
 
     pipe = SpeechPipeline(
         tts=_FakeTTS(), bus=EventBus(),
@@ -174,9 +174,9 @@ def test_constructor_wake_plan_keeps_unverified_candidates_internal(
     vosk_model_dir,
 ) -> None:
     """The initial construction path has the same confirmed-wake boundary."""
-    from jarvis.core.bus import EventBus
-    from jarvis.plugins.wake.vosk_kws_provider import VoskKwsProvider
-    from jarvis.speech.pipeline import SpeechPipeline
+    from nexus.core.bus import EventBus
+    from nexus.plugins.wake.vosk_kws_provider import VoskKwsProvider
+    from nexus.speech.pipeline import SpeechPipeline
 
     plan = resolve_wake_plan(
         _cfg(), local_whisper_available=False, language="de", vosk_available=True
@@ -199,8 +199,8 @@ def test_set_wake_plan_vosk_arms_the_provider(vosk_model_dir) -> None:
     # vosk_kws but the detector flag stayed off (OWW=off in the ready log), so
     # the wake was silently dead. The vosk provider rides the OWW slot/loop —
     # arming it must flip the flag on.
-    from jarvis.plugins.wake.vosk_kws_provider import VoskKwsProvider
-    from jarvis.speech.pipeline import SpeechPipeline
+    from nexus.plugins.wake.vosk_kws_provider import VoskKwsProvider
+    from nexus.speech.pipeline import SpeechPipeline
 
     pipe = SpeechPipeline(
         tts=_FakeTTS(), bus=None,

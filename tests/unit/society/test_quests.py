@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.society.capabilities import CapabilityKind, CapabilityRow
-from jarvis.society.events import MsgType, QuestState, SocietyEnvelope, Tier
-from jarvis.society.quests import GENERALIST, choose_taker, quest_title
-from jarvis.society.roster import AgentRecord
-from jarvis.society.runtime import SocietyRuntime
+from nexus.society.capabilities import CapabilityKind, CapabilityRow
+from nexus.society.events import MsgType, QuestState, SocietyEnvelope, Tier
+from nexus.society.quests import GENERALIST, choose_taker, quest_title
+from nexus.society.roster import AgentRecord
+from nexus.society.runtime import SocietyRuntime
 
 
 def _cap(cap_id: str, label: str, *, connected: bool = True) -> CapabilityRow:
@@ -98,8 +98,8 @@ async def test_name_in_the_quest_wins_without_focus(rt: SocietyRuntime):
 
 
 async def test_the_lead_never_takes_a_quest(rt: SocietyRuntime):
-    agents = await rt.roster.list()  # only Jarvis
-    choice = choose_taker("Jarvis, tidy the workshop", agents, CATALOG)
+    agents = await rt.roster.list()  # only Nexus
+    choice = choose_taker("Nexus, tidy the workshop", agents, CATALOG)
     assert choice.agent_id is None
     assert choice.forge is not None and choice.forge["name"] == GENERALIST["name"]
     assert choice.reason == "forged:generalist"

@@ -5,21 +5,21 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from jarvis.core import config_writer
-from jarvis.core.config import AutostartConfig, JarvisConfig
+from nexus.core import config_writer
+from nexus.core.config import AutostartConfig, NexusConfig
 
 
 def test_default_enabled_is_true() -> None:
     # Approved design spec §5 ("default ON, user mandate"): on first boot the
-    # self-healing reconcile installs the entry so Jarvis launches at login.
+    # self-healing reconcile installs the entry so Nexus launches at login.
     # The Settings toggle is the off-switch; a headless host is a graceful
     # no-op regardless (supported=False), so default-on stays cloud-safe.
     assert AutostartConfig().enabled is True
-    assert JarvisConfig().autostart.enabled is True
+    assert NexusConfig().autostart.enabled is True
 
 
 def test_set_autostart_writes_bool(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("[brain]\nprimary = \"gemini\"\n", encoding="utf-8")
 
     config_writer.set_autostart(False, path=toml)
@@ -34,7 +34,7 @@ def test_set_autostart_writes_bool(tmp_path: Path) -> None:
 
 
 def test_set_autostart_preserves_bom(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text("﻿[ui]\ntray_enabled = true\n", encoding="utf-8")
     config_writer.set_autostart(True, path=toml)
     raw = toml.read_bytes()

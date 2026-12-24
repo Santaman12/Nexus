@@ -1,4 +1,4 @@
-# Personal Jarvis agent rules
+# Personal Nexus agent rules
 
 The binding rules for every coding agent in this repo — Claude Code, Codex,
 Gemini CLI, whichever. This is the whole rulebook; there is no longer a fuller
@@ -8,7 +8,7 @@ version to read first. Write everything here so it addresses ANY agent.
 reads it directly. Never add a `CLAUDE.md`, `.claude/CLAUDE.md` or
 `CLAUDE.local.md`: Claude Code then reads that file INSTEAD of this one
 (`scripts/ci/check_agents_md.py` blocks a tracked one). A Claude pane on a
-Jarvis account config dir sees `~/.claude/CLAUDE.md` as such a parent-dir file,
+Nexus account config dir sees `~/.claude/CLAUDE.md` as such a parent-dir file,
 so its Project instructions setting must be `claude-md-and-agents-md`.
 Edit `.agents/{agents,skills}/`; `.claude/{agents,skills}/` are compatibility
 copies because Claude Code does not discover subagents or skills under
@@ -24,23 +24,23 @@ These cost real bugs. Nothing catches them but you.
 
 - **Restore trap.** A fix works in tests and changes nothing after restart:
   live Python imports from elsewhere. New worktree → `pwsh scripts/preflight.ps1`,
-  then `python -c "import jarvis; print(jarvis.__file__)"`. (AP-8) Never
+  then `python -c "import nexus; print(nexus.__file__)"`. (AP-8) Never
   `pip install -e` from a linked worktree: that pin is the user's desktop app,
   and their next restart boots your branch with an empty `data/`. (BUG-219)
 - **The working tree is SHARED** with other agent sessions. Stage only YOUR
   paths — `git add -p` or an explicit pathspec, and `git commit --only -- <paths>`.
   `git add -A` sweeps someone else's half-finished work into your commit.
 - **A probe against the running app spends the user's real money.** Turns sent
-  to it (`/ws`, `jarvis` CLI, Telegram) bill their own keys: five scripted
+  to it (`/ws`, `nexus` CLI, Telegram) bill their own keys: five scripted
   test turns once cost $6.82 on a deep model. Send one turn, on a subscription
   or `tests/fakes/`, never a loop against a paid provider.
-- **`jarvis.toml` only through `jarvis/core/config_writer.py`** — lock, tempfile,
+- **`nexus.toml` only through `nexus/core/config_writer.py`** — lock, tempfile,
   BOM-safe. A raw write leaves the backend unbootable. (AP-7)
 - **Never share a native inference engine** (ctranslate2, ONNX) between callers.
   It wedges permanently and a timeout does NOT recover it: non-blocking
   per-instance lock + `recover()` that rebuilds a fresh model. (AP-24)
 - **Every `subprocess` passes `NO_WINDOW_CREATIONFLAGS`** from
-  `jarvis.core.process_utils`, and stdout is UTF-8 (Windows defaults cp1252). (AP-1)
+  `nexus.core.process_utils`, and stdout is UTF-8 (Windows defaults cp1252). (AP-1)
 - **Don't "clean up" the `openclaw` strings.** The external binary name and the
   read-time back-compat aliases are load-bearing; retired codenames stay dead
   everywhere else.
@@ -52,13 +52,13 @@ These cost real bugs. Nothing catches them but you.
   an app bug: N panes x M windows x 2 instances firing on one
   `visibilitychange` empties the OS ephemeral-port pool and NOTHING on the
   machine can connect for two minutes. Frontend goes through
-  `lib/connectBudget.ts`; a poll reuses a client from `jarvis/core/http_pool.py`.
+  `lib/connectBudget.ts`; a poll reuses a client from `nexus/core/http_pool.py`.
   (AP-33)
 - **No Windows Service** — SYSTEM has no microphone. (AP-17)
 - **Never gate a CI check on `isinstance` against an unpinned library.** Green
   locally, red in CI on the next release. Discriminate by capability. (AP-28)
 - **The desktop app is a WebView** — no F5, no console, no dev tools. A frontend
-  fix is `npm run build` in `jarvis/ui/web/frontend/` and nothing else; open
+  fix is `npm run build` in `nexus/ui/web/frontend/` and nothing else; open
   windows reload themselves (`src/lib/bundleWatch.ts`). Never end a frontend
   change by asking for a restart.
 - **Read `MEMORY.md`** (`~/.claude/projects/.../memory/`) before larger decisions.
@@ -74,22 +74,22 @@ the install base, and "works on my machine" is the defect. (AP-23)
 - **Nothing the user did not start may bill a key on its own.** Health dots
   come from real calls, never a paid probe. Once a subscription is connected,
   background work runs only on subscriptions or local models
-  (`jarvis/brain/background_policy.py`); a failing subscription makes it WAIT,
+  (`nexus/brain/background_policy.py`); a failing subscription makes it WAIT,
   never fall back to an API key. An agent's own memory updates run on that
   agent's seat. Idle once burned 5 EUR in three hours on wiki calls.
 - **Every OS**, including a headless `python:3.11-slim` with no GPU, audio or
   native API: base install + boot must succeed there. Extras group, environment
   marker or lazy import — whichever fits.
 - **Credentials are recoverable IN-APP** (keyring → ENV → file). Never make
-  someone hand-edit `jarvis.toml` or export a variable.
-- **Enumerate providers from the CODE** (`jarvis/core/config.py`,
-  `jarvis/realtime/factory.py`), never from this box's `jarvis.toml`.
+  someone hand-edit `nexus.toml` or export a variable.
+- **Enumerate providers from the CODE** (`nexus/core/config.py`,
+  `nexus/realtime/factory.py`), never from this box's `nexus.toml`.
 - **Everything committed is ENGLISH** — code, comments, docstrings, logs, commit
   messages. German only on the closed product surface: runtime voice/chat output,
   i18n files, speech-input vocabulary, and tests quoting them
   (`scripts/ci/german-allowlist.txt`, inline `i18n-allow`). Translate legacy
   German in files you touch. Runtime output language is decided ONCE per turn by
-  `jarvis/core/turn_language.py`; no layer re-derives it, all locales are equal.
+  `nexus/core/turn_language.py`; no layer re-derives it, all locales are equal.
 
 **Proportionality.** The agent owns the validation plan and chooses the smallest
 set of checks that can detect a plausible regression from the diff. State the
@@ -119,11 +119,11 @@ a PR appear green.
 
 ## 3. Architecture you must respect
 
-Higher layers reach lower ones only through `jarvis/core/protocols.py`; lateral
+Higher layers reach lower ones only through `nexus/core/protocols.py`; lateral
 traffic is `frozen=True` events on `EventBus` carrying `trace_id`. Plugins live
-under `jarvis/plugins/<group>/`, register via entry-points, import no `jarvis.*`
+under `nexus/plugins/<group>/`, register via entry-points, import no `nexus.*`
 (then `pip install -e . --no-deps`). Brain/STT/TTS/Harness are streaming-first.
-Secrets only via `get_secret` — never in code, `jarvis.toml`, or a commit, and
+Secrets only via `get_secret` — never in code, `nexus.toml`, or a commit, and
 voice/chat must never accept one (AP-2). Signing private keys live only in
 GitHub Actions secrets (AP-29). The router is a pure dispatcher over
 `ROUTER_TOOLS` (ADR-0011) and no spawn tool ever enters a worker set (AP-5/14);
@@ -154,7 +154,7 @@ new built-ins require PASS and release qualification uses the auth gate's
 
 The rest of the register, one line each, because code comments cite these
 numbers: never hardcode an Anthropic/Claude client (AP-6); keep awareness and
-wiki code off the voice critical path (AP-9); never put a key in `jarvis.toml`
+wiki code off the voice critical path (AP-9); never put a key in `nexus.toml`
 or commit `.env` (AP-12); never block on a watchdog reload to verify an atomic
 write (AP-13); never reintroduce a sub tier or `SUB_TOOLS` set — Wave 4 deleted
 it (AP-14); new `[phase6.*]` / `[memory.wiki.*]` keys need
@@ -165,7 +165,7 @@ transcript content (AP-27); a WebGL scene releases its context and survives
 losing it (AP-32); a reconnect without jitter and without a shared connect
 budget is an outage of the whole machine, not an app bug (AP-33); a macOS
 feature asks the OS at first use, from a user gesture, through
-`jarvis/platform/permission_service.py` — no preflight refuses before the OS was
+`nexus/platform/permission_service.py` — no preflight refuses before the OS was
 asked, nothing is asked at launch, nothing acts without a live grant, an agent
 never answers a system dialog (AP-35; `docs/macos-permissions.md`, ADR-0038).
 Detail and history for any of them: `docs/BUGS.md`.
@@ -180,7 +180,7 @@ reference is required. Existing runtime contracts stay binding.
 
 Commit each finished step (Conventional Commits). Use the coding agent's
 standard Git workflow: do not artificially leave completed work local, and do
-not wait for extra PersonalJarvis permission to commit, branch, push, or open
+not wait for extra PersonalNexus permission to commit, branch, push, or open
 a pull request. Once the scoped review and required checks pass, the agent may
 merge an ordinary authorized PR without another confirmation; a draft PR stays
 draft until its remaining work is done. `git pull --rebase --ff-only` first if
@@ -239,4 +239,4 @@ voice-ready path.
 [`docs/BUGS.md`](docs/BUGS.md) (symptom → cause) · `docs/adr/` ·
 [`docs/os-parity.md`](docs/os-parity.md) ·
 [`docs/macos-permissions.md`](docs/macos-permissions.md) ·
-[`docs/jarvis-cli.md`](docs/jarvis-cli.md).
+[`docs/nexus-cli.md`](docs/nexus-cli.md).

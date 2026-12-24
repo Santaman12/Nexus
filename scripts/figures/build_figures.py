@@ -23,7 +23,7 @@ Per target in ``contract.json``:
    ``SOURCES.md`` from what was built.
 
 Runs on Windows, macOS and Linux (Blender needs no display in ``-b`` mode). It
-never imports ``jarvis.*``: Blender ships its own interpreter.
+never imports ``nexus.*``: Blender ships its own interpreter.
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ sys.path.insert(0, str(HERE))
 import glb_tools as gt  # noqa: E402
 
 CONTRACT = json.loads((HERE / "contract.json").read_text(encoding="utf-8"))
-DEFAULT_OUT = REPO / "jarvis/ui/web/frontend/src/assets/society/figures"
-CATALOG_PATH = REPO / "jarvis/ui/web/frontend/src/components/society/figures/catalog.json"
+DEFAULT_OUT = REPO / "nexus/ui/web/frontend/src/assets/society/figures"
+CATALOG_PATH = REPO / "nexus/ui/web/frontend/src/components/society/figures/catalog.json"
 
 
 def log(msg: str) -> None:
@@ -240,8 +240,8 @@ def tag_origin(objects: list[bpy.types.Object]) -> dict[str, str]:
     """Remember which source object each polygon came from (per-mesh cell overrides)."""
     names: dict[str, str] = {}
     for n, obj in enumerate(objects):
-        attr = obj.data.attributes.get("jarvis_origin") or obj.data.attributes.new(
-            "jarvis_origin", "INT", "FACE"
+        attr = obj.data.attributes.get("nexus_origin") or obj.data.attributes.new(
+            "nexus_origin", "INT", "FACE"
         )
         for poly in obj.data.polygons:
             attr.data[poly.index].value = n
@@ -279,7 +279,7 @@ def reuv_to_palette(
     uv_layer = mesh.uv_layers.active
     if uv_layer is None:
         raise SystemExit(f"{obj.name} has no UV layer")
-    origin = mesh.attributes.get("jarvis_origin")
+    origin = mesh.attributes.get("nexus_origin")
     used: dict[str, int] = {}
     unmapped: dict[str, int] = {}
     hair_faces: list[int] = []
@@ -524,8 +524,8 @@ def finish_base(
     }
     if borrowed:
         extras["clips_from"] = borrowed["file"]
-    doc.setdefault("asset", {})["extras"] = {"jarvis_figure": extras}
-    doc["asset"]["generator"] = "Personal Jarvis build_figures.py"
+    doc.setdefault("asset", {})["extras"] = {"nexus_figure": extras}
+    doc["asset"]["generator"] = "Personal Nexus build_figures.py"
     gt.write_glb(glb_path, doc, glb.blob)
     log(
         f"finished {glb_path.name}: {glb_path.stat().st_size // 1024} KB, "
@@ -556,8 +556,8 @@ def finish_part(glb_path: Path, spec: dict, target: dict, source: dict, attach: 
         "two_sided": two_sided,
         "source": f"{source['name']} ({source['license']}) / {spec['object']}",
     }
-    doc.setdefault("asset", {})["extras"] = {"jarvis_part": extras}
-    doc["asset"]["generator"] = "Personal Jarvis build_figures.py"
+    doc.setdefault("asset", {})["extras"] = {"nexus_part": extras}
+    doc["asset"]["generator"] = "Personal Nexus build_figures.py"
     gt.write_glb(glb_path, doc, glb.blob)
     log(f"finished part {glb_path.name}: {glb_path.stat().st_size // 1024} KB, {tris} tris")
     return {"triangles": tris, "two_sided": two_sided}
@@ -889,14 +889,14 @@ def build_clip_library(source: dict, archetype: dict, out_dir: Path, make_rig) -
             entry["stride_m"] = round(gt.measure_stride(glb, anim, archetype["feet"]), 4)
         clips[name] = entry
     doc.setdefault("asset", {})["extras"] = {
-        "jarvis_clips": {
+        "nexus_clips": {
             "contract": CONTRACT["contract"],
             "archetype": source["clip_archetype"],
             "clips": clips,
             "source": clip_source_credit(source),
         }
     }
-    doc["asset"]["generator"] = "Personal Jarvis build_figures.py"
+    doc["asset"]["generator"] = "Personal Nexus build_figures.py"
     gt.write_glb(path, doc, glb.blob)
     log(f"clip library {path.name}: {path.stat().st_size // 1024} KB, clips {sorted(clips)}")
     return {"file": path.name, "clips": clips}

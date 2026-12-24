@@ -11,13 +11,13 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import ToolResult
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.runner import SkillRunner
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import ToolResult
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.runner import SkillRunner
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 
 class _FakeSpawnTool:
@@ -100,7 +100,7 @@ class _ProbeManager(BrainManager):
 
 def _make_manager(tools: dict[str, Any] | None = None) -> tuple[_ProbeManager, _RecordingExecutor]:
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     manager = _ProbeManager(
         config=config,

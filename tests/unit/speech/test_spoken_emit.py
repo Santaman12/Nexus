@@ -21,11 +21,11 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ListeningStarted, SpeechSpoken
-from jarvis.core.protocols import AudioChunk
-from jarvis.sessions.constants import SPOKEN_KINDS
-from jarvis.speech.pipeline import SpeechPipeline, _announcement_spoken_kind
+from nexus.core.bus import EventBus
+from nexus.core.events import ListeningStarted, SpeechSpoken
+from nexus.core.protocols import AudioChunk
+from nexus.sessions.constants import SPOKEN_KINDS
+from nexus.speech.pipeline import SpeechPipeline, _announcement_spoken_kind
 
 # --- minimal __new__ pipe for the pure _emit_spoken helper -----------------
 
@@ -242,7 +242,7 @@ async def test_on_announcement_forwards_detail_to_spoken() -> None:
     # A CU failure rides AnnouncementRequested(kind="completion") carrying the
     # optional technical `detail`; it must reach the recorded SpeechSpoken so
     # the transcript shows the exit code while the voice stays humanized.
-    from jarvis.core.events import AnnouncementRequested
+    from nexus.core.events import AnnouncementRequested
 
     bus = EventBus()
     captured = await _capture(bus)
@@ -269,7 +269,7 @@ async def test_on_announcement_emits_spoken_with_mapped_kind() -> None:
     # Announcements (skill output, mission completion, spawn ack, progress
     # nudge, flash preamble) reach TTS through _on_announcement, not _speak —
     # so they need their own emit, tagged from the AnnouncementRequested.kind.
-    from jarvis.core.events import AnnouncementRequested
+    from nexus.core.events import AnnouncementRequested
 
     bus = EventBus()
     captured = await _capture(bus)
@@ -296,9 +296,9 @@ async def test_end_to_end_voiced_phrase_reaches_the_session_store(tmp_path) -> N
     SessionRecorder on the same bus persists it, and it shows up in the session
     log — the literal user requirement ('everything the TTS speaks documented
     there')."""
-    from jarvis.core.events import VoiceSessionEnded, VoiceSessionStarted
-    from jarvis.sessions.recorder import SessionRecorder
-    from jarvis.sessions.store import SessionStore
+    from nexus.core.events import VoiceSessionEnded, VoiceSessionStarted
+    from nexus.sessions.recorder import SessionRecorder
+    from nexus.sessions.store import SessionStore
 
     store = SessionStore(tmp_path / "sessions.db")
     store.open()

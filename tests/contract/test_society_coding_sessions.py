@@ -7,21 +7,21 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide import agent_transcript, control, fleet_actions
-from jarvis.agentic_ide import session as sessions
-from jarvis.agentic_ide.control import CodingSessionControl
-from jarvis.agentic_ide.session import Registry, SessionError
-from jarvis.society.coding_tool import CodingSessionTool
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.surface import society_system_extra, society_tool_filter, society_tools
-from jarvis.workspace import agents
+from nexus.agentic_ide import agent_transcript, control, fleet_actions
+from nexus.agentic_ide import session as sessions
+from nexus.agentic_ide.control import CodingSessionControl
+from nexus.agentic_ide.session import Registry, SessionError
+from nexus.society.coding_tool import CodingSessionTool
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.surface import society_system_extra, society_tool_filter, society_tools
+from nexus.workspace import agents
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
 @pytest.fixture
 async def rig(tmp_path, monkeypatch):
-    from jarvis import agent_accounts
-    from jarvis.workspace import trust
+    from nexus import agent_accounts
+    from nexus.workspace import trust
 
     monkeypatch.setattr(trust, "ensure_trusted", lambda *args: [])
     monkeypatch.setattr(agent_accounts, "_store_path", lambda: tmp_path / "accounts.json")
@@ -235,9 +235,9 @@ async def test_unavailable_pty_and_invalid_project_do_not_spawn(rig, monkeypatch
 async def test_subscription_seat_gets_scoped_catalog_and_executor_gate(rig):
     from uuid import uuid4
 
-    from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-    from jarvis.core.protocols import SupervisorToolRequest, ToolResult
-    from jarvis.society.surface import coding_tool_for_session
+    from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+    from nexus.core.protocols import SupervisorToolRequest, ToolResult
+    from nexus.society.surface import coding_tool_for_session
 
     calls = []
     # The executor gate follows the agent's explicit Ask mode.
@@ -360,7 +360,7 @@ async def test_restore_preserves_workspace_and_pane_identity(rig, tmp_path):
 
 
 async def test_rest_composition_pins_workspace_and_persistent_pane(rig, tmp_path, monkeypatch):
-    from jarvis.ui.web import agentic_ide_routes as routes
+    from nexus.ui.web import agentic_ide_routes as routes
 
     first = await open_one(rig, tmp_path)
     second_path = tmp_path / "second"
@@ -380,7 +380,7 @@ async def test_rest_composition_pins_workspace_and_persistent_pane(rig, tmp_path
         return True
 
     monkeypatch.setattr(routes, "get_registry", lambda: rig[0])
-    from jarvis.agentic_ide import prompt_composer
+    from nexus.agentic_ide import prompt_composer
 
     monkeypatch.setattr(prompt_composer, "compose", compose)
     monkeypatch.setattr(rig[0], "_write_and_confirm", confirm)
@@ -396,7 +396,7 @@ async def test_rest_composition_pins_workspace_and_persistent_pane(rig, tmp_path
 
 
 async def test_new_registered_cli_is_discovered_and_can_open(rig, tmp_path, monkeypatch):
-    from jarvis.workspace import launch_picks
+    from nexus.workspace import launch_picks
 
     entry = agents.WorkspaceAgent(name="future-cli", display_name="Future CLI", needs_trust=False)
     monkeypatch.setitem(agents._AGENTS, entry.name, entry)
@@ -417,7 +417,7 @@ async def test_new_registered_cli_is_discovered_and_can_open(rig, tmp_path, monk
 
 
 async def test_plan_mode_cannot_use_subscription_gate(rig):
-    from jarvis.society.surface import coding_tool_for_session
+    from nexus.society.surface import coding_tool_for_session
 
     rig[3]._get_chat = lambda: SimpleNamespace(
         store=SimpleNamespace(
@@ -429,7 +429,7 @@ async def test_plan_mode_cannot_use_subscription_gate(rig):
 
 
 async def test_busy_terminal_is_not_given_another_assignment(rig, tmp_path, monkeypatch):
-    from jarvis.agentic_ide.activity import Reading
+    from nexus.agentic_ide.activity import Reading
 
     opened = await open_one(rig, tmp_path)
     monkeypatch.setattr(sessions.Terminal, "reading", lambda self: Reading("working", 1.0))
@@ -442,29 +442,29 @@ async def test_busy_terminal_is_not_given_another_assignment(rig, tmp_path, monk
 async def test_mcp_lists_the_tool_only_for_society_sessions(rig, monkeypatch):
     import mcp.types as types
 
-    from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-    from jarvis.mcp import jarvis_tools_server
-    from jarvis.society.surface import coding_tool_for_session
+    from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+    from nexus.mcp import nexus_tools_server
+    from nexus.society.surface import coding_tool_for_session
 
     gateway = BrainSupervisorToolGateway(
         SimpleNamespace(_tools={}),
         session_tool=coding_tool_for_session,
     )
-    monkeypatch.setattr(jarvis_tools_server, "_gateway", lambda: gateway)
-    server = jarvis_tools_server.build_server()
+    monkeypatch.setattr(nexus_tools_server, "_gateway", lambda: gateway)
+    server = nexus_tools_server.build_server()
     handler = server.request_handlers[types.ListToolsRequest]
-    token = jarvis_tools_server.CHAT_SESSION_REF.set(rig[5].session_id)
+    token = nexus_tools_server.CHAT_SESSION_REF.set(rig[5].session_id)
     try:
         result = await handler(types.ListToolsRequest(method="tools/list"))
         assert [tool.name for tool in result.root.tools] == ["coding-session"]
     finally:
-        jarvis_tools_server.CHAT_SESSION_REF.reset(token)
+        nexus_tools_server.CHAT_SESSION_REF.reset(token)
     result = await handler(types.ListToolsRequest(method="tools/list"))
     assert result.root.tools == []
 
 
 def test_account_discovery_reports_connection_without_credentials(monkeypatch):
-    from jarvis import agent_accounts
+    from nexus import agent_accounts
 
     monkeypatch.setattr(agent_accounts, "platforms", lambda: ("codex",))
     monkeypatch.setattr(agent_accounts, "active_ids", lambda: {"codex": "seat"})
@@ -492,11 +492,11 @@ def test_account_discovery_reports_connection_without_credentials(monkeypatch):
     ]
 
 
-async def test_jarvis_chat_receives_controller_without_becoming_a_coding_cli(rig, tmp_path):
-    from jarvis.agent_chat.runner_brain import kit_payload
+async def test_nexus_chat_receives_controller_without_becoming_a_coding_cli(rig, tmp_path):
+    from nexus.agent_chat.runner_brain import kit_payload
 
     session = SimpleNamespace(
-        session_id="lead-chat", surface="jarvis", permission_mode="ask", cwd=str(tmp_path),
+        session_id="lead-chat", surface="nexus", permission_mode="ask", cwd=str(tmp_path),
     )
     rig[3]._get_chat = lambda: SimpleNamespace(store=SimpleNamespace(
         get_session=lambda session_id: session if session_id == session.session_id else None,

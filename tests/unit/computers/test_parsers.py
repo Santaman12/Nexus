@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from jarvis.computers import cloud, local_vm
-from jarvis.computers.probe import parse_probe
+from nexus.computers import cloud, local_vm
+from nexus.computers.probe import parse_probe
 from tests.fakes.fake_ssh_server import LINUX_PROBE_OUTPUT
 
 MACOS_OUTPUT = """@@hostname
@@ -166,8 +166,8 @@ def test_multipass_parsers() -> None:
 
 
 def test_multipass_names_and_cloud_init() -> None:
-    assert local_vm.valid_name("jarvis-vm")
-    assert not local_vm.valid_name("Jarvis VM")
+    assert local_vm.valid_name("nexus-vm")
+    assert not local_vm.valid_name("Nexus VM")
     assert not local_vm.valid_name("-x")
     assert "ssh_authorized_keys:\n  - ssh-ed25519 AAAA test" in local_vm.cloud_init(
         "ssh-ed25519 AAAA test\n"

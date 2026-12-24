@@ -1,7 +1,7 @@
 """The native Ollama inventory, driven through the in-process fake server.
 
 What would lie if it broke: a download shown without its facts, an alias of
-Jarvis's own making shown as a user's model (or counted twice on disk), a
+Nexus's own making shown as a user's model (or counted twice on disk), a
 broken manifest blanking the whole table, an unload that quietly did
 nothing, a delete that reported success for a name the server never had.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain import ollama_inventory as inv
+from nexus.brain import ollama_inventory as inv
 from tests.fakes.fake_ollama_server import FakeOllamaServer
 
 ROOT = "http://localhost:11434"
@@ -42,14 +42,14 @@ def fake() -> FakeOllamaServer:
 @pytest.mark.parametrize(
     ("name", "hidden"),
     [
-        ("qwen3.5-4b-jarvis-ab12cd34", True),
-        ("qwen3.5-4b-jarvis-ab12cd34:latest", True),
+        ("qwen3.5-4b-nexus-ab12cd34", True),
+        ("qwen3.5-4b-nexus-ab12cd34:latest", True),
         ("qwen3.5:4b-voice-8k", True),
         ("qwen3.5:4b", False),
         ("gemma4:12b-it-qat", False),
         # Eight hex characters exactly — a user tag that merely contains
-        # "jarvis" is not ours.
-        ("my-jarvis-model:latest", False),
+        # "nexus" is not ours.
+        ("my-nexus-model:latest", False),
         ("", False),
     ],
 )
@@ -79,8 +79,8 @@ async def test_list_models_joins_tags_with_show_facts(fake: FakeOllamaServer) ->
     assert [m.name for m in models] == ["qwen3-embedding:4b", "qwen3.5:4b"]
 
 
-async def test_list_models_hides_jarvis_aliases_unless_asked(fake: FakeOllamaServer) -> None:
-    fake.add("qwen3.5-4b-jarvis-ab12cd34:latest", size=3_400_000_000)
+async def test_list_models_hides_nexus_aliases_unless_asked(fake: FakeOllamaServer) -> None:
+    fake.add("qwen3.5-4b-nexus-ab12cd34:latest", size=3_400_000_000)
     fake.add("qwen3.5:4b-voice-8k", size=3_400_000_000)
     visible = await inv.list_models(ROOT, transport=fake.transport())
     assert {m.name for m in visible} == {"qwen3.5:4b", "qwen3-embedding:4b"}
@@ -168,7 +168,7 @@ async def test_delete_removes_the_download_and_404s_afterwards(fake: FakeOllamaS
 
 async def test_disk_usage_counts_each_weight_once(fake: FakeOllamaServer) -> None:
     """An alias shares its weights with the base — counting it would double the total."""
-    fake.add("qwen3.5-4b-jarvis-ab12cd34:latest", size=3_400_000_000)
+    fake.add("qwen3.5-4b-nexus-ab12cd34:latest", size=3_400_000_000)
     assert await inv.disk_usage(ROOT, transport=fake.transport()) == (3_400_000_000 + 2_500_000_000)
 
 

@@ -5,8 +5,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import jarvis.ui.web.clipboard_routes as clipboard_routes
-from jarvis.ui.web.clipboard_routes import router as clipboard_router
+import nexus.ui.web.clipboard_routes as clipboard_routes
+from nexus.ui.web.clipboard_routes import router as clipboard_router
 
 
 def _client(*, native: bool) -> TestClient:
@@ -117,4 +117,4 @@ def test_empty_clipboard_is_a_successful_empty_read(
 def test_copy_route_declares_danger_metadata() -> None:
     schema = _client(native=True).app.openapi()
     operation = schema["paths"]["/api/clipboard/text"]["post"]
-    assert operation["x-jarvis-dangerous"] is True
+    assert operation["x-nexus-dangerous"] is True

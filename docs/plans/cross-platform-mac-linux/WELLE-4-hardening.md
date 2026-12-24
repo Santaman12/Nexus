@@ -18,8 +18,8 @@ and an elevation prompt. Wave 4 runs **one** sign-off pass on a real (or
 borrowed/rented) macOS box and a real Linux desktop, records an honest
 per-feature verdict (`live-verified <date> on <device>` vs
 `unverified-on-real-desktop`) into the plan docs, the README capability matrix,
-and CLAUDE.md, and runs the JARVIS-20 cross-platform benchmark (the scenario
-file `JARVIS-20-CROSSPLATFORM.md` is authored by a separate agent; this wave
+and CLAUDE.md, and runs the NEXUS-20 cross-platform benchmark (the scenario
+file `NEXUS-20-CROSSPLATFORM.md` is authored by a separate agent; this wave
 *executes* it and records results). No new feature code lands here — only the
 verification harness, the sign-off log, and the doc truth-up. This wave gates
 **EK-5** and the documentation half of **EK-6**.
@@ -39,22 +39,22 @@ verification harness, the sign-off log, and the doc truth-up. This wave gates
     the expected observation, and a `PASS`/`FAIL`/`N/A` field:
     - **UI-element-click (macOS):** grant Accessibility (System Settings ›
       Privacy & Security › Accessibility), run `signoff_probe.py --feature ax`,
-      confirm the foreground app's `AXTreeSource` (`jarvis/vision/ax_tree.py`)
+      confirm the foreground app's `AXTreeSource` (`nexus/vision/ax_tree.py`)
       returns non-empty `UIANode`s with canonical roles, then confirm a
       `click_element` by name lands. Verify the **degrade**: revoke the grant,
       confirm the English onboarding message fires and the loop falls back to the
       pixel path (AD-13).
     - **UI-element-click (Linux):** `apt install python3-pyatspi gir1.2-atspi-2.0`,
       ensure the AT-SPI bus is up, confirm `AtspiTreeSource`
-      (`jarvis/vision/atspi_tree.py`) returns a non-empty tree; then confirm the
+      (`nexus/vision/atspi_tree.py`) returns a non-empty tree; then confirm the
       bus-unavailable degrade message + pixel fallback.
     - **Orb (macOS):** launch the desktop app, confirm `TkColorKeyOverlay`
-      (`jarvis/overlay/surface.py`) renders a *transparent* orb (no magenta box).
+      (`nexus/overlay/surface.py`) renders a *transparent* orb (no magenta box).
     - **Orb (Linux):** confirm `LinuxBestEffortOverlay` transparency on a
       compositor, and confirm the `TrayOnlySurface` fallback shows a state-colored
       tray icon on Wayland / non-compositing.
     - **Hotkey capture (macOS):** grant Input-Monitoring, confirm the `pynput`
-      backend (`jarvis/trigger/backends/pynput.py`) actually receives the
+      backend (`nexus/trigger/backends/pynput.py`) actually receives the
       configured combo; confirm the "registered but zero events → grant
       Input-Monitoring" detection fires when the grant is missing (AD-8).
     - **Hotkey capture (Linux X11):** confirm capture; on Wayland confirm the
@@ -120,7 +120,7 @@ verification harness, the sign-off log, and the doc truth-up. This wave gates
 - **Acceptance criteria:**
   - `grep -n "Global-hotkey wake, Orb overlay" README.md` no longer shows "— | — | ✅" (the Linux/macOS cells now carry a badge, not a dash).
   - `grep -n "CI-verified\|live-verified\|unverified-on-real-desktop" README.md` matches in the capability-matrix section.
-  - `npm run build` is **not** required (docs only); `python -c "import jarvis"` still clean.
+  - `npm run build` is **not** required (docs only); `python -c "import nexus"` still clean.
 
 ### 4.4 — Update CLAUDE.md cross-platform status + supersession pointers
 
@@ -130,9 +130,9 @@ verification harness, the sign-off log, and the doc truth-up. This wave gates
   - CLAUDE.md's "Windows specifics" and "Optional power-user extras" framing
     currently treats Terminal/Hotkey/Orb/UI-element-click/Admin as Windows-only
     power-user extras. Add a paragraph (or a small table) recording that these are
-    now cross-platform behind the `jarvis/platform/` seam, with the per-feature
+    now cross-platform behind the `nexus/platform/` seam, with the per-feature
     verification status pointing at `SIGNOFF-LOG.md`, and reference ADR-0020
-    (which supersedes ADR-0001) and the `jarvis/platform/` capability module
+    (which supersedes ADR-0001) and the `nexus/platform/` capability module
     (AD-5).
   - Note the new dependency-grouping reality (AD-14): `pynput`+`ptyprocess` in
     `[desktop]`, `pyobjc-*` in `[desktop-macos]`, `pyatspi` as a distro
@@ -141,16 +141,16 @@ verification harness, the sign-off log, and the doc truth-up. This wave gates
     desktop extras; they remain opt-in and degrade gracefully (the new labels just
     say *which* of them now work on Mac/Linux, not that they are required).
 - **Acceptance criteria:**
-  - `grep -n "ADR-0020\|jarvis/platform\|SIGNOFF-LOG" CLAUDE.md` matches.
+  - `grep -n "ADR-0020\|nexus/platform\|SIGNOFF-LOG" CLAUDE.md` matches.
   - `grep -n "pyatspi" CLAUDE.md` matches (the "do not pip-install pyatspi" guidance is recorded, defending AD-14).
   - The doctrine's "base install boots on a headless `python:3.11-slim`" claim is unchanged and still true (no new base dependency was added — all ports are extras-gated).
 
-### 4.5 — Run the JARVIS-20 cross-platform benchmark + record results
+### 4.5 — Run the NEXUS-20 cross-platform benchmark + record results
 
-- **Reference (authored elsewhere):** `docs/plans/cross-platform-mac-linux/JARVIS-20-CROSSPLATFORM.md`
+- **Reference (authored elsewhere):** `docs/plans/cross-platform-mac-linux/NEXUS-20-CROSSPLATFORM.md`
   (the 20-scenario benchmark, written by a separate agent — this wave **runs** it,
   does not author it).
-- **Create:** `docs/plans/cross-platform-mac-linux/JARVIS-20-RESULTS.md` (the
+- **Create:** `docs/plans/cross-platform-mac-linux/NEXUS-20-RESULTS.md` (the
   per-OS scored results).
 - **Approach:**
   - Execute the 20 scenarios on each available platform: the maintainer's Windows
@@ -168,9 +168,9 @@ verification harness, the sign-off log, and the doc truth-up. This wave gates
   - Cross-link the results to the SIGNOFF-LOG so a reader sees both the manual
     sign-off and the scenario benchmark for each feature.
 - **Acceptance criteria:**
-  - `test -f docs/plans/cross-platform-mac-linux/JARVIS-20-RESULTS.md` exits 0 with a row per scenario per available OS.
+  - `test -f docs/plans/cross-platform-mac-linux/NEXUS-20-RESULTS.md` exits 0 with a row per scenario per available OS.
   - Zero `fail` rows that represent a crash or silent drop (a `fail` here is a release blocker per AD-OE6); every non-pass is explicitly `degraded-as-designed` with the reason.
-  - The results file references `JARVIS-20-CROSSPLATFORM.md` as its scenario source.
+  - The results file references `NEXUS-20-CROSSPLATFORM.md` as its scenario source.
 
 ### 4.6 — Close-out: confirm the full EK gate
 
@@ -199,7 +199,7 @@ depend on the harness (4.1) and on Waves 1-3 being merged. The natural split:
 - **One worktree, sequential:** 4.1 (harness) → 4.2 (run the manual sign-off on
   real devices) → 4.3 + 4.4 (doc labels, can be done together once 4.2 is in) →
   4.6 (close-out).
-- **Independent side-track:** 4.5 (run JARVIS-20) can proceed in parallel with
+- **Independent side-track:** 4.5 (run NEXUS-20) can proceed in parallel with
   4.3/4.4 once 4.2's devices are available — it shares the same hardware session
   but produces a separate results file.
 
@@ -216,7 +216,7 @@ Orb, Hotkey live capture, Admin elevation — carries a `live-verified <date> on
 `SIGNOFF-LOG.md`) and completes the documentation half of **EK-6** (CLAUDE.md +
 README capability matrix updated to reflect real cross-platform status, ADR-0020
 linked, import-cleanliness re-confirmed). It re-confirms **EK-1** (CI still green
-after the doc changes) and produces the JARVIS-20 cross-platform results that
+after the doc changes) and produces the NEXUS-20 cross-platform results that
 close out the plan's North Star.
 
 ## Dependencies on prior waves

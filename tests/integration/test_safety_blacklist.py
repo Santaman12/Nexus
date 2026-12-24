@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     SafetyBlacklistConfig,
     SafetyConfig,
     SafetyWhitelistConfig,
 )
-from jarvis.core.events import ActionDenied
-from jarvis.plugins.tool.run_shell import RunShellTool
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.core.events import ActionDenied
+from nexus.plugins.tool.run_shell import RunShellTool
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
 
 
 @pytest.mark.asyncio

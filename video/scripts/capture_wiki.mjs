@@ -77,7 +77,7 @@ async function shoot(call, out) {
 }
 
 async function main() {
-  const profile = mkdtempSync(join(tmpdir(), "jarvis-wiki-cap-"));
+  const profile = mkdtempSync(join(tmpdir(), "nexus-wiki-cap-"));
   const chrome = spawn(CHROME, [
     "--headless=new",
     `--remote-debugging-port=${PORT}`,

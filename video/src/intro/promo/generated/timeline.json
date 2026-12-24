@@ -10,7 +10,7 @@
         {
           "id": "hook_1",
           "kind": "narration",
-          "text": "This is Personal Jarvis — a free, open-source AI assistant that lives on your own computer.",
+          "text": "This is Personal Nexus — a free, open-source AI assistant that lives on your own computer.",
           "file": "vo-promo/hook_1.mp3",
           "localStart": 9,
           "dur": 167
@@ -62,7 +62,7 @@
         {
           "id": "voice_2",
           "kind": "narration",
-          "text": "Jarvis answers in under a second — completely hands-free.",
+          "text": "Nexus answers in under a second — completely hands-free.",
           "file": "vo-promo/voice_2.mp3",
           "localStart": 136,
           "dur": 103
@@ -76,7 +76,7 @@
         {
           "id": "agents_1",
           "kind": "narration",
-          "text": "Ask for something big, and Jarvis sends real background agents — like Claude Code — to do the work.",
+          "text": "Ask for something big, and Nexus sends real background agents — like Claude Code — to do the work.",
           "file": "vo-promo/agents_1.mp3",
           "localStart": 9,
           "dur": 178
@@ -172,7 +172,7 @@
         {
           "id": "outro_1",
           "kind": "narration",
-          "text": "Personal Jarvis. Free and open source.",
+          "text": "Personal Nexus. Free and open source.",
           "file": "vo-promo/outro_1.mp3",
           "localStart": 9,
           "dur": 89

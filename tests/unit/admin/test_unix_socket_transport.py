@@ -20,9 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.admin import unix_socket
-from jarvis.admin.transport import AdminTransport
-from jarvis.admin.unix_socket import UnixSocketTransport
+from nexus.admin import unix_socket
+from nexus.admin.transport import AdminTransport
+from nexus.admin.unix_socket import UnixSocketTransport
 
 
 class _FakeWriter:
@@ -45,7 +45,7 @@ def test_short_socket_address_is_preserved():
 
 @pytest.mark.skipif(sys.platform == "win32", reason="AF_UNIX paths are POSIX-only")
 def test_long_socket_address_is_shortened_deterministically(tmp_path):
-    requested = str(tmp_path / ("nested-" * 20) / "jarvis-admin.sock")
+    requested = str(tmp_path / ("nested-" * 20) / "nexus-admin.sock")
 
     first = UnixSocketTransport(requested).address
     second = UnixSocketTransport(requested).address
@@ -97,7 +97,7 @@ async def test_socket_file_is_0600_in_0700_dir(tmp_path):
 
     runtime_dir = tmp_path / "runtime"
     runtime_dir.mkdir(mode=0o700)
-    requested_path = str(runtime_dir / "jarvis-admin.sock")
+    requested_path = str(runtime_dir / "nexus-admin.sock")
     transport = UnixSocketTransport(requested_path)
     sock_path = transport.address
     runtime_dir = Path(sock_path).parent

@@ -14,10 +14,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-import jarvis.plugins.tts as tts_pkg
-from jarvis.plugins.tts.elevenlabs_tts import (
+import nexus.plugins.tts as tts_pkg
+from nexus.plugins.tts.elevenlabs_tts import (
     DEFAULT_MODEL,
-    JARVIS_VOICE_DANIEL,
+    NEXUS_VOICE_DANIEL,
     coerce_elevenlabs_model,
 )
 
@@ -78,7 +78,7 @@ def test_build_drops_cartesia_model_and_gemini_voice() -> None:
     assert inst._model == DEFAULT_MODEL
     assert inst._model.startswith("eleven")
     # The foreign Gemini voice name must NOT survive as a bogus ElevenLabs id.
-    assert inst._default_voice == JARVIS_VOICE_DANIEL
+    assert inst._default_voice == NEXUS_VOICE_DANIEL
     assert inst._default_voice != "Kore"
 
 

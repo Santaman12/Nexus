@@ -1,10 +1,10 @@
-"""Regression test for Jarvis-Agent bootstrap-order inversion (fix 2026-05-10).
+"""Regression test for Nexus-Agent bootstrap-order inversion (fix 2026-05-10).
 
 Reproduces the production scenario where the BrainManager is built BEFORE
 the Mission stack is bootstrapped. Without the lazy-resolver pattern the
 ``spawn_worker`` tool would be permanently absent from the Brain's tool
 dict, the Force-Spawn heuristic would always return False, and voice input
-would never reach the Jarvis-Agent (worker dispatch).
+would never reach the Nexus-Agent (worker dispatch).
 
 The fix (AD-OC1): register the tool unconditionally, resolve the
 MissionManager via a closure at execute-time, and let
@@ -20,7 +20,7 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.factory import (
+from nexus.brain.factory import (
     _KONTROLLIERER_REF,
     _MISSION_MANAGER_REF,
     _WORKER_BOOTSTRAP_FAILED,
@@ -30,8 +30,8 @@ from jarvis.brain.factory import (
     set_mission_manager,
     set_worker_bootstrap_failed,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import ExecutionContext
+from nexus.core.bus import EventBus
+from nexus.core.protocols import ExecutionContext
 
 
 @pytest.fixture(autouse=True)
@@ -44,7 +44,7 @@ def _clean_singleton():
     _MISSION_MANAGER_REF.clear()
     _KONTROLLIERER_REF.clear()
     _WORKER_BOOTSTRAP_FAILED[0] = False
-    os.environ.pop("JARVIS_BRAIN", None)
+    os.environ.pop("NEXUS_BRAIN", None)
     yield
     _MISSION_MANAGER_REF.clear()
     _MISSION_MANAGER_REF.extend(saved_mgr)
@@ -118,7 +118,7 @@ async def test_post_hoc_set_mission_manager_makes_tool_functional() -> None:
     # action ("build"), so assert containment rather than an exact raw match.
     assert "build hello world" in call.kwargs["prompt"]
     assert call.kwargs["language"] == "de"
-    assert call.kwargs["source_actor"] == "hauptjarvis"
+    assert call.kwargs["source_actor"] == "hauptnexus"
 
 
 def test_force_spawn_heuristic_triggers_when_tool_present() -> None:
@@ -138,12 +138,12 @@ def test_force_spawn_heuristic_triggers_when_tool_present() -> None:
     assert brain._should_force_spawn("baue mir eine landing page") is True
     assert brain._should_force_spawn("erstelle einen neuen branch") is True
     assert brain._should_force_spawn("implementiere den login flow") is True
-    assert brain._should_force_spawn("hallo jarvis") is False
+    assert brain._should_force_spawn("hallo nexus") is False
 
 
 def test_init_requires_manager_or_resolver() -> None:
     """SpawnWorkerTool refuses to construct without any manager source."""
-    from jarvis.plugins.tool.spawn_worker import SpawnWorkerTool
+    from nexus.plugins.tool.spawn_worker import SpawnWorkerTool
 
     bus = EventBus()
     with pytest.raises(ValueError, match="manager.*manager_resolver"):
@@ -153,7 +153,7 @@ def test_init_requires_manager_or_resolver() -> None:
 @pytest.mark.asyncio
 async def test_eager_manager_still_works() -> None:
     """Backwards compat: passing manager directly (test path) still works."""
-    from jarvis.plugins.tool.spawn_worker import SpawnWorkerTool
+    from nexus.plugins.tool.spawn_worker import SpawnWorkerTool
 
     bus = EventBus()
     fake_manager = MagicMock()
@@ -238,20 +238,20 @@ async def test_voice_path_no_kontrollierer_logs_warning() -> None:
 async def test_voice_path_kontrollierer_crash_publishes_completed_event() -> None:
     """If run_mission crashes, the tool must publish a failure event.
 
-    The Voice-Listener subscribes to JarvisAgentBackgroundCompleted with
+    The Voice-Listener subscribes to NexusAgentBackgroundCompleted with
     success=False to give the user spoken failure feedback (e.g.
     "the mission crashed", localized). Without this publish the user would just hear silence.
     """
-    from jarvis.core.events import JarvisAgentBackgroundCompleted
-    from jarvis.plugins.tool.spawn_worker import SpawnWorkerTool
+    from nexus.core.events import NexusAgentBackgroundCompleted
+    from nexus.plugins.tool.spawn_worker import SpawnWorkerTool
 
     bus = EventBus()
-    received: list[JarvisAgentBackgroundCompleted] = []
+    received: list[NexusAgentBackgroundCompleted] = []
 
-    def _capture(env: JarvisAgentBackgroundCompleted) -> None:
+    def _capture(env: NexusAgentBackgroundCompleted) -> None:
         received.append(env)
 
-    bus.subscribe(JarvisAgentBackgroundCompleted, _capture)
+    bus.subscribe(NexusAgentBackgroundCompleted, _capture)
 
     fake_manager = MagicMock()
     fake_manager.dispatch = AsyncMock(return_value="mid")

@@ -13,11 +13,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.society.mars.models import CommandState, DispatchRejected
-from jarvis.society.mars.service import MarsStationService
-from jarvis.society.mars.store import MarsStore
-from jarvis.ui.web.mars_routes import _reconcile_loop, router
-from jarvis.ui.web.surface_security import SurfaceSecurity
+from nexus.society.mars.models import CommandState, DispatchRejected
+from nexus.society.mars.service import MarsStationService
+from nexus.society.mars.store import MarsStore
+from nexus.ui.web.mars_routes import _reconcile_loop, router
+from nexus.ui.web.surface_security import SurfaceSecurity
 
 pytestmark = pytest.mark.no_auto_web_auth
 
@@ -326,4 +326,4 @@ def test_private_validation_wrapper_preserves_station_openapi_schema():
     command = schema["components"]["schemas"]["StationCommand"]
     assert set(command["required"]) == {"request_id", "draft"}
     assert command["properties"]["draft"]["maxLength"] == 4000
-    assert operation["x-jarvis-dangerous"] is True
+    assert operation["x-nexus-dangerous"] is True

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Reproducible cold-boot timing harness for the Personal Jarvis headless app.
+"""Reproducible cold-boot timing harness for the Personal Nexus headless app.
 
 Why this exists
 ---------------
@@ -10,9 +10,9 @@ start. ``GET /api/health`` returns ``{"ok": true}`` the moment uvicorn listens �
 BEFORE those steps finish — so it is not an honest "fully ready" marker. This
 harness instead anchors on the ``BOOT_READY_MS=<n>`` sentinel that the launcher
 prints once the backend is actually serving and every subsystem the first real
-request needs is ready or cleanly deferred (see ``jarvis/ui/web/launcher.py`` and
-the ``[BOOT_PROFILE]`` marks in ``jarvis/ui/web/server.py``, both gated behind
-``JARVIS_BOOT_PROFILE=1`` so production stdout is unchanged).
+request needs is ready or cleanly deferred (see ``nexus/ui/web/launcher.py`` and
+the ``[BOOT_PROFILE]`` marks in ``nexus/ui/web/server.py``, both gated behind
+``NEXUS_BOOT_PROFILE=1`` so production stdout is unchanged).
 
 Isolation contract (NEVER touches the running production instance)
 ------------------------------------------------------------------
@@ -21,8 +21,8 @@ Isolation contract (NEVER touches the running production instance)
   factor is honest).
 * ``data/`` is wiped before every run, so every cold boot does *identical* work:
   fresh DB schema creation + an FTS5 index build over the seeded vault.
-* ``JARVIS__MEMORY__DATA_DIR`` / ``JARVIS__WIKI_INTEGRATION__VAULT_ROOT`` /
-  ``JARVIS_ISOLATION_ROOT`` redirect every store, the vault, and the mission
+* ``NEXUS__MEMORY__DATA_DIR`` / ``NEXUS__WIKI_INTEGRATION__VAULT_ROOT`` /
+  ``NEXUS_ISOLATION_ROOT`` redirect every store, the vault, and the mission
   worktree container into ``.boot-bench/`` — the last one is critical because
   the mission startup sweep is filesystem-driven (mtime, not DB-gated) and would
   otherwise delete real mission outputs from the shared production
@@ -73,10 +73,10 @@ DEFAULT_PYTHON = (
 )
 DEFAULT_PAGES = 80
 
-# Canonical no-window flag (AP-1) with a safe fallback if jarvis is not importable
+# Canonical no-window flag (AP-1) with a safe fallback if nexus is not importable
 # in the harness interpreter.
 try:
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 except Exception:  # noqa: BLE001
     NO_WINDOW_CREATIONFLAGS = (
         subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0  # type: ignore[attr-defined]
@@ -141,18 +141,18 @@ def _bench_env(port: int) -> dict[str, str]:
     env = dict(os.environ)
     env.update(
         {
-            "JARVIS_BOOT_PROFILE": "1",
+            "NEXUS_BOOT_PROFILE": "1",
             # Exercise mission recovery + startup cleanup over the ISOLATED dirs.
-            "JARVIS_PRIMARY_INSTANCE": "1",
-            "JARVIS_ISOLATION_ROOT": str(ISO_DIR),
-            "JARVIS__MEMORY__DATA_DIR": str(DATA_DIR),
-            "JARVIS__WIKI_INTEGRATION__ENABLED": "true",
-            "JARVIS__WIKI_INTEGRATION__VAULT_ROOT": str(VAULT_DIR),
+            "NEXUS_PRIMARY_INSTANCE": "1",
+            "NEXUS_ISOLATION_ROOT": str(ISO_DIR),
+            "NEXUS__MEMORY__DATA_DIR": str(DATA_DIR),
+            "NEXUS__WIKI_INTEGRATION__ENABLED": "true",
+            "NEXUS__WIKI_INTEGRATION__VAULT_ROOT": str(VAULT_DIR),
             # -1 (a real int) disables the CWD-bound prod blob sweep; "0" would
             # coerce to bool False but -1 keeps the int field clean.
-            "JARVIS__TELEMETRY__FLIGHT_RECORDER_RETENTION_DAYS": "-1",
-            "JARVIS__OVERLAY__ENABLED": "false",
-            "JARVIS_VOICE": "0",
+            "NEXUS__TELEMETRY__FLIGHT_RECORDER_RETENTION_DAYS": "-1",
+            "NEXUS__OVERLAY__ENABLED": "false",
+            "NEXUS_VOICE": "0",
         }
     )
     return env
@@ -183,7 +183,7 @@ def run_one(python: str, timeout: float) -> dict:
     cmd = [
         python,
         "-m",
-        "jarvis.ui.web.launcher",
+        "nexus.ui.web.launcher",
         "--headless",
         "--no-lock",
         "--port",
@@ -267,8 +267,8 @@ def _summarize(runs: list[dict], *, python: str, pages: int) -> dict:
         "boot_ready_ms_runs": [round(r, 1) for r in readies],
         "phase_medians_ms": {k: round(v, 1) for k, v in phase_medians.items()},
         "notes": (
-            "isolated via JARVIS__MEMORY__DATA_DIR + JARVIS__WIKI_INTEGRATION__"
-            "VAULT_ROOT + JARVIS_ISOLATION_ROOT; data/ wiped per run; blob sweep "
+            "isolated via NEXUS__MEMORY__DATA_DIR + NEXUS__WIKI_INTEGRATION__"
+            "VAULT_ROOT + NEXUS_ISOLATION_ROOT; data/ wiped per run; blob sweep "
             "excluded (CWD-bound to prod, not isolatable without a code change)."
         ),
     }

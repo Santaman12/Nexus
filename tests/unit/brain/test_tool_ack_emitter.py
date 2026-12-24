@@ -22,9 +22,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_generator import _GMAIL_READ_ACK
-from jarvis.brain.manager import BrainManager
-from jarvis.core.events import AnnouncementRequested
+from nexus.brain.ack_generator import _GMAIL_READ_ACK
+from nexus.brain.manager import BrainManager
+from nexus.core.events import AnnouncementRequested
 
 
 class _RecordingBus:

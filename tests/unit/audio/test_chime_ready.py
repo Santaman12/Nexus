@@ -1,16 +1,16 @@
 """The boot-ready cue: an audible "I'm listening now" after (cold) start.
 
-After a reboot Jarvis needs ~25 s of warm-up before the mic opens. Saying
-"Hey Jarvis" during that window does nothing, which the user reads as broken.
+After a reboot Nexus needs ~25 s of warm-up before the mic opens. Saying
+"Hey Nexus" during that window does nothing, which the user reads as broken.
 A short ascending tone played the moment warm-up finishes tells the user
-exactly when Jarvis is ready — distinct from the wake chime so the two are
+exactly when Nexus is ready — distinct from the wake chime so the two are
 never confused.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from jarvis.audio.chime import (
+from nexus.audio.chime import (
     CHIME_PCM,
     CHIME_SAMPLE_RATE,
     DISCONNECT_PCM,

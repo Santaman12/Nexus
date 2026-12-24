@@ -4,14 +4,14 @@ Status: implemented, **not yet exercised on a physical Mac** (section 7 is the c
 closes that gap). Last reviewed: 2026-10-02, reconciled with the finished code on that date
 (AP-35 is in `AGENTS.md`, ADR-0038 and BUG-225; the legacy permission wall is deleted; the
 custom permission UI was then reduced to one toast, 4.10 and the ADR-0038 amendment). Scope:
-Personal Jarvis on macOS (the downloadable `.dmg` app and the managed source-install app).
+Personal Nexus on macOS (the downloadable `.dmg` app and the managed source-install app).
 
 ## 1. Summary
 
 1. **Wrong:** features refused to run until our own permission check passed, so macOS was never asked from a feature path.
 2. **Why:** the plan said degrade, never hard-block (AD-13); the code inverted it on 2026-07-15 with no recorded decision (2).
 3. **Real, kept:** stable signed identity, live state reads, usage strings, entitlements, silent-failure checks (wallpaper, all-zero audio).
-4. **Now:** a feature asks at first use, macOS shows its own dialog, and the app draws nothing around it. After a denial macOS stays silent, so the app adds ONE short toast with ONE action (4.10); the way back to a clean slate is `jarvis permissions reset` (4.16).
+4. **Now:** a feature asks at first use, macOS shows its own dialog, and the app draws nothing around it. After a denial macOS stays silent, so the app adds ONE short toast with ONE action (4.10); the way back to a clean slate is `nexus permissions reset` (4.16).
 5. **Proof:** fake-framework tests and Linux gates (counts in 7.4) plus one earlier macOS-runner packaging run; the macOS lane steps have no recorded result for this branch; the hotkey spike ran once on two macOS runners but its arm64 report is unusable as TCC evidence (4.15); nothing ran on a physical Mac (7.4).
 
 ## Conventions: evidence labels
@@ -55,13 +55,13 @@ for a gate that stops macOS from asking.
 | 2026-07-14 | `0eebcc051` | BUG-060: first real `.app` bundle. Stated reason: a bundle gives TCC an identity, so the microphone dialog names the app instead of "whichever terminal started the process". | Technically required (stable code identity). |
 | 2026-07-14 | `86f99bf4a` | BUG-058: first fail-closed gate, a preflight before the keyboard event tap. The register entry itself says no log confirmed the crash theory. | Hypothesis. BUG-077 (2026-07-17, `3b924a249`) later found the real crash was a keyboard-layout API called off the main thread, and the preflight "gated the tap correctly" but was not what prevented a crash. |
 | 2026-07-15 | `29f488e60` | Computer-use input and capture probe the permission before every action. | Start of the per-action wall. |
-| 2026-07-15 | `562232023` | One commit creates the whole up-front stack: `SystemPermissionPort` with `runtime_access_granted()` = stable identity AND live grant, a feature-readiness table, request routes, Settings panel, an onboarding step whose Continue was disabled until all five permissions were granted, a 2.5 s polling hook, the microphone gate (re-checked every 0.25 s in the read loop) and the voice-activation gate. Empty commit body, no co-author trailer. | **The inversion.** In-code reason (`jarvis/ui/desktop_app.py`, lines 2381-2382 at that commit, since removed): "macOS must never discover microphone permission by opening the device: that would throw an unmanaged TCC prompt before the guided onboarding step." That is a UX preference about where the prompt appears. |
+| 2026-07-15 | `562232023` | One commit creates the whole up-front stack: `SystemPermissionPort` with `runtime_access_granted()` = stable identity AND live grant, a feature-readiness table, request routes, Settings panel, an onboarding step whose Continue was disabled until all five permissions were granted, a 2.5 s polling hook, the microphone gate (re-checked every 0.25 s in the read loop) and the voice-activation gate. Empty commit body, no co-author trailer. | **The inversion.** In-code reason (`nexus/ui/desktop_app.py`, lines 2381-2382 at that commit, since removed): "macOS must never discover microphone permission by opening the device: that would throw an unmanaged TCC prompt before the guided onboarding step." That is a UX preference about where the prompt appears. |
 | 2026-07-15 | `f0d4f77ee` | Five minutes later, a commit titled as an architecture, bug-register, CLI and release-notes refresh, with an empty body, rewrites the live sign-off checklist (`LIVE-SIGNOFF-CHECKLIST.md`): row AX-2 changes from "falls back to the pixel path and still clicks (AD-13)" to "refuses to inject input. No pixel-click bypass"; new rows TCC-2 ("no dialog appears merely from installing, booting, or opening the page") and TCC-4 ("fails closed before touching the protected API"). | Where *degrade* became *refuse*. The message does not mention it. AD-13 and HN-5 stay in the frozen file unchanged. |
 | 2026-07-17 | `4a53eb424` | App-wide amber banner. Commit body: "A missing TCC grant (microphone, screen recording, accessibility, ...) silently kills wake word, voice, and Computer-Use; until now only the Settings panel and onboarding knew." | [I] (our inference, not stated in the commit): the silent death was produced by the gate (it never opened the microphone, so macOS never showed its dialog). The banner treats the symptom. |
 | 2026-07-17 | `9728bf57a`, `e2e5651dc` | Dead Allow buttons for Input Monitoring: a tri-state `IOHIDCheckAccess` probe added. Ducking `prewarm()` asks for Automation when the feature is switched on. | The first, narrow just-in-time behaviour in the history. |
 | 2026-07-18 | `5ea2fcc83` | BUG-083, first live finding (an Intel Mac, macOS 15.7): ad-hoc signature pins grants to a per-build hash; System Settings ignores deep-link anchors while already running (the app now quits it first); frozen Screen Recording preflight. | Real constraints, found three days after the wall shipped. |
 | 2026-07-18 | `b25e63520` | "Ask again" (`POST /{id}/reset`, `tccutil reset` for the app's own id); onboarding permissions step moved last. | Recovery action, legitimate. |
-| 2026-07-20 .. 08-03 | `b0f9ff2e2`, `b66cb179a` | Per-action probes measured as a cost. `b66cb179a` says its per-keystroke probe inside the event-tap callback made the shortcuts "go intermittently dead"; its mechanism (a callback that overruns its deadline gets the tap disabled by macOS) is the commit author's hypothesis, unverified; `jarvis/trigger/backends/quartz.py` carries a comment in the same spirit [code]. | Bugs caused by the gate. |
+| 2026-07-20 .. 08-03 | `b0f9ff2e2`, `b66cb179a` | Per-action probes measured as a cost. `b66cb179a` says its per-keystroke probe inside the event-tap callback made the shortcuts "go intermittently dead"; its mechanism (a callback that overruns its deadline gets the tap disabled by macOS) is the commit author's hypothesis, unverified; `nexus/trigger/backends/quartz.py` carries a comment in the same spirit [code]. | Bugs caused by the gate. |
 | 2026-08-20 / 08-21 | `7d75c6fbc`, `d377bffe8`, `96ebffcc0` | BUG-159 and BUG-161: "Every start warned that permissions were not enabled" while they were on; the app rejected `/Applications` as a tampering signal although "TCC pins a grant to the bundle id and its signature, never to a path". | The gate itself is the bug. |
 | 2026-09-16 | `b7d92746e` | Per-user self-signed certificate: the identity is bundle id plus certificate, not a per-build hash. Reported verified on macOS 15.7.4 in the BUG-217 register entry (a live Mac session; not re-verified for this branch) [commit `b7d92746e`, register]. | The structural fix for BUG-083/159/161. Technically required. |
 | 2026-09-16 | `5e3d07db3`, `4af1cc766` | Automation row with a consent file and hidden launch of Music and Spotify; "Set up everything" wizard with auto-restart ("Six buttons and a restart to find, per permission, is how 'the permissions are extremely annoying' reads from the user's side"). | The wizard automates the up-front flow instead of removing the need for it. |
@@ -206,7 +206,7 @@ or refusing to let the OS show its own dialog.
   toggle or first use, with a feature-local explanation and a link to the right pane. For the
   other apps the evidence is summary, how-to or inference. Wispr Flow, Superwhisper, Alfred,
   CleanShot X and (inferred) Loom run short first-launch permission flows, which is a setup
-  wizard of the kind Jarvis removes. No source found documents a persistent app-wide banner or a
+  wizard of the kind Nexus removes. No source found documents a persistent app-wide banner or a
   "set up everything" wizard, but absence of documentation is not absence of the feature.
   This comparison is therefore not evidence for the "no wizard" decision; that decision rests on
   the Apple HIG quotes (3.5).
@@ -215,7 +215,7 @@ or refusing to let the OS show its own dialog.
   the product cannot work without; Raycast onboarding is uncertain. State it as "none documented
   as a persistent wall".
 - Two-layer consent for agent features (an app-level toggle, then per-app approvals, then the
-  OS dialog) appears in the Claude and Codex products. Jarvis already has its own risk tiers
+  OS dialog) appears in the Claude and Codex products. Nexus already has its own risk tiers
   for tool use; this change adds no new app-level approval layer.
 - Helper-identity pitfall (issues only): when a helper does the capture, the grant must be on the
   helper. Ask from, and check, the process that will call the API (4.7, attribution).
@@ -254,7 +254,7 @@ OS prompts by itself on first access.
 | Keychain | Not TCC | Not TCC | none | n/a | n/a | None |
 
 Camera, speech recognition, Contacts, Calendars, Photos, Location, Bluetooth, Notifications and
-Full Disk Access are **not used by Personal Jarvis** and carry no string and no entitlement.
+Full Disk Access are **not used by Personal Nexus** and carry no string and no entitlement.
 
 Deep links: `x-apple.systempreferences:com.apple.preference.security?Privacy_<Service>` anchors
 are an unsupported implementation detail [D]. They have been observed to land on the wrong pane
@@ -281,14 +281,14 @@ normal runtime state, not an error. Pane names are static text (no OS sniffing).
 change in the future". Documented cases: run from Terminal, the responsible code is Terminal;
 spawned as a child or helper, "the parent app is treated as the responsible code"; run by
 launchd, the app must be registered through `SMAppService` or the plist needs
-`AssociatedBundleIdentifiers`. Applied to Jarvis:
+`AssociatedBundleIdentifiers`. Applied to Nexus:
 
 - Launched from Finder or as a login item: the app bundle is the client; children (the Python
   backend, `osascript`, `screencapture`) are **expected, not guaranteed** to be attributed to it [I].
-- Launched from a terminal (`python -m jarvis`, the CLI, a dev run): the terminal is responsible,
+- Launched from a terminal (`python -m nexus`, the CLI, a dev run): the terminal is responsible,
   the dialog names it, and the grant lands on it. A "granted" state seen in a dev run says nothing
   about the shipped app [D, C].
-- The `.dmg` app (`ai.personaljarvis.desktop`) and the managed app (`com.personal-jarvis.desktop`)
+- The `.dmg` app (`ai.personaljarvis.desktop`) and the managed app (`com.personal-nexus.desktop`)
   are two TCC clients with separate grants [I, follows from bundle-id keying].
 - An exec wrapper that replaces itself with the interpreter makes the interpreter the target [C].
 - An ad-hoc or re-signed build loses its grants; a development-signed and a Developer-ID-signed
@@ -305,7 +305,7 @@ feature honestly, and because macOS stays silent after a denial, the app says it
 existing toast with one action (4.10); nothing is asked at launch; nothing nags. Where a
 permission cannot be asked "on use" (a global shortcut is a background listener), the
 user's save of the shortcut is the gesture (4.5). The way back to a clean slate is the local
-command `jarvis permissions reset` (4.16).
+command `nexus permissions reset` (4.16).
 
 ### 4.2 Principles (rule AP-35)
 
@@ -319,7 +319,7 @@ detailed statement.
 | P1 | **Just in time.** Ask when a feature that needs the permission is first used or switched on by the user, never at launch, never in a banner, never as a wizard (HIG, 3.5). |
 | P2 | **The feature may ask; it must never act on anything but a live GRANTED.** No path refuses because our own preflight says "not granted" before the OS was asked, and none acts on a permission the OS has not granted. `EnsureResult.granted` is true only for GRANTED and NOT_REQUIRED; PENDING, NEEDS_SETTINGS, DENIED and UNAVAILABLE never proceed; a native request's return value is never evidence of success. Silent-failure traps are checked at the source. |
 | P3 | **Let the OS ask where it asks by itself; call the explicit prompt API where it does not.** Never ask by "touching" an API that fails silently. Never create an event tap to provoke a prompt (BUG-058 class): the ask is `CGRequestListenEventAccess` / `IOHIDRequestAccess`, and the tap is created only after the preflight is true. |
-| P4 | **Denied is a stable state, not an error to retry.** Degrade the one feature, say why where the user is, offer one click to the right pane, stop. No repeated prompting, no polling banner. `tccutil reset` stays an explicit, user-run reset (`jarvis permissions reset`). |
+| P4 | **Denied is a stable state, not an error to retry.** Degrade the one feature, say why where the user is, offer one click to the right pane, stop. No repeated prompting, no polling banner. `tccutil reset` stays an explicit, user-run reset (`nexus permissions reset`). |
 | P5 | **Grants are detected by silent probing owned by the backend** (an episode watcher), applied in process; a restart is only a hint, because the evidence conflicts (3.6). |
 | P6 | **Identity decides who may reset and whether we may auto-ask, not whether we may act.** We act on whatever grant exists. Native requests are made only when running as an installed app bundle, or after an explicit confirmation that names the grantee (`outside_installed_app`). Reset only from the installed app's own bundle id. |
 | P7 | **Opt-in features own their permission.** A feature the user has not switched on never touches its permission (wake word, mute music, computer use, global shortcuts). |
@@ -330,14 +330,14 @@ detailed statement.
 
 | Layer | Module | Role |
 |---|---|---|
-| Port (OS adapter) | `jarvis/platform/permissions.py`, `SystemPermissionPort` | Live, uncached, non-prompting `state` reads (shallow by default); `request_native` (returns `dialog_shown`, `no_dialog`, `timed_out` or `unavailable`, never evidence of a grant); `usage_string_present`; `outside_installed_app`; `open_pane`; `reset_row` (own bundle id only). It decides nothing about whether a feature may run. Keeps `ACCEPTED_BUNDLE_IDS`, `AUTOMATION_TARGETS`, `PANE_FAMILY`, `REQUEST_CLASS` and the module-loader seams for fakes, plus `remove_leftover_state_files` (4.13). |
-| Service | `jarvis/platform/permission_service.py`, `PermissionService` | The just-in-time layer: `check`, `ensure`, `ensure_all`, `ensure_async`, `ensure_all_async`, `outstanding`, `add_listener`, `open_settings`, `report_failed_use`, `report_use_ok`, `note_reset`, `note_app_activated`, `refresh_episodes`, `invalidate`, `check_deep`, `app_info`, `can_request`, `attach_bus`. No framework import at module scope, no I/O at import (AP-26); off macOS `ensure` returns NOT_REQUIRED before the port is asked anything. Resolves the port per call, so test stubs apply. |
-| Protocol | `jarvis/core/protocols.py`, `PermissionGate` | `check`, `ensure`, `ensure_async`, `ensure_all`, `open_settings`. Consumers receive the gate through an injectable hook with a default resolver to the service singleton; `tests/fakes/fake_permission_service.py` injects there. `force_ask`, `report_failed_use`, `report_use_ok`, `note_reset` and `add_listener` are service-only; consumers reach them by capability lookup. |
-| Consumers | audio, speech pipeline, desktop app gates, computer use, screen capture (`jarvis/platform/screen_access.py`) and context, dictation insert, window control, ducking, hotkeys | Low-level helpers only `check()` and degrade silently; interactive `ensure` exists only at entry points that carry a user gesture (4.6). |
-| Routes | `jarvis/ui/web/permissions_routes.py` | Passive snapshot v2 and single-row GETs; `POST /{id}/request`, `/open-settings`, `/reset` (4.9). The toast calls `request` and `open-settings`; the CI probe, the CLI and agents read the snapshot. `/reset` has no UI caller any more and still refuses scripts. |
-| CLI | `jarvis/cli_ctl/commands/permissions.py` | `jarvis permissions status`, `request`, `open-settings` (all through the routes) and `reset`, which runs `/usr/bin/tccutil` locally and never uses the route (4.16). |
-| Events | `jarvis/core/events.py` | `PermissionNeeded`, `PermissionResolved` over the existing `/ws` wildcard forwarder (4.9). |
-| Frontend | `jarvis/ui/web/frontend/src` (the frontend paths on this page are relative to it) | One toast (4.10): the event twin `lib/permissionEvents.ts`, the planner and state `lib/permissionToast.ts`, the app's existing toast layer and store (`components/ToastLayer.tsx`, `store/events.ts`) and the `permissions.toast.*` strings. Nothing else renders a permission. |
+| Port (OS adapter) | `nexus/platform/permissions.py`, `SystemPermissionPort` | Live, uncached, non-prompting `state` reads (shallow by default); `request_native` (returns `dialog_shown`, `no_dialog`, `timed_out` or `unavailable`, never evidence of a grant); `usage_string_present`; `outside_installed_app`; `open_pane`; `reset_row` (own bundle id only). It decides nothing about whether a feature may run. Keeps `ACCEPTED_BUNDLE_IDS`, `AUTOMATION_TARGETS`, `PANE_FAMILY`, `REQUEST_CLASS` and the module-loader seams for fakes, plus `remove_leftover_state_files` (4.13). |
+| Service | `nexus/platform/permission_service.py`, `PermissionService` | The just-in-time layer: `check`, `ensure`, `ensure_all`, `ensure_async`, `ensure_all_async`, `outstanding`, `add_listener`, `open_settings`, `report_failed_use`, `report_use_ok`, `note_reset`, `note_app_activated`, `refresh_episodes`, `invalidate`, `check_deep`, `app_info`, `can_request`, `attach_bus`. No framework import at module scope, no I/O at import (AP-26); off macOS `ensure` returns NOT_REQUIRED before the port is asked anything. Resolves the port per call, so test stubs apply. |
+| Protocol | `nexus/core/protocols.py`, `PermissionGate` | `check`, `ensure`, `ensure_async`, `ensure_all`, `open_settings`. Consumers receive the gate through an injectable hook with a default resolver to the service singleton; `tests/fakes/fake_permission_service.py` injects there. `force_ask`, `report_failed_use`, `report_use_ok`, `note_reset` and `add_listener` are service-only; consumers reach them by capability lookup. |
+| Consumers | audio, speech pipeline, desktop app gates, computer use, screen capture (`nexus/platform/screen_access.py`) and context, dictation insert, window control, ducking, hotkeys | Low-level helpers only `check()` and degrade silently; interactive `ensure` exists only at entry points that carry a user gesture (4.6). |
+| Routes | `nexus/ui/web/permissions_routes.py` | Passive snapshot v2 and single-row GETs; `POST /{id}/request`, `/open-settings`, `/reset` (4.9). The toast calls `request` and `open-settings`; the CI probe, the CLI and agents read the snapshot. `/reset` has no UI caller any more and still refuses scripts. |
+| CLI | `nexus/cli_ctl/commands/permissions.py` | `nexus permissions status`, `request`, `open-settings` (all through the routes) and `reset`, which runs `/usr/bin/tccutil` locally and never uses the route (4.16). |
+| Events | `nexus/core/events.py` | `PermissionNeeded`, `PermissionResolved` over the existing `/ws` wildcard forwarder (4.9). |
+| Frontend | `nexus/ui/web/frontend/src` (the frontend paths on this page are relative to it) | One toast (4.10): the event twin `lib/permissionEvents.ts`, the planner and state `lib/permissionToast.ts`, the app's existing toast layer and store (`components/ToastLayer.tsx`, `store/events.ts`) and the `permissions.toast.*` strings. Nothing else renders a permission. |
 
 ### 4.4 Service contract
 
@@ -393,7 +393,7 @@ callers pass neither argument and behave as before:
   one producer of that reason: a consumer calls it after a real capture or tap failure while the
   state reads granted (or after the user returned from Settings and the preflight is still
   negative). Never an automatic restart (`_RESTART_HINT_FAMILIES` in
-  `jarvis/platform/permission_service.py`).
+  `nexus/platform/permission_service.py`).
 - **Automation: `needs_settings`**, episode origin `background` by default. A send to ONE player
   (`target`, a bundle id from `AUTOMATION_TARGETS`; anything else is refused with UNAVAILABLE, opens
   no episode and is never echoed) was refused with `-1743` although the probe read GRANTED. It is
@@ -415,16 +415,16 @@ callers pass neither argument and behave as before:
 
 It has three callers, all exercised only against fakes:
 
-- Input Monitoring: `jarvis/trigger/backends/quartz.py` (`report_if_deaf`), once per tap when the
+- Input Monitoring: `nexus/trigger/backends/quartz.py` (`report_if_deaf`), once per tap when the
   tap runs, the grant is visible, no raw event arrived, Secure Event Input is off and key activity
   was seen. A raw event arriving later ends the episode again (`note_reset`).
-- Screen Recording: `jarvis/platform/screen_access.py` (`_unusable_grant_refusal`, reached from
+- Screen Recording: `nexus/platform/screen_access.py` (`_unusable_grant_refusal`, reached from
   `verify_frame_is_real`), when the state reads granted yet other apps' windows show no readable
   title. Only a user-started capture reports; a background capture stays quiet. A later frame whose
   window list shows a readable title ends the episode (`_clear_failed_use`, through `note_reset`).
-  `jarvis/cu/capture.py` deliberately does not report for a native-capture timeout while the grant
+  `nexus/cu/capture.py` deliberately does not report for a native-capture timeout while the grant
   reads live, because nothing failed for good there.
-- Automation: `jarvis/audio/ducking/macos.py` (`mute_others`, a voice session start), when the
+- Automation: `nexus/audio/ducking/macos.py` (`mute_others`, a voice session start), when the
   duck script to a player whose probe read GRANTED fails with `-1743`. The player is skipped for
   that session (the other player still ducks), and the ducker reports with `reason="needs_settings"`
   and `origin="background"` on the player's bounded call slot (never longer than the probe timeout:
@@ -438,7 +438,7 @@ It has three callers, all exercised only against fakes:
 Accessibility input still has no such path (not implemented).
 
 `note_reset(permission)` drops a slot's restart hint or refused-use mark and forgets the per-process
-ask cooldown; the reset route calls it after a successful reset. The local `jarvis permissions reset`
+ask cooldown; the reset route calls it after a successful reset. The local `nexus permissions reset`
 command (4.16) is a separate process and cannot call it: the running app notices the changed state
 through its live reads, and the command tells the person to quit and reopen the app.
 
@@ -449,12 +449,12 @@ Class: DIALOG, PROMPT-ONCE, NATIVE (3.6). EVENT_POSTING is an alias of ACCESSIBI
 | Permission | Request kind | Trigger (a user gesture) | How we ask | If not granted | Route back | After a grant |
 |---|---|---|---|---|---|---|
 | **Microphone** | DIALOG | Dictation key or button; push-to-talk; the Call chord and a voice session; switching the **wake word** on (the route asks with `wait_s=0`); the wake self-test button (`wait_s=60`, the test is the JIT moment). In the embedded window, "speak in this conversation" reaches the microphone through the web view's own `getUserMedia`; the app adds no pre-ask (R1) | `request_native` (`AVCaptureDevice requestAccess...`) when `not_determined`, then the stream opens | Voice and dictation refuse (`DictationRefused("microphone_unavailable")` plus `PermissionNeeded`): the native bar shows its own localized sentence, the app shows ONE toast; typed chat unaffected; zeros are never recorded silently | The toast's **Open System Settings** (System Settings > Privacy & Security > Microphone) | Usable at once [I; Apple does not document a restart requirement]. The wake loop that was parked wakes on `PermissionResolved`. A HOLD key pressed during the dialog is **not** started retroactively: press again. |
-| **Screen Recording** | PROMPT-ONCE | First capture started by a user goal: computer-use perception, the `screen_snapshot` tool body, a user-requested screen-context or Appshot capture | `CGRequestScreenCaptureAccess()` (once per process; an explicit Allow always) | Capture refuses with an honest error, never a wallpaper frame; `PermissionNeeded(needs_settings)` and, for a user-started capture, ONE toast | The toast's **Open System Settings** (pane "Screen & System Audio Recording"; the pane naming per macOS version is [C], unverified; "Screen Recording" before macOS 15; the toast sentence names no pane). On macOS 15 and later the first capture may also show the OS "bypass the system picker" alert. A stuck entry may need a reboot [D 818415]; `jarvis permissions reset screen_recording` (4.16) forgets the stale record. | The window-title oracle (`_screen_capture_live_check`) decides. A capture timeout while the state reads granted is PENDING ("macOS may be asking you to confirm"), not DENIED. A restart is offered only after a real failed attempt. |
-| **Accessibility** and post-event | PROMPT-ONCE | First time Jarvis must type, click or focus for the user: computer-use input, dictation auto-paste, window focus and maximize. AX **reads** (tree, element at point) are background: never prompt, degrade | `AXIsProcessTrustedWithOptions(prompt)`, at most once per 10 minutes per process; an explicit Allow always | Dictation falls back to `clipboard_only`; computer-use tools return `[permission_needed:accessibility] ...`; window tools return the same prefix; a user-started use also shows ONE toast | The toast's **Open System Settings** (pane "Accessibility", reported renamed on macOS 27, 3.7; the toast names no pane, no OS sniffing) | A silent watcher; taps and observers are rebuilt on a false-to-true edge. The first paste after an in-process grant reports `paste_sent` until delivery is observed. |
+| **Screen Recording** | PROMPT-ONCE | First capture started by a user goal: computer-use perception, the `screen_snapshot` tool body, a user-requested screen-context or Appshot capture | `CGRequestScreenCaptureAccess()` (once per process; an explicit Allow always) | Capture refuses with an honest error, never a wallpaper frame; `PermissionNeeded(needs_settings)` and, for a user-started capture, ONE toast | The toast's **Open System Settings** (pane "Screen & System Audio Recording"; the pane naming per macOS version is [C], unverified; "Screen Recording" before macOS 15; the toast sentence names no pane). On macOS 15 and later the first capture may also show the OS "bypass the system picker" alert. A stuck entry may need a reboot [D 818415]; `nexus permissions reset screen_recording` (4.16) forgets the stale record. | The window-title oracle (`_screen_capture_live_check`) decides. A capture timeout while the state reads granted is PENDING ("macOS may be asking you to confirm"), not DENIED. A restart is offered only after a real failed attempt. |
+| **Accessibility** and post-event | PROMPT-ONCE | First time Nexus must type, click or focus for the user: computer-use input, dictation auto-paste, window focus and maximize. AX **reads** (tree, element at point) are background: never prompt, degrade | `AXIsProcessTrustedWithOptions(prompt)`, at most once per 10 minutes per process; an explicit Allow always | Dictation falls back to `clipboard_only`; computer-use tools return `[permission_needed:accessibility] ...`; window tools return the same prefix; a user-started use also shows ONE toast | The toast's **Open System Settings** (pane "Accessibility", reported renamed on macOS 27, 3.7; the toast names no pane, no OS sniffing) | A silent watcher; taps and observers are rebuilt on a false-to-true edge. The first paste after an in-process grant reports `paste_sent` until delivery is observed. |
 | **Input Monitoring** | PROMPT-ONCE | A global shortcut is a background listener, so nothing at the moment of USE can carry a dialog; the user's SAVE of a shortcut is the gesture: `PUT /api/settings/keybinds` asks after the save when the key tap is not listening (macOS only, never for a cleared shortcut, never for a re-save of the combo already in force, `wait_s=0`; any caller that passes the route's auth counts as the gesture, like the wake-word switch), and the onboarding voice step's "Skip, I'll use the Call shortcut" click asks once. Never at boot | `CGRequestListenEventAccess()` / `IOHIDRequestAccess` only; the event tap is created only after the preflight is true | The shortcut stays dead and the app keeps working from button and voice; the Esc-to-cancel pill never claims a dead key; a denied save shows ONE toast | The toast's **Open System Settings** (pane "Input Monitoring"; the toast never says "you denied": the entry is reportedly auto-registered after a request, BUG-083 live finding on one Mac, [C], unverified) | The watcher re-arms the hotkey in process (a listener sets the existing reload path). "No raw events arrived" is a restart hint (toast variant "Quit and reopen"), never an automatic restart. |
-| **Automation** (Music and Spotify only) | DIALOG | Switching "Mute music while dictating" on **while a player runs**. Never mid-dictation, never by launching a player. (A sign-in or coding-agent window opened through AppleScript for Terminal is outside this service: macOS asks by itself, unverified.) | The killable `osascript` consent runner (120 s, own daemon thread) | Ducking skips that player; a denied switch-on shows ONE toast ("Personal Jarvis needs your permission to control another app.") | The toast's **Open System Settings** (pane "Automation") | Checked per send. A send refused with `-1743` after a GRANTED read becomes one background `needs_settings` episode naming the player (`report_failed_use`, 4.4); it ends when a later send to that player lands (`report_use_ok`), never because a probe reads granted. |
+| **Automation** (Music and Spotify only) | DIALOG | Switching "Mute music while dictating" on **while a player runs**. Never mid-dictation, never by launching a player. (A sign-in or coding-agent window opened through AppleScript for Terminal is outside this service: macOS asks by itself, unverified.) | The killable `osascript` consent runner (120 s, own daemon thread) | Ducking skips that player; a denied switch-on shows ONE toast ("Personal Nexus needs your permission to control another app.") | The toast's **Open System Settings** (pane "Automation") | Checked per send. A send refused with `-1743` after a GRANTED read becomes one background `needs_settings` episode naming the player (`report_failed_use`, 4.4); it ends when a later send to that player lands (`report_use_ok`), never because a probe reads granted. |
 | **Files and Folders** | NATIVE | Whenever the user or an agent touches the folder | The OS prompts by itself; never pre-checked or enumerated "to check"; needs a GUI login session [D] | Normal `EPERM` handling | System Settings > Files & Folders | Immediate |
-| **Keychain** | not TCC | Reading a stored key | The `security` vault, then the 0600 file fallback (existing) | File fallback; no UI of its own | `jarvis permissions status` reports the storage kind; `jarvis permissions request credential_store` replays the read | n/a |
+| **Keychain** | not TCC | Reading a stored key | The `security` vault, then the 0600 file fallback (existing) | File fallback; no UI of its own | `nexus permissions status` reports the storage kind; `nexus permissions request credential_store` replays the read | n/a |
 | **Login item** | not TCC | Autostart (existing, default on) | A LaunchAgent; the OS shows its own notice [C], see R7 | n/a | Login Items | n/a |
 | Camera, Contacts, Calendars, Notifications, Full Disk Access, Location | n/a | Not used | n/a | n/a | n/a | n/a |
 
@@ -478,17 +478,17 @@ inference and **unverified** on a Mac (7.4).
 
 | Permission | Triggered by (a user gesture) | What macOS shows itself | Our words inside Apple's dialog | After a denial or a silent failure |
 |---|---|---|---|---|
-| Microphone | Dictation key or button, push-to-talk, Call chord or voice session, switching the wake word on, the wake self-test | The system microphone dialog; the answer is final and macOS never asks again [A]; button labels are not documented ("Don't Allow" / "OK" is an inference [I]) | `NSMicrophoneUsageDescription` (en, de, es) | Toast "Personal Jarvis needs microphone access to hear you." with **Open System Settings**. A refused dictation also shows the native bar's own localized sentence (`ui/orb/bus_bridge.py`, unchanged). Typed chat works. All-zero audio while granted: one "denied or muted" notice |
-| Screen Recording | The first capture a user starts: computer use, `screen_snapshot`, a screen-context request, an appshot | A one-shot alert that mainly leads to System Settings, no Allow button [C]; on macOS 15 and later an extra "bypass the system picker" alert may follow [D 765103] | None (no usage-string key exists; the string we ship is for parity, effect unverified) | Toast "Personal Jarvis needs screen recording access to see your screen." The capture itself refuses with an honest sentence, never a wallpaper frame; a computer-use mission ends with its spoken readback (`cu_blocked_*`, unchanged) |
-| Accessibility | The first time Jarvis must type, click or focus for the user: computer-use input, dictation auto-paste, window control | The same one-shot alert pointing at System Settings [C] | None | Toast "Personal Jarvis needs accessibility access to control other apps for you." Dictated text stays on the clipboard (`clipboard_only`); tools return `[permission_needed:accessibility]` |
-| Input Monitoring | Saving a global shortcut; choosing the Call shortcut in onboarding (4.5) | The same one-shot alert pointing at System Settings [C] | None | Toast "Personal Jarvis needs input monitoring access so your shortcuts work in other apps." The shortcut stays dead, buttons and voice work |
-| Automation | Switching "Mute music while dictating" on while a player runs | The Automation consent dialog naming the app under control [A behaviour]; labels not documented | `NSAppleEventsUsageDescription`, target-neutral (the dialog names the app itself) | Toast "Personal Jarvis needs your permission to control another app." Ducking skips that player |
+| Microphone | Dictation key or button, push-to-talk, Call chord or voice session, switching the wake word on, the wake self-test | The system microphone dialog; the answer is final and macOS never asks again [A]; button labels are not documented ("Don't Allow" / "OK" is an inference [I]) | `NSMicrophoneUsageDescription` (en, de, es) | Toast "Personal Nexus needs microphone access to hear you." with **Open System Settings**. A refused dictation also shows the native bar's own localized sentence (`ui/orb/bus_bridge.py`, unchanged). Typed chat works. All-zero audio while granted: one "denied or muted" notice |
+| Screen Recording | The first capture a user starts: computer use, `screen_snapshot`, a screen-context request, an appshot | A one-shot alert that mainly leads to System Settings, no Allow button [C]; on macOS 15 and later an extra "bypass the system picker" alert may follow [D 765103] | None (no usage-string key exists; the string we ship is for parity, effect unverified) | Toast "Personal Nexus needs screen recording access to see your screen." The capture itself refuses with an honest sentence, never a wallpaper frame; a computer-use mission ends with its spoken readback (`cu_blocked_*`, unchanged) |
+| Accessibility | The first time Nexus must type, click or focus for the user: computer-use input, dictation auto-paste, window control | The same one-shot alert pointing at System Settings [C] | None | Toast "Personal Nexus needs accessibility access to control other apps for you." Dictated text stays on the clipboard (`clipboard_only`); tools return `[permission_needed:accessibility]` |
+| Input Monitoring | Saving a global shortcut; choosing the Call shortcut in onboarding (4.5) | The same one-shot alert pointing at System Settings [C] | None | Toast "Personal Nexus needs input monitoring access so your shortcuts work in other apps." The shortcut stays dead, buttons and voice work |
+| Automation | Switching "Mute music while dictating" on while a player runs | The Automation consent dialog naming the app under control [A behaviour]; labels not documented | `NSAppleEventsUsageDescription`, target-neutral (the dialog names the app itself) | Toast "Personal Nexus needs your permission to control another app." Ducking skips that player |
 | Files and Folders | The first access to Desktop, Documents, Downloads, a removable or a network volume | The system prompt, quoted by an Apple engineer: "'AAA' would like to access files in your Desktop folder. [Don't Allow] [OK]" [D 678819] | `NSDesktopFolderUsageDescription` and its siblings, one short sentence each (en, de, es) | Normal `EPERM` handling; no event, so no toast |
 | Keychain | The first read of a stored key | The Keychain prompt | None | The 0600 file fallback; no UI |
 
 The toast sentences never name a settings pane (the names change per macOS version) and are
 localized in en, de and es (`permissions.toast.*`). Two more variants exist for every permission: a
-**restart** sentence ("Access to {what} is on, but it only works after Personal Jarvis restarts.",
+**restart** sentence ("Access to {what} is on, but it only works after Personal Nexus restarts.",
 action **Quit and reopen**, only after a real failed use) and, in a development run outside the
 installed app, an **outside** sentence with the action **Ask macOS now** (an explicit confirmation of
 the grantee, 4.9). A device-policy restriction gets a sentence and no action. The conditions under
@@ -501,26 +501,26 @@ caller uses `check()` or `wait_s=0`.
 
 | Site | Context | Behaviour |
 |---|---|---|
-| `jarvis/audio/capture.py`, `MicrophoneCapture` | async | One `ensure_async` at open (`permission_feature`, `interactive`). No per-frame or 0.25 s probes. The watchdog's existing 1 s tick calls `check(MICROPHONE)`; a revoke raises `MicrophoneAccessError` (carries the `EnsureResult`). **Digital-silence guard:** 5 s of exact zeros while the OS says granted triggers one re-check and one `PermissionNeeded` ("access is probably denied or muted"); unverified on a Mac. Restarts are non-interactive. |
-| `jarvis/ui/desktop_app.py` gates, `jarvis/speech/pipeline.py` | loop | Two silent predicates: background capture (wake word, barge-in) needs a live GRANTED; a user gesture (push-to-talk, a voice session, dictation) needs "not denied", because the gesture itself asks. The wake loop parks on a reload event set by `PermissionResolved(microphone)`, never a 2 s churn. First press: `ensure("microphone", wait_s=0)`. |
-| `jarvis/ui/web/settings_routes.py` | route | Wake switch on: blocking `ensure(wait_s=0)` from the sync handler (a worker thread); the response carries `permission:{outcome, reason, can_open_settings}`. Wake self-test: `ensure_async(wait_s=60)`. GET mic-level uses `check` only. Mute-music PUT asks only when switching on with a player running. `PUT /api/settings/keybinds` asks for Input Monitoring after the save (4.5): blocking `ensure(wait_s=0)`, macOS only, only for a bound combo and only while the key tap is not listening; `GET /api/settings/keybinds` never asks. |
-| `jarvis/cu/actuate/base.py` | tool body, worker | `ensure_all([ACCESSIBILITY], wait_s=0)` after the executor authorised the call; non-granted raises `PermissionNeededError`, whose text starts `[permission_needed:accessibility] `. `ToolResult` is unchanged. |
-| `jarvis/cu/engine.py` `_dispatch_tool` | worker | Keeps a **silent** Screen Recording gate before every engine action (the AP-3 choke point and the blind-input guard), never interactive there; maps the `[permission_needed:` prefix to a terminal `blocked_permission` mission state with a user Retry, not a model retry loop. **System-consent guard:** while a macOS consent window is frontmost (`jarvis/cu/system_dialogs.py`, an owner-name list that is itself unverified) nothing is dispatched. |
-| `jarvis/cu/capture.py`, `jarvis/platform/screen_access.py`, `screen_snapshot`, screen context (`jarvis/screen_context/service.py`) | mixed | Helpers `check()` and degrade; gesture entries (`require_screen_recording[_async]`, `wait_s=0`) ask. A screen-context capture is always a user gesture, so its silent probe is followed by one `require_screen_recording_async`; the status route only runs the silent probe. `verify_frame_is_real` runs a pixel sanity check after the grab while the state claims GRANTED (other apps' windows on screen with no readable title refuses with honest text, flat frame or not) and reports the failed use (4.4). GET status routes never prompt. |
-| `jarvis/vision/ax_tree.py`, `element_at_point.py` | worker | AX reads: `check()` and degrade, never a toast. |
-| `jarvis/platform/window_state.py` | worker | `ensure(ACCESSIBILITY, feature="window_control", wait_s=0)`; refusal text starts with the `[permission_needed:accessibility]` prefix. |
-| `jarvis/dictation/insert.py` | worker | First paste: `ensure(ACCESSIBILITY, feature="dictation_insert", wait_s=0)`; `clipboard_only` is a success state (the text is one paste away); `paste_sent` is the honest middle for the first paste after an in-process grant; never sends Return while a dialog could be frontmost. |
-| `jarvis/audio/ducking/macos.py` | worker | Switching on is the only asking path (`prewarm`, off every lock); `mute_others` is non-interactive: it skips and opens a `background` episode. A duck script refused with `-1743` although the read said GRANTED skips that player for the session and calls `report_failed_use(AUTOMATION, target=<player>, reason="needs_settings", origin="background")`; the next send that lands calls `report_use_ok` (only for a player that was reported; a gate without the methods gets a plain non-interactive `ensure`). The controller lock is never held across an ask, and every service call made while it is held is bounded by the probe timeout on the player's own call slot. |
-| `jarvis/trigger/hotkey.py`, `trigger/backends/quartz.py` | loop, tap thread | Requirement is Input Monitoring only. Boot start is silent. `HotkeyTrigger` registers a grant listener that re-arms the backend off the loop (`asyncio.to_thread`). The tap callback never calls `ensure` and takes no service lock; it reads a cached verdict. A raw-callback counter feeds `deaf_tap_suspected`, and `report_if_deaf` (worker thread) turns that into one `report_failed_use` per tap (4.4). |
+| `nexus/audio/capture.py`, `MicrophoneCapture` | async | One `ensure_async` at open (`permission_feature`, `interactive`). No per-frame or 0.25 s probes. The watchdog's existing 1 s tick calls `check(MICROPHONE)`; a revoke raises `MicrophoneAccessError` (carries the `EnsureResult`). **Digital-silence guard:** 5 s of exact zeros while the OS says granted triggers one re-check and one `PermissionNeeded` ("access is probably denied or muted"); unverified on a Mac. Restarts are non-interactive. |
+| `nexus/ui/desktop_app.py` gates, `nexus/speech/pipeline.py` | loop | Two silent predicates: background capture (wake word, barge-in) needs a live GRANTED; a user gesture (push-to-talk, a voice session, dictation) needs "not denied", because the gesture itself asks. The wake loop parks on a reload event set by `PermissionResolved(microphone)`, never a 2 s churn. First press: `ensure("microphone", wait_s=0)`. |
+| `nexus/ui/web/settings_routes.py` | route | Wake switch on: blocking `ensure(wait_s=0)` from the sync handler (a worker thread); the response carries `permission:{outcome, reason, can_open_settings}`. Wake self-test: `ensure_async(wait_s=60)`. GET mic-level uses `check` only. Mute-music PUT asks only when switching on with a player running. `PUT /api/settings/keybinds` asks for Input Monitoring after the save (4.5): blocking `ensure(wait_s=0)`, macOS only, only for a bound combo and only while the key tap is not listening; `GET /api/settings/keybinds` never asks. |
+| `nexus/cu/actuate/base.py` | tool body, worker | `ensure_all([ACCESSIBILITY], wait_s=0)` after the executor authorised the call; non-granted raises `PermissionNeededError`, whose text starts `[permission_needed:accessibility] `. `ToolResult` is unchanged. |
+| `nexus/cu/engine.py` `_dispatch_tool` | worker | Keeps a **silent** Screen Recording gate before every engine action (the AP-3 choke point and the blind-input guard), never interactive there; maps the `[permission_needed:` prefix to a terminal `blocked_permission` mission state with a user Retry, not a model retry loop. **System-consent guard:** while a macOS consent window is frontmost (`nexus/cu/system_dialogs.py`, an owner-name list that is itself unverified) nothing is dispatched. |
+| `nexus/cu/capture.py`, `nexus/platform/screen_access.py`, `screen_snapshot`, screen context (`nexus/screen_context/service.py`) | mixed | Helpers `check()` and degrade; gesture entries (`require_screen_recording[_async]`, `wait_s=0`) ask. A screen-context capture is always a user gesture, so its silent probe is followed by one `require_screen_recording_async`; the status route only runs the silent probe. `verify_frame_is_real` runs a pixel sanity check after the grab while the state claims GRANTED (other apps' windows on screen with no readable title refuses with honest text, flat frame or not) and reports the failed use (4.4). GET status routes never prompt. |
+| `nexus/vision/ax_tree.py`, `element_at_point.py` | worker | AX reads: `check()` and degrade, never a toast. |
+| `nexus/platform/window_state.py` | worker | `ensure(ACCESSIBILITY, feature="window_control", wait_s=0)`; refusal text starts with the `[permission_needed:accessibility]` prefix. |
+| `nexus/dictation/insert.py` | worker | First paste: `ensure(ACCESSIBILITY, feature="dictation_insert", wait_s=0)`; `clipboard_only` is a success state (the text is one paste away); `paste_sent` is the honest middle for the first paste after an in-process grant; never sends Return while a dialog could be frontmost. |
+| `nexus/audio/ducking/macos.py` | worker | Switching on is the only asking path (`prewarm`, off every lock); `mute_others` is non-interactive: it skips and opens a `background` episode. A duck script refused with `-1743` although the read said GRANTED skips that player for the session and calls `report_failed_use(AUTOMATION, target=<player>, reason="needs_settings", origin="background")`; the next send that lands calls `report_use_ok` (only for a player that was reported; a gate without the methods gets a plain non-interactive `ensure`). The controller lock is never held across an ask, and every service call made while it is held is bounded by the probe timeout on the player's own call slot. |
+| `nexus/trigger/hotkey.py`, `trigger/backends/quartz.py` | loop, tap thread | Requirement is Input Monitoring only. Boot start is silent. `HotkeyTrigger` registers a grant listener that re-arms the backend off the loop (`asyncio.to_thread`). The tap callback never calls `ensure` and takes no service lock; it reads a cached verdict. A raw-callback counter feeds `deaf_tap_suspected`, and `report_if_deaf` (worker thread) turns that into one `report_failed_use` per tap (4.4). |
 
 ### 4.7 Boot rule
 
 With every permission `not_determined` (including `wake_word_enabled=True`), launch makes **no
 OS dialog, no input-stream open, no event-tap creation and no capture call**; an upgrader with
 every grant present sees zero toasts and zero requests. The service singleton is lazy; boot order:
-construct (no I/O), then `attach_bus(bus, loop)` in `jarvis/ui/desktop_app.py` right after the
+construct (no I/O), then `attach_bus(bus, loop)` in `nexus/ui/desktop_app.py` right after the
 `WebServer` constructor (before the speech task can ask for the microphone) and again as the first
-line of `WebServer.start()` in `jarvis/ui/web/server.py`; the call only stores two references. `scripts/ci/check_boot_budget.py` runs after touching startup. Tests that
+line of `WebServer.start()` in `nexus/ui/web/server.py`; the call only stores two references. `scripts/ci/check_boot_budget.py` runs after touching startup. Tests that
 pin it: `tests/unit/speech/test_voice_permission_jit.py` (boot with all `not_determined`, boot of
 an upgrader, boot on a non-macOS host) and `tests/unit/ui/test_desktop_macos_permission_gate.py`.
 
@@ -562,8 +562,8 @@ an upgrader, boot on a non-macOS host) and `tests/unit/ui/test_desktop_macos_per
 
 ### 4.9 Events and snapshot v2
 
-Events (frozen dataclasses in `jarvis/core/events.py`, AP-4 parity: Python tuples regex-read
-against the TypeScript twin `jarvis/ui/web/frontend/src/lib/permissionEvents.ts`):
+Events (frozen dataclasses in `nexus/core/events.py`, AP-4 parity: Python tuples regex-read
+against the TypeScript twin `nexus/ui/web/frontend/src/lib/permissionEvents.ts`):
 
 - `PERMISSION_FEATURES`: `voice`, `dictation`, `wake_word`, `computer_use`, `screen_context`,
   `appshot`, `window_control`, `dictation_insert`, `global_shortcuts`, `audio_ducking`,
@@ -612,11 +612,11 @@ granted, so a plain `needs_settings` (the ask withheld outside the installed app
 answered) is not called a refusal. Both GET routes only read: they never ask, and a probe that
 reads granted never closes the episode (only a later landed send does, 4.4). Nothing offers a
 reset for it (the state reads granted, so there is nothing to reset). Its `origin` is `background`,
-so no toast ever shows it: it is for `jarvis permissions status` and agents.
+so no toast ever shows it: it is for `nexus permissions status` and agents.
 
 `POST /{id}/request` hands the permission to `ensure(interactive=True, wait_s=0)` and answers at
 once. The body may carry `allow_outside_app` (refused with 403 for an agent: confirming a grantee is for
-a person at the UI), `feature` and `target`. The person at the Jarvis window is identified
+a person at the UI), `feature` and `target`. The person at the Nexus window is identified
 positively: its session cookie, or (open local access has no cookie) the browser-set
 `Sec-Fetch-Site: same-origin` header on a request with no `Authorization` header. Every other
 caller is an agent: a script with the control key and equally a local process that presents no
@@ -681,12 +681,12 @@ names, no jargon):
 
 | Situation | Sentence (en) | Action |
 |---|---|---|
-| Denied or needs the switch, per permission | "Personal Jarvis needs microphone access to hear you." and one such sentence each for screen recording, accessibility, input monitoring, automation, plus a generic one | **Open System Settings**: `POST /api/permissions/{id}/open-settings` |
+| Denied or needs the switch, per permission | "Personal Nexus needs microphone access to hear you." and one such sentence each for screen recording, accessibility, input monitoring, automation, plus a generic one | **Open System Settings**: `POST /api/permissions/{id}/open-settings` |
 | Not asked yet but macOS can still ask | The same sentence | **Ask macOS now**: `POST /api/permissions/{id}/request` with the feature |
 | Development run, not the installed app | "... It is not running as an installed app, so macOS will give the access to the app that started it." | **Ask macOS now** with `allow_outside_app: true` (only the person's own click may confirm the grantee, 4.9) |
-| Allowed but a real use failed (a `restart_hint` episode) | "Access to {what} is on, but it only works after Personal Jarvis restarts." | **Quit and reopen** (`useRestartApp`; a failure shows the existing `permissions.restart_failed` toast; the toast stays open after the press so a "missions are running" answer can be retried) |
-| Device policy (restricted) | "Your Mac does not allow Personal Jarvis to use {what}. Only an administrator can change that." | none |
-| Wake word, microphone denied (once per session) | "The wake word cannot listen: microphone access is off for Personal Jarvis." | **Open System Settings** |
+| Allowed but a real use failed (a `restart_hint` episode) | "Access to {what} is on, but it only works after Personal Nexus restarts." | **Quit and reopen** (`useRestartApp`; a failure shows the existing `permissions.restart_failed` toast; the toast stays open after the press so a "missions are running" answer can be retried) |
+| Device policy (restricted) | "Your Mac does not allow Personal Nexus to use {what}. Only an administrator can change that." | none |
+| Wake word, microphone denied (once per session) | "The wake word cannot listen: microphone access is off for Personal Nexus." | **Open System Settings** |
 | An action request failed | "That did not work. Please open System Settings yourself." | none |
 
 **Browser voice in the embedded window** has no pre-ask (R1): when the web view's `getUserMedia`
@@ -698,7 +698,7 @@ never reports. Outside the embedded Mac window the browser's own sentence stays.
 
 **Kept unchanged** (they are the other feedback layers, not permission chrome): the native bar and orb
 text for a refused dictation (`ui/orb/bus_bridge.py`, en/de/es), the spoken computer-use readbacks
-(`jarvis/voice/action_phrases.py`, regex-only, AP-11), the `DictationRefused` and
+(`nexus/voice/action_phrases.py`, regex-only, AP-11), the `DictationRefused` and
 `ErrorOccurred(ui.web.dictation)` handling that resets the recording pill, and the
 `permissions.restart_failed`, `topbar.restart_missions_running` and `sidebar.realtime_microphone_*`
 strings. The sidebar "Mic blocked" line and the voice-warming banner's blocked line are gone with the rest.
@@ -711,12 +711,12 @@ strings per language. The Python parity tests that read the deleted TypeScript t
 retargeted in the same change.
 
 **Honest limits.** The toast is web-styled, not an Apple alert (that was the trade for deleting the
-custom surfaces). It is invisible while the Jarvis window is hidden or not frontmost: a refused
+custom surfaces). It is invisible while the Nexus window is hidden or not frontmost: a refused
 dictation then still shows on the native bar and a computer-use mission is read out, but a deaf
 shortcut tap has no other surface. A toast raised while the window was hidden is not queued: it is
 told again only when the person tries the feature again with the window visible (the re-announce
 above), so the way out of "no message appeared" is to try again, or to open System Settings >
-Privacy & Security yourself, or `jarvis permissions reset <permission>` (4.16). Its look in the real WKWebView, whether "Open System Settings" lands
+Privacy & Security yourself, or `nexus permissions reset <permission>` (4.16). Its look in the real WKWebView, whether "Open System Settings" lands
 on the right pane on the current macOS, and the whole flow on a Mac are unverified (7.3, M-TOAST-1).
 Definition of done for any change here: production build, light and dark appearance and the
 terminal-pane appearance inspected (AGENTS.md), vitest and locale parity green, no restart ever
@@ -725,18 +725,18 @@ asked of the user. Build and appearance results are not recorded on this page (7
 ### 4.11 What stays
 
 Stable signed identity (BUG-060, 217, 223); live uncached state reads; the own-bundle `tccutil
-reset` (the route from the installed app, the local `jarvis permissions reset` for the person, 4.16;
+reset` (the route from the installed app, the local `nexus permissions reset` for the person, 4.16;
 and the one reset the managed installer runs when a rebuild changed
-the bundle's signing identity, `_reset_after_identity_change` in `jarvis/setup/macos_app_bundle.py`;
+the bundle's signing identity, `_reset_after_identity_change` in `nexus/setup/macos_app_bundle.py`;
 the explanatory marker it used to leave is gone); the restart *hint* (never a forced restart); the honest
 wallpaper-only and zero-audio checks; the CI probe of the built app (`scripts/ci/check_frozen_macos_app.py`);
-acceptance of both bundle ids (`ACCEPTED_BUNDLE_IDS` in `jarvis/platform/permissions.py`) for the
+acceptance of both bundle ids (`ACCEPTED_BUNDLE_IDS` in `nexus/platform/permissions.py`) for the
 reset gate and the outside-app logic.
 
 ### 4.12 Packaging
 
-- **One usage-string table:** `jarvis/core/macos_privacy_strings.py`, stdlib-only, loaded by path
-  from `jarvis.spec` and from the managed bundle's `Info.plist` writer, so the two apps cannot
+- **One usage-string table:** `nexus/core/macos_privacy_strings.py`, stdlib-only, loaded by path
+  from `nexus.spec` and from the managed bundle's `Info.plist` writer, so the two apps cannot
   drift. Keys: microphone, screen capture (parity, effect unverified), Apple events, Desktop,
   Documents, Downloads, removable volumes, network volumes, local network. A parity test and the
   frozen-app probe assert it on the built bundle. The wording is short and calm: the Apple Events
@@ -750,8 +750,8 @@ reset gate and the outside-app logic.
   `en.lproj`). The `.dmg` app gets the files from `packaging/macos/add_localizations.py`, which
   `packaging/macos/build.sh` runs on the finished `.app` BEFORE it signs it (the files are part of
   the code seal, so one added later would break the signature and the notarization); the
-  languages are declared by `jarvis.spec`. The managed bundle writes the same files when it lays
-  out the bundle (`jarvis/setup/macos_app_bundle.py`). `scripts/ci/check_frozen_macos_app.py` asserts
+  languages are declared by `nexus.spec`. The managed bundle writes the same files when it lays
+  out the bundle (`nexus/setup/macos_app_bundle.py`). `scripts/ci/check_frozen_macos_app.py` asserts
   the two plist keys and that each `.strings` file equals the table. The bundle format version is
   **not** bumped (a bump would rebuild every installed bundle, and an ad-hoc rebuild is a new
   identity that re-asks every permission): an installed managed bundle carries the new strings after
@@ -777,7 +777,7 @@ reset gate and the outside-app logic.
 Consumer-visible: the banner and its dismissal store, the wizard and its polling, the onboarding
 permissions step, the readiness aggregate in the snapshot (`features`), `wanted`, `active`,
 `identity_reset`, the global `restart_required` and `foreground`; then, in the UI reset of
-2026-10-02, the whole custom permission UI (4.10) and, on the backend, `jarvis/trigger/
+2026-10-02, the whole custom permission UI (4.10) and, on the backend, `nexus/trigger/
 shortcuts_status.py` with the `shortcuts_status` field of `GET /api/settings/keybinds` and
 `HotkeyTrigger.deaf_tap_suspected()` (the shortcut status note was their only reader; the
 backend-level `deaf_tap_suspected` that feeds `report_if_deaf` stays). The routes and snapshot v2
@@ -788,9 +788,9 @@ aggregation, and (BUG-159 fix f) `_reset_or_explain`.
 **State of the port (checked by grep, 2026-10-02):** the old members `FEATURE_REQUIREMENTS`,
 `active_features`, `runtime_access_granted` and `runtime_feature_ready`, the legacy `snapshot()` /
 `request()`, `identity_reset_*` and `automation_consent_path` are deleted from
-`jarvis/platform/permissions.py` and from `jarvis/platform/probes.py` (`screen_recording_granted`).
+`nexus/platform/permissions.py` and from `nexus/platform/probes.py` (`screen_recording_granted`).
 `tests/unit/platform/test_no_legacy_permission_api.py` fails if any of those names returns to
-`jarvis/`, `scripts/` or `.github/`. The macOS CI step that asserted the old behaviour was replaced
+`nexus/`, `scripts/` or `.github/`. The macOS CI step that asserted the old behaviour was replaced
 by "Verify headless permission asks fail closed" (the name is historical): it replaces the three
 native request seams with tripwires, then asserts that outside an installed bundle `ensure`
 requests nothing (`asked` is false) and that nothing but a granted state reads as granted. Two more
@@ -812,7 +812,7 @@ stored onboarding step `permissions` are ignored or mapped to `voice`, and never
 | `ensure` / `check` | NOT_REQUIRED, no events, no port access, no framework import | `tests/contract/test_permission_service_contract.py` (off-macOS scenarios) |
 | Snapshot v2 | Rows `not_required`, `needed: []` | route tests |
 | Onboarding step list | `permissions` is gone from the platform-agnostic list `welcome, keys, subscriptions, voice, ready` (the UI showed it on macOS only); both sides tested | `tests/unit/setup/test_onboarding_meta.py`, `components/onboarding/setup/setupSteps.test.ts` |
-| `jarvis permissions reset` | Prints one line ("only works on macOS") and exits 1; never runs `tccutil` | `tests/unit/cli_ctl/test_commands_permissions.py` |
+| `nexus permissions reset` | Prints one line ("only works on macOS") and exits 1; never runs `tccutil` | `tests/unit/cli_ctl/test_commands_permissions.py` |
 | `PUT /api/settings/keybinds` | Never touches the permission layer (no ask off macOS) | `tests/unit/ui/web/test_keybinds_input_monitoring_ask.py` |
 | Settings nav | There is no Privacy or Permissions section on any OS | `tests/unit/ui/web/test_no_permissions_settings_page.py` |
 | Consumers | No gating, no request (FakeTCC call log empty) | consumer tests |
@@ -822,7 +822,7 @@ stored onboarding step `permissions` are ignored or mapped to `voice`, and never
 ### 4.15 Global hotkeys: stage S0 now, a Carbon backend later
 
 **Facts [code]:** on macOS global shortcuts use `QuartzHotkeyBackend`, a listen-only event tap
-(`jarvis/trigger/backends/quartz.py`); pynput is the Linux X11 backend. Before this change the
+(`nexus/trigger/backends/quartz.py`); pynput is the Linux X11 backend. Before this change the
 tap required both Accessibility and Input Monitoring, which is stricter than Apple's rule
 (listen-only needs Input Monitoring only [A, WWDC19 session 701]).
 
@@ -832,8 +832,8 @@ save of a shortcut; the first status note was deleted again, 4.10); stale texts 
 `received_any_event()` liveness signal. A restart hint appears only when the preflight is true and
 no raw event arrived after the user typed (an explicit "still not working" report would need its
 own route and UI and does not exist); never an automatic restart. The Appshot both-Option gesture is **not** an Input Monitoring row: its
-permission need is unverified (`jarvis/appshot/gesture.py` records that it is unverified whether the
-`CGEventSourceKeyState` Option-key read needs Input Monitoring; `jarvis/trigger/hotkey.py` notes that
+permission need is unverified (`nexus/appshot/gesture.py` records that it is unverified whether the
+`CGEventSourceKeyState` Option-key read needs Input Monitoring; `nexus/trigger/hotkey.py` notes that
 the sibling `CGEventSourceFlagsState` read needs no event tap and no Accessibility grant, and says
 nothing about Input Monitoring; neither read was measured on a Mac); nothing in the app asks or says anything about it.
 
@@ -902,14 +902,14 @@ grant. Variant G and the off-main register half are still not covered, so flip c
 open. Runner evidence only; nothing on a physical Mac. The Intel per-variant table has not been
 transcribed here. The Linux self-test is `tests/unit/ci/test_macos_carbon_hotkey_spike.py`.
 
-### 4.16 Starting over: `jarvis permissions reset`
+### 4.16 Starting over: `nexus permissions reset`
 
 macOS never asks twice. After a "Don't Allow", or after a re-sign orphaned a record (BUG-083), the
 only ways back are the switch in System Settings and `tccutil reset`. The Settings > Privacy page and
 its "Ask again" button are gone, so the person's way to a clean slate is a local command:
 
 ```
-jarvis permissions reset <permission> [--bundle-id <id>] [--yes] [--dry-run]
+nexus permissions reset <permission> [--bundle-id <id>] [--yes] [--dry-run]
 ```
 
 - **macOS only.** Elsewhere it prints one line ("permissions reset only works on macOS ...") and
@@ -918,27 +918,27 @@ jarvis permissions reset <permission> [--bundle-id <id>] [--yes] [--dry-run]
   the service name from the one table the port uses (`tcc_reset_service`: Microphone, ScreenCapture,
   Accessibility, ListenEvent, PostEvent, AppleEvents). It does NOT call `POST /{id}/reset`, which
   correctly refuses scripts and Bearer callers with 403 (a reset forgets the re-ask cooldown, so
-  "reset, then request" from an agent would be a prompt loop), and it works with Jarvis closed.
+  "reset, then request" from an agent would be a prompt loop), and it works with Nexus closed.
   `credential_store` has no TCC record and is refused.
-- **On the PATH.** A downloaded-`.dmg` user has no `jarvis` on the PATH until the app's console
+- **On the PATH.** A downloaded-`.dmg` user has no `nexus` on the PATH until the app's console
   entry is linked (`packaging/macos/README.md`, "Reaching the CLI"): run
-  `"/Applications/Personal Jarvis.app/Contents/MacOS/jarvis" permissions reset ...` through the
+  `"/Applications/Personal Nexus.app/Contents/MacOS/nexus" permissions reset ...` through the
   bundle (never a copy: a launch from outside it is another identity), or link it once. The user
   guides say so and give the raw `tccutil reset <Service> <bundle id>` one-liners as the way that
   needs no command.
 - **Whose record.** The bundle id comes from the installed app's own `Info.plist` (the managed
-  `com.personal-jarvis.desktop` bundle, else the downloaded `ai.personaljarvis.desktop` app), never
+  `com.personal-nexus.desktop` bundle, else the downloaded `ai.personaljarvis.desktop` app), never
   from the process that runs the command (a terminal). `--bundle-id` accepts only those two ids,
   for a Mac that has both; any other id is refused (exit 2), so it can never reset another app.
 - **Guard.** It changes the machine directly, so it fails closed without `--yes` (or
-  `JARVIS_CLI_ASSUME_YES=1`), like every destructive CLI action; `--dry-run` prints the exact
+  `NEXUS_CLI_ASSUME_YES=1`), like every destructive CLI action; `--dry-run` prints the exact
   `tccutil` argv and runs nothing. The subprocess passes `NO_WINDOW_CREATIONFLAGS` and decodes UTF-8
   (AP-1); a failing `tccutil` exits 1 with its status.
-- **Afterwards.** Quit and reopen Personal Jarvis, then use the feature: macOS asks again. The
+- **Afterwards.** Quit and reopen Personal Nexus, then use the feature: macOS asks again. The
   command cannot tell the running app (a separate process), whose live reads see the new state
   anyway. `ScreenCapture`, `Accessibility`, `ListenEvent` and `PostEvent` are system-wide services
   for which `tccutil` may need elevated rights or may toggle instead of deleting (A15).
-- **Raw commands** (the same thing without Jarvis, and for the services the repo never resets) are in
+- **Raw commands** (the same thing without Nexus, and for the services the repo never resets) are in
   the user troubleshooting guide and in 7.1.
 
 Evidence: the command is exercised on Linux with a recording runner, with `FakeTCC.run_tccutil`
@@ -962,9 +962,9 @@ real `tccutil` accepts each service name and really removes the entry is unverif
 | A10 | There is no persisted "asked" memory; the once-per-process and cooldown rules are in memory. |
 | A11 | The PROMPT-ONCE shape (the dialog only offers "Open System Settings") is community-observed, not Apple-documented. |
 | A12 | The timing figures (15 s "blocked" after a PROMPT-ONCE request, 130 s DIALOG ceiling, 10 s oracle cadence, 120 s and 600 s cooldowns, the 5 s zero-audio window) are our own choices, not Apple's. |
-| A13 | The list of system consent window owner names in `jarvis/cu/system_dialogs.py` is unverified; a miss leaves the other layers (prohibitive agent text, the grant itself) in force. |
+| A13 | The list of system consent window owner names in `nexus/cu/system_dialogs.py` is unverified; a miss leaves the other layers (prohibitive agent text, the grant itself) in force. |
 | A14 | An `osascript` child is attributed to the app for Automation (the ducking sender); unverified. Apple documents `-1743` only as an error code; its behaviour after a grant on a real Mac is unverified. A `-1743` after a GRANTED read is reported as one background `needs_settings` episode naming the player (`report_failed_use`, 4.4) and ends only when a later send lands (`report_use_ok`). |
-| A15 | `tccutil reset` for the system-wide services (`ScreenCapture`, `Accessibility`, `ListenEvent`, `PostEvent`) may need elevated rights or may toggle rather than delete [D thread 788454]; `jarvis permissions reset` for them is unverified (the route additionally verifies the state after a reset; the local command only reports the exit status of `tccutil`). |
+| A15 | `tccutil reset` for the system-wide services (`ScreenCapture`, `Accessibility`, `ListenEvent`, `PostEvent`) may need elevated rights or may toggle rather than delete [D thread 788454]; `nexus permissions reset` for them is unverified (the route additionally verifies the state after a reset; the local command only reports the exit status of `tccutil`). |
 | A16 | Keeping `NSScreenCaptureUsageDescription` is harmless; whether macOS uses it is unverified in both directions. |
 | A17 | Screen Recording consent re-confirmation on macOS 15 and later is a recurring normal state, not an error (3.7). |
 | A18 | The toast (4.10) is the whole permission UI. It is web-styled, shown only in the owner window while it is visible, and its look in the real web view is unverified. The ~20 s lifetime, the 10 s re-announce window and the dedupe rule are our own choices. |
@@ -977,28 +977,28 @@ Everything below is **unverified on a physical Mac**. "Closes with" refers to ro
 
 | # | Risk or open point | Why it matters | What the code does today | Closes with |
 |---|---|---|---|---|
-| R1 | **WKWebView `getUserMedia` double dialog.** In the embedded window, `getUserMedia` reaches the same microphone permission; WebKit's own media-capture decision (`WKUIDelegate`) is additional. No handler exists in `jarvis/`. | A user may see two prompts, or WebKit may deny after TCC allowed. | Since the UI reset the app no longer asks before `getUserMedia`: macOS asks when the web view first opens the microphone, and a refusal in the embedded Mac window shows a desktop-worded sentence under the realtime control and is reported once, from the person's own press, to the service (feature `browser_voice`), which opens a user-origin episode so the one toast ("Open System Settings") takes over. The delegate grant is a tracked open item (A5). | M-MIC-3 |
+| R1 | **WKWebView `getUserMedia` double dialog.** In the embedded window, `getUserMedia` reaches the same microphone permission; WebKit's own media-capture decision (`WKUIDelegate`) is additional. No handler exists in `nexus/`. | A user may see two prompts, or WebKit may deny after TCC allowed. | Since the UI reset the app no longer asks before `getUserMedia`: macOS asks when the web view first opens the microphone, and a refusal in the embedded Mac window shows a desktop-worded sentence under the realtime control and is reported once, from the person's own press, to the service (feature `browser_voice`), which opens a user-origin episode so the one toast ("Open System Settings") takes over. The delegate grant is a tracked open item (A5). | M-MIC-3 |
 | R2 | **macOS 27 pane naming.** The Accessibility pane is reported renamed; whether the `Privacy_Accessibility` anchor still resolves is unknown. `NSWorkspace.openURL` returns success even when the wrong pane opens. | The "Open System Settings" button could land on the wrong page. | The toast sentence names no pane; the app quits a running System Settings before opening a pane, unless this process last opened the same pane (an approximation: the user may have navigated since). | M-AX-4 |
 | R3 | **Screen Recording restart conflict.** Reports conflict on whether a running process sees the grant. | Wrong either way: a forced restart annoys, no restart leaves a dead feature. | Re-probe (shallow preflight, then the window-title oracle), try a real capture, offer "Quit and reopen" only after a real failure. | M-SR-4 |
 | R4 | **Accessibility re-prompt and attribution.** The prompt call may show again while untrusted [C]; a Ventura toggle bug returned wrong values [C]. | Nagging or a false "granted". | Rate-limited to once per 10 minutes per process; the paste after an in-process grant reports `paste_sent`. | M-AX-2, M-AX-3 |
-| R5 | **Attribution of child processes.** DTS says the algorithm is undocumented; helper binaries have been separate TCC clients in other products. | The ducker's `osascript`, `screencapture`, ffmpeg or agent CLIs may need their own grant, or may be attributed to Terminal in a dev run. | Expected, not guaranteed. A `-1743` from the ducker's `osascript` after a granted read is reported as a background `needs_settings` episode that names the player (4.4, 4.9). No in-app text about attribution exists (there is no permission page); saying that a grant applies to Jarvis and the tools it starts only as far as macOS attributes them stays a documentation point (the user guide). | M-DEV-1, M-AUTO-3 |
-| R6 | **Appshot both-Option need.** Unverified whether the `CGEventSourceKeyState` Option-key read needs Input Monitoring (`jarvis/appshot/gesture.py`); `jarvis/trigger/hotkey.py` notes that the sibling `CGEventSourceFlagsState` read needs no event tap and no Accessibility grant, and says nothing about Input Monitoring; neither read was measured on a Mac. | It is the default Appshot shortcut and has no gesture that "enables" it. | Not an Input Monitoring row; nothing asks or says anything about it. The runner spike can read it, but runners cannot prove the permission outcome for a real user. | M-HK-5 |
+| R5 | **Attribution of child processes.** DTS says the algorithm is undocumented; helper binaries have been separate TCC clients in other products. | The ducker's `osascript`, `screencapture`, ffmpeg or agent CLIs may need their own grant, or may be attributed to Terminal in a dev run. | Expected, not guaranteed. A `-1743` from the ducker's `osascript` after a granted read is reported as a background `needs_settings` episode that names the player (4.4, 4.9). No in-app text about attribution exists (there is no permission page); saying that a grant applies to Nexus and the tools it starts only as far as macOS attributes them stays a documentation point (the user guide). | M-DEV-1, M-AUTO-3 |
+| R6 | **Appshot both-Option need.** Unverified whether the `CGEventSourceKeyState` Option-key read needs Input Monitoring (`nexus/appshot/gesture.py`); `nexus/trigger/hotkey.py` notes that the sibling `CGEventSourceFlagsState` read needs no event tap and no Accessibility grant, and says nothing about Input Monitoring; neither read was measured on a Mac. | It is the default Appshot shortcut and has no gesture that "enables" it. | Not an Input Monitoring row; nothing asks or says anything about it. The runner spike can read it, but runners cannot prove the permission outcome for a real user. | M-HK-5 |
 | R7 | **Autostart notice.** The LaunchAgent runs `/usr/bin/open` without `AssociatedBundleIdentifiers`, so Login Items shows the program or organisation name, and macOS posts its own "Background Items Added" notice [A for attribution, C for the notice]. | Looks like an unexplained permission prompt. | Autostart stays default-on (A1); documented as a product decision. | M-LOGIN-1 |
 | R8 | **Hardened-runtime entitlements never ran on a notarized build.** | A missing `audio-input` entitlement silently suppresses the microphone prompt [C, D]. | The probe asserts `codesign -d --entitlements :-` on a signed build; every runner build so far was ad-hoc signed. | M-SIGN-1 |
 | R9 | **Keyboard-layout and input-source collision.** The default dictation toggle chord equals a macOS input-source shortcut when several input sources exist [I]. | A dead shortcut that is not a permission problem. | Not changed. | M-HK-4 |
 | R10 | **Intel versus Apple Silicon.** Runners cover both; grants and prompts were never compared on hardware. | Architecture-specific frozen-app defects. | Runner smoke on both. | M-ARCH-1 |
 | R11 | **Screen Recording first-capture double dialog and the monthly alert** on macOS 15 and later; an app cannot suppress it. | A first capture may show two dialogs; a capture timeout while an alert is up is not a denial. | A timeout while the state reads granted is PENDING; no periodic background capture without opt-in (P7). | M-SR-2, M-SR-5 |
-| R12 | **Stranded grant after a re-sign** (checkmark on, kernel refuses). | Settings shows the switch on and the feature does not work. | The person runs `jarvis permissions reset screen_recording` (4.16) and reopens the app, or removes the entry with minus and re-adds it (reboot hint). The app offers no button for it. | M-SR-6 |
+| R12 | **Stranded grant after a re-sign** (checkmark on, kernel refuses). | Settings shows the switch on and the feature does not work. | The person runs `nexus permissions reset screen_recording` (4.16) and reopens the app, or removes the entry with minus and re-adds it (reboot hint). The app offers no button for it. | M-SR-6 |
 | R13 | **Files and Folders in a headless session.** The prompt appears only in a GUI login session [D]. | A launchd-started backend is silently denied. | Normal `EPERM` handling; nothing pre-checks or enumerates those folders. | M-FF-1 |
 | R14 | **Digital-silence guard threshold.** 5 s of exact zeros while granted is our own figure. | Could mis-report a deliberately muted source, or miss a quiet one. | One report, stays open, the stream is not torn down. | M-MIC-5 |
 
 Follow-ups, not part of this change: the Carbon backend (4.15), macOS Call/Hangup defaults, the
 `WKUIDelegate` media-capture grant, `AssociatedBundleIdentifiers` for the LaunchAgent, a
-`Capabilities.ax_permission_granted` cleanup (the probe still exists in `jarvis/platform/probes.py`
+`Capabilities.ax_permission_granted` cleanup (the probe still exists in `nexus/platform/probes.py`
 and feeds the capability record), a `report_failed_use` path for Accessibility input (4.4; the
 Automation path for ducking exists), and any per-turn computer-use permission message (cut from v1: the one toast plus the mission's `blocked_permission` ending; a deck journal
 line by trace id was never built). Also open: a window-focus caller for the `?activated=1` hint (4.9), and a surface for a deaf
-shortcut tap while the Jarvis window is hidden (the toast is invisible then, 4.10).
+shortcut tap while the Nexus window is hidden (the toast is invisible then, 4.10).
 
 ## 7. Manual test checklist for a real Mac
 
@@ -1019,7 +1019,7 @@ built. Each row is a check that fakes and Linux gates cannot make.
   provider.
 - **Where things are (UI strings from `en.json`):** there is **no** permissions page and no
   **Privacy** entry in Settings. The dictation keys are on **Voice > Shortcuts** ("Push to talk",
-  "Hands-free"); read them there and write them down: the defaults in `jarvis/core/config.py` are
+  "Hands-free"); read them there and write them down: the defaults in `nexus/core/config.py` are
   `ctrl+right_alt+j` (hold to talk) and `ctrl+right_alt+space` (press to start, press again to
   stop); on a Mac keyboard record what the page shows for the right-hand Alt key. Saving a
   shortcut is possible on **Voice > Shortcuts**, on the **Keyboard shortcuts** page and under
@@ -1034,15 +1034,15 @@ built. Each row is a check that fakes and Linux gates cannot make.
 
 ### 7.1 Setup, identities and reset commands
 
-- Bundle ids used by the repo (`jarvis/core/branding.py`, `ACCEPTED_BUNDLE_IDS`):
+- Bundle ids used by the repo (`nexus/core/branding.py`, `ACCEPTED_BUNDLE_IDS`):
   - `.dmg` app: **`ai.personaljarvis.desktop`**;
-  - managed source-install app: **`com.personal-jarvis.desktop`**.
+  - managed source-install app: **`com.personal-nexus.desktop`**.
 - Each is a separate TCC client with separate grants. Test each one; always reset the id of the
   app under test.
-- **Quit Jarvis first, then reset, then start it.** A reset while the app runs leaves stale state in
+- **Quit Nexus first, then reset, then start it.** A reset while the app runs leaves stale state in
   the running process. After any reset, open System Settings > Privacy & Security and check the
   list: an unchanged list means the reset did nothing (see the caveats below).
-- **The supported reset is the CLI (4.16):** `jarvis permissions reset <permission> --yes` for the
+- **The supported reset is the CLI (4.16):** `nexus permissions reset <permission> --yes` for the
   installed app, or with `--bundle-id <id>` for the other one. The raw `tccutil` commands below are
   what it runs, and they also cover services the repo never resets (the `SystemPolicy*` names are [C] /
   unverified). That each name is accepted by `tccutil`, and that each reset really removes the entry,
@@ -1054,7 +1054,7 @@ Reset everything for one app (replace the bundle id with the one under test):
 for s in Microphone ScreenCapture Accessibility PostEvent ListenEvent AppleEvents \
          SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder \
          SystemPolicyRemovableVolumes SystemPolicyNetworkVolumes; do
-  tccutil reset "$s" ai.personaljarvis.desktop   # or com.personal-jarvis.desktop
+  tccutil reset "$s" ai.personaljarvis.desktop   # or com.personal-nexus.desktop
 done
 ```
 
@@ -1062,18 +1062,18 @@ Single services, used by the rows in 7.3 (`<id>` is the bundle id under test):
 
 | Permission | CLI | Raw command |
 |---|---|---|
-| Microphone | `jarvis permissions reset microphone --yes` | `tccutil reset Microphone <id>` |
-| Screen Recording | `jarvis permissions reset screen_recording --yes` | `tccutil reset ScreenCapture <id>` (system-wide service, may need `sudo`, may toggle instead of delete) |
-| Accessibility | `jarvis permissions reset accessibility --yes` | `tccutil reset Accessibility <id>` |
-| Post synthetic events | `jarvis permissions reset event_posting --yes` | `tccutil reset PostEvent <id>` (reset it together with Accessibility) |
-| Input Monitoring | `jarvis permissions reset input_monitoring --yes` | `tccutil reset ListenEvent <id>` |
-| Automation | `jarvis permissions reset automation --yes` | `tccutil reset AppleEvents <id>` |
+| Microphone | `nexus permissions reset microphone --yes` | `tccutil reset Microphone <id>` |
+| Screen Recording | `nexus permissions reset screen_recording --yes` | `tccutil reset ScreenCapture <id>` (system-wide service, may need `sudo`, may toggle instead of delete) |
+| Accessibility | `nexus permissions reset accessibility --yes` | `tccutil reset Accessibility <id>` |
+| Post synthetic events | `nexus permissions reset event_posting --yes` | `tccutil reset PostEvent <id>` (reset it together with Accessibility) |
+| Input Monitoring | `nexus permissions reset input_monitoring --yes` | `tccutil reset ListenEvent <id>` |
+| Automation | `nexus permissions reset automation --yes` | `tccutil reset AppleEvents <id>` |
 | Files and Folders | none | `tccutil reset SystemPolicyDesktopFolder <id>`, `tccutil reset SystemPolicyDocumentsFolder <id>`, `tccutil reset SystemPolicyDownloadsFolder <id>`, `tccutil reset SystemPolicyRemovableVolumes <id>`, `tccutil reset SystemPolicyNetworkVolumes <id>` |
 
 - Prefer a fresh macOS VM snapshot between runs (Apple DTS: "the most reliable way to test TCC is
   in a VM, restoring to a fresh snapshot between each test" [D]; the thread id was not recorded
   when this page was written, so the wording is unconfirmed).
-- "Dialog" below always means Apple's own system dialog. Jarvis shows its own toast only where a row
+- "Dialog" below always means Apple's own system dialog. Nexus shows its own toast only where a row
   says so, and never while a dialog is open.
 
 ### 7.2 Environment-level rows
@@ -1081,20 +1081,20 @@ Single services, used by the rows in 7.3 (`<id>` is the bundle id under test):
 | ID | Scenario | Steps | Expected | Result | Signed off (name, date) |
 |---|---|---|---|---|---|
 | M-FRESH-1 | Fresh install (`.dmg`) | Quit the app; run the "reset everything" loop of 7.1 for `ai.personaljarvis.desktop`; install the `.dmg` (drag to Applications); start the app from Applications; walk the first-run setup (welcome, keys, subscriptions, voice, ready) | App starts. No Apple dialog, no toast, no banner, no wizard at launch or on the welcome, keys and subscriptions steps, and no permissions step in setup. On the voice step, switching the wake word on is a user gesture and raises Apple's microphone dialog (expected; record its text and language). If the wake word stays off, no dialog appears during setup. Settings has no Privacy entry | | |
-| M-FRESH-2 | Fresh install (managed app) | Same loop for `com.personal-jarvis.desktop`; install with the one-line installer (7.0) | Same as M-FRESH-1, including the voice-step microphone dialog | | |
-| M-FRESH-3 | Boot with the wake word on and nothing granted | Enable the wake word in a previous run, quit the app, run the microphone reset for the app under test, start the app | No dialog at launch; no input stream opened; no toast (the wake loop only parks); record whether anything is visible. After pressing the dictation button the dialog appears. Separately deny the microphone and restart: exactly one toast "The wake word cannot listen: microphone access is off for Personal Jarvis." with **Open System Settings**, once per app session | | |
+| M-FRESH-2 | Fresh install (managed app) | Same loop for `com.personal-nexus.desktop`; install with the one-line installer (7.0) | Same as M-FRESH-1, including the voice-step microphone dialog | | |
+| M-FRESH-3 | Boot with the wake word on and nothing granted | Enable the wake word in a previous run, quit the app, run the microphone reset for the app under test, start the app | No dialog at launch; no input stream opened; no toast (the wake loop only parks); record whether anything is visible. After pressing the dictation button the dialog appears. Separately deny the microphone and restart: exactly one toast "The wake word cannot listen: microphone access is off for Personal Nexus." with **Open System Settings**, once per app session | | |
 | M-UPG-1 | Upgrader with all grants present | Grant everything, then update or restart the app | Zero toasts, zero requests, features work at once | | |
-| M-DEV-1 | Terminal-launched dev run (outside the installed app) | `python -m jarvis` (or the dev launcher) from a terminal | The outside-app path: no native request without the confirmation. After a user-started use, the toast says Jarvis is not running as an installed app and offers **Ask macOS now**; pressing it asks macOS, whose dialog names the terminal app as the grantee. A "granted" state here proves nothing about the installed app | | |
+| M-DEV-1 | Terminal-launched dev run (outside the installed app) | `python -m nexus` (or the dev launcher) from a terminal | The outside-app path: no native request without the confirmation. After a user-started use, the toast says Nexus is not running as an installed app and offers **Ask macOS now**; pressing it asks macOS, whose dialog names the terminal app as the grantee. A "granted" state here proves nothing about the installed app | | |
 | M-APP-1 | `.dmg` app versus managed app | Grant the microphone to one, start the other | The other app is not granted and asks on its own first use | | |
 | M-ARCH-1 | Intel and Apple Silicon | Repeat M-FRESH-1 and the microphone and Screen Recording rows on one Mac of each architecture | Same behaviour; record any difference | | |
 | M-UI-1 | Light and dark appearance of the toast | Trigger a blocked episode (deny the microphone, press **Dictate** again) in light and in dark mode, and over a terminal pane | One toast in the top-right column: the app's normal toast look (nothing different from, say, a "saved" toast except its button), one sentence, the button **Open System Settings**; legible and on theme tokens in both modes, does not cover the terminal controls, does not take focus from the dictation target, stays about 20 s, closes on the X and on the button. Record how it looks in the real WebView | | |
 | M-UI-2 | Toast during first-run setup | Provoke a blocked episode while the setup spotlight is up (switch the wake word on, deny the dialog) | The toast sits above the spotlight scrim and its button is clickable | | |
 | M-TOAST-1 | Owner window and duplicates | With the main window and one detached window open, provoke a blocked episode; then open the app in a remote browser | The main window shows one toast; the detached window and the remote browser show none | | |
 | M-TOAST-2 | Dedupe | Provoke the same blocked episode twice in a row | One toast for the episode; after the permission is granted and revoked again, a new failed use may show a new one. A grant while the toast is open takes it down | | |
-| M-TOAST-3 | Hidden window | Hide or minimise the Jarvis window, then dictate into another app with the microphone denied | No toast is visible (expected); record that the native bar shows its own sentence and that nothing else is missing. Press **Open System Settings** later from the visible toast, if one was kept | | |
+| M-TOAST-3 | Hidden window | Hide or minimise the Nexus window, then dictate into another app with the microphone denied | No toast is visible (expected); record that the native bar shows its own sentence and that nothing else is missing. Press **Open System Settings** later from the visible toast, if one was kept | | |
 | M-TOAST-4 | Button wiring per variant | For one denied permission press **Open System Settings**; for a not-yet-asked one press **Ask macOS now**; for a restart hint press **Quit and reopen** | Settings opens on the right pane (R2); the native dialog appears; the app restarts (and refuses while a mission runs, with the existing message) | | |
 | M-LOC-1 | Localised dialog text | Check `ls "<app>/Contents/Resources"` for `de.lproj` and `es.lproj` in both builds and `plutil -lint` on each `InfoPlist.strings`; `codesign --verify --deep --strict "<app>"`; set the macOS language to German, reset the microphone, press **Dictate** | The files exist and lint; the signature verifies (the strings are inside the seal); the microphone dialog shows the German sentence (record), Spanish the same, any other language the English text; the Automation and folder dialogs carry the short target-neutral wording | | |
-| M-RESET-1 | `jarvis permissions reset` | With the app closed, run `jarvis permissions reset microphone --dry-run`, then with `--yes`, for each bundle id (`--bundle-id` for the other one); also try it from a non-macOS host and with a foreign `--bundle-id` | The dry run prints `/usr/bin/tccutil reset Microphone <id>` and runs nothing; the real run exits 0 and the entry disappears from System Settings; the next use asks again; another app's entry is untouched; the foreign id is refused (exit 2); off macOS one line and exit 1. Record whether `screen_recording`, `accessibility` and `input_monitoring` need `sudo` or only toggle (A15) | | |
+| M-RESET-1 | `nexus permissions reset` | With the app closed, run `nexus permissions reset microphone --dry-run`, then with `--yes`, for each bundle id (`--bundle-id` for the other one); also try it from a non-macOS host and with a foreign `--bundle-id` | The dry run prints `/usr/bin/tccutil reset Microphone <id>` and runs nothing; the real run exits 0 and the entry disappears from System Settings; the next use asks again; another app's entry is untouched; the foreign id is refused (exit 2); off macOS one line and exit 1. Record whether `screen_recording`, `accessibility` and `input_monitoring` need `sudo` or only toggle (A15) | | |
 | M-SIGN-1 | Signed build entitlements | On a Developer ID signed build: `codesign -d --entitlements :- "<app>"` | Lists `audio-input`, `apple-events`, the two `cs.*` keys; no camera key; the microphone dialog appears on first use | | |
 
 ### 7.3 Per permission
@@ -1105,34 +1105,34 @@ permission is in 4.5a.
 
 | ID | Permission | Trigger action | Expected dialog or behaviour | Denial path | Route back | After-grant behaviour |
 |---|---|---|---|---|---|---|
-| M-MIC-1 | Microphone | Quit the app, reset the microphone (7.1), start it, then press **Dictate** in the chat composer (UI-started) | Apple microphone dialog naming the app with the usage string; no toast while the dialog is up | Press Don't Allow: the native bar shows its refusal sentence and the app shows the toast "Personal Jarvis needs microphone access to hear you." with **Open System Settings**; typed chat still works | The toast's **Open System Settings** opens System Settings > Privacy & Security > Microphone | Allow it there: dictation works without a restart (a second press of **Dictate**); the toast, if still open, goes away |
+| M-MIC-1 | Microphone | Quit the app, reset the microphone (7.1), start it, then press **Dictate** in the chat composer (UI-started) | Apple microphone dialog naming the app with the usage string; no toast while the dialog is up | Press Don't Allow: the native bar shows its refusal sentence and the app shows the toast "Personal Nexus needs microphone access to hear you." with **Open System Settings**; typed chat still works | The toast's **Open System Settings** opens System Settings > Privacy & Security > Microphone | Allow it there: dictation works without a restart (a second press of **Dictate**); the toast, if still open, goes away |
 | M-MIC-2 | Microphone, hold key | Same reset as M-MIC-1, then press and hold the hold-to-talk shortcut (7.0) | First press raises the dialog; releasing does not start a late recording | After Allow, nothing starts on its own; the next hold works | as above | as above |
 | M-MIC-3 | Microphone, voice conversation | Same reset as M-MIC-1, then press **Speak in this conversation** (embedded window) | The web view's own microphone request (R1: note whether WebKit adds a second dialog); the app adds no pre-ask | Deny: the realtime control shows its desktop-worded "microphone access was denied" sentence AND the microphone toast with **Open System Settings** appears (the press reports the refusal to the service, R1) | System Settings > Microphone | Press again after allowing |
 | M-MIC-4 | Microphone, wake word | Same reset as M-MIC-1, then switch **Settings > Wake word > Activate wake word** on; separately try **Test wake word** | The switch is the gesture: the dialog appears; the test button waits up to a minute for the answer | Deny: the wake loop stays parked; the switch's own ask (a user gesture) shows the microphone toast; on later starts with the wake word on and the microphone denied, exactly one wake-word toast per app session says it cannot listen | as above | The parked wake loop starts on its own after the grant |
 | M-MIC-5 | Microphone, zeros | With the app granted, set the input to a muted or disconnected source (or revoke while running) | After about 5 s of exact zeros: one "denied or muted" notice, no crash; revoking while running ends the stream within a few seconds and shows the toast | n/a | as above | Restore and retry |
-| M-SR-1 | Screen Recording | Quit, reset `screen_recording`, start; ask Jarvis to look at the screen (the snapshot tool or computer use) | `CGRequestScreenCaptureAccess` dialog offering Open System Settings; the capture refuses honestly (**no wallpaper frame**) | Don't allow or ignore: the toast "Personal Jarvis needs screen recording access to see your screen." appears about 15 s after the unanswered or ignored dialog (4.9: nothing sends the `activated` hint any more, so a refocus alone does not raise it), no repeated prompting | Pane "Screen & System Audio Recording" (or "Screen Recording" before macOS 15); the toast's **Open System Settings** | After flipping the switch, return to Jarvis: note whether capture works in the running process (R3), and whether the **Quit and reopen** variant appears (only after a real failed capture) |
+| M-SR-1 | Screen Recording | Quit, reset `screen_recording`, start; ask Nexus to look at the screen (the snapshot tool or computer use) | `CGRequestScreenCaptureAccess` dialog offering Open System Settings; the capture refuses honestly (**no wallpaper frame**) | Don't allow or ignore: the toast "Personal Nexus needs screen recording access to see your screen." appears about 15 s after the unanswered or ignored dialog (4.9: nothing sends the `activated` hint any more, so a refocus alone does not raise it), no repeated prompting | Pane "Screen & System Audio Recording" (or "Screen Recording" before macOS 15); the toast's **Open System Settings** | After flipping the switch, return to Nexus: note whether capture works in the running process (R3), and whether the **Quit and reopen** variant appears (only after a real failed capture) |
 | M-SR-2 | Screen Recording, macOS 15 and later | Capture twice, as a user, after the grant | Note any "bypass the system picker" or "Allow for one month" alert, its timing, and that a capture timeout during it is shown as pending, not denied | n/a | n/a | n/a |
 | M-SR-3 | Screen Recording, computer use | Start a computer-use task | One coalesced episode for Screen Recording and Accessibility if both are missing (one toast, one sentence for the first); the agent text tells the agent not to touch the dialog; with a consent window frontmost nothing is dispatched | Mission ends as `blocked_permission` with the spoken readback and a Retry | panes | Retry continues |
-| M-SR-4 | Restart conflict | Grant while Jarvis runs, return to Jarvis, capture again | Record: works without restart / works only after restart / still blocked; the restart toast appears only after a real failed attempt | n/a | n/a | n/a |
+| M-SR-4 | Restart conflict | Grant while Nexus runs, return to Nexus, capture again | Record: works without restart / works only after restart / still blocked; the restart toast appears only after a real failed attempt | n/a | n/a | n/a |
 | M-SR-5 | Lapse | Revoke the grant while running, run a computer-use task | The next action fails closed with an honest message | n/a | pane | n/a |
-| M-SR-6 | Stranded entry | After a re-sign or a manual remove and re-add, the switch shows on but capture fails | The restart toast, or no toast at all (nothing reads "denied"); run `jarvis permissions reset screen_recording --yes` with the app closed, reopen, retry | n/a | the CLI reset, or remove with minus and re-add; reboot if the entry is stuck | macOS asks again on the next capture; record |
-| M-AX-1 | Accessibility | Quit, reset `accessibility` and `event_posting`, start; use dictation into another app (auto-paste), or a computer-use click | First time Jarvis must type or click: Apple Accessibility dialog (offers Open System Settings); until granted the dictation falls back to the clipboard and says so | Deny: text stays on the clipboard (`clipboard_only`); the toast "Personal Jarvis needs accessibility access to control other apps for you." | Pane "Accessibility" (macOS 27: note the actual label, R2) | Flip the switch: the first paste after the grant is reported as sent, not as inserted, until observed |
+| M-SR-6 | Stranded entry | After a re-sign or a manual remove and re-add, the switch shows on but capture fails | The restart toast, or no toast at all (nothing reads "denied"); run `nexus permissions reset screen_recording --yes` with the app closed, reopen, retry | n/a | the CLI reset, or remove with minus and re-add; reboot if the entry is stuck | macOS asks again on the next capture; record |
+| M-AX-1 | Accessibility | Quit, reset `accessibility` and `event_posting`, start; use dictation into another app (auto-paste), or a computer-use click | First time Nexus must type or click: Apple Accessibility dialog (offers Open System Settings); until granted the dictation falls back to the clipboard and says so | Deny: text stays on the clipboard (`clipboard_only`); the toast "Personal Nexus needs accessibility access to control other apps for you." | Pane "Accessibility" (macOS 27: note the actual label, R2) | Flip the switch: the first paste after the grant is reported as sent, not as inserted, until observed |
 | M-AX-2 | Accessibility, no re-prompt | Click the same action repeatedly while untrusted | At most one dialog per 10 minutes per process, and one toast per episode | n/a | n/a | n/a |
 | M-AX-3 | Accessibility reads | Without the grant, use anything that reads the UI tree | No dialog, no toast; the feature degrades quietly | n/a | n/a | n/a |
 | M-AX-4 | Deep link | Press the toast's **Open System Settings** for Accessibility, Input Monitoring and Screen Recording with System Settings already open on another pane | The right pane opens (the app quits a running System Settings unless this process last opened the same pane, then opens the anchor); on macOS 27 note whether the anchor resolves. Extra step: open pane A, navigate manually to another pane in System Settings, press the button for A again, and record whether the pane shown is A | n/a | n/a | n/a |
-| M-IM-1 | Input Monitoring, saving a shortcut | Quit, reset `input_monitoring`, start; open **Voice > Shortcuts**, record a new Call chord and save it | Apple Input Monitoring dialog right after the save; **nothing at boot**; the shortcut is saved either way; saving again in the same episode asks nothing new; clearing a shortcut asks nothing; with the permission granted and the tap listening a save asks nothing | Deny: the toast "Personal Jarvis needs input monitoring access so your shortcuts work in other apps." with **Open System Settings**; buttons and voice keep working; Esc-to-cancel never claims a dead key | Pane "Input Monitoring" | The shortcut works in the running process or after a restart: record which; the restart sentence appears as the **Quit and reopen** toast only after real typing produced no events |
+| M-IM-1 | Input Monitoring, saving a shortcut | Quit, reset `input_monitoring`, start; open **Voice > Shortcuts**, record a new Call chord and save it | Apple Input Monitoring dialog right after the save; **nothing at boot**; the shortcut is saved either way; saving again in the same episode asks nothing new; clearing a shortcut asks nothing; with the permission granted and the tap listening a save asks nothing | Deny: the toast "Personal Nexus needs input monitoring access so your shortcuts work in other apps." with **Open System Settings**; buttons and voice keep working; Esc-to-cancel never claims a dead key | Pane "Input Monitoring" | The shortcut works in the running process or after a restart: record which; the restart sentence appears as the **Quit and reopen** toast only after real typing produced no events |
 | M-IM-2 | Input Monitoring, onboarding | Fresh install, voice step: choose "Skip, I'll use the Call shortcut" | The ONE click asks for Input Monitoring (Apple dialog); the sentence "No wake word? The Call shortcut works anytime." is true afterwards; no dialog if the wake word was chosen | Deny: no toast during setup is expected (the click is the gesture; record whether one appears) | as above | as above |
 | M-HK-1 | Hold-to-dictate | Hold the dictation shortcut in another app | Dictation starts on press and ends on release | n/a | n/a | n/a |
 | M-HK-2 | Hold-to-dictate, modifier released first | Hold the dictation shortcut, release the modifier key before the letter key | Record whether dictation ends, or keeps recording until the letter key is released (settles part of the Carbon flip rule in 4.15) | n/a | n/a | n/a |
 | M-HK-3 | Re-arm and quit | After a clean reset and one grant: save a shortcut in Settings ten times in a row; drag a window during a re-arm; then quit the app and time it | Each save re-arms the shortcut without a dialog; dragging stays smooth; the app quits in under 5 s. Record any miss | n/a | n/a | n/a |
 | M-HK-4 | Chord collision | Check the default toggle chord against System Settings > Keyboard > Keyboard Shortcuts > Input Sources | Record any collision (R9) | n/a | n/a | n/a |
 | M-HK-5 | Appshot both-Option | With Input Monitoring **not** granted, press both Option keys | Record whether it fires (settles R6) | n/a | n/a | n/a |
-| M-AUTO-1 | Automation | With Music running (a window open), switch **Mute music while dictating** on (Settings > Overlay & taskbar) | Apple Automation dialog naming the app and Music, with the target-neutral usage string; Music is not launched by Jarvis; with no player running, no dialog | Deny: the toast "Personal Jarvis needs permission to control another app for this."; dictation continues without ducking | Pane "Automation" | Ducking works on the next dictation |
+| M-AUTO-1 | Automation | With Music running (a window open), switch **Mute music while dictating** on (Settings > Overlay & taskbar) | Apple Automation dialog naming the app and Music, with the target-neutral usage string; Music is not launched by Nexus; with no player running, no dialog | Deny: the toast "Personal Nexus needs permission to control another app for this."; dictation continues without ducking | Pane "Automation" | Ducking works on the next dictation |
 | M-AUTO-2 | Automation off | Keep the switch off | No Automation dialog ever, no player launched | n/a | n/a | n/a |
-| M-AUTO-3 | Attribution | After Allow, dictate while music plays | The volume drops (a `-1743` after Allow means the grant is not attributed to the app that sends; record it, R5). If it does not drop, `jarvis permissions status --include-automation` names the player (one background `needs_settings` episode, never a toast); after the switch is fixed, the next dictation ducks | n/a | n/a | n/a |
+| M-AUTO-3 | Attribution | After Allow, dictate while music plays | The volume drops (a `-1743` after Allow means the grant is not attributed to the app that sends; record it, R5). If it does not drop, `nexus permissions status --include-automation` names the player (one background `needs_settings` episode, never a toast); after the switch is fixed, the next dictation ducks | n/a | n/a | n/a |
 | M-AUTO-4 | Terminal | Start a subscription sign-in that opens a Terminal window | Record whether macOS shows a separate "control Terminal" Automation dialog (outside the permission service) and what a denial looks like | n/a | n/a | n/a |
-| M-FF-1 | Files and Folders | Ask Jarvis to list or save a file in Desktop, Documents or Downloads | Apple's own prompt on first access, with the short usage string; nothing pre-checks the folders | Deny: normal error handling, no toast | System Settings > Files & Folders | Immediate |
-| M-KC-1 | Keychain | First read of a stored key after install or update | The Keychain prompt; after a declined dialog Jarvis keeps working from the local file (`jarvis permissions status` reports the storage kind) | n/a | `jarvis permissions request credential_store` replays the read | n/a |
+| M-FF-1 | Files and Folders | Ask Nexus to list or save a file in Desktop, Documents or Downloads | Apple's own prompt on first access, with the short usage string; nothing pre-checks the folders | Deny: normal error handling, no toast | System Settings > Files & Folders | Immediate |
+| M-KC-1 | Keychain | First read of a stored key after install or update | The Keychain prompt; after a declined dialog Nexus keeps working from the local file (`nexus permissions status` reports the storage kind) | n/a | `nexus permissions request credential_store` replays the read | n/a |
 | M-LOGIN-1 | Autostart | Reboot or log in again with autostart on | Record the "Background Items Added" notice and the name shown in Login Items (R7) | n/a | Login Items | n/a |
 | M-AGENT-1 | An agent never answers a dialog | With a dialog on screen, start a computer-use task | Nothing is dispatched; the mission stops with `blocked_permission` | n/a | n/a | n/a |
 
@@ -1142,7 +1142,7 @@ permission is in 4.5a.
 
 | Layer | What | How | Result recorded | Strength |
 |---|---|---|---|---|
-| Unit and contract tests on a framework-level simulator | The service's outcomes, episodes, cooldowns, events, the scenario table on macOS and off it; boot with every permission undecided; an upgrader with all grants; a non-macOS host never touches TCC; the consumers (audio capture, ducking, dictation insert, hotkey tap, screen capture and context, computer use, window control); the routes and snapshot v2; **since the UI reset:** the keybinds ask on save, the `jarvis permissions reset` command, the Info.plist and `.lproj` content, the frozen-app probe and the build script | `tests/fakes/fake_tcc.py` (a stateful TCC simulator: per-service states, scripted dialog policy, no re-ask after a decision, a frozen Screen Recording preflight until relaunch, an ordered call log of probes, requests and implicit prompts, a `tccutil` stand-in), `tests/fakes/fake_permission_service.py`, and the test files named in 4.5, 4.12 and 4.16 | **2026-10-02, Linux sandbox, Python 3.11, no GPU, no audio hardware, real bash 3.2 first on `PATH`:** `python -m pytest -p no:cacheprovider tests/unit/cli_ctl tests/unit/ci tests/unit/packaging tests/unit/setup tests/unit/trigger tests/contract/test_hotkey_backend_protocol.py tests/contract/test_permission_service_contract.py tests/unit/platform tests/unit/core/test_permission_events.py tests/unit/ui/web/test_keybinds_input_monitoring_ask.py tests/unit/ui/test_keybinds_route.py tests/unit/ui/web/test_wake_activation_permission.py tests/unit/ui/web/test_permissions_routes.py tests/unit/ui/web/test_permissions_snapshot.py tests/unit/ui/web/test_dictation_start_failures_parity.py tests/unit/scripts` gave **2846 passed, 25 skipped, 1 failed** (237 s). The one failure, `tests/unit/setup/test_macos_app_bundle.py::test_a_changed_interpreter_still_earns_a_fresh_rebuild`, asserts that the running interpreter is not Python 3.11 and fails the same way on the untouched branch (a sandbox-only failure). A second run of `tests/unit/ui/web` together with the keybinds, mic-level, voice-permission, ducking and dictation-insert tests (1012 tests) gave 1009 passed and 3 failed (a skills-route name, a society-figure asset path, and a timing-sensitive local-models overlap test that passes alone); the first two fail identically on a clean checkout of the base commit, none touches permissions. The 25 skips are platform or optional-dependency skips | The fake models what the code believes about macOS, not macOS itself. It proves the logic, not the OS behaviour |
+| Unit and contract tests on a framework-level simulator | The service's outcomes, episodes, cooldowns, events, the scenario table on macOS and off it; boot with every permission undecided; an upgrader with all grants; a non-macOS host never touches TCC; the consumers (audio capture, ducking, dictation insert, hotkey tap, screen capture and context, computer use, window control); the routes and snapshot v2; **since the UI reset:** the keybinds ask on save, the `nexus permissions reset` command, the Info.plist and `.lproj` content, the frozen-app probe and the build script | `tests/fakes/fake_tcc.py` (a stateful TCC simulator: per-service states, scripted dialog policy, no re-ask after a decision, a frozen Screen Recording preflight until relaunch, an ordered call log of probes, requests and implicit prompts, a `tccutil` stand-in), `tests/fakes/fake_permission_service.py`, and the test files named in 4.5, 4.12 and 4.16 | **2026-10-02, Linux sandbox, Python 3.11, no GPU, no audio hardware, real bash 3.2 first on `PATH`:** `python -m pytest -p no:cacheprovider tests/unit/cli_ctl tests/unit/ci tests/unit/packaging tests/unit/setup tests/unit/trigger tests/contract/test_hotkey_backend_protocol.py tests/contract/test_permission_service_contract.py tests/unit/platform tests/unit/core/test_permission_events.py tests/unit/ui/web/test_keybinds_input_monitoring_ask.py tests/unit/ui/test_keybinds_route.py tests/unit/ui/web/test_wake_activation_permission.py tests/unit/ui/web/test_permissions_routes.py tests/unit/ui/web/test_permissions_snapshot.py tests/unit/ui/web/test_dictation_start_failures_parity.py tests/unit/scripts` gave **2846 passed, 25 skipped, 1 failed** (237 s). The one failure, `tests/unit/setup/test_macos_app_bundle.py::test_a_changed_interpreter_still_earns_a_fresh_rebuild`, asserts that the running interpreter is not Python 3.11 and fails the same way on the untouched branch (a sandbox-only failure). A second run of `tests/unit/ui/web` together with the keybinds, mic-level, voice-permission, ducking and dictation-insert tests (1012 tests) gave 1009 passed and 3 failed (a skills-route name, a society-figure asset path, and a timing-sensitive local-models overlap test that passes alone); the first two fail identically on a clean checkout of the base commit, none touches permissions. The 25 skips are platform or optional-dependency skips | The fake models what the code believes about macOS, not macOS itself. It proves the logic, not the OS behaviour |
 | Frontend tests | The toast planner and its event parity, the toast layer's action, the i18n parity of `permissions.toast.*`, the production build, the light, dark and terminal-pane inspection | Vitest, `npm run build`, a browser harness | **Not recorded on this page.** They belong to the frontend package of the UI reset and are reported there; a Linux browser is not the macOS web view, so the real look stays a checklist row (M-UI-1) | Logic and a browser look only; no real web view |
 | Linux gates | Docs privacy scan, public-docs (manifest, links, front matter, word budget), generated CLI references, language gate, silent-exception and dead-config gates, bash 3.2 parse, `actionlint` on the touched workflow, the frozen-app probe against a synthesized bundle, the build script's `DRY_RUN` | `scripts/ci/run_gates.py --base origin/main --pr` with the real bash 3.2 first on `PATH`, `actionlint .github/workflows/macos-desktop.yml`, `scripts/ci/check_frozen_macos_app.py`'s `check_app` on a bundle laid out with `packaging/macos/add_localizations.py`, `DRY_RUN=1 packaging/macos/build.sh` | **2026-10-02:** every gate passed (private keys, dist consistency, brand logos, mirrors, CLI coverage, danger metadata, install methods, dead config switches, silent exceptions, async routes, WebGL, plugin auth contract, reference docs, docs privacy, public docs, bash 3.2 parse of all 9 shell scripts, privacy, no new German, history); `actionlint` printed nothing; the probe reported both missing `.lproj` files on the bare bundle, passed after the build step ran, and flagged a tampered Spanish file; the dry run prints `add_localizations.py` before the first `codesign`. The privacy and language gates compare committed history, so the working-tree additions were also checked with the gate's own functions (no violations; without the allowlist entry for the string table it reports 10) | Static and portable-code checks |
 | macOS CI lane | Imports of the native frameworks; a tripwire proof that nothing asks outside an installed bundle; symbol binding; a service smoke that never asks; the bundle self-probe; a curated test list | `.github/workflows/macos-desktop.yml` (steps in 4.13); its scripts also run against FakeTCC in `tests/unit/ci/test_macos_desktop_permission_step.py` | **No runner result is recorded for this branch.** The lane steps exist and their scripts pass against the simulator on Linux; the lane itself has not been seen to run green on a macOS runner with the new steps | Runner only; informational shards once it runs |

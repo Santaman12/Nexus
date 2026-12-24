@@ -9,8 +9,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web.society_routes import router
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web.society_routes import router
 
 
 class FakeManager:
@@ -63,7 +63,7 @@ def client(tmp_path: Path):
 def test_lead_is_seeded_and_listed(client):
     c, _ = client
     body = c.get("/api/society/agents").json()
-    assert [a["agent_id"] for a in body["agents"]] == ["jarvis"]
+    assert [a["agent_id"] for a in body["agents"]] == ["nexus"]
     assert body["agents"][0]["tier"] == "lead"
     assert body["agents"][0]["run_state"] == "idle"
 
@@ -151,7 +151,7 @@ def test_rename_agent_keeps_chat_identity_and_rejects_duplicates(client):
     assert agent["session_id"] == "society:scout"
     assert agent["name"] == "Research Scout"
     assert c.patch("/api/society/agents/scout", json={"name": "Planner"}).status_code == 409
-    assert c.patch("/api/society/agents/jarvis", json={"name": "Other Lead"}).status_code == 409
+    assert c.patch("/api/society/agents/nexus", json={"name": "Other Lead"}).status_code == 409
 
 
 def test_typed_errors(client):
@@ -160,7 +160,7 @@ def test_typed_errors(client):
     bad = c.post("/api/society/agents", json={"name": "Boss", "tier": "lead"})
     assert bad.status_code == 409
     assert bad.json()["detail"]["reason"] == "tier_not_allowed"
-    assert c.delete("/api/society/agents/jarvis").status_code == 409
+    assert c.delete("/api/society/agents/nexus").status_code == 409
     c.post("/api/society/agents", json={"name": "Scout"})
     worse = c.patch("/api/society/agents/scout", json={"permission_ceiling": "block"})
     assert worse.status_code == 409
@@ -348,7 +348,7 @@ def test_browser_routes(client, tmp_path, monkeypatch):
     ).json()
     assert domains["agent"]["browser_allowed_domains"] == ["mail.google.com", "x.com"]
     # Install kicks off a background thread; a stub keeps the test offline.
-    from jarvis.society.browser import install as install_mod
+    from nexus.society.browser import install as install_mod
 
     monkeypatch.setattr(install_mod, "start_install", lambda data_dir=None: (True, "stubbed"))
     started = c.post("/api/society/browser/install").json()
@@ -428,15 +428,15 @@ def test_memory_file_serves_society_page_and_refuses_escape(memory_client):
     assert got["path"] == rel and got["agent_id"] == "scout"
     assert "Loves maps." in got["content"]
     # Outside society/ is never served, even with traversal.
-    assert c.get("/api/society/memory/file", params={"path": "jarvis.toml"}).status_code == 404
-    traversal = c.get("/api/society/memory/file", params={"path": "society/../jarvis.toml"})
+    assert c.get("/api/society/memory/file", params={"path": "nexus.toml"}).status_code == 404
+    traversal = c.get("/api/society/memory/file", params={"path": "society/../nexus.toml"})
     assert traversal.status_code == 404
     missing = c.get("/api/society/memory/file", params={"path": "society/scout/missing.md"})
     assert missing.status_code == 404
 
 
 def test_bind_agent_chat_creates_the_canonical_session(tmp_path: Path):
-    from jarvis.agent_chat.store import AgentChatStore
+    from nexus.agent_chat.store import AgentChatStore
 
     class FakeService:
         def __init__(self, store: AgentChatStore) -> None:

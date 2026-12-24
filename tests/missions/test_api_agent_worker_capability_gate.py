@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.missions.workers.api_agent_worker import ApiAgentWorker
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.missions.workers.api_agent_worker import ApiAgentWorker
 
 
 class _NoToolsBrain:
@@ -86,7 +86,7 @@ class _UnrelatedToolErrorBrain:
 
 
 def _patch_brain(monkeypatch: pytest.MonkeyPatch, brain: object) -> None:
-    import jarvis.missions.workers.api_agent_worker as mod
+    import nexus.missions.workers.api_agent_worker as mod
 
     monkeypatch.setattr(mod, "_build_brain", lambda provider, model: brain, raising=False)
 
@@ -114,7 +114,7 @@ async def test_tool_incapable_model_fails_early(
     assert "cannot call tools" in msg
     assert "missions deliver work" in msg
     assert "settings -> agents" in msg
-    assert "jarvis-agent" not in msg
+    assert "nexus-agent" not in msg
     # the gate fires before the turn loop — no assistant/user turn was emitted
     kinds = [type(e).__name__ for e in events]
     assert "ClaudeAssistantMessage" not in kinds
@@ -161,7 +161,7 @@ async def test_first_round_trip_no_endpoints_error_is_translated(
     assert "cannot call tools" in msg
     assert "missions deliver work" in msg
     assert "settings -> agents" in msg
-    assert "jarvis-agent" not in msg
+    assert "nexus-agent" not in msg
 
 
 async def test_unrelated_tool_error_is_not_mislabeled(

@@ -6,24 +6,24 @@ from dataclasses import dataclass
 
 import pytest
 
-from jarvis.control import (
+from nexus.control import (
     CancelScope,
     KillSwitch,
     voice_matches_kill_intent,
     wire_tray_kill_switch,
     wire_voice_kill_switch,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.events import KillRequested, TranscriptFinal
-from jarvis.core.protocols import Transcript
+from nexus.core.bus import EventBus
+from nexus.core.events import KillRequested, TranscriptFinal
+from nexus.core.protocols import Transcript
 
 # ---------------------------------------------------------------------
 # Voice-Intent-Regex
 # ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("phrase", [
-    "Jarvis, stopp",
-    "Stopp Jarvis!",
+    "Nexus, stopp",
+    "Stopp Nexus!",
     "Notfall-Stopp",
     "Notstopp jetzt",
     "kill switch aktivieren",
@@ -37,7 +37,7 @@ def test_voice_matches_kill_intent_positives(phrase):
 
 
 @pytest.mark.parametrize("phrase", [
-    "Hallo Jarvis",
+    "Hallo Nexus",
     "Ich schreibe eine Email",
     "Lies mir das vor",
     "stopp als Wort in einem normalen Satz klingt harmloser als es ist",  # i18n-allow: German speech-input test vocabulary
@@ -45,8 +45,8 @@ def test_voice_matches_kill_intent_positives(phrase):
 ])
 def test_voice_matches_kill_intent_negatives(phrase):
     # IMPORTANT: the 3rd sentence contains "stopp" — our regex only matches
-    # `jarvis stopp` or `stopp jarvis`, not every "stopp".
-    if "jarvis" in phrase.lower() and "stopp" in phrase.lower():
+    # `nexus stopp` or `stopp nexus`, not every "stopp".
+    if "nexus" in phrase.lower() and "stopp" in phrase.lower():
         return  # special case, intentionally overlaps
     assert not voice_matches_kill_intent(phrase), phrase
 
@@ -62,7 +62,7 @@ async def test_voice_wiring_publishes_on_kill_phrase():
     bus.subscribe(KillRequested, capture)
 
     await bus.publish(TranscriptFinal(
-        transcript=Transcript(text="Jarvis, stopp", language="de", confidence=0.9),
+        transcript=Transcript(text="Nexus, stopp", language="de", confidence=0.9),
     ))
     await asyncio.sleep(0)
 

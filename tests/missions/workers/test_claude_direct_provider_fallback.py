@@ -3,19 +3,19 @@
 Forensic ground truth (`data/missions.db`, missions ``019ea82e-3fac`` /
 ``019ea82e-8cc5`` / ``019ea830-072f``): every mission died in ~3 s with
 ``WorkerKilled reason=user`` and ``MissionFailed reason=task_error``. The
-verbatim worker error in ``data/jarvis_desktop.log`` was::
+verbatim worker error in ``data/nexus_desktop.log`` was::
 
     ClaudeDirectWorker: primary provider is grok, expected claude-api
     ClaudeDirectWorker: primary provider is openai-codex, expected claude-api
 
-Root cause: post-Welle-4 the openclaw-backed ``SubJarvisWorker`` was removed
-(the ~92% nested-claude hang), so ``jarvis.missions.init._worker_factory``
-routes EVERY ``[brain.sub_jarvis].provider`` that is not ``openai-codex`` /
+Root cause: post-Welle-4 the openclaw-backed ``SubNexusWorker`` was removed
+(the ~92% nested-claude hang), so ``nexus.missions.init._worker_factory``
+routes EVERY ``[brain.sub_nexus].provider`` that is not ``openai-codex`` /
 ``chatgpt`` (grok, gemini, openai, openrouter, openclaw-claude, AND the unset
 default — whose chain resolver falls back to the ``("grok", "grok-4.3")`` stub)
 to ``ClaudeDirectWorker``. But the worker still carried a guard that *refused*
 to run unless the resolved provider was ``claude-api`` — a fall-through to a
-worker that no longer exists. The result: with ``sub_jarvis.provider`` set to
+worker that no longer exists. The result: with ``sub_nexus.provider`` set to
 anything but ``claude-api`` / codex, EVERY mission failed instantly.
 
 The fix: ``ClaudeDirectWorker`` is the universal heavy-worker fallback; it now
@@ -30,9 +30,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.missions.workers import claude_direct_worker as cdw
-from jarvis.missions.workers.claude_direct_worker import ClaudeDirectWorker
-from jarvis.missions.workers.provider_chain import _FallbackStep
+from nexus.missions.workers import claude_direct_worker as cdw
+from nexus.missions.workers.claude_direct_worker import ClaudeDirectWorker
+from nexus.missions.workers.provider_chain import _FallbackStep
 
 
 class _FakeStream:
@@ -98,7 +98,7 @@ _RESULT_LINE = (
 
 
 @pytest.mark.parametrize("provider,model", [
-    ("gemini", "gemini-3.1-pro-preview"),  # unset sub_jarvis -> chain stub default
+    ("gemini", "gemini-3.1-pro-preview"),  # unset sub_nexus -> chain stub default
     ("openai", "gpt-5.5-pro"),
     ("openrouter", "some/model"),
 ])
@@ -106,14 +106,14 @@ _RESULT_LINE = (
 async def test_non_claude_provider_runs_on_claude_not_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provider: str, model: str
 ) -> None:
-    """A non-claude sub_jarvis provider routed here MUST run on Claude, never
+    """A non-claude sub_nexus provider routed here MUST run on Claude, never
     refuse with 'primary provider is X, expected claude-api'."""
     monkeypatch.setattr(
         cdw, "_resolve_provider_chain",
         lambda *a, **k: (_FallbackStep(provider, model),),
     )
     monkeypatch.setattr(
-        "jarvis.claude_auth.claude_cli_supports_safe_mode",
+        "nexus.claude_auth.claude_cli_supports_safe_mode",
         lambda _prefix: False,
     )
 
@@ -173,7 +173,7 @@ async def test_safe_mode_preserves_native_auth_without_loading_user_config(
     )
     monkeypatch.setattr(cdw, "_resolve_claude_argv_prefix", lambda: ["claude"])
     monkeypatch.setattr(
-        "jarvis.claude_auth.claude_cli_supports_safe_mode",
+        "nexus.claude_auth.claude_cli_supports_safe_mode",
         lambda _prefix: True,
     )
     captured: dict[str, Any] = {}
@@ -235,7 +235,7 @@ def test_default_model_is_reachable_opus_never_fable(monkeypatch) -> None:
     subscription CAN reach (``claude-opus-4-8``), never the unreachable fable.
 
     The module constant is the last line of defense when neither
-    ``[brain.sub_jarvis].model`` nor ``[brain.providers.claude-api].deep_model``
+    ``[brain.sub_nexus].model`` nor ``[brain.providers.claude-api].deep_model``
     is configured; the worker's model-unavailable retry is the safety net on top.
     """
     assert cdw._DEFAULT_CLAUDE_MODEL == "claude-opus-4-8"
@@ -245,7 +245,7 @@ def test_default_model_is_reachable_opus_never_fable(monkeypatch) -> None:
     def _boom(*_a, **_k):
         raise RuntimeError("config unavailable")
 
-    monkeypatch.setattr("jarvis.core.config.load_config", _boom)
+    monkeypatch.setattr("nexus.core.config.load_config", _boom)
     resolved = cdw._resolve_claude_model(None)
     assert resolved == "claude-opus-4-8"
     assert resolved != "claude-fable-5", (

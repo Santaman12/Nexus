@@ -35,14 +35,14 @@ export const Talk: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
         <SpokenCommand
           text="what's on my calendar this afternoon?"
           speaker="user"
-          wake="Hey Jarvis"
+          wake="Hey Nexus"
           delay={t2}
           size={38}
         />
         <SpokenCommand
           text="Two meetings. Design review at three — and a call at five."
-          speaker="jarvis"
-          jarvisSrc="jarvis-logo.png"
+          speaker="nexus"
+          nexusSrc="nexus-logo.png"
           delay={t3}
           size={30}
         />

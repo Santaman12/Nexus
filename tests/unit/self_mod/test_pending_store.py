@@ -13,28 +13,28 @@ import tomllib
 
 import pytest
 
-from jarvis.core.config import JarvisConfig
-from jarvis.core.self_mod import (
+from nexus.core.config import NexusConfig
+from nexus.core.self_mod import (
     AtomicConfigWriter,
     PendingMutationStore,
     SecretAccessError,
     SelfModAudit,
 )
-from jarvis.core.self_mod.schema import MutationRequest
+from nexus.core.self_mod.schema import MutationRequest
 
-FIXTURE = Path(__file__).parent / "fixtures" / "minimal_jarvis.toml"
+FIXTURE = Path(__file__).parent / "fixtures" / "minimal_nexus.toml"
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
+def _isolated_loader(path: Path) -> NexusConfig:
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
-    return JarvisConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
+    return NexusConfig.model_validate(tomllib.loads(raw.decode("utf-8")))
 
 
 @pytest.fixture
 def writer(tmp_path: Path) -> AtomicConfigWriter:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return AtomicConfigWriter(
         config_path=target,

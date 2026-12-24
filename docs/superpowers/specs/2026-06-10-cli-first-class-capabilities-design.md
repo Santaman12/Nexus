@@ -8,24 +8,24 @@
 
 ## 1. Problem
 
-The user asked "Was steht heute noch an?" (calendar query). Jarvis answered "nothing on your calendar" although **no calendar integration existed**. A Google-Workspace-capable CLI was available in the CLI catalog, but Jarvis neither considered it nor admitted it had no calendar access.
+The user asked "Was steht heute noch an?" (calendar query). Nexus answered "nothing on your calendar" although **no calendar integration existed**. A Google-Workspace-capable CLI was available in the CLI catalog, but Nexus neither considered it nor admitted it had no calendar access.
 
 Two independent gaps caused this:
 
-- **Gap A — capability knowledge.** Connected CLIs already become real router tools (`cli_<name>` via the `cli-tools` virtual loader, `jarvis/clis/loader.py`), but they are the *only* tool class that never registers in the `CapabilityRegistry` (`jarvis/core/capabilities.py`). The deterministic pre-brain gates (`resolve_intent`, `has_action_intent`, `local_action_gate`) therefore cannot know "calendar → my workspace CLI can do that", and `_build_system_prompt` never tells the brain which CLIs are connected and what they are for.
-- **Gap B — honesty obligation.** The existing truth guard in the router system prompt (`jarvis/brain/router.py`, "WAHRHEITS-PFLICHT") only fires when a tool *was called* and failed. When no tool is called at all, nothing stops the LLM from inventing external data ("your calendar is empty"). Gap B exists even with zero CLIs installed.
+- **Gap A — capability knowledge.** Connected CLIs already become real router tools (`cli_<name>` via the `cli-tools` virtual loader, `nexus/clis/loader.py`), but they are the *only* tool class that never registers in the `CapabilityRegistry` (`nexus/core/capabilities.py`). The deterministic pre-brain gates (`resolve_intent`, `has_action_intent`, `local_action_gate`) therefore cannot know "calendar → my workspace CLI can do that", and `_build_system_prompt` never tells the brain which CLIs are connected and what they are for.
+- **Gap B — honesty obligation.** The existing truth guard in the router system prompt (`nexus/brain/router.py`, "WAHRHEITS-PFLICHT") only fires when a tool *was called* and failed. When no tool is called at all, nothing stops the LLM from inventing external data ("your calendar is empty"). Gap B exists even with zero CLIs installed.
 
 ## 2. Goals
 
 1. Connected CLIs register their abilities in the central `CapabilityRegistry` (new `source="cli"`), live-following the connect/disconnect lifecycle.
 2. The brain's system prompt lists connected CLIs with a one-line ability summary so the LLM can pick them for matching requests.
-3. Questions about **evidence-required domains** (calendar, email, tasks/appointments, repos/PRs, deployments) are never answered from the model's head: either a matching capability exists (→ mandatory-tool directive for this turn) or Jarvis gives a deterministic, honest refusal that names the gap and offers to connect a matching CLI.
+3. Questions about **evidence-required domains** (calendar, email, tasks/appointments, repos/PRs, deployments) are never answered from the model's head: either a matching capability exists (→ mandatory-tool directive for this turn) or Nexus gives a deterministic, honest refusal that names the gap and offers to connect a matching CLI.
 4. Deterministic path preference when several routes could serve a domain: **native router tool/plugin > paired skill > MCP > CLI > worker spawn**. No LLM dice-rolling.
 5. Read-only CLI commands run inline in the turn under the existing risk-tier machinery; the seed catalog gains curated read-only whitelists so they execute as `safe` without confirmation fatigue.
 
 ## 3. Non-goals
 
-- No new execution layer. `CliTool` (`jarvis/clis/tool.py`), risk integration, usage log, prober, auth, installer stay as they are.
+- No new execution layer. `CliTool` (`nexus/clis/tool.py`), risk integration, usage log, prober, auth, installer stay as they are.
 - No per-CLI SKILL.md pairing (rejected: second source of truth next to `CliSpec` → enum/metadata drift, the project's recurring bug class #2).
 - No CLI-as-harness / worker-only execution (rejected: 30–120 s latency for a read-only query; contradicts the router rule that read-only queries answer inline in the same turn).
 - No PATH auto-scan for unknown CLIs (future idea, out of scope).
@@ -37,7 +37,7 @@ Two independent gaps caused this:
 - **AD-CLI2** `Capability.source` gains the literal `"cli"`. Capability IDs are `cli.<spec.name>` (one capability per CLI, not per subcommand).
 - **AD-CLI3** Capabilities are registered only while the CLI is **usable** (installed AND auth `connected` or auth type `none`/`config_file` — same predicate as `CliToolRegistry.bootstrap`). Register/deregister rides the existing `refresh_status()` transition that already publishes `BrainToolsChanged`; no new event type.
 - **AD-CLI4** The evidence gate is **regex/keyword only, pre-brain, no LLM call** (same discipline as smalltalk/local-action gates; AP-9/AP-11 compliant — it must add microseconds, not milliseconds, to the voice path).
-- **AD-CLI5** Evidence-required domains start small and configurable: `calendar`, `email`, `tasks`, `repos`, `deployments` under `[brain.evidence_domains]` in `jarvis.toml`. Each domain carries DE+EN keyword lists (umlaut-normalised matching, identical to capability matching).
+- **AD-CLI5** Evidence-required domains start small and configurable: `calendar`, `email`, `tasks`, `repos`, `deployments` under `[brain.evidence_domains]` in `nexus.toml`. Each domain carries DE+EN keyword lists (umlaut-normalised matching, identical to capability matching).
 - **AD-CLI6** Domain resolution preference is a fixed source ordering, data not prompt: `router_tool` > `skill` (paired) > `mcp` > `cli` > `harness`. Implemented in the gate's domain→capability resolution, not by changing `resolve_intent` scoring (which other callers depend on).
 - **AD-CLI7** When a domain has **no** capability, the gate returns a deterministic honest refusal through the existing `UNSUPPORTED` path style: it states the missing access, and — when the catalog shows a matching CLI as installed-but-not-connected or known-but-not-installed — proactively offers to set it up (and may suggest navigating to the CLI section). The refusal text is built from i18n-safe templates, goes through `scrub_for_voice` like every spoken path.
 - **AD-CLI8** When a domain **has** a capability, the gate does not execute anything itself; it injects a mandatory-tool directive into the turn context: "This is a <domain> question. You MUST call <tool> before answering. If the call fails, say so — never invent data." Execution stays in the normal dispatcher → `ToolExecutor` path (AP-3 respected).
@@ -46,7 +46,7 @@ Two independent gaps caused this:
 
 ## 5. Components
 
-### 5.1 `CliSpec.capabilities` (extend `jarvis/clis/spec.py` + `seed_catalog.json`)
+### 5.1 `CliSpec.capabilities` (extend `nexus/clis/spec.py` + `seed_catalog.json`)
 
 ```python
 @dataclass(frozen=True)
@@ -59,14 +59,14 @@ class CliCapabilityDecl:
 
 `CliSpec` gains `capabilities: tuple[CliCapabilityDecl, ...] = ()`. Pydantic load model (`CliSpecModel`) mirrors it. Seed catalog: curate the block for the relevant subset first (gh, glab, gcloud, vercel, netlify, flyctl, railway, render, heroku, supabase, firebase, stripe, docker, kubectl, aws, az, wrangler, pscale, neonctl, twilio); a Google-Workspace CLI (e.g. GAMADV/gam) can be added as a catalog entry with `domains=("calendar","email")` either as seed or custom JSON.
 
-### 5.2 Capability provider (`jarvis/clis/capability_provider.py`, new)
+### 5.2 Capability provider (`nexus/clis/capability_provider.py`, new)
 
 - `capabilities_for(spec) -> list[Capability]`: maps each `CliCapabilityDecl` to a `Capability(id=f"cli.{spec.name}", source="cli", verbs=…, objects=…, risk_tier=spec.risk.default_tier, requires_evidence=True)`. One capability per CLI; multiple decls merge verbs/objects/domains.
 - `sync_registry(cli_registry, capability_registry)`: registers capabilities for all currently usable CLIs, deregisters the rest. Idempotent.
-- Wiring: called once after `CliToolRegistry.bootstrap()` and again inside the existing usable/unusable transition in `refresh_status()` (`jarvis/clis/registry.py:156-172`) — the same place that publishes `BrainToolsChanged`.
+- Wiring: called once after `CliToolRegistry.bootstrap()` and again inside the existing usable/unusable transition in `refresh_status()` (`nexus/clis/registry.py:156-172`) — the same place that publishes `BrainToolsChanged`.
 - Domain membership is carried alongside (module-level map `cli_name -> domains`) so the evidence gate can resolve domain→capability without changing the `Capability` dataclass shape beyond the new `source` literal. (If a `domains` field on `Capability` proves cleaner during implementation, that is an acceptable deviation — Python-only vocabulary, no five-layer enum needed.)
 
-### 5.3 System-prompt section (`jarvis/brain/manager.py::_build_system_prompt`)
+### 5.3 System-prompt section (`nexus/brain/manager.py::_build_system_prompt`)
 
 New section rendered next to the existing capability-registry block:
 
@@ -80,9 +80,9 @@ Answer ONLY from the tool result. Prefer machine-readable output flags (--json,
 --format json) when available.
 ```
 
-Only connected/usable CLIs appear; the section is omitted when none are. Rendering helper lives in `jarvis/clis/` (e.g. `render_connected_clis_section(registry)`), consumed by `manager.py` via the shared registry — same pattern as `render_available_skills_section`.
+Only connected/usable CLIs appear; the section is omitted when none are. Rendering helper lives in `nexus/clis/` (e.g. `render_connected_clis_section(registry)`), consumed by `manager.py` via the shared registry — same pattern as `render_available_skills_section`.
 
-### 5.4 Evidence gate (`jarvis/brain/evidence_gate.py`, new)
+### 5.4 Evidence gate (`nexus/brain/evidence_gate.py`, new)
 
 Pure function, called from `BrainManager.generate()` after the local-action fast path and before brain dispatch:
 
@@ -96,7 +96,7 @@ Outcomes:
 2. **Domain matched + capability exists** → `REQUIRE_TOOL(tool_name, domain)`: manager appends the mandatory-tool directive (AD-CLI8) to the turn context; turn proceeds normally.
 3. **Domain matched + no capability** → `HONEST_REFUSAL(text)`: manager returns the deterministic refusal (AD-CLI7) without an LLM call, exactly like the existing `UNSUPPORTED` local-action outcome. The refusal consults the CLI catalog status to offer the concrete next step ("installed but not connected" / "available in the CLI catalog").
 
-Config (`jarvis/core/config.py` + `jarvis.toml`):
+Config (`nexus/core/config.py` + `nexus.toml`):
 
 ```toml
 [brain.evidence_domains]

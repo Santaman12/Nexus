@@ -17,7 +17,7 @@
 ## Task 1: Simplify the resolver — wake phrase always wins
 
 **Files:**
-- Modify: `jarvis/brain/assistant_name.py`
+- Modify: `nexus/brain/assistant_name.py`
 - Test: `tests/unit/brain/test_assistant_name.py`
 
 - [ ] **Step 1: Rewrite the override tests to assert the wake phrase wins**
@@ -49,19 +49,19 @@ Expected: `test_legacy_persona_name_is_ignored_in_favor_of_wake_phrase` and `tes
 
 - [ ] **Step 3: Drop stage 1 from the resolver**
 
-In `jarvis/brain/assistant_name.py`, replace the module docstring's resolution list and the `resolve_assistant_name` body so the persona override is gone. The function becomes:
+In `nexus/brain/assistant_name.py`, replace the module docstring's resolution list and the `resolve_assistant_name` body so the persona override is gone. The function becomes:
 
 ```python
 """Resolve the assistant's own name (how it refers to itself).
 
 The name is a pure function of the wake phrase — there is no separate name
 setting. Resolution order (first non-empty wins):
-  1. The wake phrase with its trigger prefix stripped — "Hey Jarvis" -> "Jarvis",
+  1. The wake phrase with its trigger prefix stripped — "Hey Nexus" -> "Nexus",
      "Micron" -> "Micron", "Hey Athena" -> "Athena", "Hey Computer" -> "Computer".
   2. ``DEFAULT_ASSISTANT_NAME`` — the neutral shipped fallback when no wake phrase
-     is set (pre-onboarding state). Not "Jarvis", so the product imposes no name.
+     is set (pre-onboarding state). Not "Nexus", so the product imposes no name.
 
-A legacy ``[persona].name`` key in an old jarvis.toml is intentionally ignored:
+A legacy ``[persona].name`` key in an old nexus.toml is intentionally ignored:
 the wake word is the single control (see the 2026-06-20 coupling design).
 
 Capitalisation: the derived name is title-cased token-by-token so a lowercase
@@ -82,7 +82,7 @@ def resolve_assistant_name(config: Any) -> str:
     phrase = (getattr(wake_word, "phrase", "") or "") if wake_word is not None else ""
     if phrase:
         try:
-            from jarvis.speech.wake_constants import phrase_core
+            from nexus.speech.wake_constants import phrase_core
 
             core = phrase_core(phrase)
         except Exception:  # noqa: BLE001 — never break name resolution on import/parse
@@ -102,7 +102,7 @@ Expected: ALL PASS.
 - [ ] **Step 5: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/brain/assistant_name.py tests/unit/brain/test_assistant_name.py
+git add nexus/brain/assistant_name.py tests/unit/brain/test_assistant_name.py
 git commit -m "refactor(name): derive assistant name solely from the wake phrase"
 ```
 
@@ -122,7 +122,7 @@ In `tests/unit/brain/test_system_prompt_name.py`, change `_manager_with_name` to
 Replace the helper (lines ~14-30):
 
 ```python
-def _manager_with_name(*, wake_phrase: str = "Hey Jarvis") -> BrainManager:
+def _manager_with_name(*, wake_phrase: str = "Hey Nexus") -> BrainManager:
     """A BrainManager with __init__ bypassed — only the attrs the prompt needs."""
     m = BrainManager.__new__(BrainManager)
     m._soul = None
@@ -148,10 +148,10 @@ def test_wake_phrase_is_the_only_name_source() -> None:
     prompt = _manager_with_name(wake_phrase="Hey Computer")._build_system_prompt()
     assert "Du bist Computer" in prompt
     assert "DEIN NAME IST COMPUTER" in prompt
-    assert "nicht Jarvis" in prompt <!-- i18n-allow -->
+    assert "nicht Nexus" in prompt <!-- i18n-allow -->
 ```
 
-The other two tests (`test_default_name_keeps_jarvis_and_no_identity_directive`,
+The other two tests (`test_default_name_keeps_nexus_and_no_identity_directive`,
 `test_wake_phrase_micron_makes_assistant_micron`) stay unchanged.
 
 - [ ] **Step 2: Run the test**
@@ -171,25 +171,25 @@ git commit -m "test(name): system prompt name comes from the wake phrase only"
 ## Task 3: Remove the `PersonaConfig.name` field
 
 **Files:**
-- Modify: `jarvis/core/config.py:103-114`
+- Modify: `nexus/core/config.py:103-114`
 
-> `PersonaConfig` has no `model_config`, so Pydantic v2 defaults to `extra="ignore"`: an old `jarvis.toml` with `[persona] name = "X"` still validates cleanly (the key is dropped). We keep the (now empty) class and the `JarvisConfig.persona` field so no `cfg.persona` reader crashes.
+> `PersonaConfig` has no `model_config`, so Pydantic v2 defaults to `extra="ignore"`: an old `nexus.toml` with `[persona] name = "X"` still validates cleanly (the key is dropped). We keep the (now empty) class and the `NexusConfig.persona` field so no `cfg.persona` reader crashes.
 
 - [ ] **Step 1: Confirm no code reads `persona.name` as a hard attribute**
 
-Run: `git grep -n "persona\.name\|persona_name" -- "jarvis/**/*.py"`
+Run: `git grep -n "persona\.name\|persona_name" -- "nexus/**/*.py"`
 Expected: the only remaining hits are `getattr(persona, "name", "")` (safe — the GET route, fixed in Task 4) and nothing that does a bare `cfg.persona.name` read. If a bare read exists outside a test, convert it to `getattr(..., "name", "")` in this step.
 
 - [ ] **Step 2: Empty out the class**
 
-In `jarvis/core/config.py`, replace the `PersonaConfig` definition (lines ~103-114) with:
+In `nexus/core/config.py`, replace the `PersonaConfig` definition (lines ~103-114) with:
 
 ```python
 class PersonaConfig(BaseModel):
     """Reserved ``[persona]`` table. The assistant's name is no longer stored
     here — it derives solely from the wake phrase (see
-    ``jarvis.brain.assistant_name.resolve_assistant_name`` and the 2026-06-20
-    coupling design). A legacy ``[persona] name`` key in an existing jarvis.toml
+    ``nexus.brain.assistant_name.resolve_assistant_name`` and the 2026-06-20
+    coupling design). A legacy ``[persona] name`` key in an existing nexus.toml
     is ignored (Pydantic ``extra="ignore"``); the next wake-word save strips it.
     """
 ```
@@ -200,7 +200,7 @@ class PersonaConfig(BaseModel):
 
 Run:
 ```bash
-python -c "from jarvis.core.config import PersonaConfig; PersonaConfig.model_validate({'name': 'Josef'}); print('ok: legacy [persona] name ignored')"
+python -c "from nexus.core.config import PersonaConfig; PersonaConfig.model_validate({'name': 'Josef'}); print('ok: legacy [persona] name ignored')"
 ```
 Expected: prints `ok: legacy [persona] name ignored` (no validation error, and the instance has no `name` attribute).
 
@@ -212,7 +212,7 @@ Expected: ALL PASS.
 - [ ] **Step 5: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/core/config.py
+git add nexus/core/config.py
 git commit -m "refactor(config): drop [persona].name — name derives from the wake word"
 ```
 
@@ -221,8 +221,8 @@ git commit -m "refactor(config): drop [persona].name — name derives from the w
 ## Task 4: Remove the write path; keep GET read-only; strip the dead key on wake-word save
 
 **Files:**
-- Modify: `jarvis/core/config_writer.py` (remove `set_assistant_name`; extend `set_wake_word`)
-- Modify: `jarvis/ui/web/settings_routes.py:612-671`
+- Modify: `nexus/core/config_writer.py` (remove `set_assistant_name`; extend `set_wake_word`)
+- Modify: `nexus/ui/web/settings_routes.py:612-671`
 - Test: `tests/unit/core/test_config_writer.py` (add a stripping test if the file exists; otherwise create `tests/unit/core/test_config_writer_persona_strip.py`)
 
 - [ ] **Step 1: Write a failing test for the dead-key strip on wake-word save**
@@ -235,13 +235,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 def test_set_wake_word_strips_legacy_persona_name(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text(
-        "[persona]\nname = \"Josef\"\n\n[trigger.wake_word]\nphrase = \"Hey Jarvis\"\n",
+        "[persona]\nname = \"Josef\"\n\n[trigger.wake_word]\nphrase = \"Hey Nexus\"\n",
         encoding="utf-8",
     )
 
@@ -254,8 +254,8 @@ def test_set_wake_word_strips_legacy_persona_name(tmp_path: Path) -> None:
 
 
 def test_set_wake_word_without_persona_table_is_a_noop_strip(tmp_path: Path) -> None:
-    toml = tmp_path / "jarvis.toml"
-    toml.write_text("[trigger.wake_word]\nphrase = \"Hey Jarvis\"\n", encoding="utf-8")
+    toml = tmp_path / "nexus.toml"
+    toml.write_text("[trigger.wake_word]\nphrase = \"Hey Nexus\"\n", encoding="utf-8")
 
     config_writer.set_wake_word("Hey Nova", path=toml)  # must not raise
 
@@ -269,7 +269,7 @@ Expected: `test_set_wake_word_strips_legacy_persona_name` FAILS ("Josef" still p
 
 - [ ] **Step 3: Remove `set_assistant_name` and strip the key in `set_wake_word`**
 
-In `jarvis/core/config_writer.py`:
+In `nexus/core/config_writer.py`:
 
 (a) Delete the entire `set_assistant_name` function (lines ~233-243).
 
@@ -320,7 +320,7 @@ Expected: BOTH PASS.
 
 - [ ] **Step 5: Slim the REST endpoints**
 
-In `jarvis/ui/web/settings_routes.py`:
+In `nexus/ui/web/settings_routes.py`:
 
 (a) Delete the `AssistantNameBody` model (lines ~619-622).
 
@@ -333,7 +333,7 @@ In `jarvis/ui/web/settings_routes.py`:
 async def get_assistant_name(request: Request) -> dict[str, object]:
     """The assistant's resolved name. Read-only: the name derives from the wake
     phrase (set via PUT /api/settings/wake-word), there is no separate control."""
-    from jarvis.brain.assistant_name import DEFAULT_ASSISTANT_NAME, resolve_assistant_name
+    from nexus.brain.assistant_name import DEFAULT_ASSISTANT_NAME, resolve_assistant_name
 
     cfg = _config(request)
     return {
@@ -346,16 +346,16 @@ async def get_assistant_name(request: Request) -> dict[str, object]:
 
 - [ ] **Step 6: Verify the backend imports and the route still answers**
 
-Run: `python -c "import jarvis.ui.web.settings_routes as r; print('import ok')"`
+Run: `python -c "import nexus.ui.web.settings_routes as r; print('import ok')"`
 Expected: prints `import ok` (no reference to the deleted `set_assistant_name` / `AssistantNameBody`).
 
-Run: `git grep -n "set_assistant_name\|AssistantNameBody\|put_assistant_name" -- jarvis`
+Run: `git grep -n "set_assistant_name\|AssistantNameBody\|put_assistant_name" -- nexus`
 Expected: no hits.
 
 - [ ] **Step 7: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/core/config_writer.py jarvis/ui/web/settings_routes.py tests/unit/core/test_config_writer_persona_strip.py
+git add nexus/core/config_writer.py nexus/ui/web/settings_routes.py tests/unit/core/test_config_writer_persona_strip.py
 git commit -m "refactor(settings): remove assistant-name write path; GET stays read-only; strip stale key on wake-word save"
 ```
 
@@ -364,7 +364,7 @@ git commit -m "refactor(settings): remove assistant-name write path; GET stays r
 ## Task 5: Remove the `persona-theme` onboarding step (backend)
 
 **Files:**
-- Modify: `jarvis/setup/onboarding_meta.py:18-28`
+- Modify: `nexus/setup/onboarding_meta.py:18-28`
 - Test: `tests/unit/setup/test_onboarding_meta.py`
 
 - [ ] **Step 1: Update the parity test first**
@@ -388,7 +388,7 @@ Expected: `test_meta_constants` FAILS (`persona-theme` still present, len == 9).
 
 - [ ] **Step 3: Remove the step from the canonical list**
 
-In `jarvis/setup/onboarding_meta.py`, delete the `"persona-theme",` line from `ONBOARDING_STEPS` (line ~25), leaving:
+In `nexus/setup/onboarding_meta.py`, delete the `"persona-theme",` line from `ONBOARDING_STEPS` (line ~25), leaving:
 
 ```python
 ONBOARDING_STEPS: list[str] = [
@@ -411,7 +411,7 @@ Expected: ALL PASS.
 - [ ] **Step 5: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/setup/onboarding_meta.py tests/unit/setup/test_onboarding_meta.py
+git add nexus/setup/onboarding_meta.py tests/unit/setup/test_onboarding_meta.py
 git commit -m "feat(onboarding): drop the separate persona-name step"
 ```
 
@@ -420,12 +420,12 @@ git commit -m "feat(onboarding): drop the separate persona-name step"
 ## Task 6: Frontend — shared `deriveAssistantName` helper (mirrors the backend)
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/lib/deriveAssistantName.ts`
-- Test: `jarvis/ui/web/frontend/src/lib/deriveAssistantName.test.ts`
+- Create: `nexus/ui/web/frontend/src/lib/deriveAssistantName.ts`
+- Test: `nexus/ui/web/frontend/src/lib/deriveAssistantName.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
-Create `jarvis/ui/web/frontend/src/lib/deriveAssistantName.test.ts`:
+Create `nexus/ui/web/frontend/src/lib/deriveAssistantName.test.ts`:
 
 ```typescript
 import { describe, expect, it } from "vitest";
@@ -454,18 +454,18 @@ describe("deriveAssistantName", () => {
 
 - [ ] **Step 2: Run it to verify failure**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test -- deriveAssistantName`
+Run (from `nexus/ui/web/frontend/`): `npm run test -- deriveAssistantName`
 Expected: FAIL ("Cannot find module './deriveAssistantName'").
 
 - [ ] **Step 3: Implement the helper**
 
-Create `jarvis/ui/web/frontend/src/lib/deriveAssistantName.ts`:
+Create `nexus/ui/web/frontend/src/lib/deriveAssistantName.ts`:
 
 ```typescript
 /**
  * Derive the assistant's display name from a wake phrase — the TS mirror of
- * `jarvis.speech.wake_constants.phrase_core` + the title-casing in
- * `jarvis.brain.assistant_name.resolve_assistant_name`. Used for the live
+ * `nexus.speech.wake_constants.phrase_core` + the title-casing in
+ * `nexus.brain.assistant_name.resolve_assistant_name`. Used for the live
  * "Your assistant will be called: X" hint while the user sets the wake word.
  *
  * Keep in lockstep with the backend WAKE_PREFIXES set.
@@ -495,13 +495,13 @@ export function deriveAssistantName(phrase: string): string {
 
 - [ ] **Step 4: Run the test**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run test -- deriveAssistantName`
+Run (from `nexus/ui/web/frontend/`): `npm run test -- deriveAssistantName`
 Expected: ALL PASS.
 
 - [ ] **Step 5: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/ui/web/frontend/src/lib/deriveAssistantName.ts jarvis/ui/web/frontend/src/lib/deriveAssistantName.test.ts
+git add nexus/ui/web/frontend/src/lib/deriveAssistantName.ts nexus/ui/web/frontend/src/lib/deriveAssistantName.test.ts
 git commit -m "feat(ui): add deriveAssistantName helper mirroring the backend"
 ```
 
@@ -510,7 +510,7 @@ git commit -m "feat(ui): add deriveAssistantName helper mirroring the backend"
 ## Task 7: Frontend Settings — remove the name panel, add the wake-word live preview
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/SettingsView.tsx`
+- Modify: `nexus/ui/web/frontend/src/views/SettingsView.tsx`
 
 - [ ] **Step 1: Remove the AssistantNamePanel and its usage**
 
@@ -547,13 +547,13 @@ Then, inside `WakeWordPanel`, compute the derived name from the live `phrase` st
 
 - [ ] **Step 3: Type-check and build**
 
-Run (from `jarvis/ui/web/frontend/`): `npx tsc -b`
+Run (from `nexus/ui/web/frontend/`): `npx tsc -b`
 Expected: no errors (no dangling `useAssistantName` / `AssistantNamePanel` / `Bot` references).
 
 - [ ] **Step 4: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/SettingsView.tsx
+git add nexus/ui/web/frontend/src/views/SettingsView.tsx
 git commit -m "feat(settings): drop the assistant-name panel; show derived name under the wake word"
 ```
 
@@ -562,17 +562,17 @@ git commit -m "feat(settings): drop the assistant-name panel; show derived name 
 ## Task 8: Frontend Onboarding — delete the persona step, wire the wake-word preview
 
 **Files:**
-- Delete: `jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx`
-- Delete: `jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx`
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/OnboardingFlow.tsx`
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/OnboardingFlow.test.tsx`
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx`
+- Delete: `nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx`
+- Delete: `nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/OnboardingFlow.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/OnboardingFlow.test.tsx`
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx`
 
 - [ ] **Step 1: Delete the persona step files**
 
 ```bash
-git rm jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx \
-       jarvis/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx
+git rm nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.tsx \
+       nexus/ui/web/frontend/src/components/onboarding/steps/PersonaThemeStep.test.tsx
 ```
 
 - [ ] **Step 2: Remove it from the REGISTRY**
@@ -642,7 +642,7 @@ it("shows the derived-name preview only after a valid word is typed", () => {
 
 - [ ] **Step 6: Type-check and run the onboarding tests**
 
-Run (from `jarvis/ui/web/frontend/`): `npx tsc -b`
+Run (from `nexus/ui/web/frontend/`): `npx tsc -b`
 Expected: no errors.
 
 Run: `npm run test -- onboarding WakeWordStep`
@@ -651,7 +651,7 @@ Expected: ALL PASS (no reference to the deleted PersonaThemeStep; the new previe
 - [ ] **Step 7: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/ui/web/frontend/src/components/onboarding/
+git add nexus/ui/web/frontend/src/components/onboarding/
 git commit -m "feat(onboarding): remove persona-name step; preview derived name on the wake-word step"
 ```
 
@@ -660,30 +660,30 @@ git commit -m "feat(onboarding): remove persona-name step; preview derived name 
 ## Task 9: Delete the now-dead `useAssistantName` save hook
 
 **Files:**
-- Delete: `jarvis/ui/web/frontend/src/hooks/useAssistantName.ts`
+- Delete: `nexus/ui/web/frontend/src/hooks/useAssistantName.ts`
 
 > `useAssistantNameSeed.ts` stays — it read-only-seeds the resolved name into the store for the bylines and still uses the GET endpoint.
 
 - [ ] **Step 1: Confirm there are no remaining importers**
 
-Run: `git grep -n "useAssistantName\b" -- jarvis/ui/web/frontend/src`
+Run: `git grep -n "useAssistantName\b" -- nexus/ui/web/frontend/src`
 Expected: no hits (Task 7 removed the only importer). If any hit remains, fix it before deleting.
 
 - [ ] **Step 2: Delete the file**
 
 ```bash
-git rm jarvis/ui/web/frontend/src/hooks/useAssistantName.ts
+git rm nexus/ui/web/frontend/src/hooks/useAssistantName.ts
 ```
 
 - [ ] **Step 3: Type-check**
 
-Run (from `jarvis/ui/web/frontend/`): `npx tsc -b`
+Run (from `nexus/ui/web/frontend/`): `npx tsc -b`
 Expected: no errors.
 
 - [ ] **Step 4: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useAssistantName.ts
+git add nexus/ui/web/frontend/src/hooks/useAssistantName.ts
 git commit -m "chore(ui): remove dead useAssistantName save hook"
 ```
 
@@ -692,9 +692,9 @@ git commit -m "chore(ui): remove dead useAssistantName save hook"
 ## Task 10: i18n — remove obsolete keys, add the derived-name hint (en/de/es)
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/en.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/de.json`
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/es.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/en.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/de.json`
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/es.json`
 
 > Per the Output Language Policy, the English value is the source string; de/es are the runtime translations.
 
@@ -704,7 +704,7 @@ In each of `en.json`, `de.json`, `es.json`:
 
 (a) Delete the entire `onboarding.persona` block (the object with `title`/`name_label`/`name_placeholder`/`skip` — in `en.json` around line 1329).
 
-(b) Delete the entire `settings_view.assistant_name` block (the object with `title`/`description`/`label`/`current`/`auto_hint`/`save`/`saved`/`restart_required`). Find it with: `git grep -n "assistant_name" -- jarvis/ui/web/frontend/src/i18n`.
+(b) Delete the entire `settings_view.assistant_name` block (the object with `title`/`description`/`label`/`current`/`auto_hint`/`save`/`saved`/`restart_required`). Find it with: `git grep -n "assistant_name" -- nexus/ui/web/frontend/src/i18n`.
 
 > Take care to remove a trailing comma left dangling by the deletion so the JSON stays valid.
 
@@ -737,17 +737,17 @@ Values:
 
 Run:
 ```bash
-node -e "for(const l of ['en','de','es']){JSON.parse(require('fs').readFileSync('jarvis/ui/web/frontend/src/i18n/locales/'+l+'.json','utf8'));console.log(l,'valid')}"
+node -e "for(const l of ['en','de','es']){JSON.parse(require('fs').readFileSync('nexus/ui/web/frontend/src/i18n/locales/'+l+'.json','utf8'));console.log(l,'valid')}"
 ```
 Expected: `en valid`, `de valid`, `es valid`.
 
-Run: `git grep -n "assistant_name\|onboarding\.persona\|\"persona\"" -- jarvis/ui/web/frontend/src/i18n`
+Run: `git grep -n "assistant_name\|onboarding\.persona\|\"persona\"" -- nexus/ui/web/frontend/src/i18n`
 Expected: no hits.
 
 - [ ] **Step 4: Commit (on the maintainer's go)**
 
 ```bash
-git add jarvis/ui/web/frontend/src/i18n/locales/
+git add nexus/ui/web/frontend/src/i18n/locales/
 git commit -m "i18n: drop assistant-name/persona keys, add wake-word derived-name hint (en/de/es)"
 ```
 
@@ -759,7 +759,7 @@ git commit -m "i18n: drop assistant-name/persona keys, add wake-word derived-nam
 
 - [ ] **Step 1: Backend — no leftovers and targeted tests green**
 
-Run: `git grep -n "set_assistant_name\|AssistantNameBody\|persona\.name\b" -- jarvis`
+Run: `git grep -n "set_assistant_name\|AssistantNameBody\|persona\.name\b" -- nexus`
 Expected: only safe `getattr(..., "name", ...)` style hits, if any; no write-path or bare-read references.
 
 Run:
@@ -771,17 +771,17 @@ Expected: ALL PASS.
 
 - [ ] **Step 2: Backend — boot import sanity**
 
-Run: `python -c "import jarvis; import jarvis.ui.web.settings_routes; import jarvis.core.config; import jarvis.brain.assistant_name; print('imports ok')"`
+Run: `python -c "import nexus; import nexus.ui.web.settings_routes; import nexus.core.config; import nexus.brain.assistant_name; print('imports ok')"`
 Expected: prints `imports ok`.
 
 - [ ] **Step 3: Lint**
 
-Run: `ruff check jarvis/brain/assistant_name.py jarvis/core/config.py jarvis/core/config_writer.py jarvis/ui/web/settings_routes.py jarvis/setup/onboarding_meta.py`
+Run: `ruff check nexus/brain/assistant_name.py nexus/core/config.py nexus/core/config_writer.py nexus/ui/web/settings_routes.py nexus/setup/onboarding_meta.py`
 Expected: no findings.
 
 - [ ] **Step 4: Frontend — type-check, tests, build**
 
-Run (from `jarvis/ui/web/frontend/`):
+Run (from `nexus/ui/web/frontend/`):
 ```bash
 npx tsc -b
 npm run test

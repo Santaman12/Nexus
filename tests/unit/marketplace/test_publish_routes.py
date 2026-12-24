@@ -9,10 +9,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.marketplace import publish
-from jarvis.marketplace.auth.base import AuthSession, FlowResult
-from jarvis.marketplace.token_store import Tokens
-from jarvis.ui.web import marketplace_publish_routes as routes
+from nexus.marketplace import publish
+from nexus.marketplace.auth.base import AuthSession, FlowResult
+from nexus.marketplace.token_store import Tokens
+from nexus.ui.web import marketplace_publish_routes as routes
 
 
 class FakeStore:
@@ -164,10 +164,10 @@ async def test_submit_happy_path(
     assert body["ok"] is True and body["pr_url"] == "https://github.com/pr/9"
     assert body["name"] == "fresh-name" and body["version"] == "1.0.0"
     # The line the author hands to everyone else. Computed by the one standard
-    # module, so it cannot drift from what `jarvis marketplace install` accepts.
+    # module, so it cannot drift from what `nexus marketplace install` accepts.
     assert body["install"] == {
-        "cli": "jarvis marketplace install fresh-name",
-        "runner": "uvx --from personal-jarvis jarvis marketplace install fresh-name",
+        "cli": "nexus marketplace install fresh-name",
+        "runner": "uvx --from personal-nexus nexus marketplace install fresh-name",
         "prompt": 'Install the "fresh-name" skill from the community marketplace.',
     }
 

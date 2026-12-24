@@ -3,7 +3,7 @@
 The desktop Settings view toggles login autostart through this endpoint. We
 monkeypatch the autostart manager + capability probe so the test never touches
 the real OS startup folder, and stub the config writer so it never rewrites the
-real jarvis.toml.
+real nexus.toml.
 """
 
 from __future__ import annotations
@@ -13,13 +13,13 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-import jarvis.autostart as autostart
-import jarvis.platform.capabilities as caps_mod
-from jarvis.autostart.protocol import AutostartStatus, LaunchSpec
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.platform.capabilities import Capabilities
-from jarvis.ui.web.server import WebServer
+import nexus.autostart as autostart
+import nexus.platform.capabilities as caps_mod
+from nexus.autostart.protocol import AutostartStatus, LaunchSpec
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.platform.capabilities import Capabilities
+from nexus.ui.web.server import WebServer
 
 
 def _caps(*, display_present: bool = True) -> Capabilities:
@@ -49,7 +49,7 @@ class _FakeManager:
             supported=self._supported,
             installed=self._installed,
             matches_spec=self._installed,
-            entry_path="/fake/autostart/personal-jarvis.desktop",
+            entry_path="/fake/autostart/personal-nexus.desktop",
             detail="fake",
         )
 
@@ -69,7 +69,7 @@ class _FakeManager:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     s = WebServer(cfg, bus=bus)
@@ -87,8 +87,8 @@ def fake_manager(monkeypatch: pytest.MonkeyPatch) -> _FakeManager:
         "resolve_launch_spec",
         lambda _cfg: LaunchSpec(
             program="/usr/bin/python3",
-            args=("-m", "jarvis.ui.web.launcher"),
-            working_dir="/fake/personal-jarvis",
+            args=("-m", "nexus.ui.web.launcher"),
+            working_dir="/fake/personal-nexus",
         ),
     )
     monkeypatch.setattr(caps_mod, "detect_capabilities", lambda: _caps())
@@ -98,7 +98,7 @@ def fake_manager(monkeypatch: pytest.MonkeyPatch) -> _FakeManager:
 @pytest.fixture(autouse=True)
 def _no_toml_write(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     calls: list[bool] = []
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(config_writer, "set_autostart", lambda enabled, **kw: calls.append(enabled))
     return calls
@@ -112,7 +112,7 @@ def test_get_reports_state(server: WebServer, fake_manager: _FakeManager) -> Non
         assert body["enabled"] is True  # default
         assert body["supported"] is True
         assert body["platform"] == "linux"
-        assert "jarvis.ui.web.launcher" in body["resolved_command"]
+        assert "nexus.ui.web.launcher" in body["resolved_command"]
 
 
 def test_put_enable_installs_and_persists(

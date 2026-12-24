@@ -25,8 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import fleet_actions
-from jarvis.agentic_ide import session as ide
+from nexus.agentic_ide import fleet_actions
+from nexus.agentic_ide import session as ide
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 

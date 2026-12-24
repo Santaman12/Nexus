@@ -1,9 +1,9 @@
-"""Closing the window (X) = QUIT EVERYTHING; MINIMISE keeps Jarvis running.
+"""Closing the window (X) = QUIT EVERYTHING; MINIMISE keeps Nexus running.
 
 User mandate (2026-07-01): the X on the main window must tear the WHOLE app
-down — tray icon, JarvisBar overlay, voice pipeline, backend server, child
-processes and the process itself — not merely hide to tray. To keep Jarvis
-alive in the background (so "Hey Jarvis" stays live) the user MINIMISES the
+down — tray icon, NexusBar overlay, voice pipeline, backend server, child
+processes and the process itself — not merely hide to tray. To keep Nexus
+alive in the background (so "Hey Nexus" stays live) the user MINIMISES the
 window instead of closing it.
 
 Contract:
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from jarvis.ui.desktop_app import DesktopApp
+from nexus.ui.desktop_app import DesktopApp
 
 
 class FakeBar:
@@ -130,7 +130,7 @@ def test_restore_is_noop_without_overlay() -> None:
 
 def test_restore_keeps_mascot_hide_on_idle() -> None:
     """The mascot is hide-at-idle regardless of bar_persistent (which only
-    governs the jarvis bar). Restoring must not pin the mascot on screen."""
+    governs the nexus bar). Restoring must not pin the mascot on screen."""
     bar = FakeBar()
     bridge = SimpleNamespace(_hide_on_idle=True)
     app = _app(persistent=True, orb=bar, bridge=bridge)

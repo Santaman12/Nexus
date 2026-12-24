@@ -11,7 +11,7 @@ import os
 
 import pytest
 
-from jarvis.cu import system_dialogs as sd
+from nexus.cu import system_dialogs as sd
 
 
 def _window(
@@ -51,7 +51,7 @@ def test_known_consent_owners_match_case_insensitively(owner):
     assert sd.is_system_consent_window(owner.upper())
 
 
-@pytest.mark.parametrize("owner", ["Safari", "Finder", "Terminal", "", "Personal Jarvis"])
+@pytest.mark.parametrize("owner", ["Safari", "Finder", "Terminal", "", "Personal Nexus"])
 def test_ordinary_apps_are_never_a_consent_surface(owner):
     assert not sd.is_system_consent_window(owner, "Privacy")
 
@@ -114,7 +114,7 @@ def test_a_failing_bundle_lookup_leaves_the_owner_name_to_decide():
 
 
 def test_the_frontmost_consent_window_is_reported():
-    windows = [_window("UserNotificationCenter", "Jarvis would like to..."), _window("Safari")]
+    windows = [_window("UserNotificationCenter", "Nexus would like to..."), _window("Safari")]
     assert sd.frontmost_consent_owner(lambda: windows) == "UserNotificationCenter"
 
 
@@ -141,18 +141,18 @@ def test_a_floating_overlay_of_another_app_does_not_mask_a_dialog_behind_it():
     # Front to back: a floating overlay (layer 3), the consent dialog (layer 8), Safari.
     windows = [
         _window("Python", layer=3, pid=999_999),
-        _window("UserNotificationCenter", "Jarvis would like to...", layer=8),
+        _window("UserNotificationCenter", "Nexus would like to...", layer=8),
         _window("Safari", layer=0),
     ]
     assert sd.frontmost_consent_owner(lambda: windows) == "UserNotificationCenter"
 
 
-def test_jarvis_own_always_on_top_windows_do_not_mask_a_dialog_behind_them():
+def test_nexus_own_always_on_top_windows_do_not_mask_a_dialog_behind_them():
     own = os.getpid()
     windows = [
-        _window("Personal Jarvis", "orb overlay", layer=3, pid=own),
-        _window("Personal Jarvis", "virtual cursor", layer=3, pid=own),
-        _window("Personal Jarvis", "Esc pill", layer=0, pid=own),  # even on layer 0
+        _window("Personal Nexus", "orb overlay", layer=3, pid=own),
+        _window("Personal Nexus", "virtual cursor", layer=3, pid=own),
+        _window("Personal Nexus", "Esc pill", layer=0, pid=own),  # even on layer 0
         _window("SecurityAgent", "Authentication", layer=8),
         _window("Safari", layer=0),
     ]

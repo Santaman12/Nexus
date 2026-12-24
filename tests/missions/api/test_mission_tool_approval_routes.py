@@ -10,10 +10,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ActionApprovalRequired, ActionApproved, ActionDenied
-from jarvis.missions.tool_approvals import MissionToolApprovalCoordinator
-from jarvis.ui.web.missions_routes import router
+from nexus.core.bus import EventBus
+from nexus.core.events import ActionApprovalRequired, ActionApproved, ActionDenied
+from nexus.missions.tool_approvals import MissionToolApprovalCoordinator
+from nexus.ui.web.missions_routes import router
 
 
 class _Manager:

@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-from jarvis.audio.chime import CHIME_SAMPLE_RATE, SCREEN_CAPTURE_PCM
-from jarvis.audio.effects import AudioEffectsService
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ScreenCaptureGrabbed
+from nexus.audio.chime import CHIME_SAMPLE_RATE, SCREEN_CAPTURE_PCM
+from nexus.audio.effects import AudioEffectsService
+from nexus.core.bus import EventBus
+from nexus.core.events import ScreenCaptureGrabbed
 
 
 class RecordingPlayer:

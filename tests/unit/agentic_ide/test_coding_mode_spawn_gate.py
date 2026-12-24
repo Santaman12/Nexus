@@ -1,7 +1,7 @@
 """A pane's own sub-agent fan-out is the pane's work; delegation stays available.
 
 "Sub-agent" is what every agentic coding CLI calls its own parallel helpers, and
-it is also the word that makes Jarvis dispatch a background mission worker.
+it is also the word that makes Nexus dispatch a background mission worker.
 Inside a coding workspace those two readings point in opposite directions.
 
 Live failure these pin (voice session 2026-07-27 20:00): "let Alex and Ellis do
@@ -22,10 +22,10 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.intent import owns_turn, spawn_vehicle_outranks_workspace
-from jarvis.agentic_ide.session import Registry, reset_registry
-from jarvis.brain.spawn_gate import (
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.intent import owns_turn, spawn_vehicle_outranks_workspace
+from nexus.agentic_ide.session import Registry, reset_registry
+from nexus.brain.spawn_gate import (
     OFFER_WINDOW,
     SPAWN_BLOCKED_ADDRESSED_PANE_FEEDBACK,
     SPAWN_BLOCKED_MODEL_FEEDBACK,
@@ -51,7 +51,7 @@ PANES = ["Alex", "Ellis", "Casey"]
 # The strongest delegation wording the gate knows, spoken.
 EXPLICIT_DELEGATION = "Spawne bitte einen Agenten im Hintergrund"  # i18n-allow: input vocab
 
-# The mirror cases: the vehicle word comes FIRST, so these are orders to Jarvis
+# The mirror cases: the vehicle word comes FIRST, so these are orders to Nexus
 # even though two of them also name a running pane.
 GENUINE_DELEGATIONS = [
     "Spawne einen Agenten, der Alex hilft die Tests zu fixen",  # i18n-allow: input vocab
@@ -115,7 +115,7 @@ async def test_coding_mode_allows_a_research_delegation(
 
 @pytest.mark.parametrize("text", GENUINE_DELEGATIONS)
 def test_genuine_delegation_still_outranks_an_open_workspace(text: str) -> None:
-    """The vehicle word FIRST is an order to Jarvis, even when a pane is named.
+    """The vehicle word FIRST is an order to Nexus, even when a pane is named.
 
     "Spawn an agent that helps Alex" names a pane too — as what the new agent is
     FOR. Reading it as an instruction to Alex would swallow a background request

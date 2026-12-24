@@ -12,10 +12,10 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool import search_web
-from jarvis.plugins.tool.search_backends import SearchOutcome
-from jarvis.plugins.tool.search_web import SearchWebTool
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool import search_web
+from nexus.plugins.tool.search_backends import SearchOutcome
+from nexus.plugins.tool.search_web import SearchWebTool
 
 
 def _ctx() -> ExecutionContext:

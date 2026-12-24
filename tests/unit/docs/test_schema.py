@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from jarvis.docs.schema import Doc, DocDiataxis, DocFrontmatter, DocStatus
+from nexus.docs.schema import Doc, DocDiataxis, DocFrontmatter, DocStatus
 
 # ----------------------------------------------------------------------
 # DocFrontmatter — Happy-Path
@@ -40,7 +40,7 @@ def test_frontmatter_full() -> None:
         phase="5",
         audience="developer",
         summary="How requests reach the right provider.",
-        section="Understand Jarvis",
+        section="Understand Nexus",
         section_order=8,
         order=2,
         tags=["brain", "routing"],
@@ -50,7 +50,7 @@ def test_frontmatter_full() -> None:
     assert fm.status == DocStatus.ACTIVE
     assert fm.last_reviewed == date(2026, 4, 28)
     assert fm.summary == "How requests reach the right provider."
-    assert fm.section == "Understand Jarvis"
+    assert fm.section == "Understand Nexus"
     assert fm.tags == ["brain", "routing"]
 
 

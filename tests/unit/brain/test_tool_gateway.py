@@ -8,8 +8,8 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.tool_gateway import BrainSupervisorToolGateway
-from jarvis.core.protocols import SupervisorToolRequest, ToolResult
+from nexus.brain.tool_gateway import BrainSupervisorToolGateway
+from nexus.core.protocols import SupervisorToolRequest, ToolResult
 
 
 @dataclass

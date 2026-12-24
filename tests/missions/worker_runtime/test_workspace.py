@@ -1,7 +1,7 @@
-"""Tests for jarvis.missions.worker_runtime.workspace.
+"""Tests for nexus.missions.worker_runtime.workspace.
 
-Source of truth: docs/jarvis-agents-bridge.md AD-23 + AP-OC15 +
-docs/spike-results-jarvis-agents.md B-9 (system-prompt auto-injection finding).
+Source of truth: docs/nexus-agents-bridge.md AD-23 + AP-OC15 +
+docs/spike-results-nexus-agents.md B-9 (system-prompt auto-injection finding).
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 import subprocess
 
-from jarvis.missions.worker_runtime.workspace import (
+from nexus.missions.worker_runtime.workspace import (
     EXPECTED_WORKSPACE_FILES,
     WORKSPACE_SUBDIR,
     _agents_md,
@@ -84,7 +84,7 @@ def test_prepare_workspace_creates_subdir(tmp_path: Path) -> None:
 
 
 def test_prepare_workspace_writes_all_five_stub_files(tmp_path: Path) -> None:
-    """B-9: the Jarvis-Agent worker harness injects AGENTS/SOUL/IDENTITY/TOOLS/USER
+    """B-9: the Nexus-Agent worker harness injects AGENTS/SOUL/IDENTITY/TOOLS/USER
     — all 5 stubs must be present."""
     workspace = prepare_workspace(tmp_path, mission_id="m-001")
     actual = {f.name for f in workspace.iterdir() if f.is_file()}
@@ -100,11 +100,11 @@ def test_prepare_workspace_files_contain_mission_id(tmp_path: Path) -> None:
 
 
 def test_prepare_workspace_files_carry_managed_marker(tmp_path: Path) -> None:
-    """Header marker lets later tools recognize whether a file is Personal-Jarvis-managed."""
+    """Header marker lets later tools recognize whether a file is Personal-Nexus-managed."""
     workspace = prepare_workspace(tmp_path, mission_id="m-001")
     for name in EXPECTED_WORKSPACE_FILES:
         text = (workspace / name).read_text(encoding="utf-8")
-        assert "managed by Personal Jarvis" in text, f"{name} missing managed marker"
+        assert "managed by Personal Nexus" in text, f"{name} missing managed marker"
 
 
 def test_prepare_workspace_creates_parents(tmp_path: Path) -> None:
@@ -249,14 +249,14 @@ def test_expected_workspace_files_matches_spike_b9() -> None:
 
 
 def test_workspace_subdir_constant_is_workspace() -> None:
-    """`workspace/` matches the Jarvis-Agent worker's systemPromptReport.workspaceDir suffix."""
+    """`workspace/` matches the Nexus-Agent worker's systemPromptReport.workspaceDir suffix."""
     assert WORKSPACE_SUBDIR == "workspace"
 
 
 # --- AGENTS.md execution contract (Plan E, 2026-05-15) -----------------------
 # Live repro mission_019e2d35: gemini-3.1-pro-preview worker claimed success
 # in reply text without ever invoking file_write. AGENTS.md is the only
-# Jarvis-controlled artefact in the worker's system prompt, so the
+# Nexus-controlled artefact in the worker's system prompt, so the
 # file-write obligation must be spelled out here.
 
 

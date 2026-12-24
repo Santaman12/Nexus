@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-import jarvis.speech.pipeline as pl
-from jarvis.audio.chime import CHIME_SAMPLE_RATE, READY_PCM
-from jarvis.speech.pipeline import SpeechPipeline
+import nexus.speech.pipeline as pl
+from nexus.audio.chime import CHIME_SAMPLE_RATE, READY_PCM
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class FakePlayer:

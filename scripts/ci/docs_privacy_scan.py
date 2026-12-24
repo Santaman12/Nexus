@@ -77,12 +77,12 @@ def _generic_manifest() -> tuple[
         (
             re.compile(
                 r"(?i)(?<![A-Za-z0-9._~-])/(?:home|Users)/"
-                # `jarvis` is this project's own unprivileged service account —
+                # `nexus` is this project's own unprivileged service account —
                 # the one docs/headless-vps-deployment.md tells a reader to
                 # create for the systemd unit. It names no person, and spelling
                 # it out is what makes that unit copy-pasteable.
                 r"(?!(?:<(?:name|person|service-user|user|username)>"
-                r"|(?:user|jarvis)(?:/|$)))"
+                r"|(?:user|nexus)(?:/|$)))"
                 r"[^/\s]+"
             ),
             "<USER_HOME>",

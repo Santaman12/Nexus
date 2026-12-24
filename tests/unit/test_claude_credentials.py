@@ -5,7 +5,7 @@ maintainer host runs through a profile manager that pins ``CLAUDE_CONFIG_DIR``
 to a per-profile directory, so ``~/.claude/.credentials.json`` expired in
 place on 07-08 while a freshly-refreshed login sat in the profile dir. Both
 hardcoded ``~/.claude`` readers (mission-worker token injection and the
-subscription card) reported "expired", the Jarvis-Agents banner declared the
+subscription card) reported "expired", the Nexus-Agents banner declared the
 worker unavailable, and every mission diverted to codex — although a live
 login existed on disk the whole time.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import claude_credentials as cc
+from nexus import claude_credentials as cc
 
 # Test fixtures, not real credentials.
 _TEST_OAT = "sk-ant-oat01-test-token"  # noqa: S105 — test fixture, not a real token

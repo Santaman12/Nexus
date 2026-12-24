@@ -1,7 +1,7 @@
 """Local user-speech transcription for transports that do not supply it.
 
 ChatGPT-Live sends assistant transcripts only, so without these events the
-provider is deaf to Jarvis: the bar stays blank, the indicators never move,
+provider is deaf to Nexus: the bar stays blank, the indicators never move,
 and every transcript-driven integration (delegate, wiki, project files,
 hang-up phrase) sits idle while the model happily talks.
 
@@ -21,8 +21,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.realtime import input_transcription as module
-from jarvis.realtime.input_transcription import (
+from nexus.realtime import input_transcription as module
+from nexus.realtime.input_transcription import (
     LocalInputTranscriber,
     RecognizerBusy,
 )

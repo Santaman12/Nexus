@@ -4,7 +4,7 @@
 
 **Goal:** Replace the `search_web` tool's DuckDuckGo *Instant Answer* backend — which has no real-time index and returns `202`/empty for every freshness query (music charts, news, prices, sports) — with a pluggable backend chain that returns real web results for **every** brain provider, keeps a key-free default so the headless VPS base install still searches, auto-upgrades to a keyed API when one is configured, and (opt-in) lets Gemini use its native Google Search grounding.
 
-**Architecture:** A new `jarvis/plugins/tool/search_backends.py` module holds independent async backend functions (`brave_search`, `ddg_serp_search`, `ddg_instant_search`) that each return a `SearchOutcome` carrying an explicit `status` (`ok` / `empty` / `unavailable`). A resolver tries them in priority order — `keyed API → real DDG SERP → DDG Instant Answer` — and the first backend with real results wins. `SearchWebTool.execute` keeps its public output shape (`{"query","results"}`), its weather fast-path, and its 5 s router-tier deadline, but delegates the actual lookup to the resolver and adds the honesty `status`. Gemini native grounding is a separate, config-gated change in `jarvis/plugins/brain/gemini.py`.
+**Architecture:** A new `nexus/plugins/tool/search_backends.py` module holds independent async backend functions (`brave_search`, `ddg_serp_search`, `ddg_instant_search`) that each return a `SearchOutcome` carrying an explicit `status` (`ok` / `empty` / `unavailable`). A resolver tries them in priority order — `keyed API → real DDG SERP → DDG Instant Answer` — and the first backend with real results wins. `SearchWebTool.execute` keeps its public output shape (`{"query","results"}`), its weather fast-path, and its 5 s router-tier deadline, but delegates the actual lookup to the resolver and adds the honesty `status`. Gemini native grounding is a separate, config-gated change in `nexus/plugins/brain/gemini.py`.
 
 **Tech Stack:** Python 3.11, `httpx` (already used), `ddgs` (maintained successor to `duckduckgo_search`, pure-Python/cross-platform, key-free), `google-genai` (already used for Gemini), `pytest` with `httpx.MockTransport` and dependency-injected fakes (no `unittest.mock`, per repo convention).
 
@@ -14,14 +14,14 @@
 - Base install must still boot and search on a fresh `python:3.11-slim` Linux container with no API key → the default backend must be key-free; `ddgs` import must be lazy with graceful fallback.
 - Router-tier tool on the voice path: keep the single `asyncio.timeout(_TIMEOUT_S=5.0)` hard ceiling (`search_web.py:27`). The synchronous `ddgs` call MUST run in `asyncio.to_thread` so it never blocks the event loop.
 - All artifacts (code, comments, docstrings, tests, config descriptions, the spoken `detail` note) are **English** (Output Language Policy).
-- API keys come only from `get_secret(...)` (Credential Manager → ENV → `.env`). **Never** write a key into `jarvis.toml` or a commit (AP-12).
+- API keys come only from `get_secret(...)` (Credential Manager → ENV → `.env`). **Never** write a key into `nexus.toml` or a commit (AP-12).
 - Config schema changes go through the existing Pydantic model and must tolerate `extra="allow"` (AP-16); any runtime config write goes through `config_writer` (AP-7) — this plan only adds *read* keys, no runtime writes.
 - TDD throughout: failing test → run it red → minimal implementation → run it green → commit.
 
 **Preflight (do once before Task 1):**
 ```
 pwsh scripts/preflight.ps1
-python -c "import jarvis; print(jarvis.__file__)"
+python -c "import nexus; print(nexus.__file__)"
 ```
 Confirm the editable install resolves to THIS worktree (BUG-006/014 guard). Fix before coding if it exits non-zero.
 
@@ -31,10 +31,10 @@ Confirm the editable install resolves to THIS worktree (BUG-006/014 guard). Fix 
 
 | File | Responsibility |
 |---|---|
-| `jarvis/plugins/tool/search_backends.py` | **New.** `SearchOutcome` dataclass, `SearchSettings`, the three backend functions, `build_chain`, `run_search`. Pure logic, fully unit-testable with injected client/searcher. |
-| `jarvis/plugins/tool/search_web.py` | **Modify.** `execute` delegates to `run_search`; keep weather fast-path, 5 s ceiling, `{"query","results"}` shape; add `status`/`detail`. |
-| `jarvis/core/config.py` | **Modify.** Add a `SearchConfig` sub-model + `search` field on the root `JarvisConfig` (backend preference only — no keys). |
-| `jarvis/plugins/brain/gemini.py` | **Modify (Wave 3).** Add the native `google_search` built-in tool to the request when `[brain.gemini].native_search_grounding` is set. |
+| `nexus/plugins/tool/search_backends.py` | **New.** `SearchOutcome` dataclass, `SearchSettings`, the three backend functions, `build_chain`, `run_search`. Pure logic, fully unit-testable with injected client/searcher. |
+| `nexus/plugins/tool/search_web.py` | **Modify.** `execute` delegates to `run_search`; keep weather fast-path, 5 s ceiling, `{"query","results"}` shape; add `status`/`detail`. |
+| `nexus/core/config.py` | **Modify.** Add a `SearchConfig` sub-model + `search` field on the root `NexusConfig` (backend preference only — no keys). |
+| `nexus/plugins/brain/gemini.py` | **Modify (Wave 3).** Add the native `google_search` built-in tool to the request when `[brain.gemini].native_search_grounding` is set. |
 | `requirements.txt` | **Modify.** Add `ddgs`. |
 | `tests/unit/plugins/tool/test_search_backends.py` | **New.** Unit tests for every backend + chain ordering + status logic. |
 | `tests/unit/plugins/tool/test_search_web.py` | **New/Extend.** Tool-level tests: weather path untouched, real-SERP result returned, unavailable status surfaces `detail`. |
@@ -51,7 +51,7 @@ Existing guard tests to keep green: `tests/unit/plugins/tool/test_search_web_rou
 ### Task 1: `SearchOutcome` + Instant-Answer backend (extracted, status-aware)
 
 **Files:**
-- Create: `jarvis/plugins/tool/search_backends.py`
+- Create: `nexus/plugins/tool/search_backends.py`
 - Test: `tests/unit/plugins/tool/test_search_backends.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -61,7 +61,7 @@ Existing guard tests to keep green: `tests/unit/plugins/tool/test_search_web_rou
 import httpx
 import pytest
 
-from jarvis.plugins.tool.search_backends import ddg_instant_search
+from nexus.plugins.tool.search_backends import ddg_instant_search
 
 
 def _client(handler):
@@ -107,12 +107,12 @@ async def test_ddg_instant_transport_error_is_unavailable():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/plugins/tool/test_search_backends.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'jarvis.plugins.tool.search_backends'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'nexus.plugins.tool.search_backends'`
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# jarvis/plugins/tool/search_backends.py
+# nexus/plugins/tool/search_backends.py
 """Pluggable web-search backends for the search_web tool.
 
 The historical backend was the DuckDuckGo *Instant Answer* API
@@ -192,7 +192,7 @@ Expected: PASS (3 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
+git add nexus/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
 git commit -m "feat(search): add status-aware DDG Instant-Answer backend"
 ```
 
@@ -201,14 +201,14 @@ git commit -m "feat(search): add status-aware DDG Instant-Answer backend"
 ### Task 2: Real DuckDuckGo SERP backend (key-free default)
 
 **Files:**
-- Modify: `jarvis/plugins/tool/search_backends.py`
+- Modify: `nexus/plugins/tool/search_backends.py`
 - Test: `tests/unit/plugins/tool/test_search_backends.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # append to tests/unit/plugins/tool/test_search_backends.py
-from jarvis.plugins.tool.search_backends import ddg_serp_search
+from nexus.plugins.tool.search_backends import ddg_serp_search
 
 
 @pytest.mark.asyncio
@@ -247,7 +247,7 @@ Expected: FAIL with `ImportError: cannot import name 'ddg_serp_search'`
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# add to jarvis/plugins/tool/search_backends.py
+# add to nexus/plugins/tool/search_backends.py
 import asyncio
 from typing import Callable
 
@@ -304,7 +304,7 @@ Expected: PASS (3 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
+git add nexus/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
 git commit -m "feat(search): add real DuckDuckGo SERP backend (key-free default)"
 ```
 
@@ -313,14 +313,14 @@ git commit -m "feat(search): add real DuckDuckGo SERP backend (key-free default)
 ### Task 3: Backend chain + resolver
 
 **Files:**
-- Modify: `jarvis/plugins/tool/search_backends.py`
+- Modify: `nexus/plugins/tool/search_backends.py`
 - Test: `tests/unit/plugins/tool/test_search_backends.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # append to tests/unit/plugins/tool/test_search_backends.py
-from jarvis.plugins.tool.search_backends import (
+from nexus.plugins.tool.search_backends import (
     SearchOutcome, SearchSettings, build_chain, run_search,
 )
 
@@ -382,7 +382,7 @@ Expected: FAIL with `ImportError: cannot import name 'SearchSettings'`
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# add to jarvis/plugins/tool/search_backends.py
+# add to nexus/plugins/tool/search_backends.py
 from typing import Awaitable
 
 Backend = Callable[[], Awaitable[SearchOutcome]]
@@ -391,7 +391,7 @@ Backend = Callable[[], Awaitable[SearchOutcome]]
 @dataclass(frozen=True)
 class SearchSettings:
     """Backend preference + optional keys. Keys are loaded from get_secret by
-    the caller — they NEVER live in jarvis.toml (AP-12)."""
+    the caller — they NEVER live in nexus.toml (AP-12)."""
     backend: str = "auto"  # auto | brave | ddg_serp | ddg_instant
     brave_key: str = ""
 
@@ -464,7 +464,7 @@ Expected: PASS (all backend + chain tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
+git add nexus/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
 git commit -m "feat(search): add backend chain resolver with honest status"
 ```
 
@@ -473,7 +473,7 @@ git commit -m "feat(search): add backend chain resolver with honest status"
 ### Task 4: Rewire `SearchWebTool.execute` to the resolver
 
 **Files:**
-- Modify: `jarvis/plugins/tool/search_web.py:239-269` (the DDG block) and the `execute` body
+- Modify: `nexus/plugins/tool/search_web.py:239-269` (the DDG block) and the `execute` body
 - Test: `tests/unit/plugins/tool/test_search_web.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -482,8 +482,8 @@ git commit -m "feat(search): add backend chain resolver with honest status"
 # tests/unit/plugins/tool/test_search_web.py
 import pytest
 
-from jarvis.plugins.tool.search_backends import SearchOutcome
-from jarvis.plugins.tool.search_web import SearchWebTool
+from nexus.plugins.tool.search_backends import SearchOutcome
+from nexus.plugins.tool.search_web import SearchWebTool
 
 
 class _Ctx:  # minimal ExecutionContext stand-in
@@ -496,7 +496,7 @@ async def test_execute_returns_real_results(monkeypatch):
         return SearchOutcome(
             results=[{"title": "Billboard", "snippet": "chart", "url": "u"}],
             backend="ddg_serp", status="ok")
-    monkeypatch.setattr("jarvis.plugins.tool.search_web.run_search", fake_run_search)
+    monkeypatch.setattr("nexus.plugins.tool.search_web.run_search", fake_run_search)
     result = await SearchWebTool().execute({"query": "top ten songs"}, _Ctx())
     assert result.success is True
     assert result.output["results"][0]["title"] == "Billboard"
@@ -508,7 +508,7 @@ async def test_execute_returns_real_results(monkeypatch):
 async def test_execute_unavailable_surfaces_detail(monkeypatch):
     async def fake_run_search(chain):
         return SearchOutcome(results=[], backend="chain", status="unavailable")
-    monkeypatch.setattr("jarvis.plugins.tool.search_web.run_search", fake_run_search)
+    monkeypatch.setattr("nexus.plugins.tool.search_web.run_search", fake_run_search)
     result = await SearchWebTool().execute({"query": "top ten songs"}, _Ctx())
     assert result.success is True
     assert result.output["status"] == "unavailable"
@@ -532,7 +532,7 @@ Replace the DDG block (`search_web.py:239-269`) with a delegation to the resolve
 
 ```python
 # new imports near the top of search_web.py
-from jarvis.plugins.tool.search_backends import (
+from nexus.plugins.tool.search_backends import (
     SearchSettings, build_chain, run_search,
 )
 
@@ -544,7 +544,7 @@ def _load_search_settings() -> SearchSettings:
     backend = "auto"
     brave_key = ""
     try:
-        from jarvis.core.config import get_secret, load_config
+        from nexus.core.config import get_secret, load_config
         cfg = load_config()
         backend = getattr(getattr(cfg, "search", None), "backend", "auto") or "auto"
         brave_key = get_secret("BRAVE_SEARCH_API_KEY", env_fallback="BRAVE_SEARCH_API_KEY") or ""
@@ -553,7 +553,7 @@ def _load_search_settings() -> SearchSettings:
     return SearchSettings(backend=backend, brave_key=brave_key)
 ```
 
-> The engineer must confirm the real config accessor in `jarvis/core/config.py`. If the loader is named differently (e.g. `get_config()` or a cached singleton), use that — the pattern is "read `cfg.search.backend`, default to `auto`". Keep the `try/except` so a missing `search` section degrades gracefully.
+> The engineer must confirm the real config accessor in `nexus/core/config.py`. If the loader is named differently (e.g. `get_config()` or a cached singleton), use that — the pattern is "read `cfg.search.backend`, default to `auto`". Keep the `try/except` so a missing `search` section degrades gracefully.
 
 Then replace the DDG block at the end of `execute` (keep the weather fast-path above it exactly as-is):
 
@@ -603,7 +603,7 @@ Expected: PASS — new tool tests green AND the timeout-pin + weather guards sti
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/search_web.py tests/unit/plugins/tool/test_search_web.py
+git add nexus/plugins/tool/search_web.py tests/unit/plugins/tool/test_search_web.py
 git commit -m "fix(search): route search_web through real-backend chain + honest status"
 ```
 
@@ -627,7 +627,7 @@ Run:
 ```bash
 pip install -e . --no-deps
 pip install ddgs
-python -c "from jarvis.plugins.tool.search_backends import _default_ddgs_searcher; print('ok')"
+python -c "from nexus.plugins.tool.search_backends import _default_ddgs_searcher; print('ok')"
 ```
 Expected: prints `ok`. (Lazy import means even without `ddgs` installed the module imports; the searcher only fails at call time and the chain falls through to Instant Answer.)
 
@@ -658,7 +658,7 @@ The editable install means the new code only loads after a restart. Restart via 
 ```
 POST http://127.0.0.1:<ui-port>/api/settings/restart-app
 ```
-Then drive the live app over WebSocket (`ws://127.0.0.1:<port>/ws`, `{"type":"message","text":"What are the current top ten songs?"}`) and confirm Jarvis now returns real chart results instead of "my web search returns no results."
+Then drive the live app over WebSocket (`ws://127.0.0.1:<port>/ws`, `{"type":"message","text":"What are the current top ten songs?"}`) and confirm Nexus now returns real chart results instead of "my web search returns no results."
 
 - [ ] **Step 3: Commit any smoke-fix, then proceed to Wave 2 (optional).**
 
@@ -671,14 +671,14 @@ Then drive the live app over WebSocket (`ws://127.0.0.1:<port>/ws`, `{"type":"me
 ### Task 7: Brave Search backend
 
 **Files:**
-- Modify: `jarvis/plugins/tool/search_backends.py` (replace the Task 3 stub)
+- Modify: `nexus/plugins/tool/search_backends.py` (replace the Task 3 stub)
 - Test: `tests/unit/plugins/tool/test_search_backends.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # append to tests/unit/plugins/tool/test_search_backends.py
-from jarvis.plugins.tool.search_backends import brave_search
+from nexus.plugins.tool.search_backends import brave_search
 
 
 @pytest.mark.asyncio
@@ -747,7 +747,7 @@ Expected: PASS (2 tests). Also rerun the chain tests — `build_chain_auto_with_
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
+git add nexus/plugins/tool/search_backends.py tests/unit/plugins/tool/test_search_backends.py
 git commit -m "feat(search): add Brave Search backend (keyed, auto-selected)"
 ```
 
@@ -756,34 +756,34 @@ git commit -m "feat(search): add Brave Search backend (keyed, auto-selected)"
 ### Task 8: `[search]` config section
 
 **Files:**
-- Modify: `jarvis/core/config.py`
+- Modify: `nexus/core/config.py`
 - Test: `tests/unit/test_config_search.py` (new)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/test_config_search.py
-from jarvis.core.config import JarvisConfig
+from nexus.core.config import NexusConfig
 
 
 def test_search_defaults_to_auto():
-    cfg = JarvisConfig.model_validate({})
+    cfg = NexusConfig.model_validate({})
     assert cfg.search.backend == "auto"
 
 
 def test_search_backend_override():
-    cfg = JarvisConfig.model_validate({"search": {"backend": "ddg_serp"}})
+    cfg = NexusConfig.model_validate({"search": {"backend": "ddg_serp"}})
     assert cfg.search.backend == "ddg_serp"
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/test_config_search.py -v`
-Expected: FAIL — `JarvisConfig` has no `search` attribute.
+Expected: FAIL — `NexusConfig` has no `search` attribute.
 
 - [ ] **Step 3: Add the sub-model**
 
-In `jarvis/core/config.py`, following the existing sibling-section pattern (look at how `[stt]` / `[brain]` are modelled), add:
+In `nexus/core/config.py`, following the existing sibling-section pattern (look at how `[stt]` / `[brain]` are modelled), add:
 
 ```python
 class SearchConfig(BaseModel):
@@ -792,7 +792,7 @@ class SearchConfig(BaseModel):
     backend: Literal["auto", "brave", "ddg_serp", "ddg_instant"] = "auto"
 ```
 
-and on the root `JarvisConfig` model add the field:
+and on the root `NexusConfig` model add the field:
 
 ```python
     search: SearchConfig = Field(default_factory=SearchConfig)
@@ -808,7 +808,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/test_config_search.py
+git add nexus/core/config.py tests/unit/test_config_search.py
 git commit -m "feat(config): add [search].backend preference"
 ```
 
@@ -819,7 +819,7 @@ git commit -m "feat(config): add [search].backend preference"
 **Files:**
 - Modify: the setup/onboarding docs (e.g. `docs/obsidian-setup.md` sibling or the install README section that lists optional keys) and the wizard secret list if applicable.
 
-- [ ] **Step 1:** Document that `BRAVE_SEARCH_API_KEY` is an **optional** secret (Credential Manager service `personal-jarvis`, or ENV) that upgrades web search reliability, and that without it Jarvis uses the key-free DuckDuckGo SERP. Document `[search].backend` values.
+- [ ] **Step 1:** Document that `BRAVE_SEARCH_API_KEY` is an **optional** secret (Credential Manager service `personal-nexus`, or ENV) that upgrades web search reliability, and that without it Nexus uses the key-free DuckDuckGo SERP. Document `[search].backend` values.
 - [ ] **Step 2:** Verify the doc passes the `language-policy` CI gate (English only).
 - [ ] **Step 3: Commit**
 
@@ -837,7 +837,7 @@ git commit -m "docs(search): document optional Brave key and [search].backend to
 ### Task 10: `[brain.gemini].native_search_grounding` flag
 
 **Files:**
-- Modify: `jarvis/core/config.py` (the Gemini provider sub-model)
+- Modify: `nexus/core/config.py` (the Gemini provider sub-model)
 - Test: `tests/unit/test_config_search.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -845,7 +845,7 @@ git commit -m "docs(search): document optional Brave key and [search].backend to
 ```python
 # append to tests/unit/test_config_search.py
 def test_gemini_grounding_defaults_off():
-    cfg = JarvisConfig.model_validate({})
+    cfg = NexusConfig.model_validate({})
     assert cfg.brain.gemini.native_search_grounding is False
 ```
 
@@ -868,7 +868,7 @@ def test_gemini_grounding_defaults_off():
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/test_config_search.py
+git add nexus/core/config.py tests/unit/test_config_search.py
 git commit -m "feat(config): add [brain.gemini].native_search_grounding flag"
 ```
 
@@ -877,14 +877,14 @@ git commit -m "feat(config): add [brain.gemini].native_search_grounding flag"
 ### Task 11: Add the `google_search` built-in tool to the Gemini request
 
 **Files:**
-- Modify: `jarvis/plugins/brain/gemini.py` (request construction, ~line 398-434)
+- Modify: `nexus/plugins/brain/gemini.py` (request construction, ~line 398-434)
 - Test: `tests/unit/plugins/brain/test_gemini_grounding.py` (new)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/plugins/brain/test_gemini_grounding.py
-from jarvis.plugins.brain.gemini import _build_gemini_tools  # exact name TBD per file
+from nexus.plugins.brain.gemini import _build_gemini_tools  # exact name TBD per file
 
 
 def test_grounding_tool_added_when_enabled():
@@ -924,7 +924,7 @@ Wire the flag from config into the call site (read `cfg.brain.gemini.native_sear
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/brain/gemini.py tests/unit/plugins/brain/test_gemini_grounding.py
+git add nexus/plugins/brain/gemini.py tests/unit/plugins/brain/test_gemini_grounding.py
 git commit -m "feat(brain): opt-in Gemini native Google Search grounding"
 ```
 
@@ -933,7 +933,7 @@ git commit -m "feat(brain): opt-in Gemini native Google Search grounding"
 ### Task 12: Reconcile router discipline with native grounding + live verify
 
 **Files:**
-- Modify: `jarvis/brain/router.py` (system-prompt note, ~line 88-117) — only if grounding is enabled.
+- Modify: `nexus/brain/router.py` (system-prompt note, ~line 88-117) — only if grounding is enabled.
 - Verify: live app.
 
 - [ ] **Step 1:** When `native_search_grounding` is on, the router prompt's "use search_web for news/knowledge" instruction should permit Gemini to answer a freshness question **directly** from grounding instead of being forced to call `search_web`. Add a conditional clause (English) to the prompt only when grounding is active. Keep the default prompt unchanged for non-grounding providers.

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from jarvis.core import paths
+from nexus.core import paths
 
 
 def test_product_docs_are_the_reader_registry_root(
@@ -33,7 +33,7 @@ def test_installed_wheel_docs_are_used_without_a_source_tree(
     tmp_path: Path,
 ) -> None:
     data_root = tmp_path / "environment"
-    installed = data_root / "share" / "personal-jarvis" / "docs"
+    installed = data_root / "share" / "personal-nexus" / "docs"
     installed.mkdir(parents=True)
     monkeypatch.setattr(paths, "repo_root", lambda: tmp_path / "site-packages")
     monkeypatch.setattr(paths.sysconfig, "get_path", lambda _name, **_kwargs: str(data_root))
@@ -47,7 +47,7 @@ def test_user_install_scheme_docs_are_discovered(
 ) -> None:
     environment = tmp_path / "environment"
     user_data = tmp_path / "user-data"
-    installed = user_data / "share" / "personal-jarvis" / "docs"
+    installed = user_data / "share" / "personal-nexus" / "docs"
     installed.mkdir(parents=True)
     monkeypatch.setattr(paths, "repo_root", lambda: tmp_path / "site-packages")
     monkeypatch.setattr(paths.sysconfig, "get_preferred_scheme", lambda _key: "user")
@@ -65,7 +65,7 @@ def test_target_install_docs_are_discovered_next_to_package(
     tmp_path: Path,
 ) -> None:
     target = tmp_path / "target"
-    installed = target / "share" / "personal-jarvis" / "docs"
+    installed = target / "share" / "personal-nexus" / "docs"
     installed.mkdir(parents=True)
     monkeypatch.setattr(paths, "repo_root", lambda: target)
     monkeypatch.setattr(

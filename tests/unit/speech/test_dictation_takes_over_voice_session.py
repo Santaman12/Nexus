@@ -28,15 +28,15 @@ import asyncio
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     DICTATION_REFUSAL_REASONS,
     DictationCompleted,
     DictationRefused,
     DictationStarted,
 )
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
+from nexus.speech.pipeline import PipelineState, SpeechPipeline, TurnTakingState
 
 
 class _StubSTT:
@@ -239,7 +239,7 @@ async def test_a_mid_answer_takeover_stops_the_voice_the_clean_way() -> None:
     bus = EventBus()
     _Collector(bus)
     pipe = _pipeline(bus)
-    pipe._turn_state = TurnTakingState.JARVIS_SPEAKING
+    pipe._turn_state = TurnTakingState.NEXUS_SPEAKING
     session = _run_voice_session(pipe)
     await asyncio.sleep(0)
 

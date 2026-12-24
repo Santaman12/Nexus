@@ -4,7 +4,7 @@
 human-speed, **< 10 s** — without regressing reliability or any existing behaviour.
 
 **Date:** 2026-06-19
-**Scope:** the screenshot-driven Computer-Use loop (`jarvis/harness/screenshot_only_loop.py`)
+**Scope:** the screenshot-driven Computer-Use loop (`nexus/harness/screenshot_only_loop.py`)
 and everything it touches (vision capture, brain calls, action execution, verification).
 **Status:** analysis + ranked lever catalogue + staged rollout. Not yet implemented.
 
@@ -42,7 +42,7 @@ things that are simply *missing*, not things that are *tuned wrong*:
 
 | # | Lever | Why it's nearly free | Expected win |
 |---|---|---|---|
-| **L1** | **Turn on prompt/context caching for CU calls** | The ~2.0–2.5 K-token system prompt is re-sent **uncached on every single step**, even though `anthropic_prompt_cache=true` and `gemini_context_cache=true` are already enabled for *other* paths (`jarvis.toml:516,524`). The CU `BrainRequest` just never sets `cache_control` (`screenshot_only_loop.py:942–951`). | Lower TTFT per call; 10–25 % per round-trip on a large static prefix. |
+| **L1** | **Turn on prompt/context caching for CU calls** | The ~2.0–2.5 K-token system prompt is re-sent **uncached on every single step**, even though `anthropic_prompt_cache=true` and `gemini_context_cache=true` are already enabled for *other* paths (`nexus.toml:516,524`). The CU `BrainRequest` just never sets `cache_control` (`screenshot_only_loop.py:942–951`). | Lower TTFT per call; 10–25 % per round-trip on a large static prefix. |
 | **L2** | **Clear the field before typing (deterministic)** | `TypeTextTool` injects keystrokes directly with **no select-all/delete** (`type_text.py:84–139`); the prompt says "focus, then type" but never "clear first" (`:209–210`). This is the exact URL-mixing bug *and* it costs 2–3 correction steps per occurrence. | Fixes the bug **and** removes a whole correction loop (~6–15 s on affected tasks). |
 | **L3** | **Read field *values* from the accessibility tree** | The UIA tree exposes only `role/name/automation_id/bounds` — **no value/text** (`uia_tree.py:232–249`). So "what's already in the address bar?" can only be answered by a full screenshot→LLM round-trip. Adding `ValuePattern.Value` lets the loop validate state **without** a model call. | Replaces entire round-trips with a local property read. |
 
@@ -53,9 +53,9 @@ benchmark harness — this is what makes aggressive tuning *safe*), and a 3-wave
 
 ## 2. Baseline — how one CU step works today
 
-Main loop: `_run_screenshot_loop` in `jarvis/harness/screenshot_only_loop.py` (~`:2309`).
+Main loop: `_run_screenshot_loop` in `nexus/harness/screenshot_only_loop.py` (~`:2309`).
 Step budget: `max(25, step_budget)`, default `step_budget=100` in code / `max_steps=20` in
-`jarvis.toml` (`config.py:1298,1319`).
+`nexus.toml` (`config.py:1298,1319`).
 
 One step, in order:
 
@@ -82,7 +82,7 @@ Key structural facts (all four readers agree):
   accumulated — exactly 1 image per request (2 only during a motion-verify) (`:923–933`). Good:
   this keeps token cost flat as the task grows.
 - **The model drives, not a native CU engine.** Gemini's native `computer_use` tool is
-  **disabled** (`prefer_native=false`, `jarvis.toml:707–715`) because it couldn't emit terminal
+  **disabled** (`prefer_native=false`, `nexus.toml:707–715`) because it couldn't emit terminal
   `done`/`fail`. So this is a hand-rolled screenshot+JSON loop.
 - **Voice path does not block on approval.** CU is `monitor`-tier; the mission runs as a
   background task and the brain returns an immediate ACK (`computer_use_tool.py:171–184`,
@@ -138,7 +138,7 @@ Detail follows by group.
 **Finding.** Every CU step builds a `BrainRequest` with the full ~2.0–2.5 K-token system prompt
 and **no cache headers** (`screenshot_only_loop.py:942–951`). Meanwhile Anthropic prompt
 caching and Gemini context caching are already wired and enabled for the router path
-(`jarvis.toml:516`, `:524`; `_anthropic_base.py` sets `cache_control: ephemeral, ttl 1h`). The
+(`nexus.toml:516`, `:524`; `_anthropic_base.py` sets `cache_control: ephemeral, ttl 1h`). The
 CU loop simply doesn't use either.
 
 **Action.** Mark the static prefix (system prompt + the fixed instruction block) as cacheable on
@@ -295,7 +295,7 @@ the Run Inspector timing that already exists):
 - Wire it so each lever can be toggled and A/B'd against the baseline trace.
 
 The Run Inspector already reconstructs a per-turn transcript and per-action timing
-(`jarvis/runs/`, `components/runs/`), and the FlightRecorder captures the event stream — so the
+(`nexus/runs/`, `components/runs/`), and the FlightRecorder captures the event stream — so the
 instrumentation is largely there; this is mostly assembling a fixed task list + a pass/fail
 gate. Until this exists, ship only L1 (provably behaviour-neutral) and L2 (covered by a unit
 test).
@@ -357,7 +357,7 @@ A blanket "14×" across *all* tasks is unrealistic — visually-grounded tasks (
 scrubbers, custom-painted UIs) still need real vision round-trips and won't compress as far. But
 **3–5× on the common labelled-UI tasks is a serious, defensible target**, and the headline goal
 (< 10 s for standard tasks) is achievable through Waves 1–2 without touching the model's reasoning
-depth (respecting the `jarvis.toml:258–263` no-thinking-cap mandate).
+depth (respecting the `nexus.toml:258–263` no-thinking-cap mandate).
 
 ---
 
@@ -365,21 +365,21 @@ depth (respecting the `jarvis.toml:258–263` no-thinking-cap mandate).
 
 | Concern | Location |
 |---|---|
-| Main loop / step structure | `jarvis/harness/screenshot_only_loop.py` (`_run_screenshot_loop ~:2309`) |
+| Main loop / step structure | `nexus/harness/screenshot_only_loop.py` (`_run_screenshot_loop ~:2309`) |
 | System prompt (~2.0–2.5 K tok) | `screenshot_only_loop.py:147–296` |
 | Brain request (no cache headers) | `screenshot_only_loop.py:942–951` |
-| Screenshot capture | `jarvis/vision/screenshot.py:386–422` |
-| Image budget / resize (2048 px, 300 KB, JPEG q85→35) | `jarvis/vision/image_budget.py:21–61`, `screenshot_only_loop.py:840` |
-| Type action (no clearing) | `jarvis/plugins/tool/type_text.py:84–139` |
+| Screenshot capture | `nexus/vision/screenshot.py:386–422` |
+| Image budget / resize (2048 px, 300 KB, JPEG q85→35) | `nexus/vision/image_budget.py:21–61`, `screenshot_only_loop.py:840` |
+| Type action (no clearing) | `nexus/plugins/tool/type_text.py:84–139` |
 | Native CU `clear_before_typing` (the pattern to mirror) | `native_computer_use.py:95–105` |
 | UIA tree (label-only, no value) | `uia_tree.py:232–249`, `tree_factory.py:91–112` |
-| Open-app launch + settle poll | `jarvis/plugins/tool/open_app.py:207–296`, `screenshot_only_loop.py:653–688` |
+| Open-app launch + settle poll | `nexus/plugins/tool/open_app.py:207–296`, `screenshot_only_loop.py:653–688` |
 | Verify judge (motion/compute/generic) | `screenshot_only_loop.py:1336–1457` |
 | Anti-toggle / dedup guard (`_CLICK_SAME_TOL=8`) | `screenshot_only_loop.py:2374–2411` |
-| CU config model | `jarvis/core/config.py:1287–1342` |
-| Caching already enabled (other paths) | `jarvis.toml:516` (Anthropic), `:524` (Gemini) |
-| Native CU disabled | `jarvis.toml:707–715` (`prefer_native=false`) |
-| Voice ACK-before-dispatch (do not touch) | `jarvis/plugins/tool/computer_use_tool.py:159,171–184` |
+| CU config model | `nexus/core/config.py:1287–1342` |
+| Caching already enabled (other paths) | `nexus.toml:516` (Anthropic), `:524` (Gemini) |
+| Native CU disabled | `nexus.toml:707–715` (`prefer_native=false`) |
+| Voice ACK-before-dispatch (do not touch) | `nexus/plugins/tool/computer_use_tool.py:159,171–184` |
 
 ---
 

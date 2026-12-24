@@ -24,16 +24,16 @@ import asyncio
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     DICTATION_REFUSAL_REASONS,
     DictationCompleted,
     DictationRefused,
     DictationStarted,
     DictationTranscribing,
 )
-from jarvis.speech.pipeline import PipelineState, SpeechPipeline
+from nexus.speech.pipeline import PipelineState, SpeechPipeline
 
 
 class _StubSTT:

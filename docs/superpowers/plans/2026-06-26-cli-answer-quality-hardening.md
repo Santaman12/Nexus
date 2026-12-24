@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make Jarvis answer naturally (not with raw JSON / table dumps) when the brain drives the `jarvisctl` control CLI, by emitting JSON to non-interactive consumers and teaching the brain how to read a `cli_*` tool result.
+**Goal:** Make Nexus answer naturally (not with raw JSON / table dumps) when the brain drives the `nexusctl` control CLI, by emitting JSON to non-interactive consumers and teaching the brain how to read a `cli_*` tool result.
 
-**Architecture:** Two small, independent changes. (1) `jarvis/cli_ctl/render.py::emit` emits JSON whenever stdout is not an interactive terminal (the brain runs `jarvisctl` with a piped stdout), keeping the Rich table only for a real human terminal. (2) The CONNECTED CLIS system-prompt section (`jarvis/clis/prompt_section.py`) gains a short, English, language-neutral rule describing the `cli_*` result shape and instructing the model to interpret `stdout` rather than read the envelope aloud.
+**Architecture:** Two small, independent changes. (1) `nexus/cli_ctl/render.py::emit` emits JSON whenever stdout is not an interactive terminal (the brain runs `nexusctl` with a piped stdout), keeping the Rich table only for a real human terminal. (2) The CONNECTED CLIS system-prompt section (`nexus/clis/prompt_section.py`) gains a short, English, language-neutral rule describing the `cli_*` result shape and instructing the model to interpret `stdout` rather than read the envelope aloud.
 
 **Tech Stack:** Python 3.11, Typer/Click CLI, Rich, pytest. Spec: `docs/superpowers/specs/2026-06-26-cli-answer-quality-hardening-design.md`.
 
@@ -14,24 +14,24 @@
 
 ## File Structure
 
-- Modify: `jarvis/cli_ctl/render.py` — add `_stdout_isatty()` helper; `emit()` chooses JSON when `as_json` OR not a TTY.
+- Modify: `nexus/cli_ctl/render.py` — add `_stdout_isatty()` helper; `emit()` chooses JSON when `as_json` OR not a TTY.
 - Modify: `tests/unit/cli_ctl/test_render.py` — force TTY for the table test; add non-TTY→JSON, json-flag-wins, and isatty-fallback tests.
-- Modify: `jarvis/clis/prompt_section.py` — extend `_FOOTER` with the `cli_*` result-interpretation rule.
+- Modify: `nexus/clis/prompt_section.py` — extend `_FOOTER` with the `cli_*` result-interpretation rule.
 - Modify: `tests/unit/clis/test_prompt_section.py` — add a test asserting the new interpretation rule is rendered.
 
 No new files. Both tasks are independent and committed separately.
 
 **Pre-flight (run once before Task 1):** confirm the editable install points at this working tree.
 
-Run: `python -c "import jarvis; print(jarvis.__file__)"`
-Expected: a path inside `<USER_HOME>\Desktop\Personal Jarvis\jarvis\__init__.py`. If it points elsewhere, run `pwsh scripts/preflight.ps1` and fix before proceeding (BUG-006/014).
+Run: `python -c "import nexus; print(nexus.__file__)"`
+Expected: a path inside `<USER_HOME>\Desktop\Personal Nexus\nexus\__init__.py`. If it points elsewhere, run `pwsh scripts/preflight.ps1` and fix before proceeding (BUG-006/014).
 
 ---
 
 ## Task 1: JSON output when stdout is not a TTY
 
 **Files:**
-- Modify: `jarvis/cli_ctl/render.py:19-41` (the `emit` function; add helper above it)
+- Modify: `nexus/cli_ctl/render.py:19-41` (the `emit` function; add helper above it)
 - Test: `tests/unit/cli_ctl/test_render.py`
 
 - [ ] **Step 1: Update the table test to force a TTY, and add the new behavior tests**
@@ -42,7 +42,7 @@ Replace the entire contents of `tests/unit/cli_ctl/test_render.py` with:
 # tests/unit/cli_ctl/test_render.py
 import json
 
-from jarvis.cli_ctl import render
+from nexus.cli_ctl import render
 
 
 def test_emit_json_mode_prints_raw_json(capsys):
@@ -95,11 +95,11 @@ def test_error_sets_message_on_stderr(capsys):
 - [ ] **Step 2: Run the tests to verify the new ones fail**
 
 Run: `python -m pytest tests/unit/cli_ctl/test_render.py -v`
-Expected: FAIL — `test_emit_non_tty_defaults_to_json` and `test_stdout_isatty_defaults_false_without_isatty` fail with `AttributeError: module 'jarvis.cli_ctl.render' has no attribute '_stdout_isatty'`; `test_emit_human_list_of_dicts_prints_table` also errors for the same reason (monkeypatch target missing).
+Expected: FAIL — `test_emit_non_tty_defaults_to_json` and `test_stdout_isatty_defaults_false_without_isatty` fail with `AttributeError: module 'nexus.cli_ctl.render' has no attribute '_stdout_isatty'`; `test_emit_human_list_of_dicts_prints_table` also errors for the same reason (monkeypatch target missing).
 
 - [ ] **Step 3: Implement the helper + non-TTY JSON default in `render.py`**
 
-In `jarvis/cli_ctl/render.py`, add the helper immediately above `def emit(` (after the `_out`/`_err` Console definitions), and change the first line of `emit`'s body. The full updated region (from the helper through the end of `emit`) must read exactly:
+In `nexus/cli_ctl/render.py`, add the helper immediately above `def emit(` (after the `_out`/`_err` Console definitions), and change the first line of `emit`'s body. The full updated region (from the helper through the end of `emit`) must read exactly:
 
 ```python
 def _stdout_isatty() -> bool:
@@ -115,7 +115,7 @@ def _stdout_isatty() -> bool:
 
 def emit(payload: Any, *, as_json: bool) -> None:
     # Machine-readable JSON when explicitly requested (--json) OR whenever stdout
-    # is not an interactive terminal. The cli_jarvisctl tool runs `jarvisctl`
+    # is not an interactive terminal. The cli_nexusctl tool runs `nexusctl`
     # with a piped stdout, so the brain (and any pipe/script) gets parsable JSON
     # instead of a Rich table it would have to parse character-by-character.
     if as_json or not _stdout_isatty():
@@ -156,14 +156,14 @@ Expected: PASS. In particular `tests/unit/cli_ctl/test_safety.py::test_dry_run_p
 
 - [ ] **Step 6: Lint**
 
-Run: `ruff check jarvis/cli_ctl/render.py`
+Run: `ruff check nexus/cli_ctl/render.py`
 Expected: no errors.
 
 - [ ] **Step 7: Commit (path-scoped — shared working tree)**
 
 ```bash
-git add jarvis/cli_ctl/render.py tests/unit/cli_ctl/test_render.py
-git commit -m "feat(cli): jarvisctl emits JSON to non-TTY consumers (brain/pipes/scripts)
+git add nexus/cli_ctl/render.py tests/unit/cli_ctl/test_render.py
+git commit -m "feat(cli): nexusctl emits JSON to non-TTY consumers (brain/pipes/scripts)
 
 render.emit now returns JSON whenever stdout is not an interactive terminal, so
 the brain's piped subprocess gets parsable JSON instead of a Rich table. A real
@@ -177,7 +177,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ## Task 2: `cli_*` result-interpretation rule in the system prompt
 
 **Files:**
-- Modify: `jarvis/clis/prompt_section.py:26-32` (the `_FOOTER` string)
+- Modify: `nexus/clis/prompt_section.py:26-32` (the `_FOOTER` string)
 - Test: `tests/unit/clis/test_prompt_section.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -186,7 +186,7 @@ Append this test to `tests/unit/clis/test_prompt_section.py`:
 
 ```python
 def test_section_explains_cli_result_interpretation():
-    from jarvis.clis.prompt_section import render_connected_clis_section
+    from nexus.clis.prompt_section import render_connected_clis_section
 
     fake = FakeCliRegistry({"gh": make_spec("gh")}, active=[FakeTool("cli_gh")])
     out = render_connected_clis_section(fake)
@@ -205,7 +205,7 @@ Expected: FAIL — `assert "exit_code" in out` fails (the footer does not mentio
 
 - [ ] **Step 3: Extend `_FOOTER` in `prompt_section.py`**
 
-Replace the `_FOOTER` definition (`jarvis/clis/prompt_section.py:26-32`) with:
+Replace the `_FOOTER` definition (`nexus/clis/prompt_section.py:26-32`) with:
 
 ```python
 _FOOTER = (
@@ -236,13 +236,13 @@ Expected: PASS — all existing tests (`test_renders_connected_cli_with_descript
 
 - [ ] **Step 6: Lint**
 
-Run: `ruff check jarvis/clis/prompt_section.py`
+Run: `ruff check nexus/clis/prompt_section.py`
 Expected: no errors.
 
 - [ ] **Step 7: Commit (path-scoped)**
 
 ```bash
-git add jarvis/clis/prompt_section.py tests/unit/clis/test_prompt_section.py
+git add nexus/clis/prompt_section.py tests/unit/clis/test_prompt_section.py
 git commit -m "feat(cli): teach the brain to interpret cli_* results, not read them raw
 
 Extend the CONNECTED CLIS prompt section with the cli_* result shape
@@ -263,7 +263,7 @@ Expected: PASS, no failures.
 
 - [ ] **Step 2: Lint both changed modules**
 
-Run: `ruff check jarvis/cli_ctl/render.py jarvis/clis/prompt_section.py`
+Run: `ruff check nexus/cli_ctl/render.py nexus/clis/prompt_section.py`
 Expected: no errors.
 
 - [ ] **Step 3: Confirm the change is live for the running app (optional, manual)**
@@ -271,7 +271,7 @@ Expected: no errors.
 The editable install loads the new code, but the running FastAPI app + the
 brain's already-built system prompt must rebuild. Restart via
 `POST /api/settings/restart-app` (not `Stop-Process`). After restart, a brain
-turn that calls `cli_jarvisctl` (e.g. "list my tasks", "switch the brain to
+turn that calls `cli_nexusctl` (e.g. "list my tasks", "switch the brain to
 openai") should produce a natural spoken/written answer with no raw JSON or
 table characters.
 

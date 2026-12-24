@@ -18,9 +18,9 @@ it breaks:
 * **where the work happens** — the credential sweep runs OFF the event loop and
   once per settings change, because on a host with a locked keyring or a slow
   D-Bus Secret Service it blocks for seconds, and the loop it would block also
-  carries the microphone, the WebSocket and the Jarvis Bar.
+  carries the microphone, the WebSocket and the Nexus Bar.
 
-Credentials are faked by replacing ``jarvis.core.config.get_secret`` — the real
+Credentials are faked by replacing ``nexus.core.config.get_secret`` — the real
 lookup — so the slot NAMES in ``POLISH_FAMILIES`` stay part of what is pinned.
 """
 
@@ -34,10 +34,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.core import config as jarvis_config
-from jarvis.dictation import polish, polish_client
-from jarvis.dictation.polish import POLISH_STATUSES, polish_transcript
-from jarvis.dictation.polish_client import (
+from nexus.core import config as nexus_config
+from nexus.dictation import polish, polish_client
+from nexus.dictation.polish import POLISH_STATUSES, polish_transcript
+from nexus.dictation.polish_client import (
     POLISH_FAMILIES,
     PolishFamily,
     PolishProviderError,
@@ -78,7 +78,7 @@ def _with_keys(monkeypatch: pytest.MonkeyPatch, slots: dict[str, str]) -> None:
     def _fake_get_secret(key: str, env_fallback: str | None = None) -> str | None:
         return slots.get(key)
 
-    monkeypatch.setattr(jarvis_config, "get_secret", _fake_get_secret)
+    monkeypatch.setattr(nexus_config, "get_secret", _fake_get_secret)
 
 
 def _with_recognizer(monkeypatch: pytest.MonkeyPatch, *, on_device: bool) -> None:
@@ -129,7 +129,7 @@ def test_the_recognizer_probe_asks_the_stt_layer_for_the_capability(
     with its own opinion about which engines are local would drift the moment a
     plugin changed, and the drift is invisible: it decides whether dictated
     text is uploaded."""
-    from jarvis.plugins.stt import provider_runs_on_device, stt_family_id
+    from nexus.plugins.stt import provider_runs_on_device, stt_family_id
 
     assert provider_runs_on_device("faster-whisper") is True
     assert provider_runs_on_device("groq-api") is False
@@ -138,12 +138,12 @@ def test_the_recognizer_probe_asks_the_stt_layer_for_the_capability(
     assert stt_family_id("faster-whisper") == "local"
 
     monkeypatch.setattr(
-        jarvis_config, "load_config", _configured_recognizer("faster-whisper")
+        nexus_config, "load_config", _configured_recognizer("faster-whisper")
     )
     assert stt_runs_on_device() is True
 
     monkeypatch.setattr(
-        jarvis_config, "load_config", _configured_recognizer("groq-api")
+        nexus_config, "load_config", _configured_recognizer("groq-api")
     )
     assert stt_runs_on_device() is False
 
@@ -160,7 +160,7 @@ def test_a_second_on_device_recognizer_only_has_to_declare_itself(
     recognizer would have been read as a CLOUD one: the unsafe direction, on
     the one predicate where the mistake uploads the user's words.
     """
-    from jarvis.plugins import stt as stt_pkg
+    from nexus.plugins import stt as stt_pkg
 
     class _DeclaredLocal:
         """A third-party recognizer that transcribes on this machine."""
@@ -186,7 +186,7 @@ def test_a_second_on_device_recognizer_only_has_to_declare_itself(
 
         # And the polish privacy rule follows it with no change of its own.
         monkeypatch.setattr(
-            jarvis_config, "load_config", _configured_recognizer("whisper-cpp")
+            nexus_config, "load_config", _configured_recognizer("whisper-cpp")
         )
         assert stt_runs_on_device() is True
         _with_keys(monkeypatch, {"groq_api_key": "gsk-test"})
@@ -208,7 +208,7 @@ def test_a_configuration_we_cannot_read_is_treated_as_on_device(
     def _boom() -> Any:
         raise RuntimeError("config unreadable")
 
-    monkeypatch.setattr(jarvis_config, "load_config", _boom)
+    monkeypatch.setattr(nexus_config, "load_config", _boom)
 
     assert stt_runs_on_device() is True
 
@@ -413,13 +413,13 @@ def _use_the_real_resolver(monkeypatch: pytest.MonkeyPatch) -> None:
 def _pin_config_identity(monkeypatch: pytest.MonkeyPatch, path: Any) -> None:
     """Point the chain fingerprint at a file only this test can touch.
 
-    The real one is the live ``jarvis.toml`` in a working tree several sessions
+    The real one is the live ``nexus.toml`` in a working tree several sessions
     edit at once; a write by any of them mid-test would invalidate the cache and
     make a "swept once" assertion flap for a reason that has nothing to do with
     the code under test.
     """
     path.write_text("", encoding="utf-8")
-    monkeypatch.setattr(jarvis_config, "resolve_config_path", lambda: path)
+    monkeypatch.setattr(nexus_config, "resolve_config_path", lambda: path)
 
 
 async def test_the_credential_sweep_never_runs_on_the_event_loop(
@@ -428,10 +428,10 @@ async def test_the_credential_sweep_never_runs_on_the_event_loop(
     """``get_secret`` reads a file store, calls the OS keyring and may scan
     ``.env``. On a Linux desktop with a locked keyring or a slow Secret Service
     that blocks for seconds — and on the event loop it would take the microphone
-    drain task, the WebSocket and the Jarvis Bar down with it, which is exactly
+    drain task, the WebSocket and the Nexus Bar down with it, which is exactly
     how the ``load_config`` desktop freeze happened."""
     _use_the_real_resolver(monkeypatch)
-    _pin_config_identity(monkeypatch, tmp_path / "jarvis.toml")
+    _pin_config_identity(monkeypatch, tmp_path / "nexus.toml")
     _with_recognizer(monkeypatch, on_device=False)
     loop_thread = threading.get_ident()
     sweep_threads: list[int] = []
@@ -440,7 +440,7 @@ async def test_the_credential_sweep_never_runs_on_the_event_loop(
         sweep_threads.append(threading.get_ident())
         return "gsk-test" if key == "groq_api_key" else None
 
-    monkeypatch.setattr(jarvis_config, "get_secret", _slow_get_secret)
+    monkeypatch.setattr(nexus_config, "get_secret", _slow_get_secret)
     client = _FakeClient(reply=POLISHED)
     monkeypatch.setattr(
         polish, "build_polish_client", lambda family, *, model: client
@@ -465,7 +465,7 @@ async def test_the_chain_is_swept_once_per_settings_change_not_per_dictation(
     """Dictation happens dozens of times an hour and nothing the sweep reads can
     change between two of them unless the user changed a setting. Paying for it
     every time is latency the user feels after the microphone has closed."""
-    _pin_config_identity(monkeypatch, tmp_path / "jarvis.toml")
+    _pin_config_identity(monkeypatch, tmp_path / "nexus.toml")
     _with_recognizer(monkeypatch, on_device=False)
     _with_keys(monkeypatch, {"groq_api_key": "gsk-test"})
     sweeps: list[str] = []
@@ -498,7 +498,7 @@ async def test_a_repaired_credential_is_visible_without_a_restart(
     """The cache is an optimisation, never a lock-in: the settings screen calls
     ``reset_polish_state`` and the very next dictation must see the new key."""
     _use_the_real_resolver(monkeypatch)
-    _pin_config_identity(monkeypatch, tmp_path / "jarvis.toml")
+    _pin_config_identity(monkeypatch, tmp_path / "nexus.toml")
     _with_recognizer(monkeypatch, on_device=False)
     _with_keys(monkeypatch, {})
     monkeypatch.setattr(
@@ -523,7 +523,7 @@ async def test_the_sweep_stays_inside_the_latency_ceiling(
     keyring would then hold the transcript back for as long as it liked, and the
     1200 ms the user was promised would mean nothing."""
     _use_the_real_resolver(monkeypatch)
-    _pin_config_identity(monkeypatch, tmp_path / "jarvis.toml")
+    _pin_config_identity(monkeypatch, tmp_path / "nexus.toml")
     # Released in the ``finally`` — a worker thread cannot be cancelled, and
     # leaving one parked would hold up the loop's own shutdown at teardown.
     release = threading.Event()
@@ -688,7 +688,7 @@ def test_a_keyring_that_blocks_and_then_raises_is_not_paid_twice(
         calls.append(key)
         raise RuntimeError("the keyring is locked")
 
-    monkeypatch.setattr(jarvis_config, "get_secret", _locked)
+    monkeypatch.setattr(nexus_config, "get_secret", _locked)
 
     assert polish_client.family_has_key(GROQ) is False
     assert polish_client.family_has_key(GROQ) is False
@@ -710,7 +710,7 @@ def test_a_repaired_keyring_is_still_picked_up_without_a_restart(
         calls.append(key)
         raise RuntimeError("the keyring is locked")
 
-    monkeypatch.setattr(jarvis_config, "get_secret", _locked)
+    monkeypatch.setattr(nexus_config, "get_secret", _locked)
     assert polish_client.family_has_key(GROQ) is False
 
     _with_keys(monkeypatch, {"groq_api_key": "gsk-test"})
@@ -729,8 +729,8 @@ def test_an_in_app_credential_write_invalidates_a_failed_lookup_at_once(
     def _locked(key: str, env_fallback: str | None = None) -> str | None:
         raise RuntimeError("the keyring is locked")
 
-    monkeypatch.setattr(jarvis_config, "secret_revision", lambda slot: revision)
-    monkeypatch.setattr(jarvis_config, "get_secret", _locked)
+    monkeypatch.setattr(nexus_config, "secret_revision", lambda slot: revision)
+    monkeypatch.setattr(nexus_config, "get_secret", _locked)
     assert polish_client.family_has_key(GROQ) is False
 
     revision = 1
@@ -752,11 +752,11 @@ async def test_saving_the_dictation_settings_is_what_clears_the_learned_state(
     the chain is cached against a fingerprint that a repaired key does not
     move, so the user would go on being told there is no provider until they
     restarted. This is that caller."""
-    from jarvis.core.config import DictationConfig
-    from jarvis.ui.web.dictation_routes import SettingsBody, put_settings
+    from nexus.core.config import DictationConfig
+    from nexus.ui.web.dictation_routes import SettingsBody, put_settings
 
     _use_the_real_resolver(monkeypatch)
-    _pin_config_identity(monkeypatch, tmp_path / "jarvis.toml")
+    _pin_config_identity(monkeypatch, tmp_path / "nexus.toml")
     _with_recognizer(monkeypatch, on_device=False)
     _with_keys(monkeypatch, {})
     monkeypatch.setattr(

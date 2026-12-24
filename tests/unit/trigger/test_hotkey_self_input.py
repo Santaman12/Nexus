@@ -1,4 +1,4 @@
-"""Jarvis's own keystrokes must not fire Jarvis's own shortcuts.
+"""Nexus's own keystrokes must not fire Nexus's own shortcuts.
 
 A listener sees synthetic input exactly like human input, and on macOS the
 collision is the DEFAULT configuration rather than a corner case: the platform
@@ -6,7 +6,7 @@ paste chord is ``cmd+v`` and the offered hold-to-dictate key is a bare ``cmd``.
 So every dictation ended by pasting its own transcript, the session event tap
 saw the Cmd flag rise, and the dictation shortcut fired a fresh press into a
 lane that was still finishing — refused as ``already_running``, which put the
-Jarvis Bar's failure mark on a dictation that had just pasted perfectly (live
+Nexus Bar's failure mark on a dictation that had just pasted perfectly (live
 log, 2026-08-09 22:05:57).
 
 These tests pin the two halves of the repair that can regress independently:
@@ -20,8 +20,8 @@ import asyncio
 
 import pytest
 
-from jarvis.platform import self_input
-from jarvis.trigger.hotkey import SELF_INPUT_SUPPRESSED_EVENTS, HotkeyTrigger
+from nexus.platform import self_input
+from nexus.trigger.hotkey import SELF_INPUT_SUPPRESSED_EVENTS, HotkeyTrigger
 
 
 @pytest.fixture(autouse=True)
@@ -130,7 +130,7 @@ async def test_a_release_edge_is_never_suppressed() -> None:
 
 async def test_no_stop_gesture_can_be_suppressed() -> None:
     """The kill switch, the mission cancel and the hangup key must fire while
-    Jarvis is typing — that is exactly when a user reaches for them."""
+    Nexus is typing — that is exactly when a user reaches for them."""
     for event in ("kill", "cu_cancel", "hangup"):
         assert event not in SELF_INPUT_SUPPRESSED_EVENTS
 
@@ -162,7 +162,7 @@ def test_the_deny_list_only_names_events_that_start_something() -> None:
 def test_the_posix_actuator_marks_its_own_chord() -> None:
     import types
 
-    from jarvis.cu.actuate.posix import PosixActuator
+    from nexus.cu.actuate.posix import PosixActuator
 
     seen: list[bool] = []
 
@@ -184,7 +184,7 @@ def test_the_posix_actuator_marks_its_own_chord() -> None:
 
 
 def test_the_posix_actuator_marks_its_own_typing() -> None:
-    from jarvis.cu.actuate.posix import PosixActuator
+    from nexus.cu.actuate.posix import PosixActuator
 
     seen: list[bool] = []
 
@@ -205,7 +205,7 @@ def test_an_unknown_key_never_leaves_the_window_open() -> None:
     outlived it would deafen the shortcuts for no keystroke at all."""
     import types
 
-    from jarvis.cu.actuate.posix import PosixActuator
+    from nexus.cu.actuate.posix import PosixActuator
 
     actuator = object.__new__(PosixActuator)
     actuator._keyboard = object()

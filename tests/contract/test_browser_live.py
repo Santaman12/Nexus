@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.society.browser import install
-from jarvis.society.browser.live import LiveSessions
+from nexus.society.browser import install
+from nexus.society.browser.live import LiveSessions
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("JARVIS_BROWSER_TEST_PYTHON"), reason="requires isolated Browser-Use runtime"
+    not os.environ.get("NEXUS_BROWSER_TEST_PYTHON"), reason="requires isolated Browser-Use runtime"
 )
 
 
@@ -23,13 +23,13 @@ pytestmark = pytest.mark.skipif(
 def test_native_mouse_routes_text_to_the_webpage_widget(tmp_path):
     import subprocess
 
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
     result = subprocess.run(
         [
-            os.environ["JARVIS_BROWSER_TEST_PYTHON"],
+            os.environ["NEXUS_BROWSER_TEST_PYTHON"],
             str(Path(__file__).with_name("native_window_probe.py")),
-            os.environ["JARVIS_BROWSER_TEST_EXECUTABLE"],
+            os.environ["NEXUS_BROWSER_TEST_EXECUTABLE"],
             str(tmp_path / "profile"),
         ],
         env=install.worker_env(tmp_path),
@@ -45,13 +45,13 @@ def test_native_mouse_routes_text_to_the_webpage_widget(tmp_path):
 def test_actual_browser_click_emits_pointer_telemetry(tmp_path):
     import subprocess
 
-    from jarvis.core.process_utils import NO_WINDOW_CREATIONFLAGS
+    from nexus.core.process_utils import NO_WINDOW_CREATIONFLAGS
 
     result = subprocess.run(
         [
-            os.environ["JARVIS_BROWSER_TEST_PYTHON"],
+            os.environ["NEXUS_BROWSER_TEST_PYTHON"],
             str(Path(__file__).with_name("browser_pointer_probe.py")),
-            os.environ["JARVIS_BROWSER_TEST_EXECUTABLE"],
+            os.environ["NEXUS_BROWSER_TEST_EXECUTABLE"],
             str(tmp_path / "profile"),
         ],
         env=install.worker_env(tmp_path),
@@ -128,8 +128,8 @@ def site():
 
 @pytest.fixture
 def live(tmp_path, monkeypatch):
-    python = Path(os.environ["JARVIS_BROWSER_TEST_PYTHON"])
-    binary = Path(os.environ["JARVIS_BROWSER_TEST_EXECUTABLE"])
+    python = Path(os.environ["NEXUS_BROWSER_TEST_PYTHON"])
+    binary = Path(os.environ["NEXUS_BROWSER_TEST_EXECUTABLE"])
     monkeypatch.setattr(install, "is_installed", lambda _: True)
     monkeypatch.setattr(install, "venv_python", lambda _: python)
     monkeypatch.setattr(install, "browser_executable", lambda _: binary)
@@ -536,7 +536,7 @@ async def test_idle_animation_stream_soak(live, site, record_property):
         await live.control(session, "viewer", "takeover", {"enabled": True})
         await live.control(session, "viewer", "navigate", {"url": site})
         await live.control(session, "viewer", "takeover", {"enabled": False})
-        duration = float(os.environ.get("JARVIS_BROWSER_SOAK_SECONDS", "5"))
+        duration = float(os.environ.get("NEXUS_BROWSER_SOAK_SECONDS", "5"))
         # Measure steady rendering separately from the first target attachment.
         first_frame_started = time.monotonic()
         while True:
@@ -568,7 +568,7 @@ async def test_idle_animation_stream_soak(live, site, record_property):
 async def test_finished_chat_releases_real_browser_for_the_next_task(live, monkeypatch):
     import json
 
-    from jarvis.society.browser.tool import stop_chat_browser
+    from nexus.society.browser.tool import stop_chat_browser
 
     agent = SimpleNamespace(agent_id="orphan", model="", browser_allowed_domains=[])
     thinking = asyncio.Event()
@@ -597,7 +597,7 @@ async def test_finished_chat_releases_real_browser_for_the_next_task(live, monke
         return {"ok": True}
 
     monkeypatch.setattr(
-        "jarvis.society.runtime.current_runtime",
+        "nexus.society.runtime.current_runtime",
         lambda: SimpleNamespace(browser=SimpleNamespace(live=live)),
     )
     job = asyncio.create_task(

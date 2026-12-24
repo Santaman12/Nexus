@@ -2,7 +2,7 @@
 
 Live bug 2026-07-14 (realtime voice turn 09:05): the German request
 "Kannst du mir bitte mal gucken, alle all meine Notebooks auflisten?"
-force-spawned a heavy Jarvis-Agent mission instead of the router/tool model
+force-spawned a heavy Nexus-Agent mission instead of the router/tool model
 calling the notebooklm MCP list tool inline.  Root cause chain:
 
   1. ``_verbs_from_description`` extracted ONLY English verbs from the
@@ -22,8 +22,8 @@ tool directly), matching the English behaviour.
 """
 from __future__ import annotations
 
-from jarvis.core.capabilities import Capability, CapabilityRegistry
-from jarvis.mcp.adapter import _objects_from_tool_name, _verbs_from_description
+from nexus.core.capabilities import Capability, CapabilityRegistry
+from nexus.mcp.adapter import _objects_from_tool_name, _verbs_from_description
 
 # The exact final transcript of the live turn (trace c82aa1a6, 09:05:24).
 _LIVE_GERMAN_TRANSCRIPT = (

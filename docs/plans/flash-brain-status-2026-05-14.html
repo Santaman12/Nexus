@@ -95,7 +95,7 @@
 <main>
 
   <header class="hero">
-    <div class="eyebrow">Personal Jarvis · Flash-Brain · 2026-05-14</div>
+    <div class="eyebrow">Personal Nexus · Flash-Brain · 2026-05-14</div>
     <h1>Status Report — <span class="accent">Pre-Thinking Acknowledgment</span></h1>
     <p class="subtitle">Snapshot of the Flash-Brain feature after the 2026-05-13 live-bug pass. P0 through P3 land on <code>main</code>; P3.5 (suppress-if-fast) and P3.6 (BUG-017 cascade guard) live since the same day. P4 (UI bubble) and P5 (test suite) are in flight in parallel worktrees; P6 (deploy flip) is verified live.</p>
     <div class="meta">
@@ -138,8 +138,8 @@
       <div class="bid">BUG-019 · BUG-017 cascade</div>
       <h3>Force-spawn-openclaw hangs when <code>brain.primary</code> is non-Claude/non-Gemini</h3>
       <ul>
-        <li><b>Symptom.</b> User says <code>"such mir Flüge nach München"</code> <!-- i18n-allow: test content — user voice utterance DE -->. Flash-Brain ack plays correctly, then Jarvis stays silent — no main answer. User words: <em>"er hört nur noch zu, denkt nicht mehr"</em> <!-- i18n-allow: test content — user observation DE -->. Repeats on every action-verb utterance.</li>
-        <li><b>Fix.</b> <code>jarvis/brain/manager.py::_should_force_openclaw</code> now returns <code>False</code> when <code>brain.primary</code> is not <code>"claude-api"</code> or <code>"gemini"</code>. Router-Brain handles the request inline via the normal tool-use loop instead of fire-and-forgetting into a dead <code>GeminiWorker</code> that hits the BUG-017 403. Ships in commit <code>4fd8932b</code>.</li>
+        <li><b>Symptom.</b> User says <code>"such mir Flüge nach München"</code> <!-- i18n-allow: test content — user voice utterance DE -->. Flash-Brain ack plays correctly, then Nexus stays silent — no main answer. User words: <em>"er hört nur noch zu, denkt nicht mehr"</em> <!-- i18n-allow: test content — user observation DE -->. Repeats on every action-verb utterance.</li>
+        <li><b>Fix.</b> <code>nexus/brain/manager.py::_should_force_openclaw</code> now returns <code>False</code> when <code>brain.primary</code> is not <code>"claude-api"</code> or <code>"gemini"</code>. Router-Brain handles the request inline via the normal tool-use loop instead of fire-and-forgetting into a dead <code>GeminiWorker</code> that hits the BUG-017 403. Ships in commit <code>4fd8932b</code>.</li>
         <li><b>Cross-ref.</b> Root cause BUG-017 (Gemini account 403). Complementary TTS-pipe fix in commit <code>8b0d7427</code> keeps the Flash-Brain ack audible on the inline path. Both gates documented in ADR-0014 and full lessons in <code>docs/BUGS.md#BUG-019</code>.</li>
       </ul>
     </div>
@@ -154,14 +154,14 @@
         <div class="pid">P0 · Foundation</div>
         <div class="pname">Config + Events + Telemetry</div>
         <span class="pstate live">Live</span>
-        <div class="pdesc"><code>AckBrainConfig</code> Pydantic model, <code>AnnouncementRequested</code> event extension, telemetry counter names. Backwards-compatible with <code>jarvis/missions/voice/announcer.py</code>.</div>
+        <div class="pdesc"><code>AckBrainConfig</code> Pydantic model, <code>AnnouncementRequested</code> event extension, telemetry counter names. Backwards-compatible with <code>nexus/missions/voice/announcer.py</code>.</div>
       </div>
 
       <div class="phase">
         <div class="pid">P1 · Providers</div>
         <div class="pname">Flash-Brain provider plugins</div>
         <span class="pstate live">Live</span>
-        <div class="pdesc">Provider-pluggable Flash-Brain — small low-latency model per provider, picked independently of Router-Brain primary. Same streaming contract as the rest of Jarvis.</div>
+        <div class="pdesc">Provider-pluggable Flash-Brain — small low-latency model per provider, picked independently of Router-Brain primary. Same streaming contract as the rest of Nexus.</div>
       </div>
 
       <div class="phase">
@@ -182,7 +182,7 @@
         <div class="pid">P3.5 · Gate 1</div>
         <div class="pname">Suppress-if-fast window</div>
         <span class="pstate fix">Live (UX)</span>
-        <div class="pdesc"><code>[ack_brain].suppress_if_brain_faster_than_ms = 2000</code>. Pipeline polls turn state every 100 ms after ack generation; drops ack silently if the main brain reaches <code>JARVIS_SPEAKING</code> or <code>LISTENING</code>. Removes the "double-tap" feel on fast paths.</div>
+        <div class="pdesc"><code>[ack_brain].suppress_if_brain_faster_than_ms = 2000</code>. Pipeline polls turn state every 100 ms after ack generation; drops ack silently if the main brain reaches <code>NEXUS_SPEAKING</code> or <code>LISTENING</code>. Removes the "double-tap" feel on fast paths.</div>
       </div>
 
       <div class="phase">
@@ -196,7 +196,7 @@
         <div class="pid">P6 · Deploy</div>
         <div class="pname">Flag flip + live verification</div>
         <span class="pstate live">Live-verified</span>
-        <div class="pdesc"><code>jarvis.toml</code> flip lands on <code>main</code>. Five live voice runs on 2026-05-13 (smalltalk, action-verb, factual, multi-step, external-system) all behave per spec after the P3.5 + P3.6 gates ship.</div>
+        <div class="pdesc"><code>nexus.toml</code> flip lands on <code>main</code>. Five live voice runs on 2026-05-13 (smalltalk, action-verb, factual, multi-step, external-system) all behave per spec after the P3.5 + P3.6 gates ship.</div>
       </div>
 
       <div class="phase">
@@ -217,7 +217,7 @@
   </section>
 
   <footer>
-    Personal Jarvis · Flash-Brain status · 2026-05-14 · cross-refs: ADR-0014 · BUG-019 · BUG-017 · commits <code>4fd8932b</code> + <code>68cac890</code> + <code>8b0d7427</code>
+    Personal Nexus · Flash-Brain status · 2026-05-14 · cross-refs: ADR-0014 · BUG-019 · BUG-017 · commits <code>4fd8932b</code> + <code>68cac890</code> + <code>8b0d7427</code>
   </footer>
 
 </main>

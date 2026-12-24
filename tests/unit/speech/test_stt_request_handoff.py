@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
-from jarvis.core.protocols import Transcript
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.protocols import Transcript
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class _FinalSTT:

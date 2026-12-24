@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.sessions.formatter import (
+from nexus.sessions.formatter import (
     _fmt_duration,
     _fmt_ms,
     _pretty_hangup,
@@ -19,7 +19,7 @@ from jarvis.sessions.formatter import (
     format_session_markdown,
     format_session_plain,
 )
-from jarvis.sessions.models import VoiceEventRow, VoiceSessionRow, VoiceTurnRow
+from nexus.sessions.models import VoiceEventRow, VoiceSessionRow, VoiceTurnRow
 
 
 def _spoken(
@@ -78,14 +78,14 @@ def _session(**over: object) -> VoiceSessionRow:
     return VoiceSessionRow(**base)  # type: ignore[arg-type]
 
 
-def _turn(idx: int, user: str, jarvis: str, **over: object) -> VoiceTurnRow:
+def _turn(idx: int, user: str, nexus: str, **over: object) -> VoiceTurnRow:
     base: dict[str, object] = dict(
         id=f"turn-{idx}",
         session_id="sess-1",
         idx=idx,
         started_ms=1_717_780_000_000 + idx * 1000,
         user_text=user,
-        jarvis_text=jarvis,
+        nexus_text=nexus,
         tier="deep",
         provider="gemini",
         model="gemini-3.1-pro-preview",
@@ -145,7 +145,7 @@ def test_plain_has_no_markdown_markers() -> None:
 
 def test_plain_has_no_developer_tags() -> None:
     out = format_session_plain(_session(), _example_turns())
-    for tag in ("[USER]", "[JARVIS]", "[BRAIN]", "[TOOLS]"):
+    for tag in ("[USER]", "[NEXUS]", "[BRAIN]", "[TOOLS]"):
         assert tag not in out
 
 
@@ -205,7 +205,7 @@ def test_plain_has_no_telemetry() -> None:
 def test_plain_uses_speaker_labels() -> None:
     out = format_session_plain(_session(), _example_turns())
     assert "Du: Kannst du für mich bitte einmal meine Gmails durchsuchen?" in out
-    assert "Jarvis: Einen Augenblick." in out
+    assert "Nexus: Einen Augenblick." in out
 
 
 def test_plain_header_is_a_single_slim_line() -> None:
@@ -228,9 +228,9 @@ def test_plain_preserves_umlauts() -> None:
 def test_plain_turn_without_reply_renders_cleanly() -> None:
     out = format_session_plain(_session(), _example_turns())
     assert "Du: auflegen" in out
-    # The reply-less turn must not emit a dangling empty "Jarvis:" line.
-    assert "Jarvis: \n" not in out
-    assert not out.rstrip().endswith("Jarvis:")
+    # The reply-less turn must not emit a dangling empty "Nexus:" line.
+    assert "Nexus: \n" not in out
+    assert not out.rstrip().endswith("Nexus:")
 
 
 def test_plain_empty_session_is_graceful() -> None:
@@ -306,7 +306,7 @@ def test_plain_includes_spoken_phrases_as_clean_dialogue() -> None:
     spoken = [_spoken("turn-0", "Das hat zu lange gedauert.", "timeout")]
     out = format_session_plain(_session(), turns, spoken)
     # The voiced phrase reads as part of the dialogue — no kind tag, no slop.
-    assert "Jarvis: Das hat zu lange gedauert." in out
+    assert "Nexus: Das hat zu lange gedauert." in out
     assert "timeout" not in out  # plain export stays clean of meta-tags
 
 
@@ -326,8 +326,8 @@ def test_plain_orders_preamble_before_final_response_by_timestamp() -> None:
         ),
     ]
     out = format_session_plain(_session(), turns, events)
-    preamble_pos = out.index("Jarvis: Ich rufe deine heutigen Termine")
-    final_pos = out.index("Jarvis: Ich konnte das gerade nicht abrufen.")
+    preamble_pos = out.index("Nexus: Ich rufe deine heutigen Termine")
+    final_pos = out.index("Nexus: Ich konnte das gerade nicht abrufen.")
     assert preamble_pos < final_pos
 
 
@@ -340,7 +340,7 @@ def test_plain_prefers_confirmed_reply_over_generated_model_text() -> None:
 
     out = format_session_plain(_session(), turns, events)
 
-    assert "Jarvis: This sentence reached playback." in out
+    assert "Nexus: This sentence reached playback." in out
     assert "Generated text that was not played." not in out
 
 
@@ -356,8 +356,8 @@ def test_plain_orders_late_readback_after_final_response() -> None:
         ),
     ]
     out = format_session_plain(_session(), turns, events)
-    final_pos = out.index("Jarvis: Ich kuemmere mich darum.")
-    readback_pos = out.index("Jarvis: Die Recherche ist fertig.")
+    final_pos = out.index("Nexus: Ich kuemmere mich darum.")
+    readback_pos = out.index("Nexus: Die Recherche ist fertig.")
     assert final_pos < readback_pos
 
 
@@ -390,7 +390,7 @@ def test_plain_folds_withheld_twin_into_the_spoken_reply() -> None:
     # A scrub cancel documents the withheld provider rendering AND hands the
     # same text to the surface TTS, which confirms it as a reply — two events,
     # one utterance (live forensic 2026-07-17 10:04). The plain transcript
-    # must not read as Jarvis repeating itself verbatim.
+    # must not read as Nexus repeating itself verbatim.
     answer = "Morgen schaut es entspannt aus, dein Kalender ist frei."
     turns = [_turn(0, "Was kann ich morgen machen?", answer)]
     events = [
@@ -406,7 +406,7 @@ def test_plain_folds_withheld_twin_into_the_spoken_reply() -> None:
 
     out = format_session_plain(_session(), turns, events)
 
-    assert out.count(f"Jarvis: {answer}") == 1
+    assert out.count(f"Nexus: {answer}") == 1
 
 
 def test_markdown_keeps_the_abort_detail_when_folding_the_withheld_twin() -> None:
@@ -445,7 +445,7 @@ def test_withheld_event_without_a_spoken_twin_still_renders() -> None:
 
     out = format_session_plain(_session(), turns, events)
 
-    assert "Jarvis: Der Anfang der Antwort, der abgebrochen wurde." in out
+    assert "Nexus: Der Anfang der Antwort, der abgebrochen wurde." in out
 
 
 # --- direct tests for the small pure helpers ---------------------------------

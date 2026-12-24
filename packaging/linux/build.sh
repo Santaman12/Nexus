@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
-# Build the distributable Linux AppImage for Personal Jarvis.
+# Build the distributable Linux AppImage for Personal Nexus.
 #
 #   packaging/linux/build.sh
 #
 # Output (per the release contract):
-#   dist/installers/PersonalJarvis-Linux-x86_64.AppImage
-#   dist/installers/personal-jarvis_<version>_amd64.deb   (when dpkg-deb exists)
+#   dist/installers/PersonalNexus-Linux-x86_64.AppImage
+#   dist/installers/personal-nexus_<version>_amd64.deb   (when dpkg-deb exists)
 #
 # The AppImage is one downloadable file that needs no Python, no pip and no
 # system packages: double-click it to run the app, or call it like the CLI
-# ("./PersonalJarvis-Linux-x86_64.AppImage serve"). Both entry points come out
+# ("./PersonalNexus-Linux-x86_64.AppImage serve"). Both entry points come out
 # of the same PyInstaller onedir freeze.
 #
 # What this AppImage does NOT contain is a native desktop window - read
@@ -22,7 +22,7 @@
 #   PYTHON=...         interpreter to build with (default: python3)
 #   SKIP_FRONTEND=1    never run npm, even when the web bundle is missing
 #   SKIP_PYINSTALLER=1 reuse the freeze already in FREEZE_DIR
-#   FREEZE_DIR=...     PyInstaller onedir output (default: dist/Jarvis)
+#   FREEZE_DIR=...     PyInstaller onedir output (default: dist/Nexus)
 #   BUILD_DEB=0        skip the .deb even when dpkg-deb is installed
 #   APPIMAGETOOL=...   use this appimagetool binary instead of downloading one
 #
@@ -37,11 +37,11 @@ SKIP_PYINSTALLER="${SKIP_PYINSTALLER:-0}"
 BUILD_DEB="${BUILD_DEB:-1}"
 
 DIST_DIR="${REPO_ROOT}/dist"
-FREEZE_DIR="${FREEZE_DIR:-${DIST_DIR}/Jarvis}"
+FREEZE_DIR="${FREEZE_DIR:-${DIST_DIR}/Nexus}"
 OUT_DIR="${DIST_DIR}/installers"
 APPDIR="${DIST_DIR}/AppDir"
-FRONTEND_DIST="${REPO_ROOT}/jarvis/ui/web/dist"
-APPIMAGE_PATH="${OUT_DIR}/PersonalJarvis-Linux-x86_64.AppImage"
+FRONTEND_DIST="${REPO_ROOT}/nexus/ui/web/dist"
+APPIMAGE_PATH="${OUT_DIR}/PersonalNexus-Linux-x86_64.AppImage"
 
 # Pinned build tool. "continuous" is a moving target and an unpinned build tool
 # is an unpinned supply chain, so this is an exact release plus its digest; the
@@ -51,9 +51,9 @@ APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${A
 APPIMAGETOOL_SHA256="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 APPIMAGETOOL_CACHE="${DIST_DIR}/.build-tools/appimagetool-${APPIMAGETOOL_VERSION}-x86_64.AppImage"
 
-ICON_SOURCE="${REPO_ROOT}/assets/icons/jarvis-gigi-256.png"
-DESKTOP_FILE_NAME="personal-jarvis.desktop"
-ICON_FILE_NAME="personal-jarvis.png"
+ICON_SOURCE="${REPO_ROOT}/assets/icons/nexus-gigi-256.png"
+DESKTOP_FILE_NAME="personal-nexus.desktop"
+ICON_FILE_NAME="personal-nexus.png"
 
 log() { printf '[linux-build] %s\n' "$*"; }
 die() { printf '[linux-build] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -84,12 +84,12 @@ fi
 if [ -d "${FRONTEND_DIST}" ] && [ -f "${FRONTEND_DIST}/index.html" ]; then
   log "web bundle present: ${FRONTEND_DIST}"
 elif [ "${SKIP_FRONTEND}" = "1" ]; then
-  die "web bundle missing and SKIP_FRONTEND=1 - build it with 'npm run build' in jarvis/ui/web/frontend"
+  die "web bundle missing and SKIP_FRONTEND=1 - build it with 'npm run build' in nexus/ui/web/frontend"
 else
   log "web bundle missing - building it"
   command -v npm >/dev/null 2>&1 || die "npm is required to build the web bundle"
   (
-    cd "${REPO_ROOT}/jarvis/ui/web/frontend"
+    cd "${REPO_ROOT}/nexus/ui/web/frontend"
     if [ ! -d node_modules ]; then
       run npm ci
     fi
@@ -101,19 +101,19 @@ fi
 
 command -v "${PYTHON}" >/dev/null 2>&1 || die "interpreter not found: ${PYTHON}"
 
-# jarvis.spec bundles ./jarvis.toml unconditionally, and that file is
+# nexus.spec bundles ./nexus.toml unconditionally, and that file is
 # .gitignore'd - a fresh clone (every CI runner) does not have one and
 # PyInstaller aborts before it starts. Seed the shipped default so the build
 # works from a clean checkout. On a machine that already has a live config the
 # spec bundles THAT file as-is, which is a privacy question the build cannot
 # answer for the maintainer, so it says so instead of quietly shipping it.
-if [ ! -f "${REPO_ROOT}/jarvis.toml" ]; then
-  [ -f "${REPO_ROOT}/jarvis.toml.example" ] \
-    || die "neither jarvis.toml nor jarvis.toml.example exists; jarvis.spec cannot bundle a default configuration"
-  log "seeding jarvis.toml from jarvis.toml.example (clean checkout)"
-  run cp "${REPO_ROOT}/jarvis.toml.example" "${REPO_ROOT}/jarvis.toml"
-elif ! cmp -s "${REPO_ROOT}/jarvis.toml" "${REPO_ROOT}/jarvis.toml.example"; then
-  log "WARNING: jarvis.spec bundles this machine's jarvis.toml into the package, and it differs from jarvis.toml.example. Check it carries nothing personal before publishing the build."
+if [ ! -f "${REPO_ROOT}/nexus.toml" ]; then
+  [ -f "${REPO_ROOT}/nexus.toml.example" ] \
+    || die "neither nexus.toml nor nexus.toml.example exists; nexus.spec cannot bundle a default configuration"
+  log "seeding nexus.toml from nexus.toml.example (clean checkout)"
+  run cp "${REPO_ROOT}/nexus.toml.example" "${REPO_ROOT}/nexus.toml"
+elif ! cmp -s "${REPO_ROOT}/nexus.toml" "${REPO_ROOT}/nexus.toml.example"; then
+  log "WARNING: nexus.spec bundles this machine's nexus.toml into the package, and it differs from nexus.toml.example. Check it carries nothing personal before publishing the build."
 fi
 
 if [ "${SKIP_PYINSTALLER}" = "1" ]; then
@@ -126,15 +126,15 @@ else
   log "running PyInstaller"
   (
     cd "${REPO_ROOT}"
-    run "${PYTHON}" -m PyInstaller jarvis.spec --noconfirm --clean
+    run "${PYTHON}" -m PyInstaller nexus.spec --noconfirm --clean
   )
 fi
 
-# The windowed target is named PersonalJarvis in jarvis.spec, because `Jarvis`
-# and `jarvis` are the SAME path on Windows and on a default macOS volume and
+# The windowed target is named PersonalNexus in nexus.spec, because `Nexus`
+# and `nexus` are the SAME path on Windows and on a default macOS volume and
 # the second executable would overwrite the first. Linux has no such problem,
 # but the freeze is shared, so accept either name rather than pinning one.
-GUI_EXE_CANDIDATES=("PersonalJarvis" "Jarvis")
+GUI_EXE_CANDIDATES=("PersonalNexus" "Nexus")
 GUI_EXE_NAME=""
 if building; then
   for candidate in "${GUI_EXE_CANDIDATES[@]}"; do
@@ -144,10 +144,10 @@ if building; then
     fi
   done
   [ -n "${GUI_EXE_NAME}" ] \
-    || die "PyInstaller produced none of ${GUI_EXE_CANDIDATES[*]} in '${FREEZE_DIR}' - jarvis.spec has no windowed EXE target"
+    || die "PyInstaller produced none of ${GUI_EXE_CANDIDATES[*]} in '${FREEZE_DIR}' - nexus.spec has no windowed EXE target"
   log "windowed executable: ${GUI_EXE_NAME}"
 else
-  GUI_EXE_NAME="PersonalJarvis"
+  GUI_EXE_NAME="PersonalNexus"
 fi
 
 # --- 3. AppDir --------------------------------------------------------------
@@ -157,7 +157,7 @@ run rm -rf "${APPDIR}"
 run mkdir -p "${APPDIR}/usr/bin" \
   "${APPDIR}/usr/share/applications" \
   "${APPDIR}/usr/share/icons/hicolor/256x256/apps" \
-  "${APPDIR}/usr/share/personal-jarvis"
+  "${APPDIR}/usr/share/personal-nexus"
 
 if building; then
   # The whole onedir tree lands in usr/bin so PyInstaller's "_internal next to
@@ -165,27 +165,27 @@ if building; then
   # executable bits and the symlinks inside the freeze.
   cp -a "${FREEZE_DIR}/." "${APPDIR}/usr/bin/"
 
-  # AppRun and the .desktop entry address the launcher as usr/bin/Jarvis, which
+  # AppRun and the .desktop entry address the launcher as usr/bin/Nexus, which
   # is the name the release contract uses. A symlink keeps that stable whatever
-  # jarvis.spec calls the binary; PyInstaller resolves its _internal directory
+  # nexus.spec calls the binary; PyInstaller resolves its _internal directory
   # through /proc/self/exe, which follows the link into the same directory.
-  if [ ! -e "${APPDIR}/usr/bin/Jarvis" ]; then
-    ln -s "${GUI_EXE_NAME}" "${APPDIR}/usr/bin/Jarvis"
+  if [ ! -e "${APPDIR}/usr/bin/Nexus" ]; then
+    ln -s "${GUI_EXE_NAME}" "${APPDIR}/usr/bin/Nexus"
   fi
-  if [ ! -e "${APPDIR}/usr/bin/jarvis" ]; then
+  if [ ! -e "${APPDIR}/usr/bin/nexus" ]; then
     # On Linux both targets are the same program - PyInstaller's console flag
     # has no meaning here - so a link keeps the CLI entry the contract asks for
     # even when the spec ships only one executable. Say it loudly: on Windows
     # and macOS a missing console target is a real gap, not a cosmetic one.
-    log "WARNING: the freeze has no 'jarvis' executable - jarvis.spec has no console CLI EXE target. Linking it to ${GUI_EXE_NAME} so the CLI entry exists."
-    ln -s "${GUI_EXE_NAME}" "${APPDIR}/usr/bin/jarvis"
+    log "WARNING: the freeze has no 'nexus' executable - nexus.spec has no console CLI EXE target. Linking it to ${GUI_EXE_NAME} so the CLI entry exists."
+    ln -s "${GUI_EXE_NAME}" "${APPDIR}/usr/bin/nexus"
   fi
 else
-  log "[dry-run] would copy ${FREEZE_DIR}/. into ${APPDIR}/usr/bin/ and link Jarvis/jarvis to ${GUI_EXE_NAME}"
+  log "[dry-run] would copy ${FREEZE_DIR}/. into ${APPDIR}/usr/bin/ and link Nexus/nexus to ${GUI_EXE_NAME}"
 fi
 
 run "${PYTHON}" "${SCRIPT_DIR}/make_desktop_entry.py" \
-  "${APPDIR}/usr/share/applications/${DESKTOP_FILE_NAME}" --exec Jarvis
+  "${APPDIR}/usr/share/applications/${DESKTOP_FILE_NAME}" --exec Nexus
 
 [ -f "${ICON_SOURCE}" ] || die "icon master missing: ${ICON_SOURCE}"
 run cp "${ICON_SOURCE}" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/${ICON_FILE_NAME}"
@@ -206,12 +206,12 @@ run chmod +x "${APPDIR}/AppRun"
 # opening the extra tab on its own, with no second place to remember.
 if building && [ -d "${APPDIR}/usr/bin/_internal/gi" ]; then
   log "freeze contains PyGObject - native window backend available, no browser hand-off"
-  run rm -f "${APPDIR}/usr/share/personal-jarvis/browser-ui"
+  run rm -f "${APPDIR}/usr/share/personal-nexus/browser-ui"
 else
   log "freeze has no PyGObject - the app will serve its interface over HTTP and AppRun opens it in the default browser"
   if building; then
     printf '%s\n' "This build has no bundled GTK/WebKit window backend; AppRun opens the UI in the default browser." \
-      > "${APPDIR}/usr/share/personal-jarvis/browser-ui"
+      > "${APPDIR}/usr/share/personal-nexus/browser-ui"
   fi
 fi
 
@@ -268,36 +268,36 @@ if [ "${BUILD_DEB}" = "0" ]; then
 elif ! command -v dpkg-deb >/dev/null 2>&1; then
   log "dpkg-deb not installed - skipping the Debian package"
 else
-  VERSION="$("${PYTHON}" -c "import sys; sys.path.insert(0, '${REPO_ROOT}'); import jarvis; print(jarvis.__version__)")"
+  VERSION="$("${PYTHON}" -c "import sys; sys.path.insert(0, '${REPO_ROOT}'); import nexus; print(nexus.__version__)")"
   DEB_ROOT="${DIST_DIR}/deb-root"
-  DEB_PATH="${OUT_DIR}/personal-jarvis_${VERSION}_amd64.deb"
+  DEB_PATH="${OUT_DIR}/personal-nexus_${VERSION}_amd64.deb"
   log "building ${DEB_PATH}"
   run rm -rf "${DEB_ROOT}"
   run mkdir -p "${DEB_ROOT}/DEBIAN" \
-    "${DEB_ROOT}/opt/PersonalJarvis" \
+    "${DEB_ROOT}/opt/PersonalNexus" \
     "${DEB_ROOT}/usr/bin" \
     "${DEB_ROOT}/usr/share/applications" \
     "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps"
   if building; then
     # The very same AppDir: one tree, two package formats, so a bug can only
     # exist in both or in neither.
-    cp -a "${APPDIR}/." "${DEB_ROOT}/opt/PersonalJarvis/"
+    cp -a "${APPDIR}/." "${DEB_ROOT}/opt/PersonalNexus/"
     cat > "${DEB_ROOT}/DEBIAN/control" <<EOF
-Package: personal-jarvis
+Package: personal-nexus
 Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: amd64
 Depends: libc6
 Recommends: libportaudio2
-Maintainer: Personal Jarvis contributors <https://github.com/PersonalJarvis/PersonalJarvis>
+Maintainer: Personal Nexus contributors <https://github.com/PersonalJarvis/PersonalNexus>
 Description: AI agent for your computer
- Personal Jarvis coordinates desktop apps, tools, models and specialized
+ Personal Nexus coordinates desktop apps, tools, models and specialized
  agents. This package ships the self-contained desktop build; it needs no
  system Python and no pip installation.
 EOF
-    ln -sf /opt/PersonalJarvis/usr/bin/jarvis "${DEB_ROOT}/usr/bin/jarvis"
-    ln -sf /opt/PersonalJarvis/AppRun "${DEB_ROOT}/usr/bin/personal-jarvis"
+    ln -sf /opt/PersonalJarvis/usr/bin/nexus "${DEB_ROOT}/usr/bin/nexus"
+    ln -sf /opt/PersonalJarvis/AppRun "${DEB_ROOT}/usr/bin/personal-nexus"
     cp "${ICON_SOURCE}" "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/${ICON_FILE_NAME}"
   fi
   run "${PYTHON}" "${SCRIPT_DIR}/make_desktop_entry.py" \

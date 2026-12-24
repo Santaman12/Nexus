@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Anti-gaming functional smoke test for the Personal Jarvis headless app.
+"""Anti-gaming functional smoke test for the Personal Nexus headless app.
 
 Why this exists
 ---------------
@@ -480,7 +480,7 @@ def _spawn_app(python: str, port: int) -> subprocess.Popen:
     cmd = [
         python,
         "-m",
-        "jarvis.ui.web.launcher",
+        "nexus.ui.web.launcher",
         "--headless",
         "--no-lock",
         "--port",
@@ -535,7 +535,7 @@ def _wait_for_boot_ready(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Anti-gaming functional boot smoke test for Personal Jarvis"
+        description="Anti-gaming functional boot smoke test for Personal Nexus"
     )
     ap.add_argument(
         "--python", default=DEFAULT_PYTHON, help="interpreter for the spawned app"

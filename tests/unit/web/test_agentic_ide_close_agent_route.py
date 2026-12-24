@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.ui.web import agentic_ide_routes as routes
+from nexus.ui.web import agentic_ide_routes as routes
 
 
 class _Bus:
@@ -55,4 +55,4 @@ def test_close_by_agent_route_is_cli_visible_and_dangerous() -> None:
         if getattr(route, "path", "") == "/api/agentic-ide/terminals/agent/{agent}"
     )
     assert route.methods == {"DELETE"}
-    assert route.openapi_extra == {"x-jarvis-dangerous": True}
+    assert route.openapi_extra == {"x-nexus-dangerous": True}

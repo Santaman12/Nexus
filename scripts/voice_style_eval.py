@@ -1,7 +1,7 @@
-"""Voice style eval — proves Jarvis speaks in full, natural sentences.
+"""Voice style eval — proves Nexus speaks in full, natural sentences.
 
 Regression context (2026-07-01): before commit 5bbf7ad2 (2026-06-29) the voice
-persona in ``JARVIS_PERSONA.md`` told the brain to "Speak in one or two short,
+persona in ``NEXUS_PERSONA.md`` told the brain to "Speak in one or two short,
 complete sentences. Never paragraphs." plus "Smalltalk or simple factual
 requests: one or two sentences, done." Those clipped-length rules made spoken
 replies choppy ("telegram style"). The consolidation commit replaced them with
@@ -10,7 +10,7 @@ the sweet spot" + "finishing the sentence always wins over saving a word".
 
 This script is the acceptance harness for that fix. It drives the SAME model
 call path the running app uses for the spoken answer — the router-tier brain
-(``build_default_brain(tier="router")``), which per ``jarvis.toml`` is the main
+(``build_default_brain(tier="router")``), which per ``nexus.toml`` is the main
 voice brain on ``gemini-3.5-flash`` — with a set of realistic conversational
 utterances, then runs deterministic style checks on the produced answer.
 
@@ -169,21 +169,21 @@ async def run() -> int:
     langs = {x.strip() for x in args.langs.split(",") if x.strip()}
     scenarios = tuple(s for s in SCENARIOS if s.lang in langs)
 
-    from jarvis.brain import manager as _manager
-    from jarvis.brain.factory import build_default_brain
-    from jarvis.brain.output_filter import scrub_for_voice
-    from jarvis.brain.persona_loader import invalidate_cache, load_effective_persona_prompt
-    from jarvis.core.bus import EventBus
-    from jarvis.core.config import load_config
+    from nexus.brain import manager as _manager
+    from nexus.brain.factory import build_default_brain
+    from nexus.brain.output_filter import scrub_for_voice
+    from nexus.brain.persona_loader import invalidate_cache, load_effective_persona_prompt
+    from nexus.core.bus import EventBus
+    from nexus.core.config import load_config
 
-    cfg = load_config(REPO / "jarvis.toml")
+    cfg = load_config(REPO / "nexus.toml")
     invalidate_cache()
 
     if args.persona_file:
-        from jarvis.brain.persona_loader import _extract_fence_after_marker
+        from nexus.brain.persona_loader import _extract_fence_after_marker
 
         file_text = Path(args.persona_file).read_text(encoding="utf-8")  # noqa: ASYNC240 — one-shot script setup read
-        # A full JARVIS_PERSONA.md carries the prompt inside the fence after the
+        # A full NEXUS_PERSONA.md carries the prompt inside the fence after the
         # "## System-Prompt" marker; a bare prompt file is used verbatim.
         override_text = _extract_fence_after_marker(file_text) or file_text
         _manager.load_effective_persona_prompt = lambda: override_text  # type: ignore[assignment]
@@ -227,7 +227,7 @@ async def run() -> int:
         verdict = "GREEN" if r_deliver.all_ok else "RED"
         print(f"--- {s.id} [{s.lang}/{s.tag}] {verdict} ---")
         print(f"User:   {s.user}")
-        print(f"Jarvis: {scrubbed if not args.raw else raw}")
+        print(f"Nexus: {scrubbed if not args.raw else raw}")
         if not r_deliver.all_ok:
             print(f"  DELIVERED issues: {r_deliver.notes}")
         raw_only = [n for n in r_raw.notes if n not in r_deliver.notes]

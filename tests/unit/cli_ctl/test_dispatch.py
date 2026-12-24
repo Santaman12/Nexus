@@ -1,8 +1,8 @@
-"""Tests for the unified `jarvis` entry-point dispatch + reserved-name parity."""
+"""Tests for the unified `nexus` entry-point dispatch + reserved-name parity."""
 from __future__ import annotations
 
-import jarvis.__main__ as jm
-from jarvis.cli_ctl.reserved import (
+import nexus.__main__ as jm
+from nexus.cli_ctl.reserved import (
     CONTROL_GLOBAL_OPTIONS,
     RESERVED_CONTROL_NAMES,
     is_control_invocation,
@@ -21,8 +21,8 @@ def _launcher_tokens():
 
 
 # `--json` is deliberately shared: leading, it is the control CLI's global
-# option (`jarvis --json missions list`); trailing a launcher flag, it switches
-# the preflight to JSON Lines (`jarvis --check --json`). Dispatch separates the
+# option (`nexus --json missions list`); trailing a launcher flag, it switches
+# the preflight to JSON Lines (`nexus --check --json`). Dispatch separates the
 # two by looking for a reserved COMMAND past the leading options, which is what
 # test_json_is_shared_and_dispatch_separates_the_two_uses pins down. Every other
 # control-global option must still be exclusive to the control CLI.
@@ -48,7 +48,7 @@ def test_json_is_shared_and_dispatch_separates_the_two_uses():
     # Control CLI: a reserved command follows the global options.
     assert is_control_invocation(["--json", "missions", "list"])
     assert is_control_invocation(["--json", "--url", "http://h:1", "brain", "list"])
-    # Bare `jarvis --json` is the control CLI answering with its own usage,
+    # Bare `nexus --json` is the control CLI answering with its own usage,
     # never the app launching.
     assert is_control_invocation(["--json"])
     # Launcher: `--json` decorates a launcher flag, in either order of reading.
@@ -99,7 +99,7 @@ def test_main_does_not_route_launcher(monkeypatch):
 
 
 def test_main_routes_frozen_worker_broker_mode(monkeypatch):
-    from jarvis.missions.workers import broker_stdio
+    from nexus.missions.workers import broker_stdio
 
     monkeypatch.setattr(broker_stdio, "main", lambda: 17)
 

@@ -1,28 +1,28 @@
-"""Regression guard: the shipped ``jarvis`` package must not impersonate
+"""Regression guard: the shipped ``nexus`` package must not impersonate
 Marvel's J.A.R.V.I.S. character.
 
 Trademark/IP audit 2026-06-22: Marvel Characters, Inc. (Disney) owns the
-registered wordmark "JARVIS" for voice-assistant software and actively enforces
-it (Jarvis.ai -> Jasper rebrand, BlackBerry opposition, 2025 AI cease-and-desist
-wave). The product deliberately keeps the *name* "Jarvis", but it must NOT
+registered wordmark "NEXUS" for voice-assistant software and actively enforces
+it (Nexus.ai -> Jasper rebrand, BlackBerry opposition, 2025 AI cease-and-desist
+wave). The product deliberately keeps the *name* "Nexus", but it must NOT
 present itself as the Marvel character: no "modeled on Paul Bettany / the Iron
 Man / Avengers films", no Tony-Stark persona, no Marvel source attribution.
 Those positive-mimicry markers turn a defensible generic name into a documented
 character copy and destroy any "generic name" defense.
 
-This test scans the importable package (``jarvis/**.py`` + ``jarvis/**.md``) and
+This test scans the importable package (``nexus/**.py`` + ``nexus/**.md``) and
 fails if any unambiguous Marvel-character marker reappears. The bare name
-"JARVIS" is intentionally NOT forbidden — only the character identification is.
+"NEXUS" is intentionally NOT forbidden — only the character identification is.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-_PACKAGE_ROOT = Path(__file__).resolve().parents[3] / "jarvis"
+_PACKAGE_ROOT = Path(__file__).resolve().parents[3] / "nexus"
 
 # Unambiguous markers that identify the Marvel character specifically. The bare
-# product name "JARVIS"/"Jarvis" is intentionally absent — the product keeps it.
+# product name "NEXUS"/"Nexus" is intentionally absent — the product keeps it.
 _FORBIDDEN_MARKERS = (
     "paul bettany",
     "bettany",
@@ -35,7 +35,7 @@ _FORBIDDEN_MARKERS = (
     "mr. stark",
     "mr stark",
     "stark industries",
-    "stark's jarvis",
+    "stark's nexus",
     "just a rather very intelligent",
     "marvel",
 )
@@ -65,6 +65,6 @@ def test_shipped_package_has_no_marvel_character_markers() -> None:
                 hits.append(f"{rel}:{lineno}: {line.strip()}")
     assert not hits, (
         "Marvel-character impersonation markers found in the shipped package. "
-        "Keep the name 'Jarvis', but drop the Marvel character (see the "
+        "Keep the name 'Nexus', but drop the Marvel character (see the "
         "2026-06-22 trademark audit):\n  " + "\n  ".join(hits)
     )

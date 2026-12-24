@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from jarvis.brain.wiki_relevance import (
+from nexus.brain.wiki_relevance import (
     DEFAULT_STRICT_MIN_COVERAGE,
     content_terms,
     fold_text,
@@ -29,7 +29,7 @@ from jarvis.brain.wiki_relevance import (
 
 @dataclass(frozen=True)
 class FakeHit:
-    """Stand-in for ``jarvis.memory.wiki.search.SearchHit`` (fakes, not mocks)."""
+    """Stand-in for ``nexus.memory.wiki.search.SearchHit`` (fakes, not mocks)."""
 
     title: str
     snippet: str
@@ -115,7 +115,7 @@ def test_fold_text_matches_the_prefolded_vocabulary_convention() -> None:
         # German pronominal adverbs — a question shape with no one-word English
         # equivalent. Regression: the live vault check on 2026-07-25 found these
         # rejected as "no lookup shape", silently muting real memory questions.
-        "Woran arbeite ich gerade bei Personal Jarvis?",
+        "Woran arbeite ich gerade bei Personal Nexus?",
         "Worauf habe ich mich letzte Woche vorbereitet?",
         "Womit hat mein Projekt angefangen?",
         "Wofuer brauche ich meinen Zweitrechner?",

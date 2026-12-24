@@ -14,7 +14,7 @@ if str(_REPO_ROOT) not in sys.path:
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 
-from jarvis.core.bus import EventBus, reset_default_bus  # noqa: E402
+from nexus.core.bus import EventBus, reset_default_bus  # noqa: E402
 
 
 def pytest_configure(config) -> None:  # noqa: ANN001
@@ -38,11 +38,11 @@ def _authenticated_test_clients(request, monkeypatch):  # noqa: ANN001
 
     from fastapi.testclient import TestClient
 
-    from jarvis.ui.web.missions_auth import register_token, revoke_token
-    from jarvis.ui.web.surface_security import COOKIE_NAME
+    from nexus.ui.web.missions_auth import register_token, revoke_token
+    from nexus.ui.web.surface_security import COOKIE_NAME
 
-    token = "jarvis-pytest-browser-session"  # noqa: S105
-    monkeypatch.setenv("JARVIS_TRUSTED_HOSTS", "testserver,test")
+    token = "nexus-pytest-browser-session"  # noqa: S105
+    monkeypatch.setenv("NEXUS_TRUSTED_HOSTS", "testserver,test")
     original_init = TestClient.__init__
 
     def authenticated_init(client, *args, **kwargs):  # noqa: ANN001
@@ -70,10 +70,10 @@ def _browser_lock_pinned_on():
     The production default is OFF (loopback walks in without a credential),
     which would silently pass requests in any suite that uses a loopback
     client peer — and the lazy raw-TOML seed would otherwise read the host
-    machine's real ``jarvis.toml``. Tests that exercise the open-access mode
+    machine's real ``nexus.toml``. Tests that exercise the open-access mode
     flip the flag explicitly and rely on this fixture's teardown reset.
     """
-    from jarvis.ui.web.surface_security import (
+    from nexus.ui.web.surface_security import (
         reset_browser_login_required,
         set_browser_login_required,
     )
@@ -106,7 +106,7 @@ def _agentic_ide_history_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     protects the developer's data; the rule itself is verified against the real
     temp directory in ``test_recents_scratch_folders.py``.
     """
-    from jarvis.agentic_ide import recents, resume_store
+    from nexus.agentic_ide import recents, resume_store
 
     root = tmp_path_factory.mktemp("agentic-ide-history")
     monkeypatch.setattr(recents, "_store_path", lambda: root / "recents.json")
@@ -134,7 +134,7 @@ def _agent_trust_configs_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     imported the function by name are covered and ``test_trust.py`` still
     exercises the real writer against its own temporary home.
     """
-    from jarvis.workspace import trust
+    from nexus.workspace import trust
 
     fake_home = tmp_path_factory.mktemp("agent-trust-home")
     base = tmp_path_factory.getbasetemp().resolve()
@@ -163,7 +163,7 @@ def _agent_trust_configs_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
 def _macos_shell_registration_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     """Keep every suite away from the developer's real macOS shell databases.
 
-    On a Mac the bundle suites build real ``Personal Jarvis.app`` bundles under
+    On a Mac the bundle suites build real ``Personal Nexus.app`` bundles under
     pytest's temp directory, and ``ensure_macos_app_bundle`` then registered
     each one with the REAL LaunchServices database: one developer machine had
     collected some eighty temp bundles under the product's bundle id, every one
@@ -173,9 +173,9 @@ def _macos_shell_registration_in_tmp(tmp_path_factory, monkeypatch):  # noqa: AN
     history redirect above: the leak comes in through whichever suite nobody
     thought of. Suites that test these calls themselves patch on top of this.
     """
-    import jarvis.autostart.macos as autostart_macos
-    import jarvis.setup.macos_app_bundle as mab
-    import jarvis.setup.macos_search_index as search_index
+    import nexus.autostart.macos as autostart_macos
+    import nexus.setup.macos_app_bundle as mab
+    import nexus.setup.macos_search_index as search_index
 
     agents = tmp_path_factory.mktemp("launch-agents")
     monkeypatch.setattr(autostart_macos, "_agents_dir", lambda: agents)
@@ -185,7 +185,7 @@ def _macos_shell_registration_in_tmp(tmp_path_factory, monkeypatch):  # noqa: AN
     monkeypatch.setattr(mab, "_LSREGISTER", str(agents / "no-lsregister"))
     monkeypatch.setattr(search_index, "_MDIMPORT", str(agents / "no-mdimport"))
     # ``defaults write com.apple.dock`` + ``killall Dock`` on a developer's Mac.
-    import jarvis.setup.macos_dock as macos_dock
+    import nexus.setup.macos_dock as macos_dock
 
     monkeypatch.setattr(macos_dock, "_DEFAULTS", str(agents / "no-defaults"))
     monkeypatch.setattr(macos_dock, "_KILLALL", str(agents / "no-killall"))
@@ -194,7 +194,7 @@ def _macos_shell_registration_in_tmp(tmp_path_factory, monkeypatch):  # noqa: AN
     # names the two files an earlier build left behind is the one-time cleanup on
     # the darwin install path, and a suite that reaches it must not delete the
     # developer's real copies.
-    import jarvis.platform.permissions as permissions
+    import nexus.platform.permissions as permissions
 
     monkeypatch.setattr(permissions, "_leftover_state_dir", lambda: agents)
     # The rebuild fingerprint is written into the data directory whenever a darwin
@@ -208,7 +208,7 @@ def _pricing_feed_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     """Keep cost tracking's provider-feed refresh off the network and off the
     developer's real ``data/model_catalog_cache.json``.
 
-    ``jarvis.brain.cost.ensure_pricing_for`` prices a model the static table
+    ``nexus.brain.cost.ensure_pricing_for`` prices a model the static table
     does not know by refreshing the OpenRouter feed ONCE per process — a real
     HTTP round-trip that would also rewrite the real cache file. Every suite
     that runs a brain turn with a made-up model id ("fake-model") would trigger
@@ -220,7 +220,7 @@ def _pricing_feed_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     import json
     import time
 
-    from jarvis.brain import cost
+    from nexus.brain import cost
 
     root = tmp_path_factory.mktemp("pricing-feed")
     path = root / "model_catalog_cache.json"
@@ -247,7 +247,7 @@ def _background_policy_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     route test would erase the developer's real marker. Tests that need a
     login script it through ``_probe_override``.
     """
-    from jarvis.brain import background_policy
+    from nexus.brain import background_policy
 
     root = tmp_path_factory.mktemp("background-policy")
     monkeypatch.setattr(background_policy, "_marker_path", lambda: root / "subscription_seen.json")
@@ -260,9 +260,9 @@ def _background_policy_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
 @pytest.fixture(autouse=True)
 def _app_action_state_in_tmp(tmp_path_factory, monkeypatch):  # noqa: ANN001
     """Every registry-command or app-action call records its outcome for the
-    Jarvis-actions page; keep that, and the per-action policy, off the
+    Nexus-actions page; keep that, and the per-action policy, off the
     developer's real ``data/state``."""
-    from jarvis.app_actions import history, policy
+    from nexus.app_actions import history, policy
 
     root = tmp_path_factory.mktemp("app-actions")
     monkeypatch.setattr(policy, "policy_path", lambda: root / "policy.json")
@@ -277,7 +277,7 @@ def _provider_health_ledger_in_tmp(tmp_path_factory):  # noqa: ANN001
     """Every real brain/speech/realtime call records its outcome for the
     status dots; keep that record off the developer's real ``data/state`` and
     start every test with an empty one."""
-    from jarvis.brain import provider_health_ledger as ledger
+    from nexus.brain import provider_health_ledger as ledger
 
     root = tmp_path_factory.mktemp("provider-health")
     ledger.set_ledger(ledger.ProviderHealthLedger(root / ledger.LEDGER_FILE_NAME))
@@ -293,7 +293,7 @@ def _short_pane_delivery_waits(monkeypatch):  # noqa: ANN001
     Tests that exercise those windows set their own values."""
     import sys
 
-    session = sys.modules.get("jarvis.agentic_ide.session")
+    session = sys.modules.get("nexus.agentic_ide.session")
     if session is not None:
         monkeypatch.setattr(session, "_FIRST_PROMPT_COMPOSER_WAIT_S", 0.05, raising=False)
         monkeypatch.setattr(session, "_LATE_ARRIVAL_WINDOW_S", 0.05, raising=False)
@@ -311,7 +311,7 @@ def _reset_bus():
 def _reset_config_caches():
     """Start every test with a cold config cache.
 
-    ``jarvis.core.config`` remembers the parsed TOML and the routing decision
+    ``nexus.core.config`` remembers the parsed TOML and the routing decision
     derived from it, both keyed on the config FILE's identity — which is what
     makes them safe in production and unsafe across tests: a suite that swaps
     the config by monkeypatching ``load_config`` changes nothing about any file,
@@ -322,7 +322,7 @@ def _reset_config_caches():
     previous test's data — which is silent, order-dependent, and exactly what
     caught three model-catalog tests when the routing cache was introduced.
     """
-    from jarvis.core.config import clear_config_cache
+    from nexus.core.config import clear_config_cache
 
     clear_config_cache()
     yield
@@ -333,14 +333,14 @@ def _reset_config_caches():
 def _reset_entry_point_cache():
     """Start every test with a cold entry-point catalogue.
 
-    Same reasoning as the config caches above: ``jarvis.core.entry_points``
+    Same reasoning as the config caches above: ``nexus.core.entry_points``
     remembers the installed plugin catalogue for the life of the process, which
     is safe in production (a new entry-point needs a restart anyway) and unsafe
     across tests — a suite that monkeypatches ``importlib.metadata.entry_points``
     to fake a plugin set would otherwise be answered from whatever an earlier
     test happened to read from the real installation.
     """
-    from jarvis.core.entry_points import invalidate
+    from nexus.core.entry_points import invalidate
 
     invalidate()
     yield
@@ -351,7 +351,7 @@ def _reset_entry_point_cache():
 def _reset_permission_service():
     """Start and end every test with a cold permission service.
 
-    ``jarvis.platform.permission_service`` keeps open episodes, listeners and a
+    ``nexus.platform.permission_service`` keeps open episodes, listeners and a
     bus handle for the life of the process. That is right in production and wrong
     across tests: an episode one test opened would answer the next test's
     ``ensure()`` with ``asked=False``, and a listener would outlive the loop it
@@ -361,12 +361,12 @@ def _reset_permission_service():
     that never touched the service must not pay for it (or load it on a base
     install), and a module that is not loaded has nothing to reset.
     """
-    module = sys.modules.get("jarvis.platform.permission_service")
+    module = sys.modules.get("nexus.platform.permission_service")
     if module is not None:
         module._reset_for_tests()
     yield
     # Re-read: the test itself may have been the first to import the module.
-    module = sys.modules.get("jarvis.platform.permission_service")
+    module = sys.modules.get("nexus.platform.permission_service")
     if module is not None:
         module._reset_for_tests()
 

@@ -1,17 +1,17 @@
 """Capability-aware Tool Model resolution for delegated turns."""
 from __future__ import annotations
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import (
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import (
     BrainProviderConfig,
     BrainTierConfig,
-    JarvisConfig,
+    NexusConfig,
 )
 
 
 def _manager(tool_provider: str | None = "gemini") -> BrainManager:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "openrouter"
     cfg.brain.router = BrainTierConfig(provider="openrouter")
     cfg.brain.providers = {

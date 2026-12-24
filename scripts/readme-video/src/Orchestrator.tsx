@@ -7,7 +7,7 @@ import { DesktopFrame } from "./DesktopFrame";
 
 /**
  * Deterministic presentation of the shipped voice UI, with illustrative text.
- * Source: frontend/src/components/home/{VoiceStage,JarvisBar,Greeting}.tsx.
+ * Source: frontend/src/components/home/{VoiceStage,NexusBar,Greeting}.tsx.
  * StageWaveform uses requestAnimationFrame and microphone refs in production;
  * the SVG below preserves its capsule geometry on Remotion's frame clock.
  * No tools or completed actions are fabricated by this demonstration.

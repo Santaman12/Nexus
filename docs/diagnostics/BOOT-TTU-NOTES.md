@@ -15,7 +15,7 @@ Wake engine: stt_match (phrase "Hey Fable", rolling local Whisper base/cpu).
 | 00:06 | speech pipeline built ("Pipeline bereit", voice build timings: tts=25ms wake_join=459ms) |
 | 00:06 | wake loop started (whisper wake) — but local whisper NOT loaded yet |
 | 00:58 | "Heavy backend: wake-model gate timed out (12 s) — starting the backend anyway" |
-| 00:58 | persistent overlay (JarvisBar) revealed — ~1 min after start |
+| 00:58 | persistent overlay (NexusBar) revealed — ~1 min after start |
 | 01:03 | rolling-whisper wedged during warm-up -> self-heal rebuild |
 | 02:00 | "Wake-model pre-warm done in 114718 ms" (!!) |
 | 03:23 | first real wake match ("Hey Fable" recognised) |
@@ -61,7 +61,7 @@ custom_onnx engine had hidden.
   chain + brain build + MCP) started mid-model-load, adding CPU contention on
   top of F1. Combined effect: 114.7 s pre-warm for a model measured at ~3-4 s
   isolated (per existing comments), TTU ~200 s.
-- **F3:** overlay (JarvisBar) reveal waited for the boot-complete signal and
+- **F3:** overlay (NexusBar) reveal waited for the boot-complete signal and
   fired via "timeout-fallback" at ~60 s.
 
 ## Fixes applied (append per loop iteration, with measured effect)
@@ -100,7 +100,7 @@ custom_onnx engine had hidden.
   `scripts/measure_desktop_boot.py` (desktop backend path, no GUI/mic) with
   full isolation (.boot-bench/, per-run data wipe, seeded vault, free port via
   `_bench_env`/`_free_port`), warm-up + median over N runs, JSON baseline
-  files. Anchors printed under `JARVIS_BOOT_PROFILE=1`: `BOOT_READY_MS`
+  files. Anchors printed under `NEXUS_BOOT_PROFILE=1`: `BOOT_READY_MS`
   (window can appear), `VOICE_READY_MS` (wake loop armed, same clock), plus
   `[BOOT_PROFILE] db_*` marks (pre_webserver, webserver_ctor, server_start).
   The TTU benchmark should EXTEND this (add the VOICE_READY_MS anchor + an
@@ -295,9 +295,9 @@ scripts/wake_bench.py). Potential: usable ~8.9 -> ~6 s isolated.
 
 `python -X importtime` over the post-shell heavy imports (~0.97 s warm,
 ~2.6 s under boot load): fastapi ~0.29 s (openapi.models 81 ms self),
-`jarvis.core.config` tree ~0.35 s cumulative — dominated by Pydantic schema
-compilation incl. `jarvis.awareness.config` (138 ms self, pulled in as a
-JarvisConfig field type; the module itself is clean model definitions),
+`nexus.core.config` tree ~0.35 s cumulative — dominated by Pydantic schema
+compilation incl. `nexus.awareness.config` (138 ms self, pulled in as a
+NexusConfig field type; the module itself is clean model definitions),
 brain/dispatcher/safety chain ~0.3 s. These are foundation costs: making the
 config tree lazy would fight Pydantic validation (AP-16) for ~0.1-0.3 s —
 not worth it. The import mountain is hereby part of the documented floor;

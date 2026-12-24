@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import MissionCompleted
-from jarvis.tasks.scheduler import TaskScheduler
-from jarvis.tasks.schema import SpeakAction, TaskSpec, TriggerOnEvent
-from jarvis.tasks.store import TaskStore
+from nexus.core.bus import EventBus
+from nexus.core.events import MissionCompleted
+from nexus.tasks.scheduler import TaskScheduler
+from nexus.tasks.schema import SpeakAction, TaskSpec, TriggerOnEvent
+from nexus.tasks.store import TaskStore
 
 
 class CapturingRunner:

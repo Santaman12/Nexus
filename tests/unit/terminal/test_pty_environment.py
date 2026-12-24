@@ -17,8 +17,8 @@ from collections.abc import Mapping
 
 import pytest
 
-import jarvis.terminal.pty_manager as pty_mod
-from jarvis.terminal.pty_manager import PtyManager
+import nexus.terminal.pty_manager as pty_mod
+from nexus.terminal.pty_manager import PtyManager
 from tests.fakes.fake_pty_backend import FakePtyBackend
 
 
@@ -69,12 +69,12 @@ async def test_dumb_parent_term_is_replaced_without_losing_the_environment(
     backend: FakePtyBackend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("TERM", "dumb")
-    monkeypatch.setenv("JARVIS_PTY_TEST_SENTINEL", "preserved")
+    monkeypatch.setenv("NEXUS_PTY_TEST_SENTINEL", "preserved")
 
     env = await _spawn_and_capture(backend, None)
 
     assert env["TERM"] == "xterm-256color"
-    assert env["JARVIS_PTY_TEST_SENTINEL"] == "preserved"
+    assert env["NEXUS_PTY_TEST_SENTINEL"] == "preserved"
     assert env.get("PATH")
 
 

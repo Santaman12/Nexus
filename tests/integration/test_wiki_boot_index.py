@@ -13,8 +13,8 @@ import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
-from jarvis.memory.wiki.search import VaultSearch
-from jarvis.ui.web.server import WebServer
+from nexus.memory.wiki.search import VaultSearch
+from nexus.ui.web.server import WebServer
 
 
 def _write_page(vault: Path, rel_path: str, content: str) -> None:
@@ -47,7 +47,7 @@ def test_populated_vault_searchable_after_boot_index(tmp_path: Path) -> None:
     )
 
     data_dir = tmp_path / "data"
-    db_path = data_dir / "jarvis.db"
+    db_path = data_dir / "nexus.db"
 
     # Sanity: before the boot index the FTS table does not exist yet, so a
     # search yields nothing.
@@ -86,7 +86,7 @@ def test_boot_index_reconciles_stale_populated_index(tmp_path: Path) -> None:
     _write_page(vault, "topics/sailing.md", "# Sailing\n\nThe Albatross sailboat.\n")
 
     data_dir = tmp_path / "data"
-    db_path = data_dir / "jarvis.db"
+    db_path = data_dir / "nexus.db"
 
     server = WebServer.__new__(WebServer)
     server.cfg = _fake_cfg(vault, data_dir)
@@ -112,4 +112,4 @@ def test_boot_index_missing_vault_is_noop(tmp_path: Path) -> None:
     server.cfg = _fake_cfg(tmp_path / "wiki" / "obsidian-vault", data_dir)
     server._init_wiki_boot_index()  # vault dir does not exist
     # The hook returns before opening the DB, so no file is created.
-    assert not (data_dir / "jarvis.db").exists()
+    assert not (data_dir / "nexus.db").exists()

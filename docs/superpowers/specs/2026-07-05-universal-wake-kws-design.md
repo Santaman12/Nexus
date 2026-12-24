@@ -36,7 +36,7 @@ spike fails), commercial Porcupine (closed source, per-user account).
    provider, unchanged. The wake path must never double-feed user speech into
    the pipeline (maintainer's "Afrika" requirement).
 2. **Bundled, not downloaded at runtime.** The model ships in
-   `jarvis/assets/` like the existing `hey_jarvis` ONNX — present right after
+   `nexus/assets/` like the existing `hey_jarvis` ONNX — present right after
    install, offline-capable. Repo grows ~14 MB once.
 3. **One system everywhere.** The KWS engine is the default for every
    arbitrary phrase on every OS. `stt_match` (incl. the verified-GPU turbo)
@@ -101,7 +101,7 @@ graceful fall back to the existing stt_match chain.
 ## Architecture sketch
 
 - New engine value `phoneme_kws` in `WAKE_ENGINES` + a provider under
-  `jarvis/plugins/wake/` (sibling of `openwakeword_provider.py`), streaming
+  `nexus/plugins/wake/` (sibling of `openwakeword_provider.py`), streaming
   chunks in, yielding the keyword on a hit; reuses the existing cooldown and
   energy-gate patterns.
 - `resolve_wake_plan` chain becomes: custom_onnx (user-supplied file) →

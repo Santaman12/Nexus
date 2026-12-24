@@ -27,7 +27,7 @@ ack-then-answer double-tap; the ack for an ACTION must reference the request.
 
 ## Decision
 
-One shared core, `jarvis/voice/instant_ack.py`, used by both voice engines.
+One shared core, `nexus/voice/instant_ack.py`, used by both voice engines.
 
 1. **Trigger = the committed plan, at dispatch.** `plan_instant_ack(plan_turn(text))`
    maps the deterministic planner reasons to a work class with an expected
@@ -35,7 +35,7 @@ One shared core, `jarvis/voice/instant_ack.py`, used by both voice engines.
    **immediately**; ACTION and local personal lookups wait a **3 s grace**
    (1.2 s until 2026-08-18) and speak only if the turn is still processing. Plain conversation, voice
    control and vague orchestrator turns get nothing.
-2. **State only what Jarvis is doing.** Closed de/en/es pools per class
+2. **State only what Nexus is doing.** Closed de/en/es pools per class
    (no-repeat memory, `{agent}` = wake-word brand). The ACTION pool is empty
    by design: an action line is model-composed (the live model in realtime,
    the flash `ReadbackComposer` in the pipeline) and accepted only by the
@@ -57,7 +57,7 @@ One shared core, `jarvis/voice/instant_ack.py`, used by both voice engines.
    its surface-TTS ack to the bridge whenever a plan exists.
 5. **Gates.** The instant ack is exempt from the pipeline's anti-loop cap and
    wording dedup (it is armed once per user utterance and cancels its
-   predecessor); the "user holds the floor" and "Jarvis already speaking"
+   predecessor); the "user holds the floor" and "Nexus already speaking"
    drops and the `should_play` predicate still apply. `[ack_brain].instant_ack
    = false` is the kill switch. Mission heartbeat first beat 30 → 20 s.
 6. **One grounded progress line.** When the work outlasts the first line by
@@ -116,7 +116,7 @@ One shared core, `jarvis/voice/instant_ack.py`, used by both voice engines.
   the ACTION-only path (and an Etappe-2 opt-in elsewhere).
 - **Prompt-only "do not invent" for the action line** — BUG-054 proved
   prompt compliance is not a boundary; the structural validator is.
-- **A bridge for provider-requested `jarvis_action` calls** — the live model
+- **A bridge for provider-requested `nexus_action` calls** — the live model
   usually speaks its own line before calling; injecting a response while a
   native function call is pending behaves differently per transport (Gemini
   Live blocks on the tool response) and cannot be verified without a live
@@ -125,10 +125,10 @@ One shared core, `jarvis/voice/instant_ack.py`, used by both voice engines.
 
 ## References
 
-- `jarvis/voice/instant_ack.py`, `tests/unit/voice/test_instant_ack.py`
-- `jarvis/realtime/session.py` (`_run_delegate_bridge`, boundary validation,
+- `nexus/voice/instant_ack.py`, `tests/unit/voice/test_instant_ack.py`
+- `nexus/realtime/session.py` (`_run_delegate_bridge`, boundary validation,
   `_delegate_result_prompt(already_said=…)`), `tests/unit/realtime/test_session.py`
-- `jarvis/speech/pipeline.py` (`_arm_instant_ack`, `_on_announcement` gates),
+- `nexus/speech/pipeline.py` (`_arm_instant_ack`, `_on_announcement` gates),
   `tests/unit/speech/test_instant_ack_pipeline.py`
-- `jarvis/brain/turn_planner.py::is_lookup_shape`
+- `nexus/brain/turn_planner.py::is_lookup_shape`
 - ADR-0014, BUG-051, BUG-054, BUG-070, BUG-072, BUG-090

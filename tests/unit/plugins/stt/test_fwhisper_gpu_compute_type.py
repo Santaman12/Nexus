@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.plugins.stt.fwhisper as fwhisper
+import nexus.plugins.stt.fwhisper as fwhisper
 
 
 def _runtime(monkeypatch: pytest.MonkeyPatch, supported: set[str]) -> None:

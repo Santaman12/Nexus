@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.agentic_ide import intent
+from nexus.agentic_ide import intent
 
 NAMES = ["Alex", "Blake", "Casey", "Dana"]
 

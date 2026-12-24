@@ -1,7 +1,7 @@
 """Unit tests for the incomplete-prompt completion classifier.
 
-Target module: ``jarvis/speech/completion.py`` (not yet implemented — these are
-the RED tests). The classifier is the structural twin of ``jarvis/speech/hangup.py``:
+Target module: ``nexus/speech/completion.py`` (not yet implemented — these are
+the RED tests). The classifier is the structural twin of ``nexus/speech/hangup.py``:
 a deterministic, stdlib-only detector that fires ONLY on syntactically
 unambiguous open-ended utterances.
 
@@ -26,7 +26,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from jarvis.speech.completion import (
+from nexus.speech.completion import (
     REASON_CONJUNCTION,
     REASON_DETERMINER,
     REASON_PREPOSITION,
@@ -245,7 +245,7 @@ def test_precision_english_stranded_preposition_does_not_fire(text: str) -> None
     "text",
     [
         # Too short to be a dangling fragment: wake-ish / single tokens / fillers.
-        "Jarvis",
+        "Nexus",
         "Ja",
         "Hallo",
         "Danke",
@@ -265,7 +265,7 @@ def test_precision_too_short_does_not_fire(text: str) -> None:
         # COMPLETE question, not an open continuation. Live wedge 2026-06-19
         # (session da25113a): "…morgen ist ja Montag, oder?" was classified as a
         # trailing conjunction, held by the ContinuationBuffer, never dispatched,
-        # and discarded 30 s later at idle-timeout → "Jarvis hört für immer zu".
+        # and discarded 30 s later at idle-timeout → "Nexus hört für immer zu".
         # The trailing "?" is the disambiguator the tokenizer would otherwise
         # strip (so a BARE trailing "oder" stays a genuine open conjunction).
         "Morgen ist ja Montag, oder?",

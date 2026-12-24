@@ -20,15 +20,15 @@ from unittest.mock import MagicMock
 import pytest
 import pytest_asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import load_config
-from jarvis.core.events import IdleEntered
-from jarvis.core.protocols import BrainDelta, BrainRequest
-from jarvis.memory.recall import RecallStore
-from jarvis.memory.wiki.atomic_writer import AtomicWriter
-from jarvis.memory.wiki.log_writer import LogWriter
-from jarvis.memory.wiki.page import MarkdownPageRepository
-from jarvis.memory.wiki.session_rollup import SessionRollupWorker
+from nexus.core.bus import EventBus
+from nexus.core.config import load_config
+from nexus.core.events import IdleEntered
+from nexus.core.protocols import BrainDelta, BrainRequest
+from nexus.memory.recall import RecallStore
+from nexus.memory.wiki.atomic_writer import AtomicWriter
+from nexus.memory.wiki.log_writer import LogWriter
+from nexus.memory.wiki.page import MarkdownPageRepository
+from nexus.memory.wiki.session_rollup import SessionRollupWorker
 
 NS_PER_MIN = 60 * 1_000_000_000
 
@@ -63,7 +63,7 @@ async def worker_stack(tmp_path: Path):
     )
     (vault_root / "log.md").write_text("# Wiki Log\n", encoding="utf-8")
 
-    db_path = tmp_path / "jarvis.db"
+    db_path = tmp_path / "nexus.db"
     recall = RecallStore(db_path)
     await recall.open()
 

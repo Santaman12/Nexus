@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.diagnostics_routes import router
+from nexus.ui.web.diagnostics_routes import router
 
 
 def _app() -> FastAPI:

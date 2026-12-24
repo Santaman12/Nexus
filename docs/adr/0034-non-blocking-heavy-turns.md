@@ -13,7 +13,7 @@ turn on the classic pipeline still waits inline, exactly as before.
 A heavy turn — the tool model, a router round trip, a background agent —
 takes 5–60 s. Until now the conversation stopped for that time: in the
 realtime engine the live model was muted while its delegate ran (and, on a
-provider-requested `jarvis_action`, the transport itself waited for the
+provider-requested `nexus_action`, the transport itself waited for the
 function response); in the classic pipeline the turn `await`ed the brain
 inline and any speech into the wait was treated as "cancel and recombine";
 on the text surfaces the reply simply arrived when it arrived. ADR-0033
@@ -26,8 +26,8 @@ result talking over the user, without it landing in the middle of another
 topic unannounced, and without the fast model inventing or denying it in
 the meantime.
 
-What already existed and is kept (measured in `jarvis/realtime/session.py`
-and `jarvis/speech/pipeline.py` on 2026-08-18):
+What already existed and is kept (measured in `nexus/realtime/session.py`
+and `nexus/speech/pipeline.py` on 2026-08-18):
 
 - Realtime: the delegate is a background `asyncio` task; a real new
   utterance splits the turn; a result whose turn closed is queued as a
@@ -44,7 +44,7 @@ and `jarvis/speech/pipeline.py` on 2026-08-18):
 
 What blocked the vision (log evidence 2026-08-18 15:34 and code):
 
-1. A provider-requested `jarvis_action` is answered on the wire only when the
+1. A provider-requested `nexus_action` is answered on the wire only when the
    delegate finishes; a transport that waits for the function response
    (Gemini Live on Vertex — `behavior` is unsupported there; the Developer
    API only on models that support asynchronous calls) answers nothing new
@@ -69,7 +69,7 @@ capability, never the design.
 ### 1. One vocabulary: the parked result
 
 A heavy turn that outlives the conversation's attention becomes a **parked
-result** — `jarvis/voice/parked_results.py` (stdlib only, engine-neutral):
+result** — `nexus/voice/parked_results.py` (stdlib only, engine-neutral):
 
 - `ParkedResult(text, language, request_text, success, request_turn_id,
   delivery_id, queued_at, intervening_turns)`; `ParkedResultLedger` with
@@ -105,7 +105,7 @@ result** — `jarvis/voice/parked_results.py` (stdlib only, engine-neutral):
 1. **The transport is freed the moment the user moves on.** A fast order
    that finishes inside its own turn still answers the provider's function
    call directly (unchanged wire, unchanged tests). When the user opens a
-   NEW turn while an earlier order's `jarvis_action` call is still open on
+   NEW turn while an earlier order's `nexus_action` call is still open on
    the wire, the session answers that call at once with the closed interim
    payload (`_PENDING_TOOL_CALL_INTERIM_RESULT`: "still executing, do not
    invent an outcome, do not call again, answer the new request"), so a
@@ -231,10 +231,10 @@ end abandons. Nothing about a parked result is silent (AP-30).
 
 ## References
 
-- `jarvis/voice/parked_results.py`, `tests/unit/voice/test_parked_results.py`
-- `jarvis/realtime/session.py` (`_session_is_at_rest`, `_flush_late_delegate_results`,
-  `_handle_tool_call`, `_speak_pending_action_status`), `jarvis/realtime/protocol.py`
-- `jarvis/plugins/realtime/gemini_live.py`, `jarvis/plugins/realtime/openai_realtime.py`
-- `jarvis/speech/pipeline.py` (`_run_parked_turn`, `_deliver_parked_result`)
+- `nexus/voice/parked_results.py`, `tests/unit/voice/test_parked_results.py`
+- `nexus/realtime/session.py` (`_session_is_at_rest`, `_flush_late_delegate_results`,
+  `_handle_tool_call`, `_speak_pending_action_status`), `nexus/realtime/protocol.py`
+- `nexus/plugins/realtime/gemini_live.py`, `nexus/plugins/realtime/openai_realtime.py`
+- `nexus/speech/pipeline.py` (`_run_parked_turn`, `_deliver_parked_result`)
 - ADR-0033, BUG-051, BUG-054, BUG-070, BUG-090, BUG-143, BUG-144
 - CLAUDE.md §3 "Provider & mode parity", CLOUD.md Rule #2

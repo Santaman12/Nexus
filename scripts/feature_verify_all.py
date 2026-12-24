@@ -1,4 +1,4 @@
-"""Orchestrated self-verification of Jarvis features against the LIVE app.
+"""Orchestrated self-verification of Nexus features against the LIVE app.
 
 Drives each remaining feature by calling feature_verify_probe.py as a subprocess
 (fresh WS per prompt), and adds:

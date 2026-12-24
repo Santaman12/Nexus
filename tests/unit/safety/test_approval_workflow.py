@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.safety.approval import ApprovalWorkflow
+from nexus.core.bus import EventBus
+from nexus.safety.approval import ApprovalWorkflow
 
 
 @pytest.mark.asyncio

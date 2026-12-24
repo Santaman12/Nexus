@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a Settings slider (0.5–5.0 s, step 0.1 s, default 1.5 s, reset) that tunes the voice endpoint silence window, persisted to `jarvis.toml` and applied live to the running pipeline without a restart.
+**Goal:** Add a Settings slider (0.5–5.0 s, step 0.1 s, default 1.5 s, reset) that tunes the voice endpoint silence window, persisted to `nexus.toml` and applied live to the running pipeline without a restart.
 
 **Architecture:** One integer (`vad_silence_ms`) threaded through a five-link chain — config field → boot read → live VAD setter (with a growing max-utterance cap) → pipeline delegate → REST route → React slider. The route and frontend mirror the existing wake-word / overlay settings pattern exactly.
 
@@ -12,17 +12,17 @@
 
 ## File Structure
 
-- `jarvis/core/config.py` — add `SpeechConfig.vad_silence_ms` field.
-- `jarvis/core/config_writer.py` — add `set_silence_window_ms`.
-- `jarvis/audio/vad.py` — add `SileroEndpointer.set_silence_window_ms`.
-- `jarvis/speech/pipeline.py` — add `SpeechPipeline.set_silence_window_ms`; read the config field at construction (the third construction site, `desktop_app.py`, passes it).
-- `jarvis/ui/desktop_app.py` — pass `vad_silence_ms=self.cfg.speech.vad_silence_ms`.
-- `jarvis/ui/web/settings_routes.py` — `GET/PUT /api/settings/silence-window`.
-- `jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts` — new hook.
-- `jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx` — new component.
-- `jarvis/ui/web/frontend/src/views/SettingsView.tsx` — render the new group.
-- `jarvis/ui/web/frontend/src/i18n/locales/{en,de,es}.json` — `settings_view.silence_window.*`.
-- Tests: `tests/unit/core/test_silence_window_config.py`, `tests/unit/audio/test_vad_turn_taking.py` (extend), `tests/integration/test_settings_silence_window.py`, `jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx`.
+- `nexus/core/config.py` — add `SpeechConfig.vad_silence_ms` field.
+- `nexus/core/config_writer.py` — add `set_silence_window_ms`.
+- `nexus/audio/vad.py` — add `SileroEndpointer.set_silence_window_ms`.
+- `nexus/speech/pipeline.py` — add `SpeechPipeline.set_silence_window_ms`; read the config field at construction (the third construction site, `desktop_app.py`, passes it).
+- `nexus/ui/desktop_app.py` — pass `vad_silence_ms=self.cfg.speech.vad_silence_ms`.
+- `nexus/ui/web/settings_routes.py` — `GET/PUT /api/settings/silence-window`.
+- `nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts` — new hook.
+- `nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx` — new component.
+- `nexus/ui/web/frontend/src/views/SettingsView.tsx` — render the new group.
+- `nexus/ui/web/frontend/src/i18n/locales/{en,de,es}.json` — `settings_view.silence_window.*`.
+- Tests: `tests/unit/core/test_silence_window_config.py`, `tests/unit/audio/test_vad_turn_taking.py` (extend), `tests/integration/test_settings_silence_window.py`, `nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx`.
 
 Test names use a dedicated new file per layer (shared working tree — avoid colliding with parallel sessions' edits in the big shared files).
 
@@ -31,7 +31,7 @@ Test names use a dedicated new file per layer (shared working tree — avoid col
 ### Task 1: Config field `SpeechConfig.vad_silence_ms`
 
 **Files:**
-- Modify: `jarvis/core/config.py` (the `SpeechConfig` class, ~line 1609)
+- Modify: `nexus/core/config.py` (the `SpeechConfig` class, ~line 1609)
 - Test: `tests/unit/core/test_silence_window_config.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -44,7 +44,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from jarvis.core.config import SpeechConfig
+from nexus.core.config import SpeechConfig
 
 
 def test_default_is_1500_ms() -> None:
@@ -72,7 +72,7 @@ Expected: FAIL — `SpeechConfig() got an unexpected keyword argument 'vad_silen
 
 - [ ] **Step 3: Add the field**
 
-In `jarvis/core/config.py`, inside `class SpeechConfig(BaseModel)`, after the `completeness` field, add (keep the existing `Field` import — it is already used in this module):
+In `nexus/core/config.py`, inside `class SpeechConfig(BaseModel)`, after the `completeness` field, add (keep the existing `Field` import — it is already used in this module):
 
 ```python
     # Voice endpoint silence window: how long the VAD waits in silence before
@@ -92,7 +92,7 @@ Expected: PASS (4 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/core/test_silence_window_config.py
+git add nexus/core/config.py tests/unit/core/test_silence_window_config.py
 git commit -m "feat(config): add tunable SpeechConfig.vad_silence_ms (500-5000ms)"
 ```
 
@@ -101,7 +101,7 @@ git commit -m "feat(config): add tunable SpeechConfig.vad_silence_ms (500-5000ms
 ### Task 2: `config_writer.set_silence_window_ms`
 
 **Files:**
-- Modify: `jarvis/core/config_writer.py` (next to `set_overlay_style`, ~line 316)
+- Modify: `nexus/core/config_writer.py` (next to `set_overlay_style`, ~line 316)
 - Test: `tests/unit/core/test_silence_window_config.py` (extend)
 
 - [ ] **Step 1: Write the failing test** (append to the same test file)
@@ -110,9 +110,9 @@ git commit -m "feat(config): add tunable SpeechConfig.vad_silence_ms (500-5000ms
 def test_writer_roundtrips_to_speech_table(tmp_path) -> None:
     import tomllib
 
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text("", encoding="utf-8")
     config_writer.set_silence_window_ms(2500, path=p)
     data = tomllib.loads(p.read_text(encoding="utf-8"))
@@ -122,9 +122,9 @@ def test_writer_roundtrips_to_speech_table(tmp_path) -> None:
 def test_writer_clamps_out_of_range(tmp_path) -> None:
     import tomllib
 
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text("", encoding="utf-8")
     config_writer.set_silence_window_ms(99999, path=p)
     data = tomllib.loads(p.read_text(encoding="utf-8"))
@@ -134,13 +134,13 @@ def test_writer_clamps_out_of_range(tmp_path) -> None:
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `"/c/Program Files/Python311/python.exe" -m pytest tests/unit/core/test_silence_window_config.py -k writer -q`
-Expected: FAIL — `module 'jarvis.core.config_writer' has no attribute 'set_silence_window_ms'`
+Expected: FAIL — `module 'nexus.core.config_writer' has no attribute 'set_silence_window_ms'`
 
-- [ ] **Step 3: Add the writer** (in `jarvis/core/config_writer.py`, after `set_overlay_style`)
+- [ ] **Step 3: Add the writer** (in `nexus/core/config_writer.py`, after `set_overlay_style`)
 
 ```python
 def set_silence_window_ms(ms: int, *, path: Path = DEFAULT_CONFIG_FILE) -> None:
-    """Persist the voice silence window to ``[speech] vad_silence_ms`` in jarvis.toml.
+    """Persist the voice silence window to ``[speech] vad_silence_ms`` in nexus.toml.
 
     Clamps to the same 500–5000 ms bounds the config field enforces, so a stray
     value can never wedge endpointing. TOML-only by design (not in the
@@ -159,7 +159,7 @@ Expected: PASS (6 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config_writer.py tests/unit/core/test_silence_window_config.py
+git add nexus/core/config_writer.py tests/unit/core/test_silence_window_config.py
 git commit -m "feat(config): config_writer.set_silence_window_ms persists [speech].vad_silence_ms"
 ```
 
@@ -168,7 +168,7 @@ git commit -m "feat(config): config_writer.set_silence_window_ms persists [speec
 ### Task 3: `SileroEndpointer.set_silence_window_ms` (live setter + growing cap)
 
 **Files:**
-- Modify: `jarvis/audio/vad.py` (the `SileroEndpointer` class, near `extend_silence_window` ~line 115)
+- Modify: `nexus/audio/vad.py` (the `SileroEndpointer` class, near `extend_silence_window` ~line 115)
 - Test: `tests/unit/audio/test_vad_turn_taking.py` (append)
 
 - [ ] **Step 1: Write the failing tests** (append to `tests/unit/audio/test_vad_turn_taking.py`)
@@ -227,7 +227,7 @@ async def test_live_widened_window_defers_endpoint_mid_stream() -> None:
 Run: `"/c/Program Files/Python311/python.exe" -m pytest tests/unit/audio/test_vad_turn_taking.py -k "silence_window or widened" -q`
 Expected: FAIL — `AttributeError: 'SileroEndpointer' object has no attribute 'set_silence_window_ms'`
 
-- [ ] **Step 3: Add the setter** (in `jarvis/audio/vad.py`, right after `extend_silence_window`)
+- [ ] **Step 3: Add the setter** (in `nexus/audio/vad.py`, right after `extend_silence_window`)
 
 ```python
     def set_silence_window_ms(self, ms: int) -> None:
@@ -257,7 +257,7 @@ Expected: PASS (all, including the 4 new)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/audio/vad.py tests/unit/audio/test_vad_turn_taking.py
+git add nexus/audio/vad.py tests/unit/audio/test_vad_turn_taking.py
 git commit -m "feat(vad): live set_silence_window_ms with growing max-utterance cap"
 ```
 
@@ -266,7 +266,7 @@ git commit -m "feat(vad): live set_silence_window_ms with growing max-utterance 
 ### Task 4: `SpeechPipeline.set_silence_window_ms` + read config at construction
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py` (add method; the constructor already takes `vad_silence_ms`)
+- Modify: `nexus/speech/pipeline.py` (add method; the constructor already takes `vad_silence_ms`)
 - Test: `tests/unit/audio/test_vad_turn_taking.py` is VAD-only; add the pipeline-delegate test to `tests/integration/test_settings_silence_window.py` in Task 6 (it needs a pipeline). For this task, a focused unit test on the method via a constructed-but-not-started pipeline is heavy; instead assert delegation with a light stub.
 - Test: `tests/unit/speech/test_pipeline_silence_window.py` (create)
 
@@ -277,7 +277,7 @@ git commit -m "feat(vad): live set_silence_window_ms with growing max-utterance 
 """SpeechPipeline.set_silence_window_ms delegates to the live VAD."""
 from __future__ import annotations
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 class _RecordingVad:
@@ -308,7 +308,7 @@ def test_pipeline_no_vad_is_safe() -> None:
 Run: `"/c/Program Files/Python311/python.exe" -m pytest tests/unit/speech/test_pipeline_silence_window.py -q`
 Expected: FAIL — `AttributeError: 'SpeechPipeline' object has no attribute 'set_silence_window_ms'`
 
-- [ ] **Step 3: Add the method** (in `jarvis/speech/pipeline.py`, near `set_wake_plan` / `set_keybinds`)
+- [ ] **Step 3: Add the method** (in `nexus/speech/pipeline.py`, near `set_wake_plan` / `set_keybinds`)
 
 ```python
     def set_silence_window_ms(self, ms: int) -> None:
@@ -333,7 +333,7 @@ Expected: PASS (2 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/pipeline.py tests/unit/speech/test_pipeline_silence_window.py
+git add nexus/speech/pipeline.py tests/unit/speech/test_pipeline_silence_window.py
 git commit -m "feat(speech): SpeechPipeline.set_silence_window_ms delegates to live VAD"
 ```
 
@@ -342,13 +342,13 @@ git commit -m "feat(speech): SpeechPipeline.set_silence_window_ms delegates to l
 ### Task 5: Boot read — pass the config value at desktop construction
 
 **Files:**
-- Modify: `jarvis/ui/desktop_app.py` (the `SpeechPipeline(...)` call ~line 1569)
+- Modify: `nexus/ui/desktop_app.py` (the `SpeechPipeline(...)` call ~line 1569)
 
 This one-line wiring is not unit-testable in isolation (desktop_app builds the GUI app). It is covered end-to-end by the chrome-checkup + voice drive in Task 9. The constructor already accepts `vad_silence_ms`; today the call omits it so the 1500 default always wins.
 
 - [ ] **Step 1: Add the argument**
 
-In `jarvis/ui/desktop_app.py`, in the `SpeechPipeline(...)` constructor call, add this line among the other keyword args (e.g. right after `hangup_hotkeys=...`):
+In `nexus/ui/desktop_app.py`, in the `SpeechPipeline(...)` constructor call, add this line among the other keyword args (e.g. right after `hangup_hotkeys=...`):
 
 ```python
                 vad_silence_ms=self.cfg.speech.vad_silence_ms,
@@ -356,16 +356,16 @@ In `jarvis/ui/desktop_app.py`, in the `SpeechPipeline(...)` constructor call, ad
 
 - [ ] **Step 2: Verify it imports + constructs cleanly**
 
-Run: `"/c/Program Files/Python311/python.exe" -c "import ast; ast.parse(open('jarvis/ui/desktop_app.py', encoding='utf-8').read()); print('parse ok')"`
+Run: `"/c/Program Files/Python311/python.exe" -c "import ast; ast.parse(open('nexus/ui/desktop_app.py', encoding='utf-8').read()); print('parse ok')"`
 Expected: `parse ok`
 
-Run: `"/c/Program Files/Python311/python.exe" -m ruff check jarvis/ui/desktop_app.py`
+Run: `"/c/Program Files/Python311/python.exe" -m ruff check nexus/ui/desktop_app.py`
 Expected: no new errors on the touched line.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/ui/desktop_app.py
+git add nexus/ui/desktop_app.py
 git commit -m "feat(desktop): honour [speech].vad_silence_ms at SpeechPipeline construction"
 ```
 
@@ -374,7 +374,7 @@ git commit -m "feat(desktop): honour [speech].vad_silence_ms at SpeechPipeline c
 ### Task 6: REST route `GET/PUT /api/settings/silence-window`
 
 **Files:**
-- Modify: `jarvis/ui/web/settings_routes.py` (add a new section, mirroring `/overlay-style`)
+- Modify: `nexus/ui/web/settings_routes.py` (add a new section, mirroring `/overlay-style`)
 - Test: `tests/integration/test_settings_silence_window.py` (create)
 
 - [ ] **Step 1: Write the failing tests**
@@ -389,9 +389,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 class _FakePipeline:
@@ -404,7 +404,7 @@ class _FakePipeline:
 
 @pytest.fixture
 def server() -> Iterator[WebServer]:
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.ui.dev_mode = True
     bus = EventBus()
     s = WebServer(cfg, bus=bus)
@@ -416,7 +416,7 @@ def server() -> Iterator[WebServer]:
 @pytest.fixture(autouse=True)
 def _no_toml_write(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     calls: list[int] = []
-    from jarvis.core import config_writer
+    from nexus.core import config_writer
 
     monkeypatch.setattr(
         config_writer, "set_silence_window_ms", lambda ms, **kw: calls.append(ms)
@@ -463,12 +463,12 @@ def test_put_without_pipeline_reports_restart_required(server: WebServer) -> Non
 Run: `"/c/Program Files/Python311/python.exe" -m pytest tests/integration/test_settings_silence_window.py -q`
 Expected: FAIL — 404 on the unknown route (`GET/PUT /api/settings/silence-window`).
 
-- [ ] **Step 3: Add the route section** (append to `jarvis/ui/web/settings_routes.py`)
+- [ ] **Step 3: Add the route section** (append to `nexus/ui/web/settings_routes.py`)
 
 ```python
 # ---------------------------------------------------------------------------
 # Voice silence window (the user-tunable "think buffer"). GET current + bounds;
-# PUT to change. Persisted to jarvis.toml [speech].vad_silence_ms AND live-applied
+# PUT to change. Persisted to nexus.toml [speech].vad_silence_ms AND live-applied
 # to the running SpeechPipeline (set_silence_window_ms → SileroEndpointer), so a
 # change takes effect immediately without a restart; a headless/down pipeline
 # falls back to "applies on next start". Range 500–5000 ms, default 1500.
@@ -481,7 +481,7 @@ _SILENCE_WINDOW_DEFAULT = 1500
 
 class SilenceWindowBody(BaseModel):
     ms: int = Field(..., ge=_SILENCE_WINDOW_MIN, le=_SILENCE_WINDOW_MAX)
-    persist: bool = Field(default=True, description="Persist as boot default in jarvis.toml")
+    persist: bool = Field(default=True, description="Persist as boot default in nexus.toml")
 
 
 def _current_silence_window_ms(request: Request) -> int:
@@ -515,8 +515,8 @@ async def put_silence_window(body: SilenceWindowBody, request: Request) -> dict[
     persisted = False
     if body.persist:
         try:
-            from jarvis.core import config_writer
-            from jarvis.core.config import resolve_config_path
+            from nexus.core import config_writer
+            from nexus.core.config import resolve_config_path
 
             config_writer.set_silence_window_ms(ms, path=resolve_config_path())
             persisted = True
@@ -553,7 +553,7 @@ Expected: PASS (4 passed). Note: an out-of-range PUT returns 422 from FastAPI's 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/settings_routes.py tests/integration/test_settings_silence_window.py
+git add nexus/ui/web/settings_routes.py tests/integration/test_settings_silence_window.py
 git commit -m "feat(api): GET/PUT /api/settings/silence-window (persist + live-apply)"
 ```
 
@@ -562,12 +562,12 @@ git commit -m "feat(api): GET/PUT /api/settings/silence-window (persist + live-a
 ### Task 7: Frontend hook `useSilenceWindow`
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts`
+- Create: `nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts`
 
 - [ ] **Step 1: Write the hook** (mirrors `useAutostart`)
 
 ```typescript
-// jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts
+// nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts
 import { useCallback, useEffect, useState } from "react";
 
 /** Voice silence window (the "think buffer") from GET /api/settings/silence-window. */
@@ -633,13 +633,13 @@ export function useSilenceWindow() {
 
 - [ ] **Step 2: Typecheck**
 
-Run (from `jarvis/ui/web/frontend/`): `npx tsc --noEmit`
+Run (from `nexus/ui/web/frontend/`): `npx tsc --noEmit`
 Expected: no errors referencing `useSilenceWindow.ts`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts
+git add nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts
 git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 ```
 
@@ -648,10 +648,10 @@ git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 ### Task 8: Frontend component `SilenceWindowGroup` + wire into SettingsView + i18n
 
 **Files:**
-- Create: `jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx`
-- Modify: `jarvis/ui/web/frontend/src/views/SettingsView.tsx` (import + render)
-- Modify: `jarvis/ui/web/frontend/src/i18n/locales/{en,de,es}.json`
-- Test: `jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx` (create)
+- Create: `nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx`
+- Modify: `nexus/ui/web/frontend/src/views/SettingsView.tsx` (import + render)
+- Modify: `nexus/ui/web/frontend/src/i18n/locales/{en,de,es}.json`
+- Test: `nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx` (create)
 
 - [ ] **Step 1: Add i18n keys.** In each locale file, inside the `"settings_view": { ... }` object (next to the existing `"autostart": { ... }` block), add:
 
@@ -659,7 +659,7 @@ git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 ```json
     "silence_window": {
       "title": "Thinking pause",
-      "description": "How long Jarvis waits in silence before it sends what you said. Raise it to give yourself more time to pause and finish a thought.",
+      "description": "How long Nexus waits in silence before it sends what you said. Raise it to give yourself more time to pause and finish a thought.",
       "unit_seconds": "s",
       "reset": "Reset to default (1.5 s)",
       "saved_toast": "Thinking pause set to {0}.",
@@ -671,7 +671,7 @@ git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 ```json
     "silence_window": {
       "title": "Denkpause",
-      "description": "Wie lange Jarvis in Stille wartet, bevor er das Gesagte abschickt. Höher stellen, um mehr Zeit zum Innehalten und Zu-Ende-Denken zu haben.",
+      "description": "Wie lange Nexus in Stille wartet, bevor er das Gesagte abschickt. Höher stellen, um mehr Zeit zum Innehalten und Zu-Ende-Denken zu haben.",
       "unit_seconds": "s",
       "reset": "Auf Standard zurücksetzen (1,5 s)",
       "saved_toast": "Denkpause auf {0} gesetzt.",
@@ -683,7 +683,7 @@ git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 ```json
     "silence_window": {
       "title": "Pausa para pensar",
-      "description": "Cuánto espera Jarvis en silencio antes de enviar lo que dijiste. Súbelo para darte más tiempo para pausar y terminar una idea.",
+      "description": "Cuánto espera Nexus en silencio antes de enviar lo que dijiste. Súbelo para darte más tiempo para pausar y terminar una idea.",
       "unit_seconds": "s",
       "reset": "Restablecer al valor predeterminado (1,5 s)",
       "saved_toast": "Pausa para pensar fijada en {0}.",
@@ -694,7 +694,7 @@ git commit -m "feat(ui): useSilenceWindow hook for the think-buffer slider"
 - [ ] **Step 2: Write the failing component test**
 
 ```tsx
-// jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx
+// nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { SilenceWindowGroup } from "./SilenceWindowGroup";
@@ -765,13 +765,13 @@ describe("SilenceWindowGroup", () => {
 
 - [ ] **Step 3: Run the component test to verify it fails**
 
-Run (from `jarvis/ui/web/frontend/`): `npx vitest run src/views/settings/SilenceWindowGroup.test.tsx`
+Run (from `nexus/ui/web/frontend/`): `npx vitest run src/views/settings/SilenceWindowGroup.test.tsx`
 Expected: FAIL — cannot resolve `./SilenceWindowGroup`.
 
 - [ ] **Step 4: Write the component**
 
 ```tsx
-// jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx
+// nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx
 import { useEffect, useRef, useState } from "react";
 import { Timer } from "lucide-react";
 import { useSilenceWindow } from "@/hooks/useSilenceWindow";
@@ -780,10 +780,10 @@ import { useT } from "@/i18n";
 
 /**
  * "Thinking pause" slider inside the Settings view. Tunes the voice endpoint
- * silence window (how long Jarvis waits in silence before submitting). Range
+ * silence window (how long Nexus waits in silence before submitting). Range
  * 0.5–5.0 s, step 0.1 s, default 1.5 s. The label tracks the slider live; the
  * PUT fires on release (pointer/key up) so a 0.1 s-step drag does not storm the
- * backend. The change persists to jarvis.toml and applies live to the running
+ * backend. The change persists to nexus.toml and applies live to the running
  * pipeline — no restart (a headless host falls back to "applies on next start").
  */
 export function SilenceWindowGroup() {
@@ -889,7 +889,7 @@ export function SilenceWindowGroup() {
 }
 ```
 
-- [ ] **Step 5: Wire into SettingsView.** In `jarvis/ui/web/frontend/src/views/SettingsView.tsx`, add the import near the other settings-group imports:
+- [ ] **Step 5: Wire into SettingsView.** In `nexus/ui/web/frontend/src/views/SettingsView.tsx`, add the import near the other settings-group imports:
 
 ```tsx
 import { SilenceWindowGroup } from "@/views/settings/SilenceWindowGroup";
@@ -904,7 +904,7 @@ and render it right after `<WakeWordPanel />` (the Voice cluster) in the returne
 
 - [ ] **Step 6: Run the component test + typecheck to verify green**
 
-Run (from `jarvis/ui/web/frontend/`): `npx vitest run src/views/settings/SilenceWindowGroup.test.tsx`
+Run (from `nexus/ui/web/frontend/`): `npx vitest run src/views/settings/SilenceWindowGroup.test.tsx`
 Expected: PASS (3 passed)
 
 Run: `npx tsc --noEmit`
@@ -913,13 +913,13 @@ Expected: no new errors.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx \
-        jarvis/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx \
-        jarvis/ui/web/frontend/src/views/SettingsView.tsx \
-        jarvis/ui/web/frontend/src/hooks/useSilenceWindow.ts \
-        jarvis/ui/web/frontend/src/i18n/locales/en.json \
-        jarvis/ui/web/frontend/src/i18n/locales/de.json \
-        jarvis/ui/web/frontend/src/i18n/locales/es.json
+git add nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.tsx \
+        nexus/ui/web/frontend/src/views/settings/SilenceWindowGroup.test.tsx \
+        nexus/ui/web/frontend/src/views/SettingsView.tsx \
+        nexus/ui/web/frontend/src/hooks/useSilenceWindow.ts \
+        nexus/ui/web/frontend/src/i18n/locales/en.json \
+        nexus/ui/web/frontend/src/i18n/locales/de.json \
+        nexus/ui/web/frontend/src/i18n/locales/es.json
 git commit -m "feat(ui): Thinking-pause slider in Settings (live, reset, i18n)"
 ```
 
@@ -931,8 +931,8 @@ git commit -m "feat(ui): Thinking-pause slider in Settings (live, reset, i18n)"
 
 - [ ] **Step 1: Build the frontend so the live app serves the new slider**
 
-Run (from `jarvis/ui/web/frontend/`): `npm run build`
-Expected: build succeeds, `jarvis/ui/web/dist` updated.
+Run (from `nexus/ui/web/frontend/`): `npm run build`
+Expected: build succeeds, `nexus/ui/web/dist` updated.
 
 - [ ] **Step 2: Restart the app so the desktop boot-read + new dist load**
 
@@ -945,7 +945,7 @@ Invoke the `chrome-checkup-loop` skill: open the app, navigate to Settings, loca
 
 - [ ] **Step 4: Real-window voice proof (log evidence)**
 
-Set the slider to 3.0 s, then speak a short utterance with a deliberate pause and stop. Inspect `data/jarvis_desktop.log` for the endpoint line:
+Set the slider to 3.0 s, then speak a short utterance with a deliberate pause and stop. Inspect `data/nexus_desktop.log` for the endpoint line:
 Expected: `VAD endpoint: reason=silence ... silence_ms≈2976` (3000 // 32 * 32 = 2976), proving the configured window genuinely governs endpointing — not the old 1472.
 
 - [ ] **Step 5: Full regression of the touched Python suites**
@@ -953,7 +953,7 @@ Expected: `VAD endpoint: reason=silence ... silence_ms≈2976` (3000 // 32 * 32 
 Run: `"/c/Program Files/Python311/python.exe" -m pytest tests/unit/core/test_silence_window_config.py tests/unit/audio/ tests/unit/speech/test_pipeline_silence_window.py tests/integration/test_settings_silence_window.py -q`
 Expected: all green.
 
-Run: `"/c/Program Files/Python311/python.exe" -m ruff check jarvis/core/config.py jarvis/core/config_writer.py jarvis/audio/vad.py jarvis/speech/pipeline.py jarvis/ui/desktop_app.py jarvis/ui/web/settings_routes.py`
+Run: `"/c/Program Files/Python311/python.exe" -m ruff check nexus/core/config.py nexus/core/config_writer.py nexus/audio/vad.py nexus/speech/pipeline.py nexus/ui/desktop_app.py nexus/ui/web/settings_routes.py`
 Expected: clean on touched lines.
 
 - [ ] **Step 6: Final commit (if any verification fixes were made)**

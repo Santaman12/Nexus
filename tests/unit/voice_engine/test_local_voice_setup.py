@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.config import JarvisConfig, VoiceEngineConfig
-from jarvis.plugins.realtime.local_voice import LocalVoiceProvider
-from jarvis.realtime import local_voice_setup as setup
-from jarvis.voice_engine.paths import read_setup_state, venv_python
+from nexus.core.config import NexusConfig, VoiceEngineConfig
+from nexus.plugins.realtime.local_voice import LocalVoiceProvider
+from nexus.realtime import local_voice_setup as setup
+from nexus.voice_engine.paths import read_setup_state, venv_python
 from tests.fakes.fake_voice_engine_setup import FakeSetupWorld
 
 PACKAGE = Path(setup.__file__).resolve().parent.parent / "voice_engine"
@@ -21,7 +21,7 @@ PACKAGE = Path(setup.__file__).resolve().parent.parent / "voice_engine"
 @pytest.fixture(autouse=True)
 def _isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "engine"
-    monkeypatch.setenv("JARVIS_VOICE_ENGINE_HOME", str(home))
+    monkeypatch.setenv("NEXUS_VOICE_ENGINE_HOME", str(home))
     setup._reset_for_tests()
     LocalVoiceProvider._engine = None
     yield home
@@ -52,8 +52,8 @@ def test_setup_builds_the_environment_and_records_the_choice(_isolated_home: Pat
     assert world.envs[2]["HF_HOME"] == str(_isolated_home / "hf")
     assert world.fetched[:3] == ["silero-vad-v6", "smart-turn-v3.2", "parakeet-tdt-0.6b-v3-int8"]
     assert {"piper-de-thorsten-medium", "piper-en-ryan-medium"} <= set(world.fetched)
-    assert (_isolated_home / "app" / "jarvis" / "voice_engine" / "worker.py").is_file()
-    assert (_isolated_home / "app" / "jarvis" / "__init__.py").read_text(encoding="utf-8") == ""
+    assert (_isolated_home / "app" / "nexus" / "voice_engine" / "worker.py").is_file()
+    assert (_isolated_home / "app" / "nexus" / "__init__.py").read_text(encoding="utf-8") == ""
     assert world.pulled == []  # installed first: nothing to download
     state = read_setup_state(_isolated_home)
     assert state["llm_model"] == "qwen3.5:4b" and state["tts"] == "pocket"
@@ -183,7 +183,7 @@ def _status(cfg, *, installed=frozenset(), error=None, machine="nvidia"):
 
 
 def test_status_before_setup_names_the_next_step(_isolated_home: Path) -> None:
-    status = _status(JarvisConfig(), installed={"qwen3.5:4b"})
+    status = _status(NexusConfig(), installed={"qwen3.5:4b"})
     assert status["phase"] == "not_installed" and status["installed"] is False
     assert "setup" in status["reason"]
     assert status["llm_model"] == "qwen3.5:4b" and status["llm_source"] == "default"
@@ -196,13 +196,13 @@ def test_status_before_setup_names_the_next_step(_isolated_home: Path) -> None:
 def test_status_after_setup_is_stopped_with_the_recorded_model(_isolated_home: Path) -> None:
     world = _world(_isolated_home, installed={"granite4.2:8b"})
     setup.run_setup_blocking(world.deps(PACKAGE))
-    status = _status(JarvisConfig(), installed={"granite4.2:8b"})
+    status = _status(NexusConfig(), installed={"granite4.2:8b"})
     assert status["installed"] is True and status["phase"] == "stopped"
     assert (status["llm_model"], status["llm_source"]) == ("granite4.2:8b", "setup")
 
 
 def test_an_explicit_card_pick_wins_and_ollama_errors_stay_visible(_isolated_home: Path) -> None:
-    cfg = JarvisConfig(voice_engine=VoiceEngineConfig(llm_model="gemma4:12b-it-qat", tts="piper"))
+    cfg = NexusConfig(voice_engine=VoiceEngineConfig(llm_model="gemma4:12b-it-qat", tts="piper"))
     status = _status(cfg, error="Ollama did not answer.")
     assert (status["llm_model"], status["llm_source"]) == ("gemma4:12b-it-qat", "config")
     assert status["llm_installed"] is None and status["llm_error"] == "Ollama did not answer."

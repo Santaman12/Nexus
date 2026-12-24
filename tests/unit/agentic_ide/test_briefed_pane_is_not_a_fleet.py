@@ -4,7 +4,7 @@ The live 2026-08-13 failure, end to end. The maintainer said, of a workspace
 holding five Claude panes and one Codex pane:
 
     "prompten, bitte Terminal TR1, also ein Deep Dive machen soll und mal
-     gucken, wo wir aktuell mit dem Jarvis Marketplace stehen"
+     gucken, wo wir aktuell mit dem Nexus Marketplace stehen"
 
 T1 sat idle. A sixth pane opened, running CODEX, and the composed brief was
 typed into it. Three independent layers each failed open in the same direction,
@@ -31,9 +31,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.agentic_ide.intent import detect, detect_spawn
-from jarvis.agentic_ide.session import Registry
+from nexus.agentic_ide import session as session_mod
+from nexus.agentic_ide.intent import detect, detect_spawn
+from nexus.agentic_ide.session import Registry
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 #: The workspace as it stood: T5 and T7 had been closed, so the free position
@@ -44,7 +44,7 @@ PANES = ["T1", "T2", "T3", "T4", "T6", "T8"]
 LIVE = (
     # i18n-allow: verbatim spoken transcript under test
     "prompten, bitte Terminal TR1, also ein Deep Dive machen soll und mal "
-    "gucken, wo wir aktuell mit dem Jarvis Marketplace stehen"
+    "gucken, wo wir aktuell mit dem Nexus Marketplace stehen"
 )
 
 
@@ -141,7 +141,7 @@ class TestANewPaneRunsTheWorkspacesCli:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Keep the recents file out of the developer's real data directory."""
-        from jarvis.agentic_ide import recents
+        from nexus.agentic_ide import recents
 
         store = tmp_path_factory.mktemp("recents") / "recents.json"
         monkeypatch.setattr(recents, "_store_path", lambda: store)

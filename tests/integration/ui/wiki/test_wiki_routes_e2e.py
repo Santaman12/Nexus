@@ -21,9 +21,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.ui.web.server import WebServer
 
 
 def _seed_vault(vault: Path) -> None:
@@ -59,7 +59,7 @@ def server_with_vault(tmp_path: Path) -> WebServer:
     vault = tmp_path / "vault"
     _seed_vault(vault)
 
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.wiki_integration.vault_root = vault
     # Disable the rollup-worker bootstrap path — this test only exercises
     # the read-only routes, not the curator.
@@ -78,12 +78,12 @@ def test_full_flow_tree_page_graph_search_backlinks(
     # directly in Obsidian / freshly restored, the index is empty and search
     # returns nothing. Until that gap is closed, this e2e test must build the
     # index itself into an isolated temp DB (otherwise it depends on the
-    # shared real data/jarvis.db and is non-hermetic).
+    # shared real data/nexus.db and is non-hermetic).
     import sqlite3
 
-    fts_index = pytest.importorskip("jarvis.memory.wiki.fts_index")
+    fts_index = pytest.importorskip("nexus.memory.wiki.fts_index")
     db = tmp_path / "fts.db"
-    monkeypatch.setattr("jarvis.memory.wiki.search._default_db_path", lambda: db)
+    monkeypatch.setattr("nexus.memory.wiki.search._default_db_path", lambda: db)
     conn = sqlite3.connect(str(db))
     try:
         fts_index.index_vault(tmp_path / "vault", conn)

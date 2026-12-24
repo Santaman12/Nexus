@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.missions.workers.codex_direct_worker import (
+from nexus.missions.workers.codex_direct_worker import (
     _CLAUDE_MODEL_ALIASES,
     _build_codex_direct_cmd,
     _normalize_model_for_codex,
@@ -108,7 +108,7 @@ def test_claude_alias_set_is_exactly_three() -> None:
     assert _CLAUDE_MODEL_ALIASES == frozenset({"sonnet", "opus", "haiku"})
 
 
-# --- D9 recursion guard: codex must not spawn NESTED Jarvis-Agents ---
+# --- D9 recursion guard: codex must not spawn NESTED Nexus-Agents ---
 
 
 def test_codex_cmd_restores_native_windows_sandbox_after_config_isolation() -> None:
@@ -137,16 +137,16 @@ def test_codex_prompt_adds_bounded_windows_write_recovery() -> None:
 
 
 def test_codex_cmd_disables_multi_agent_collab_tools() -> None:
-    """A mission worker IS the Jarvis-Agent — it must NEVER use codex's native
+    """A mission worker IS the Nexus-Agent — it must NEVER use codex's native
     multi_agent collaboration tools (spawn_agent / wait) to spawn a NESTED codex
     agent and block on it.
 
     Live mission 019ec708 (2026-06-14): the prompt was phrased "spawn a
-    Jarvis-Agent which will help me plan a trip from London to Taiwan"; codex
+    Nexus-Agent which will help me plan a trip from London to Taiwan"; codex
     worker called spawn_agent("Hooke") then `wait` and hung for the full worker
-    timeout (frozen stream, no WorkerDraftReady for 7+ min). Jarvis's D9
+    timeout (frozen stream, no WorkerDraftReady for 7+ min). Nexus's D9
     recursion guard (AP-5 / AP-14: no spawn tool in any worker set) governs
-    Jarvis's own tool registry — codex's native feature bypasses it, so the
+    Nexus's own tool registry — codex's native feature bypasses it, so the
     argv must disable it. `--disable <FEATURE>` == `-c features.<name>=false`.
     """
     cmd = _build_codex_direct_cmd(worktree=Path("test-worktree"), model=None)
@@ -162,7 +162,7 @@ def test_codex_cmd_disables_multi_agent_collab_tools() -> None:
 def test_codex_cmd_caps_reasoning_effort_for_speed() -> None:
     """Mission latency (live mission 019ec742, 2026-06-14): the codex worker ran
     452s then 399s at the user's `~/.codex/config.toml` `model_reasoning_effort
-    = "xhigh"` → 899s critic_loop_exhausted. A Jarvis-Agent mission worker re-runs
+    = "xhigh"` → 899s critic_loop_exhausted. A Nexus-Agent mission worker re-runs
     across up to MAX_CRITIC_LOOPS iterations, so a 7-minute xhigh pass per run is
     unacceptable. The argv MUST override config.toml to a FAST tier via
     `-c model_reasoning_effort=<low|medium>`, never inheriting xhigh."""

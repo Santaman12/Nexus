@@ -2,11 +2,11 @@
 
 **Date:** 2026-05-29
 **Status:** Approved (design), implementing
-**Scope:** Frontend only (`jarvis/ui/web/frontend/`). No backend, data, config, or enum changes.
+**Scope:** Frontend only (`nexus/ui/web/frontend/`). No backend, data, config, or enum changes.
 
 ## Problem
 
-The Profile view's "Knowledge matrix" section (what Jarvis knows about the user)
+The Profile view's "Knowledge matrix" section (what Nexus knows about the user)
 renders as a *classified dossier*: unknown/empty fields are covered by a
 diagonal-hatch **redaction bar** (`.dossier-redact`), and the hero carries a
 `Lock` icon plus "Confidential" / "Dossier" framing. To the user this reads as
@@ -36,7 +36,7 @@ these conceal nothing).
    (English is the source):
    - `hero_eyebrow`: "Dossier" → "Knowledge profile"
    - `hero_classification`: "Confidential" → "Your knowledge profile"
-   - `hero_tagline`: "The file Jarvis keeps on you …" → "What Jarvis has learned
+   - `hero_tagline`: "The file Nexus keeps on you …" → "What Nexus has learned
      about you — from your conversations."
    (`hero_maintained_by` and `section_knowledge` = "Knowledge matrix" stay.)
 5. **`ProfileView.test.tsx`** — add a regression test: with empty cluster

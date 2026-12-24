@@ -134,7 +134,7 @@ Two files written, 64 KB each:
 
 (After this audit, `bf546c2` shipped `AsyncioTcpTransport` and `564d2da` shipped `MqttSubscriber` + `aiomqtt_message_stream` in `src/`.)
 
-**Q2. Would two real Jarvis instances on different machines sync skillbook deltas?** No (at the time of inspection). `SyncEngine.sync_once()` built a JSON envelope and called `await self.transport.gossip(payload)`; the only working `Transport` was `tests/fakes/transport.py:InProcessTransport` which used an in-process reference and synchronously iterated its handler list. Two processes on the same machine shared no `peer._handlers` list, let alone two machines. The Bloom filter primitive existed but was never imported by `engine.py` (zero `bloom` references in `src/skillbook/p2p_sync/engine.py`).
+**Q2. Would two real Nexus instances on different machines sync skillbook deltas?** No (at the time of inspection). `SyncEngine.sync_once()` built a JSON envelope and called `await self.transport.gossip(payload)`; the only working `Transport` was `tests/fakes/transport.py:InProcessTransport` which used an in-process reference and synchronously iterated its handler list. Two processes on the same machine shared no `peer._handlers` list, let alone two machines. The Bloom filter primitive existed but was never imported by `engine.py` (zero `bloom` references in `src/skillbook/p2p_sync/engine.py`).
 
 (After this audit, `bf546c2` shipped real TCP, `b4d9868` wired Bloom into `engine.py`, and `994bf6c` added a capstone variant proving the full loop converges over `AsyncioTcpTransport`.)
 

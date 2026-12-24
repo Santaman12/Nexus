@@ -13,7 +13,7 @@ every worker, every iteration, every decomposition path) via
 """
 from __future__ import annotations
 
-from jarvis.missions.kontrollierer.worker_prompt import (
+from nexus.missions.kontrollierer.worker_prompt import (
     ARTIFACT_LANGUAGE_DIRECTIVE,
     OUTPUT_SHAPE_DIRECTIVE,
     SUPERVISOR_BOUNDARY_DIRECTIVE,
@@ -98,7 +98,7 @@ def test_compose_includes_output_shape_directive() -> None:
 
 def test_supervisor_boundary_excludes_live_control_surfaces() -> None:
     text = SUPERVISOR_BOUNDARY_DIRECTIVE.lower()
-    assert "jarvisctl" in text
+    assert "nexusctl" in text
     assert "computer use" in text
     assert "live configuration" in text
     assert "wiki-list" in text

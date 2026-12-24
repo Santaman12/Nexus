@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
-# Personal Jarvis — macOS / Linux uninstaller
+# Personal Nexus — macOS / Linux uninstaller
 #
-# Usage (from any POSIX shell), on a machine where Jarvis is installed:
-#   bash ~/.personal-jarvis/install/uninstall.sh
-#   bash ~/.personal-jarvis/install/uninstall.sh --dry-run   # preview only
-#   bash ~/.personal-jarvis/install/uninstall.sh --yes       # no prompt
+# Usage (from any POSIX shell), on a machine where Nexus is installed:
+#   bash ~/.personal-nexus/install/uninstall.sh
+#   bash ~/.personal-nexus/install/uninstall.sh --dry-run   # preview only
+#   bash ~/.personal-nexus/install/uninstall.sh --yes       # no prompt
 #
 # It removes four things a plain folder-delete would miss:
-#   1. the install folder (~/.personal-jarvis)
+#   1. the install folder (~/.personal-nexus)
 #   2. the macOS app bundle or Linux application-menu entry
 #   3. the login-autostart entry (~/.config/autostart or ~/Library/LaunchAgents)
-#   4. the API keys saved in the OS keychain (service "personal-jarvis")
+#   4. the API keys saved in the OS keychain (service "personal-nexus")
 #
-# Heavy logic lives in `python -m jarvis --uninstall` (cross-platform, tested).
+# Heavy logic lives in `python -m nexus --uninstall` (cross-platform, tested).
 # This bootstrap runs that for the autostart + keys (it asks for confirmation),
 # then removes the folder itself from OUTSIDE the venv so nothing is locked.
 
 set -euo pipefail
 
-# Standalone fallback projections of jarvis/core/branding.py. These remain
+# Standalone fallback projections of nexus/core/branding.py. These remain
 # available even when a broken venv prevents importing the installed package.
-DEFAULT_INSTALL_DIR_NAME=".personal-jarvis"
-MACOS_APP_DIR_NAME="Personal Jarvis.app"
-MACOS_BUNDLE_ID="com.personal-jarvis.desktop"
-MACOS_AUTOSTART_LABEL="com.personal-jarvis.autostart"
-LINUX_DESKTOP_ENTRY_FILE_NAME="personal-jarvis.desktop"
-KEYRING_SERVICE_NAME="personal-jarvis"
+DEFAULT_INSTALL_DIR_NAME=".personal-nexus"
+MACOS_APP_DIR_NAME="Personal Nexus.app"
+MACOS_BUNDLE_ID="com.personal-nexus.desktop"
+MACOS_AUTOSTART_LABEL="com.personal-nexus.autostart"
+LINUX_DESKTOP_ENTRY_FILE_NAME="personal-nexus.desktop"
+KEYRING_SERVICE_NAME="personal-nexus"
 
-INSTALL_DIR="${JARVIS_INSTALL_DIR:-$HOME/$DEFAULT_INSTALL_DIR_NAME}"
+INSTALL_DIR="${NEXUS_INSTALL_DIR:-$HOME/$DEFAULT_INSTALL_DIR_NAME}"
 VENV_PYTHON="$INSTALL_DIR/.venv/bin/python"
 
 if [ -t 1 ]; then
@@ -95,10 +95,10 @@ stop_running_instances() {
         sleep 1
     fi
     n=$(echo "$pids" | wc -w | tr -d ' ')
-    ok "Stopped the running Jarvis app ($n process(es))."
+    ok "Stopped the running Nexus app ($n process(es))."
 }
 
-step 'Uninstall Personal Jarvis'
+step 'Uninstall Personal Nexus'
 note "$INSTALL_DIR"
 
 # Is this a dry run? Then never touch the folder. --yes/-y skips every prompt
@@ -120,7 +120,7 @@ fi
 #            the venv is not self-deleted while it is still running.
 RC=0
 if [ -x "$VENV_PYTHON" ]; then
-    if "$VENV_PYTHON" -m jarvis --uninstall --keep-folder "$@"; then RC=0; else RC=$?; fi
+    if "$VENV_PYTHON" -m nexus --uninstall --keep-folder "$@"; then RC=0; else RC=$?; fi
 else
     err "Python environment missing — skipping autostart/key cleanup."
     note "The app registration and folder can still be removed; saved API keys may remain."
@@ -159,7 +159,7 @@ else
 fi
 
 # Map the Python step's exit code HONESTLY. It returns 1 when the user
-# declines at its prompt and 2 when the folder is not a Jarvis install - it
+# declines at its prompt and 2 when the folder is not a Nexus install - it
 # printed the reason itself in both cases. ANY OTHER code means it CRASHED,
 # most often a venv whose interpreter stopped resolving after a system Python
 # upgrade (on macOS/Homebrew: "dyld: Library not loaded: @rpath/Python3...").
@@ -175,7 +175,7 @@ elif [ "$RC" -ne 0 ]; then
     err "The cleanup step failed (exit $RC) — nothing was changed."
     note 'Its own error is printed above. On macOS the usual cause is a venv'
     note 'broken by a system/Homebrew Python upgrade.'
-    note 'To remove Jarvis anyway:'
+    note 'To remove Nexus anyway:'
     note "  rm -rf \"$INSTALL_DIR\""
     note "Saved API keys then stay in your OS keychain under \"$KEYRING_SERVICE_NAME\"."
     exit "$RC"
@@ -189,9 +189,9 @@ if [ "$DRY_RUN" -eq 0 ]; then
     stop_running_instances "$INSTALL_DIR"
     if ! rm -rf "$INSTALL_DIR"; then
         err "Could not fully remove $INSTALL_DIR — something is still using files inside it."
-        note 'Close every Jarvis window, then run this uninstaller again.'
+        note 'Close every Nexus window, then run this uninstaller again.'
         exit 3
     fi
     ok "Removed $INSTALL_DIR"
-    step 'Done. Personal Jarvis has been uninstalled.'
+    step 'Done. Personal Nexus has been uninstalled.'
 fi

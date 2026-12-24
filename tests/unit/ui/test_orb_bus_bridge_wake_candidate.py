@@ -1,6 +1,6 @@
 """Optimistic wake-reveal: the bar pops on the OWW candidate, before STT verify.
 
-User-reported symptom (2026-06-28): after "Hey Jarvis" the overlay bar takes
+User-reported symptom (2026-06-28): after "Hey Nexus" the overlay bar takes
 ~1 s to appear. Root cause: the bar reveal is wired to ``WakeWordDetected``,
 which the pipeline only publishes AFTER the second-stage STT prefix-verification
 (``_verify_oww_hit`` — a cloud/local STT transcribe of ~3 s of audio). The
@@ -33,7 +33,7 @@ except ModuleNotFoundError:  # pragma: no cover
         allow_module_level=True,
     )
 
-from jarvis.core.events import (  # noqa: E402
+from nexus.core.events import (  # noqa: E402
     VoiceSessionStarted,
     WakeCandidateDetected,
     WakeWordDetected,
@@ -130,7 +130,7 @@ async def test_confirmed_preview_retracts_when_no_session_starts() -> None:
     bridge = _bridge(orb, hide_on_idle=True)
 
     await bridge._on_wake_candidate(WakeCandidateDetected(active=True))  # noqa: SLF001
-    await bridge._on_wake_word_detected(WakeWordDetected(keyword="jarvis"))  # noqa: SLF001
+    await bridge._on_wake_word_detected(WakeWordDetected(keyword="nexus"))  # noqa: SLF001
     orb.calls.clear()
     await bridge._on_wake_candidate(WakeCandidateDetected(active=False))  # noqa: SLF001
 
@@ -183,7 +183,7 @@ async def test_rejected_candidate_stops_forwarding_wake_mic_level() -> None:
 async def test_candidate_reveal_clears_wake_word_envelope() -> None:
     """The wake word itself is loud; its decaying level envelope must not render
     as a phantom swing the instant the bar appears (user report 2026-07-21)."""
-    from jarvis.audio import mic_level
+    from nexus.audio import mic_level
 
     mic_level.reset_for_tests()
     try:
@@ -212,7 +212,7 @@ async def test_confirmed_wake_after_preview_does_not_re_zero_live_bars() -> None
 
     await bridge._on_wake_candidate(WakeCandidateDetected(active=True))  # noqa: SLF001
     orb.calls.clear()
-    await bridge._on_wake_word_detected(WakeWordDetected(keyword="jarvis"))  # noqa: SLF001
+    await bridge._on_wake_word_detected(WakeWordDetected(keyword="nexus"))  # noqa: SLF001
     await bridge._on_session_started(VoiceSessionStarted(session_id="s1"))  # noqa: SLF001
 
     assert ("set_level", 0.0) not in orb.calls

@@ -21,11 +21,11 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core import runtime_refs
-from jarvis.mcp.agents import TOOLS
-from jarvis.mcp.agents import tools as agent_tools
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core import runtime_refs
+from nexus.mcp.agents import TOOLS
+from nexus.mcp.agents import tools as agent_tools
+from nexus.society.runtime import SocietyRuntime
 from tests.fakes.fake_agent_chat import FakeChatService
 
 
@@ -63,10 +63,10 @@ async def world(tmp_path: Path):
     app.state.society = runtime
     app.state.society_factory = lambda: runtime
     runtime_refs.set_web_app(app)
-    from jarvis.tasks.store import TaskStore
-    from jarvis.tasks.scheduler import TaskScheduler
-    from jarvis.tasks.runner import TaskRunner
-    from jarvis.core.bus import EventBus
+    from nexus.tasks.store import TaskStore
+    from nexus.tasks.scheduler import TaskScheduler
+    from nexus.tasks.runner import TaskRunner
+    from nexus.core.bus import EventBus
 
     tasks = TaskStore(tmp_path / "tasks.db")
     await tasks.init()
@@ -89,7 +89,7 @@ async def test_every_published_tool_runs_against_a_live_society(world) -> None:
     # ---------------------------------------------------------- discovery
     status = await s.ok("ecosystem_status")
     assert status["kill_switch"] is False
-    assert status["lead"] == "jarvis"
+    assert status["lead"] == "nexus"
 
     caps = await s.ok("capabilities_list")
     assert "capabilities" in caps and caps["total"] == len(caps["capabilities"])
@@ -209,7 +209,7 @@ async def test_every_published_tool_runs_against_a_live_society(world) -> None:
     # -------------------------------------------------------- portability
     # The team as a portable bundle, and the same bundle applied back.
     bundle = await s.ok("ecosystem_export")
-    assert bundle["kind"] == "jarvis.agent-ecosystem"
+    assert bundle["kind"] == "nexus.agent-ecosystem"
     assert {a["name"] for a in bundle["agents"]} >= {"Scout", "Archivist"}
 
     replayed = await s.ok("ecosystem_import", bundle=bundle, dry_run=True)
@@ -218,8 +218,8 @@ async def test_every_published_tool_runs_against_a_live_society(world) -> None:
     # travels in the bundle like any other teammate.
     assert set(replayed["updated"]) >= {"Archivist", "Scout"}
 
-    from jarvis.tasks.schema import TaskSpec, TriggerSource, AgentAction
-    from jarvis.tasks.source_schema import SourceSettings
+    from nexus.tasks.schema import TaskSpec, TriggerSource, AgentAction
+    from nexus.tasks.source_schema import SourceSettings
 
     _, scheduler = rt.task_services()
     tid = await scheduler.schedule(

@@ -6,18 +6,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import ConfigReloaded
-from jarvis.screen_context.turn import get_service, reset_service
-from jarvis.ui.web import screen_context_routes
+from nexus.core.bus import EventBus
+from nexus.core.events import ConfigReloaded
+from nexus.screen_context.turn import get_service, reset_service
+from nexus.ui.web import screen_context_routes
 
 
 @pytest.fixture(autouse=True)
 def _clean_service(monkeypatch, tmp_path) -> None:
     for name in tuple(os.environ):
-        if name.startswith("JARVIS__"):
+        if name.startswith("NEXUS__"):
             monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("JARVIS_CONFIG", str(tmp_path / "missing.toml"))
+    monkeypatch.setenv("NEXUS_CONFIG", str(tmp_path / "missing.toml"))
     reset_service()
     yield
     reset_service()

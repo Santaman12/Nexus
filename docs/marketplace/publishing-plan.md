@@ -95,7 +95,7 @@ submissions/<name>/
 ├── mcp.json                        # optional — exactly one server
 ├── skills/<skill-name>/SKILL.md    # optional, repeatable — instructions
 │   └── references/*.md             # optional — text the skill may read
-└── io.github.personaljarvis/
+└── io.github.personalnexus/
     ├── usage-card.md               # optional — relevance keywords + guidance
     └── logo.svg                    # optional — square mark
 ```
@@ -144,17 +144,17 @@ on emitting both `plugins[]` and `skills[]`.
 
 ## 4. The upload paths, in build order
 
-### Path 1 — `jarvis plugin …` (the CLI) · **Recommended first**
+### Path 1 — `nexus plugin …` (the CLI) · **Recommended first**
 
 The contract already demands it (AGENTS.md §5: a feature is a REST route
-plus an auto-CLI), the audience already has Jarvis installed, and it costs
+plus an auto-CLI), the audience already has Nexus installed, and it costs
 zero infrastructure.
 
 ```
-jarvis plugin init <name>        # scaffold the directory, ask the 6 questions
-jarvis plugin validate [path]    # the exact rules CI and the client apply
-jarvis plugin publish [path]     # fork + branch + commit + PR, via gh
-jarvis plugin status <name>      # PR checks, merge state, live in the index?
+nexus plugin init <name>        # scaffold the directory, ask the 6 questions
+nexus plugin validate [path]    # the exact rules CI and the client apply
+nexus plugin publish [path]     # fork + branch + commit + PR, via gh
+nexus plugin status <name>      # PR checks, merge state, live in the index?
 ```
 
 `publish` shells out to `gh` — already a hard dependency of our GitHub
@@ -180,7 +180,7 @@ in a text field.
 
 ### Path 3 — the storefront form (`personaljarvis.ai/marketplace/submit`)
 
-The only path that reaches someone who has *not* installed Jarvis, and the
+The only path that reaches someone who has *not* installed Nexus, and the
 one the README already promises. **In build since 2026-08-14** in a parallel
 effort — see [github-signin-implementation.md](github-signin-implementation.md)
 (GitHub App, cookie session, Cloudflare Pages Functions, bot opens the PR)
@@ -199,8 +199,8 @@ Today the rules exist twice: `scripts/validate.py` in the registry and
 would make it three copies and guarantee drift.
 
 **Decision: the client loader is the single implementation.** Extract the
-rule set into `jarvis/marketplace/submission_rules.py`; the registry's CI
-job installs the published `personal-jarvis` package and calls it. The
+rule set into `nexus/marketplace/submission_rules.py`; the registry's CI
+job installs the published `personal-nexus` package and calls it. The
 client keeps re-validating at install time — that is not duplication, it is
 the deliberate defence against a poisoned index — but it runs *the same
 code*, so "CI green" and "the app will accept this" can no longer disagree.

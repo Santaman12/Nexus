@@ -1,4 +1,4 @@
-# ADR-0035 — Realtime native tools: the live model calls every Jarvis tool itself; the Tool Model is for computer use
+# ADR-0035 — Realtime native tools: the live model calls every Nexus tool itself; the Tool Model is for computer use
 
 **Status:** Accepted · **Date:** 2026-08-19 · **Phase:** Voice UX, realtime engine (every transport, every provider)
 
@@ -10,7 +10,7 @@ migration qualification.
 ## Context
 
 Maintainer mandate (2026-08-19): the realtime voice model must be allowed to
-call *every* Jarvis tool directly — except computer use. The Tool Model
+call *every* Nexus tool directly — except computer use. The Tool Model
 (`[brain.tool_model]`, historically `cu_model` / `[brain.computer_use]`) was
 introduced for computer use and became the delegate for every action turn
 along the way. That generalisation is what the user hears as "no
@@ -31,7 +31,7 @@ Measured 2026-08-17..19 (flight recorder, 74 realtime turns, vertex-live):
   "gucken" answered natively in 0.9 s).  <!-- i18n-allow: quoted synthetic utterances -->
 
 What the live model can do today: **nothing**. In the default `delegate` tool
-mode it has exactly one function, `jarvis_action`, and `end_call`. The former
+mode it has exactly one function, `nexus_action`, and `end_call`. The former
 `direct` mode declared the whole dynamic catalog and was demoted to a
 diagnostic opt-in (BUG-051 §5): a live reproduction on OpenAI Realtime showed
 134 declarations, ~26k requested input tokens per response and a 40k TPM
@@ -55,10 +55,10 @@ fail closed to `delegate`, as before).
 In `hybrid` the live model receives **three kinds of functions**:
 
 1. the supervisor tool catalog, **minus the computer-use vehicles**
-   (`jarvis.brain.cu_gate.CU_VEHICLE_TOOL_NAMES`), rendered compactly (§4);
-2. `jarvis_action` — narrowed to (a) operating the computer on screen
+   (`nexus.brain.cu_gate.CU_VEHICLE_TOOL_NAMES`), rendered compactly (§4);
+2. `nexus_action` — narrowed to (a) operating the computer on screen
    (click, type, navigate inside application windows until a multi-step
-   desktop task is done), (b) looking at the screen, and (c) any Jarvis
+   desktop task is done), (b) looking at the screen, and (c) any Nexus
    capability for which the model has **no function of its own** (a tool
    dropped under the declaration budget, or one that connected after the
    session started);
@@ -66,12 +66,12 @@ In `hybrid` the live model receives **three kinds of functions**:
 
 The role directive changes accordingly: *the user's world is reached with
 your own functions, immediately; the screen is reached through
-`jarvis_action`.* The announce-without-acting rule, the never-invent-results
+`nexus_action`.* The announce-without-acting rule, the never-invent-results
 rule, the several-targets rule and the spoken-reply rendering are unchanged.
 
 ### 2. What stays deterministic (delegate-owned) in `hybrid`
 
-The planner (`jarvis/brain/turn_planner.py`) keeps classifying every final.
+The planner (`nexus/brain/turn_planner.py`) keeps classifying every final.
 Its `requires_orchestrator` verdict no longer forces a delegation; it becomes
 the turn-mode hint *"this turn needs the user's world — use your functions
 now"*. A delegation is still forced for exactly these classes:
@@ -146,7 +146,7 @@ most numerous and the most domain-specific; a freshly installed MCP plugin
 alone added ~80 on 2026-08-19 and would otherwise have pushed the coding
 workspace out), then `cli_*`, then `agentic-ide-*`, then the rest — and
 **every dropped name is logged at session start**. A dropped tool is not lost: it is reachable through
-`jarvis_action` (§1.2c), whose delegate keeps the full catalog.
+`nexus_action` (§1.2c), whose delegate keeps the full catalog.
 
 A provider may declare `tool_declaration_budget_tokens` (capability, AP-21)
 to lower the budget for its own wire: `openai-realtime` and `local-realtime`
@@ -159,7 +159,7 @@ the deterministic delegate mode — nothing to declare on that wire.
 
 Gemini Live cannot change tools mid-session (`supports_tool_updates =
 False`): a CLI, MCP or plugin that connects during a call is reachable via
-`jarvis_action` until the next session, and the existing warning says so.
+`nexus_action` until the next session, and the existing warning says so.
 OpenAI-protocol transports take the refreshed declarations through
 `session.update` (unchanged).
 
@@ -167,8 +167,8 @@ OpenAI-protocol transports take the refreshed declarations through
 
 | Transport | `hybrid` (default) | `delegate` | `direct` |
 |---|---|---|---|
-| `vertex-live`, `gemini-live` | catalog − CU, + `jarvis_action` (CU/screen/fallback), full budget | as today | full catalog, no `jarvis_action` (diagnostic) |
-| `openai-realtime`, `local-realtime` | same set under the 8k-token provider budget; over-budget tools via `jarvis_action` (logged) | as today | as today (diagnostic) |
+| `vertex-live`, `gemini-live` | catalog − CU, + `nexus_action` (CU/screen/fallback), full budget | as today | full catalog, no `nexus_action` (diagnostic) |
+| `openai-realtime`, `local-realtime` | same set under the 8k-token provider budget; over-budget tools via `nexus_action` (logged) | as today | as today (diagnostic) |
 | `supports_direct_tools = False` (handoff) | degrades to `delegate` with the stated reason | as today | forced `delegate` (as today) |
 | Classic pipeline, text chat, channels, CLI | unaffected — the brain already holds its tools; CU stays behind `computer_use` + its gate | — | — |
 
@@ -187,13 +187,13 @@ OpenAI-protocol transports take the refreshed declarations through
 - Every descriptor of the live catalog passes the Gemini schema sanitizer
   (`_sanitize_declarations`) and the OpenAI declaration shape — a unit test
   iterates the seeded catalog plus the native tool plugins.
-- `hybrid` session declares `jarvis_action` + `end_call` + catalog − CU; CU
+- `hybrid` session declares `nexus_action` + `end_call` + catalog − CU; CU
   vehicle names are never declared natively (drift guard).
 - The forced-delegation classifier: the live mis-routes above stay native;
   "klick auf den Button", "mach das Fenster zu", "mit computer use …" force
   delegation; "öffne Spotify" does not.  <!-- i18n-allow: quoted utterances -->
 - Budget: a synthetic 200-tool catalog is trimmed deterministically, dropped
-  names logged, `jarvis_action` still declared.
+  names logged, `nexus_action` still declared.
 - Parity: a transport with ``supports_direct_tools = False`` never sees the
   hybrid role directive — the session falls back to `delegate` before the
   first instruction is built (`test_hybrid_falls_back_to_delegate_when_a_provider_cannot_declare_tools`),

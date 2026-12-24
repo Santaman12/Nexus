@@ -4,13 +4,13 @@ import json
 
 import pytest
 
-from jarvis.brain.cost import calculate_cost_usd
-from jarvis.core.protocols import SupervisorToolDescriptor, ToolResult
-from jarvis.live.config import LiveConfig
-from jarvis.live.cost import backend_cost_usd
-from jarvis.live.discovery import discover
-from jarvis.live.state import LiveLedger
-from jarvis.live.tools import LiveTools
+from nexus.brain.cost import calculate_cost_usd
+from nexus.core.protocols import SupervisorToolDescriptor, ToolResult
+from nexus.live.config import LiveConfig
+from nexus.live.cost import backend_cost_usd
+from nexus.live.discovery import discover
+from nexus.live.state import LiveLedger
+from nexus.live.tools import LiveTools
 
 
 def descriptor(name, description, *, size=0):
@@ -74,7 +74,7 @@ def test_sentence_query_finds_available_agent_status_instead_of_empty_results():
         descriptor("write_file", "Write a file"),
         descriptor("list_files", "List files in a directory"),
     ]
-    result = discover(tools, "list Jarvis agents current active agents tasks status")
+    result = discover(tools, "list Nexus agents current active agents tasks status")
     assert result["tools"][0]["name"] == "agent_status"
     assert "write_file" not in {tool["name"] for tool in result["tools"]}
 
@@ -156,6 +156,6 @@ def test_native_direct_tools_remain_available(tmp_path):
             language="en",
             backend_model="",
         )
-        assert any(tool["name"].startswith("jarvis_") for tool in runtime.declarations())
+        assert any(tool["name"].startswith("nexus_") for tool in runtime.declarations())
     finally:
         ledger.close()

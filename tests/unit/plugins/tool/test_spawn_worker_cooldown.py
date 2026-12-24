@@ -26,13 +26,13 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.brain.ack_brain.spawn_announcement import (
+from nexus.brain.ack_brain.spawn_announcement import (
     _FALLBACK_ALREADY_RUNNING,
     _fix_en_article,
 )
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import ExecutionContext
-from jarvis.plugins.tool.spawn_worker import (
+from nexus.core.bus import EventBus
+from nexus.core.protocols import ExecutionContext
+from nexus.plugins.tool.spawn_worker import (
     _COOLDOWN_SECONDS,
     SpawnWorkerTool,
 )

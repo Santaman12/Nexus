@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.vision_gate import has_visual_marker, should_attach_screenshot
+from nexus.brain.vision_gate import has_visual_marker, should_attach_screenshot
 
 # Turns that clearly refer to the screen -> attach.
 _VISUAL = [
@@ -44,7 +44,7 @@ _NON_VISUAL = [
     "was ist die Hauptstadt von Frankreich",  # i18n-allow: German speech-input test vocabulary
     "warum ist das so wichtig?",  # "warum ist das" is NOT a marker without a colour (i18n-allow)
     "fass das bitte zusammen",
-    "hallo jarvis",
+    "hallo nexus",
     "danke dir",
     "wir hatten einen langen Dialog darüber",  # "dialog" alone must NOT fire (DE = conversation) (i18n-allow)
     "was steht heute an?",  # "steht an" = scheduled, NOT a screen read-out

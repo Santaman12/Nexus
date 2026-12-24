@@ -185,7 +185,7 @@ async def webhook_trigger(
 ) -> dict[str, Any]:
     """Webhook URL for externally hosted triggers. The token is the auth.
 
-    Example: ``curl -X POST https://your-jarvis/api/conductor/hooks/<token>``
+    Example: ``curl -X POST https://your-nexus/api/conductor/hooks/<token>``
     """
     store = _require_store(request)
     runner = _require_runner(request)

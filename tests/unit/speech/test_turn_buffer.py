@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.speech.turn_buffer import Turn, TurnBuffer
+from nexus.speech.turn_buffer import Turn, TurnBuffer
 
 
 def test_append_accepts_pipeline_kwargs() -> None:
     """BUG-001 regression: append must take text/language/confidence as kwargs."""
     buf = TurnBuffer(maxlen=5)
-    buf.append(text="Hallo Jarvis", language="de", confidence=0.92)
+    buf.append(text="Hallo Nexus", language="de", confidence=0.92)
     assert len(buf) == 1
 
 
@@ -46,10 +46,10 @@ def test_pop_last_removes_and_returns() -> None:
     """Korrektur-Command entfernt das gerade gesagte Transkript."""
     buf = TurnBuffer()
     buf.append(text="nein, ich meinte X", language="de")
-    buf.append(text="Jarvis, oeffne Chrome", language="de")
+    buf.append(text="Nexus, oeffne Chrome", language="de")
     popped = buf.pop_last()
     assert popped is not None
-    assert popped.text == "Jarvis, oeffne Chrome"
+    assert popped.text == "Nexus, oeffne Chrome"
     assert len(buf) == 1
     assert buf.last() is not None and buf.last().text == "nein, ich meinte X"
 

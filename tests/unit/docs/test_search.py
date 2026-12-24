@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.docs.search as search_module
-from jarvis.docs.schema import Doc, DocFrontmatter
-from jarvis.docs.search import DocSearch
+import nexus.docs.search as search_module
+from nexus.docs.schema import Doc, DocFrontmatter
+from nexus.docs.search import DocSearch
 
 
 def _doc(
@@ -221,7 +221,7 @@ def test_snippet_contains_mark_tags(search: DocSearch) -> None:
         "Doc",
         body=(
             "Lorem ipsum dolor sit amet. "
-            "The Voice-Pipeline is Phase 1 of Personal-Jarvis. "
+            "The Voice-Pipeline is Phase 1 of Personal-Nexus. "
             "Sed do eiusmod tempor incididunt."
         ),
     ))

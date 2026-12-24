@@ -19,7 +19,7 @@ The grid uses at most four columns and four rows. The automatic even grid
 keeps one or two rows for up to eight sessions and adds a row per four sessions
 beyond that (nine is 3 x 3, sixteen is 4 x 4). Screens too small for every pane's
 minimum size scroll rather than shrinking the user's terminal font. The limit is
-`MAX_TERMINALS` in `jarvis/agentic_ide/session.py`; the frontend reads it from
+`MAX_TERMINALS` in `nexus/agentic_ide/session.py`; the frontend reads it from
 the state's `max_terminals`. Dragging a card header or using
 Alt+Arrow reorders stable session IDs. Reordering does not recreate the CLI
 process. Each tile uses the existing

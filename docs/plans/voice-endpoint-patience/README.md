@@ -6,9 +6,9 @@
 > tuning, semantic patience) remain optional hardening and are **not** done.
 >
 > **Implemented:**
-> - `jarvis/audio/vad.py` — the probe callback now reports `tail_loud` (tail energy vs. the
+> - `nexus/audio/vad.py` — the probe callback now reports `tail_loud` (tail energy vs. the
 >   relative-silence floor).
-> - `jarvis/speech/pipeline.py` — `_on_vad_probe` / `_stt_probe_async` gate **both** end
+> - `nexus/speech/pipeline.py` — `_on_vad_probe` / `_stt_probe_async` gate **both** end
 >   signals on `tail_loud`: a quiet empty/stable tail defers to `silence_ms` instead of
 >   forcing the endpoint.
 > - `tests/unit/speech/test_thinking_pause_patience.py` (new, 4 cases) +
@@ -19,7 +19,7 @@
 thinking / about to add more. Make "give the user time" a *single, tested, pinned*
 behavior so it stops regressing every time an unrelated speech feature is added.
 
-**The bug (user's words):** "When it's hard to finish the sentence, Jarvis just stops
+**The bug (user's words):** "When it's hard to finish the sentence, Nexus just stops
 listening and submits. If you pause briefly to think or want to add something, it has
 already submitted. You get no time to think." The user states this was fixed thoroughly
 before but **keeps breaking whenever new features are added.**
@@ -35,7 +35,7 @@ The turn-ending decision is **not** one place. It is a layered chain across two 
 
 ```
 mic 100ms blocks
-   └─> SileroEndpointer.utterances()                      jarvis/audio/vad.py:109
+   └─> SileroEndpointer.utterances()                      nexus/audio/vad.py:109
         ├─ per 512-sample (32ms) frame: Silero prob + RMS  vad.py:146-160
         ├─ silent_run accumulator (+ cancel-hysteresis)    vad.py:182-219
         ├─ probe_callback(tail) every ~650ms               vad.py:228-236  ─┐
@@ -97,7 +97,7 @@ speech must be **5 consecutive `is_speech` frames (160ms)** to reset `silent_run
 resumed speech (below 22% of the earlier peak) as silence, so `resume_run` resets to 0
 (`vad.py:208`) and never reaches 5. Net: after a pause, a softly-spoken continuation may fail
 to cancel the silence timer, and the `silence` endpoint fires mid-resumption. This commit
-was made to fix the **opposite** bug ("Jarvis never endpoints in a noisy room") — it is
+was made to fix the **opposite** bug ("Nexus never endpoints in a noisy room") — it is
 directly antagonistic to pause-tolerance.
 
 ### The only existing patience layer — and why it's too narrow (verified)
@@ -112,7 +112,7 @@ only catches:
 - text ending in sentence punctuation = treated complete (`pipeline.py:303-304`)
 - `_INCOMPLETE_TAIL_RE` matches (`pipeline.py:310`)
 - **exactly five** dangling starters: `"wenn"`, `"falls"`, `"if"`, `"when"`, `"ob du"`,
-  `"jarvis wenn"` (`pipeline.py:318-326`).
+  `"nexus wenn"` (`pipeline.py:318-326`).
 
 So "Erstelle mir eine Liste mit den wichtigsten …" (pause) ends on "wichtigsten" → not a <!-- i18n-allow -->
 dangling conjunction, > 2 words, no punctuation → **judged complete → submitted instantly.**
@@ -149,17 +149,17 @@ complete questions. So the obvious "just add more patterns" fix is exactly what 
 | 07-18 | `c564b9d7` | Code default `single_turn_mode` flipped `True` → `False` in `config.py` (conversation mode ships by default). The truth-table row below (`True config.py:95`) is the 05-25 snapshot, now historical. |
 
 ### Corrected agent finding (verified false)
-A Jarvis-Agent flagged commit `17296d5e3` ("accumulate long dictation across VAD max-utterance
-cuts") with a `FORCED_CUT_REASONS` enum in `jarvis/audio/vad_reasons.py`. **The commit
+A Nexus-Agent flagged commit `17296d5e3` ("accumulate long dictation across VAD max-utterance
+cuts") with a `FORCED_CUT_REASONS` enum in `nexus/audio/vad_reasons.py`. **The commit
 exists, but that file and those symbols do NOT exist in the current tree** (`grep` finds
-zero `FORCED_CUT_REASONS` / `_last_endpoint_reason`; `jarvis/audio/vad_reasons.py` is
+zero `FORCED_CUT_REASONS` / `_last_endpoint_reason`; `nexus/audio/vad_reasons.py` is
 absent). The PCM-carry-across-cuts mechanism it introduced was removed by a later refactor.
 This is itself a data point: **a patience feature was added and then silently deleted** —
 the exact pattern the user describes.
 
 ### Config truth table (verified — note: NOT a config-drift bug this time)
 
-| Parameter | Code default | `jarvis.toml` | `config-soll.json` | ENV | Notes <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose --> |
+| Parameter | Code default | `nexus.toml` | `config-soll.json` | ENV | Notes <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose --> |
 |---|---|---|---|---|---|
 | `vad_silence_ms` | `1200` `pipeline.py:447` | — | — | — | Hardcoded; drift-guard does not touch it. |
 | `max_utterance_s` | `8` `pipeline.py:581` | — | — | — | Hardcoded. |
@@ -212,7 +212,7 @@ real pauses without re-breaking the speaker-bleed cure.
 
 **Files:**
 - Create: `tests/unit/speech/test_thinking_pause_patience.py`
-- Reference: `jarvis/audio/vad.py:109` (`SileroEndpointer.utterances`), existing
+- Reference: `nexus/audio/vad.py:109` (`SileroEndpointer.utterances`), existing
   `tests/unit/audio/test_vad_turn_taking.py` for the synthetic-frame fixture pattern.
 
 - [ ] **Step 1: Write the failing test.** Drive `SileroEndpointer` with a synthetic frame
@@ -224,7 +224,7 @@ real pauses without re-breaking the speaker-bleed cure.
 ```python
 # Skeleton — fill RMS/prob values from test_vad_turn_taking.py conventions.
 import numpy as np, pytest
-from jarvis.audio.vad import SileroEndpointer
+from nexus.audio.vad import SileroEndpointer
 
 @pytest.mark.asyncio
 async def test_thinking_pause_does_not_end_turn(monkeypatch):
@@ -254,8 +254,8 @@ unrelated feature edit fail loudly instead of silently regressing the user.
 > needed, no hang risk. Original step-by-step proposal kept below for reference.
 
 **Files:**
-- Modify: `jarvis/audio/vad.py:228-236` (probe-callback emit — also pass tail RMS)
-- Modify: `jarvis/speech/pipeline.py:842-919` (`_on_vad_probe` / `_stt_probe_async` signature
+- Modify: `nexus/audio/vad.py:228-236` (probe-callback emit — also pass tail RMS)
+- Modify: `nexus/speech/pipeline.py:842-919` (`_on_vad_probe` / `_stt_probe_async` signature
   + `tail_is_empty` branch)
 
 - [ ] **Step 1:** Extend `probe_callback` to receive the tail's mean RMS alongside the PCM
@@ -271,9 +271,9 @@ unrelated feature edit fail loudly instead of silently regressing the user.
 ### Task 3 — Consolidate endpoint timings into one configurable block
 
 **Files:**
-- Modify: `jarvis/core/config.py` (add a `TurnEndpointConfig` with the params below)
-- Modify: `jarvis.toml` (`[turn.endpoint]` section with comments)
-- Modify: `jarvis/speech/pipeline.py:572-589` (read from config instead of hardcoded literals)
+- Modify: `nexus/core/config.py` (add a `TurnEndpointConfig` with the params below)
+- Modify: `nexus.toml` (`[turn.endpoint]` section with comments)
+- Modify: `nexus/speech/pipeline.py:572-589` (read from config instead of hardcoded literals)
 - Modify: `scripts/config-soll.json` (so the drift-guard pins the patience values too) <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose -->
 
 - [ ] **Step 1:** Define one source of truth: `silence_ms`, `max_utterance_s`,
@@ -281,7 +281,7 @@ unrelated feature edit fail loudly instead of silently regressing the user.
   `probe_required_stable`, `probe_pause_grace_ms`, `speaker_bleed_rms_floor`.
 - [ ] **Step 2:** Wire `desktop_app.py:1169` and `watchdog.py:124` to pass these through
   (today they pass none → defaults win silently).
-- [ ] **Step 3:** Add a parity test asserting the `jarvis.toml` keys, `config.py` fields, and
+- [ ] **Step 3:** Add a parity test asserting the `nexus.toml` keys, `config.py` fields, and
   `config-soll.json` keys match (the five-layer anti-drift pattern from <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose -->
   `docs/anti-drift-three-layer.md`).
 - [ ] **Step 4:** Commit (`refactor(speech): single source of truth for turn-endpoint timing`).
@@ -289,7 +289,7 @@ unrelated feature edit fail loudly instead of silently regressing the user.
 ### Task 4 — Align probe cadence to the real (cloud) STT latency
 
 **Files:**
-- Modify: `jarvis/speech/pipeline.py:587` (`probe_interval_ms`)
+- Modify: `nexus/speech/pipeline.py:587` (`probe_interval_ms`)
 
 - [ ] **Step 1:** Since production runs the probe against cloud Groq (`heavy_local_whisper=False`,
   `config.py:102`; `_probe_stt`, `pipeline.py:544`), set `probe_interval_ms` from the active
@@ -298,7 +298,7 @@ unrelated feature edit fail loudly instead of silently regressing the user.
 
 ### Task 5 (OPTIONAL, HANDLE WITH CARE) — broaden semantic patience
 
-**Files:** `jarvis/speech/pipeline.py:293-326` (`_looks_context_incomplete`)
+**Files:** `nexus/speech/pipeline.py:293-326` (`_looks_context_incomplete`)
 
 - [ ] Only after Tasks 1-2 land. The history (`c122429a1`, comment `pipeline.py:313-317`)
   proves broadening this traps the pipeline in silent LISTENING. If touched at all, every new
@@ -322,10 +322,10 @@ unrelated feature edit fail loudly instead of silently regressing the user.
 
 | File | Role | Hot lines |
 |---|---|---|
-| `jarvis/audio/vad.py` | Endpoint engine; 3 triggers; cancel-hysteresis | `94`, `146-160`, `182-219`, `228-236`, `240-284` |
-| `jarvis/speech/pipeline.py` | Probe logic; config defaults; post-submit buffer | `293-326`, `447-466`, `544`, `572-622`, `842-962`, `2150`, `2430-2535` |
-| `jarvis/core/config.py` | `heavy_local_whisper`, `single_turn_mode` defaults | `95`, `102` |
-| `jarvis.toml` / `scripts/config-soll.json` | Config layers | `[turn]` §, `single_turn_mode` <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose --> |
+| `nexus/audio/vad.py` | Endpoint engine; 3 triggers; cancel-hysteresis | `94`, `146-160`, `182-219`, `228-236`, `240-284` |
+| `nexus/speech/pipeline.py` | Probe logic; config defaults; post-submit buffer | `293-326`, `447-466`, `544`, `572-622`, `842-962`, `2150`, `2430-2535` |
+| `nexus/core/config.py` | `heavy_local_whisper`, `single_turn_mode` defaults | `95`, `102` |
+| `nexus.toml` / `scripts/config-soll.json` | Config layers | `[turn]` §, `single_turn_mode` <!-- i18n-allow: "soll" is part of the config-soll.json filename, not German prose --> |
 | `tests/unit/audio/test_vad_turn_taking.py` | Existing VAD test (fixture pattern) | — |
 
 ---

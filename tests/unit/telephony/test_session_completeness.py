@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 import pytest
 
-from jarvis.telephony.session import TelephonyCallSession
+from nexus.telephony.session import TelephonyCallSession
 from tests.fakes.fake_telephony_stack import FakeBrain, FakeSTT, FakeTTS
 
 # ---------------------------------------------------------------------------
@@ -365,7 +365,7 @@ async def test_classifier_exception_fails_open_to_brain():
     session, brain, tts, _sink = _make_session(config=cfg)
 
     with patch(
-        "jarvis.telephony.session.classify_completeness",
+        "nexus.telephony.session.classify_completeness",
         side_effect=RuntimeError("boom"),
     ):
         await _run_turn_direct(session, "Öffne Chrome")  # i18n-allow
@@ -419,7 +419,7 @@ async def test_pending_buffer_bounded_by_max_fragments():
     # Three consecutive INCOMPLETE utterances
     await _run_turn_direct(session, "Kauf Milch und")
     await _run_turn_direct(session, "Ich brauche einen")
-    await _run_turn_direct(session, "Jarvis wenn")
+    await _run_turn_direct(session, "Nexus wenn")
 
     # Buffer capped at max_pending_fragments=2, oldest entry discarded
     assert len(session._pending_completeness_fragments) <= 2

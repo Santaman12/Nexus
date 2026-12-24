@@ -8,9 +8,9 @@ import struct
 
 import pytest
 
-from jarvis.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
-from jarvis.telephony.constants import CALL_COMPLETED, CALL_NO_AUDIO
-from jarvis.telephony.session import HANGUP_RE, TelephonyCallSession
+from nexus.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
+from nexus.telephony.constants import CALL_COMPLETED, CALL_NO_AUDIO
+from nexus.telephony.session import HANGUP_RE, TelephonyCallSession
 from tests.fakes.fake_telephony_stack import FakeBrain, FakeSTT, FakeTTS
 
 # asyncio_mode = "auto" (pyproject) runs async tests with no marker; sync tests
@@ -99,7 +99,7 @@ async def test_full_turn_produces_outbound_media_frames():
 
 async def test_greeting_is_spoken():
     sink = _Sink()
-    session = _make_session(sink, greeting="Willkommen bei Jarvis.")  # i18n-allow
+    session = _make_session(sink, greeting="Willkommen bei Nexus.")  # i18n-allow
     n = await session.speak_greeting()
     assert n > 0
     assert len(sink.media_frames) == n
@@ -198,7 +198,7 @@ def test_time_cap_detection():
 
 class _FakeBus:
     """Records every published event. ``publish`` is async, mirroring
-    jarvis.core.bus.EventBus — a bare un-awaited call would silently drop
+    nexus.core.bus.EventBus — a bare un-awaited call would silently drop
     every telephony event."""
 
     def __init__(self) -> None:
@@ -219,7 +219,7 @@ async def _drain_pending_publishes(session: TelephonyCallSession) -> None:
 
 
 async def test_turn_and_end_events_reach_the_bus():
-    from jarvis.telephony.events import TelephonyCallEnded, TelephonyCallTurn
+    from nexus.telephony.events import TelephonyCallEnded, TelephonyCallTurn
 
     sink = _Sink()
     bus = _FakeBus()

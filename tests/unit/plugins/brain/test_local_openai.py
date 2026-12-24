@@ -14,9 +14,9 @@ from typing import Any
 import httpx
 import pytest
 
-import jarvis.core.config as cfg
-from jarvis.core.config import BrainConfig, BrainProviderConfig, JarvisConfig
-from jarvis.plugins.brain.local_openai import LocalOpenAIBrain
+import nexus.core.config as cfg
+from nexus.core.config import BrainConfig, BrainProviderConfig, NexusConfig
+from nexus.plugins.brain.local_openai import LocalOpenAIBrain
 
 
 class _FakeOpenAI:
@@ -30,7 +30,7 @@ def _with_base_url(url: str | None, monkeypatch, stored_key: str | None = None) 
     providers = {}
     if url is not None:
         providers["local-openai"] = BrainProviderConfig(base_url=url)
-    conf = JarvisConfig(brain=BrainConfig(providers=providers))
+    conf = NexusConfig(brain=BrainConfig(providers=providers))
     monkeypatch.setattr(cfg, "load_config", lambda: conf)
     monkeypatch.setattr(
         cfg,
@@ -175,7 +175,7 @@ def test_vision_stays_blind_when_the_server_declares_nothing(monkeypatch) -> Non
     """The common case: an OpenAI-compatible server publishes no modality
     fields, so the honest answer is "cannot see" — a confident description of a
     picture nobody looked at is the failure worth being conservative about."""
-    import jarvis.brain.model_catalog as mc
+    import nexus.brain.model_catalog as mc
 
     monkeypatch.setattr(
         mc, "model_capabilities", lambda provider, model: {"vision": None, "tools": None}
@@ -186,7 +186,7 @@ def test_vision_stays_blind_when_the_server_declares_nothing(monkeypatch) -> Non
 def test_vision_believes_a_server_that_declares_image_input(monkeypatch) -> None:
     """Some servers DO publish ``architecture.input_modalities``; a user who
     runs a multimodal model there should not have to move to another card."""
-    import jarvis.brain.model_catalog as mc
+    import nexus.brain.model_catalog as mc
 
     monkeypatch.setattr(
         mc, "model_capabilities", lambda provider, model: {"vision": True, "tools": True}
@@ -211,7 +211,7 @@ def test_capability_flags_and_cost() -> None:
 def test_wizard_whitelists_the_optional_secret() -> None:
     """Saving the optional key from the app requires the wizard slot to exist
     (ALLOWED_SECRET_KEYS is derived from it)."""
-    from jarvis.setup.wizard import SECRETS
+    from nexus.setup.wizard import SECRETS
 
     spec = next(s for s in SECRETS if s.key == "local_openai_api_key")
     assert spec.env_fallback == "LOCAL_OPENAI_API_KEY"

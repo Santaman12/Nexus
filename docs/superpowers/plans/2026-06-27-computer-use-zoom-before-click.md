@@ -4,7 +4,7 @@
 
 **Goal:** Add an opt-in, default-off flag that runs the existing zoom-refine pass *before* the first Computer-Use click, so the model confirms or relocates the named target in a magnified live crop — and refuses to click when the target is not in the crop, catching wrong-element clicks.
 
-**Architecture:** Reuse the existing `_refine_click_point` zoom-refine machinery in `jarvis/harness/screenshot_only_loop.py`. The only behavioural change is a gate: the refine pass, today guarded `if clicked:` (retry-only), additionally runs on the first attempt when `[computer_use].zoom_before_click` is on and the click action carries a `target`. A new config field is threaded through `ComputerUseConfig` → `ComputerUseContext` (hot-reloadable) → the loop. No new machinery, no new dependency.
+**Architecture:** Reuse the existing `_refine_click_point` zoom-refine machinery in `nexus/harness/screenshot_only_loop.py`. The only behavioural change is a gate: the refine pass, today guarded `if clicked:` (retry-only), additionally runs on the first attempt when `[computer_use].zoom_before_click` is on and the click action carries a `target`. A new config field is threaded through `ComputerUseConfig` → `ComputerUseContext` (hot-reloadable) → the loop. No new machinery, no new dependency.
 
 **Tech Stack:** Python 3.11, Pydantic `BaseModel` config, `dataclass` context singleton, `pytest` (`asyncio_mode=auto`), repo fakes (no `unittest.mock`).
 
@@ -26,13 +26,13 @@
 This task makes the flag exist end-to-end — config field, context field, hot-reload registration, and factory threading — but nothing reads it yet. Deliverable: the flag parses, defaults off, reaches the live context, and is hot-reloadable.
 
 **Files:**
-- Modify: `jarvis/core/config.py:1393` (add field to `ComputerUseConfig`)
-- Modify: `jarvis/harness/computer_use_context.py:48` (add field to `ComputerUseContext`) and `:198-209` (add to `_RELOADABLE_FIELDS`)
-- Modify: `jarvis/brain/factory.py:1009` (thread the flag into the context)
+- Modify: `nexus/core/config.py:1393` (add field to `ComputerUseConfig`)
+- Modify: `nexus/harness/computer_use_context.py:48` (add field to `ComputerUseContext`) and `:198-209` (add to `_RELOADABLE_FIELDS`)
+- Modify: `nexus/brain/factory.py:1009` (thread the flag into the context)
 - Test: `tests/unit/harness/test_cu_zoom_before_click_config.py` (new file)
 
 **Interfaces:**
-- Produces: `ComputerUseConfig.zoom_before_click: bool` (default `False`); `ComputerUseContext.zoom_before_click: bool` (default `False`); `"zoom_before_click"` present in `jarvis.harness.computer_use_context._RELOADABLE_FIELDS`.
+- Produces: `ComputerUseConfig.zoom_before_click: bool` (default `False`); `ComputerUseContext.zoom_before_click: bool` (default `False`); `"zoom_before_click"` present in `nexus.harness.computer_use_context._RELOADABLE_FIELDS`.
 - Consumes: nothing from other tasks.
 
 - [ ] **Step 1: Write the failing test**
@@ -43,8 +43,8 @@ Create `tests/unit/harness/test_cu_zoom_before_click_config.py`:
 """Plumbing tests for the opt-in [computer_use].zoom_before_click flag."""
 from __future__ import annotations
 
-from jarvis.core.config import ComputerUseConfig
-from jarvis.harness.computer_use_context import (
+from nexus.core.config import ComputerUseConfig
+from nexus.harness.computer_use_context import (
     ComputerUseContext,
     _RELOADABLE_FIELDS,
 )
@@ -78,7 +78,7 @@ Expected: FAIL — `AttributeError`/`ValidationError` (field not defined) and th
 
 - [ ] **Step 3: Add the config field**
 
-In `jarvis/core/config.py`, immediately after `verify_after_each_step: bool = True` (line 1393), insert:
+In `nexus/core/config.py`, immediately after `verify_after_each_step: bool = True` (line 1393), insert:
 
 ```python
     # Proactively zoom-refine each click target BEFORE clicking (default OFF).
@@ -94,7 +94,7 @@ In `jarvis/core/config.py`, immediately after `verify_after_each_step: bool = Tr
 
 - [ ] **Step 4: Add the context field**
 
-In `jarvis/harness/computer_use_context.py`, immediately after `verify_after_each_step: bool = True` (line 48), insert:
+In `nexus/harness/computer_use_context.py`, immediately after `verify_after_each_step: bool = True` (line 48), insert:
 
 ```python
     # Proactive zoom-before-click (opt-in, default OFF). See
@@ -105,7 +105,7 @@ In `jarvis/harness/computer_use_context.py`, immediately after `verify_after_eac
 
 - [ ] **Step 5: Register the field for hot-reload**
 
-In `jarvis/harness/computer_use_context.py`, in the `_RELOADABLE_FIELDS` tuple (lines 198-209), add `"zoom_before_click",` after `"verify_after_each_step",`:
+In `nexus/harness/computer_use_context.py`, in the `_RELOADABLE_FIELDS` tuple (lines 198-209), add `"zoom_before_click",` after `"verify_after_each_step",`:
 
 ```python
 _RELOADABLE_FIELDS: tuple[str, ...] = (
@@ -125,7 +125,7 @@ _RELOADABLE_FIELDS: tuple[str, ...] = (
 
 - [ ] **Step 6: Thread the flag into the context at boot**
 
-In `jarvis/brain/factory.py`, in the `ComputerUseContext(...)` construction (around line 1009), after `verify_after_each_step=cu_cfg.verify_after_each_step,` add:
+In `nexus/brain/factory.py`, in the `ComputerUseContext(...)` construction (around line 1009), after `verify_after_each_step=cu_cfg.verify_after_each_step,` add:
 
 ```python
                 zoom_before_click=getattr(cu_cfg, "zoom_before_click", False),
@@ -138,14 +138,14 @@ Expected: PASS (4 passed).
 
 - [ ] **Step 8: Verify the factory edit by reading it back**
 
-Run: `git diff jarvis/brain/factory.py`
+Run: `git diff nexus/brain/factory.py`
 Expected: the diff shows exactly the one added `zoom_before_click=getattr(...)` line inside the `ComputerUseContext(...)` call, nothing else.
 
 - [ ] **Step 9: Commit (hunk-isolated)**
 
 ```bash
-git add jarvis/core/config.py jarvis/harness/computer_use_context.py jarvis/brain/factory.py tests/unit/harness/test_cu_zoom_before_click_config.py
-git commit -m "feat(cu): add opt-in zoom_before_click config+context flag (plumbing)" -- jarvis/core/config.py jarvis/harness/computer_use_context.py jarvis/brain/factory.py tests/unit/harness/test_cu_zoom_before_click_config.py
+git add nexus/core/config.py nexus/harness/computer_use_context.py nexus/brain/factory.py tests/unit/harness/test_cu_zoom_before_click_config.py
+git commit -m "feat(cu): add opt-in zoom_before_click config+context flag (plumbing)" -- nexus/core/config.py nexus/harness/computer_use_context.py nexus/brain/factory.py tests/unit/harness/test_cu_zoom_before_click_config.py
 ```
 
 ---
@@ -155,7 +155,7 @@ git commit -m "feat(cu): add opt-in zoom_before_click config+context flag (plumb
 Wire the flag into `_click_with_refine`: the existing refine pass additionally runs on the first attempt when `zoom_before_click` is on and the action has a `target`. All downstream verdict handling already exists (relocate → click; not-found + first-attempt + target → re-plan; failure → coarse click).
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py:2892-2904` (the gate inside `_click_with_refine`)
+- Modify: `nexus/harness/screenshot_only_loop.py:2892-2904` (the gate inside `_click_with_refine`)
 - Test: `tests/unit/harness/test_cu_click_refine.py` (extend: one fake-ctx param + five behaviour tests)
 
 **Interfaces:**
@@ -301,7 +301,7 @@ Expected: `test_zoom_off_*` and `test_zoom_on_without_target_*` and `test_zoom_o
 
 - [ ] **Step 4: Wire the proactive gate**
 
-In `jarvis/harness/screenshot_only_loop.py`, inside `_click_with_refine`, replace the top of the attempt loop (lines 2892-2904) — currently:
+In `nexus/harness/screenshot_only_loop.py`, inside `_click_with_refine`, replace the top of the attempt loop (lines 2892-2904) — currently:
 
 ```python
     for _attempt in range(_CLICK_MAX_ATTEMPTS):
@@ -363,8 +363,8 @@ Expected: PASS (no regression in `test_cu_uia_snap.py`, `test_cu_loop_robustness
 - [ ] **Step 7: Commit (hunk-isolated)**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_click_refine.py
-git commit -m "feat(cu): proactively zoom-refine before the first click when opted in" -- jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_click_refine.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_click_refine.py
+git commit -m "feat(cu): proactively zoom-refine before the first click when opted in" -- nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_click_refine.py
 ```
 
 ---

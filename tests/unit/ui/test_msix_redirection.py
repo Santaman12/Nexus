@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui import msix_redirection as mr
+from nexus.ui import msix_redirection as mr
 
 FAMILY = "PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0"
 
@@ -42,7 +42,7 @@ def _shadow(path: Path, roots: dict[str, Path], *, family: str | None = FAMILY):
 
 def test_start_menu_write_is_diverted_into_the_package_container(roots) -> None:
     """The bug: the launcher never reaches the folder the shell reads."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
 
     shadow = _shadow(lnk, roots)
 
@@ -54,29 +54,29 @@ def test_start_menu_write_is_diverted_into_the_package_container(roots) -> None:
         / "Windows"
         / "Start Menu"
         / "Programs"
-        / "Personal Jarvis.lnk"
+        / "Personal Nexus.lnk"
     )
     assert shadow == expected
 
 
 def test_local_appdata_is_redirected_too(roots) -> None:
-    target = roots["local"] / "PersonalJarvis" / "bin" / "PersonalJarvis.exe"
+    target = roots["local"] / "PersonalNexus" / "bin" / "PersonalJarvis.exe"
 
     shadow = _shadow(target, roots)
 
-    assert shadow == roots["cache"] / "Local" / "PersonalJarvis" / "bin" / ("PersonalJarvis.exe")
+    assert shadow == roots["cache"] / "Local" / "PersonalNexus" / "bin" / ("PersonalJarvis.exe")
 
 
 def test_an_unpackaged_interpreter_redirects_nothing(roots) -> None:
     """The ordinary python.org install must take the plain write path."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
 
     assert _shadow(lnk, roots, family=None) is None
 
 
 def test_the_desktop_is_not_redirected(tmp_path: Path, roots) -> None:
     """Why the Desktop icon kept working while the Start-Menu entry vanished."""
-    desktop = tmp_path / "Desktop" / "Personal Jarvis.lnk"
+    desktop = tmp_path / "Desktop" / "Personal Nexus.lnk"
 
     assert _shadow(desktop, roots) is None
 
@@ -92,7 +92,7 @@ def test_publish_moves_the_trapped_file_and_clears_the_shadow(
     roots, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The escape: file lands where the shell reads, container copy goes away."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
     shadow = _shadow(lnk, roots)
     assert shadow is not None
     shadow.parent.mkdir(parents=True)
@@ -120,7 +120,7 @@ def test_publish_reports_failure_when_the_file_stays_trapped(
     roots, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A launcher only the container can see must never count as installed."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
     shadow = _shadow(lnk, roots)
     assert shadow is not None
     shadow.parent.mkdir(parents=True)
@@ -135,7 +135,7 @@ def test_publish_reports_failure_when_the_file_stays_trapped(
 
 
 def test_publish_is_a_noop_without_redirection(roots, monkeypatch) -> None:
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
     monkeypatch.setattr(mr, "container_shadow_path", lambda p: None)
     monkeypatch.setattr(mr, "_run_helper", lambda *a, **k: pytest.fail("helper must not run"))
 
@@ -144,7 +144,7 @@ def test_publish_is_a_noop_without_redirection(roots, monkeypatch) -> None:
 
 def test_reveal_drops_a_stale_container_copy(roots, monkeypatch) -> None:
     """So the idempotence checks upstream see what the shell sees."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
     shadow = _shadow(lnk, roots)
     assert shadow is not None
     shadow.parent.mkdir(parents=True)
@@ -158,7 +158,7 @@ def test_reveal_drops_a_stale_container_copy(roots, monkeypatch) -> None:
 
 def test_remove_deletes_the_copy_the_user_actually_clicks(roots, monkeypatch) -> None:
     """An uninstall must not leave a launcher for a deleted install."""
-    lnk = roots["programs"] / "Personal Jarvis.lnk"
+    lnk = roots["programs"] / "Personal Nexus.lnk"
     lnk.write_bytes(b"real")
     shadow = _shadow(lnk, roots)
     assert shadow is not None
@@ -184,7 +184,7 @@ def test_remove_deletes_the_copy_the_user_actually_clicks(roots, monkeypatch) ->
 def test_helper_scripts_take_their_paths_from_the_environment() -> None:
     """A path holding a quote or a space must never become script."""
     for script in (mr._PUBLISH_SCRIPT, mr._REMOVE_SCRIPT):
-        assert "$env:JARVIS_MSIX_" in script
+        assert "$env:NEXUS_MSIX_" in script
     # Each script proves its own outcome from outside the container instead of
     # trusting that the command did not throw.
     assert "Test-Path" in mr._PUBLISH_SCRIPT

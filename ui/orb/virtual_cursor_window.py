@@ -1,8 +1,8 @@
-"""Tk render window for the "Jarvis virtual mouse".
+"""Tk render window for the "Nexus virtual mouse".
 
 A frameless, always-on-top, **click-through** window spanning the whole
 virtual desktop. While Computer-Use acts, the real OS cursor glides to each
-target (see ``jarvis/control/cursor_motion.py``) and this window paints a gold
+target (see ``nexus/control/cursor_motion.py``) and this window paints a gold
 halo that tracks it plus an expanding click pulse where it clicks — the same
 "you can watch what it does" affordance as the Claude-in-Chrome cursor.
 
@@ -31,7 +31,7 @@ import sys
 import threading
 import time
 
-from jarvis.overlay.virtual_cursor import pulse_state, set_virtual_cursor
+from nexus.overlay.virtual_cursor import pulse_state, set_virtual_cursor
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +285,7 @@ class TkVirtualCursor:
             self._origin = (left, top)
 
             root = tk.Tk()
-            root.title("JarvisVirtualCursor")
+            root.title("NexusVirtualCursor")
             root.overrideredirect(True)
             try:
                 root.tk.call("tk", "scaling", 1.0)  # 1:1 px, avoid DPI rescale

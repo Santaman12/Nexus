@@ -1,5 +1,5 @@
-from jarvis.marketplace import plugin_shared
-from jarvis.marketplace.plugin_loader import PluginToolLoader
+from nexus.marketplace import plugin_shared
+from nexus.marketplace.plugin_loader import PluginToolLoader
 
 
 class _FakeRegistry:

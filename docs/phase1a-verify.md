@@ -12,7 +12,7 @@ primary channel, desktop shell via pywebview, WebSocket event stream).
    ```
 2. Frontend Node deps:
    ```bash
-   cd jarvis/ui/web/frontend
+   cd nexus/ui/web/frontend
    npm install
    ```
 3. Build the frontend (production static build):
@@ -25,13 +25,13 @@ primary channel, desktop shell via pywebview, WebSocket event stream).
 ### 1. Backend Headless Mode
 
 ```bash
-python -m jarvis.ui.web.launcher --headless
+python -m nexus.ui.web.launcher --headless
 ```
 
-Expectation: log line `Jarvis-Backend läuft auf http://127.0.0.1:47821`  <!-- i18n-allow -->
+Expectation: log line `Nexus-Backend läuft auf http://127.0.0.1:47821`  <!-- i18n-allow -->
 
 - `curl http://127.0.0.1:47821/api/health` → `{"ok":true,"version":"0.1.0"}`
-- `curl http://127.0.0.1:47821/api/plugins` → all 7 plugin groups, incl. `jarvis.channel`
+- `curl http://127.0.0.1:47821/api/plugins` → all 7 plugin groups, incl. `nexus.channel`
 - `Ctrl+C` → clean shutdown, no tracebacks
 
 ### 2. Desktop Window with Static Build
@@ -39,7 +39,7 @@ Expectation: log line `Jarvis-Backend läuft auf http://127.0.0.1:47821`  <!-- i
 Beforehand: `python scripts/build_frontend.py`
 
 ```bash
-python -m jarvis.ui.web.launcher
+python -m nexus.ui.web.launcher
 ```
 
 Expectation:
@@ -50,15 +50,15 @@ Expectation:
 
 ### 3. Dev Mode with Vite HMR
 
-- Terminal A: `cd jarvis/ui/web/frontend && npm run dev`
-- Terminal B: `python -m jarvis.ui.web.launcher --dev`
+- Terminal A: `cd nexus/ui/web/frontend && npm run dev`
+- Terminal B: `python -m nexus.ui.web.launcher --dev`
 
 Expectation: window shows the Vite dev UI, HMR works (edit in .tsx immediately visible).
 
 ### 4. Single-Instance Lock
 
-Start `python -m jarvis.ui.web.launcher` twice in a row.
-The second invocation must abort with exit code `3` and the message `Jarvis läuft bereits.` (Jarvis is already running.)  <!-- i18n-allow -->
+Start `python -m nexus.ui.web.launcher` twice in a row.
+The second invocation must abort with exit code `3` and the message `Nexus läuft bereits.` (Nexus is already running.)  <!-- i18n-allow -->
 
 ### 5. WebSocket Event Echo in the Browser
 
@@ -68,7 +68,7 @@ EventTimeline shows the new event in under 1 second.
 ### 6. Plugin Registry in the Admin Panel
 
 Admin panel tab "Plugins" shows all 7 plugin groups including
-`jarvis.channel` with the `web` entry.
+`nexus.channel` with the `web` entry.
 
 ### 7. Dark-Mode Toggle
 
@@ -87,8 +87,8 @@ deps / plugins are not installed; no `FAILED` or `ERROR`).
 
 ## Known Open Points
 
-- `python -m jarvis` (without the submodule path) still starts the old tray path
-  from Phase 0. The integration into `jarvis/__main__.py` happens in a
+- `python -m nexus` (without the submodule path) still starts the old tray path
+  from Phase 0. The integration into `nexus/__main__.py` happens in a
   later merge turn, as soon as Phase 1b (Voice) is finished in parallel.
 - The pywebview window start cannot be automated headlessly —
   points 2 and 3 of the checklist must be verified manually.

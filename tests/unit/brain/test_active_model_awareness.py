@@ -1,6 +1,6 @@
 """The active brain provider/model must reach the system prompt.
 
-User mandate 2026-06-20 (voice session 15:15): Jarvis kept hallucinating that
+User mandate 2026-06-20 (voice session 15:15): Nexus kept hallucinating that
 it was "Gemini" when asked which provider was active — even though Grok was the
 live provider that actually answered the turn (sessions.db: provider=grok,
 tool_calls=[]). Root cause: ``_build_system_prompt`` never told the answering
@@ -13,15 +13,15 @@ prompt as an authoritative, anti-guessing infrastructure fact.
 """
 from __future__ import annotations
 
-from jarvis.brain.manager import (
+from nexus.brain.manager import (
     BrainManager,
     _provider_display_name,
     _provider_identity_directive,
 )
-from jarvis.core.config import load_config
+from nexus.core.config import load_config
 
 
-def _manager(*, wake_phrase: str = "Hey Jarvis") -> BrainManager:
+def _manager(*, wake_phrase: str = "Hey Nexus") -> BrainManager:
     """A BrainManager with __init__ bypassed — only the attrs the prompt needs."""
     m = BrainManager.__new__(BrainManager)
     m._soul = None
@@ -65,7 +65,7 @@ def test_display_name_unknown_provider_falls_back_readably() -> None:
 
 
 def test_identity_directive_names_provider_and_model() -> None:
-    d = _provider_identity_directive("grok", "grok-4.3", "Jarvis")
+    d = _provider_identity_directive("grok", "grok-4.3", "Nexus")
     assert "Grok" in d
     assert "grok-4.3" in d
     # Must instruct against guessing / defaulting to Gemini.

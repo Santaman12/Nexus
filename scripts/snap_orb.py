@@ -1,6 +1,6 @@
 """Capture the bottom-right corner of every monitor to prove the orb is
 visible. Run AFTER verify_orb_appears.py spawns the orb (or while the
-real Jarvis is running with the orb shown).
+real Nexus is running with the orb shown).
 
 Output files land in ``data/orb-snapshots/`` so they don't pollute the
 repo root.

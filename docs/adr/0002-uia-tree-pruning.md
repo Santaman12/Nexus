@@ -34,7 +34,7 @@ Serialized format: compact, one node = `{"r":"Button","n":"Save","id":"btnSave",
 
 + Token budget per observation ~3k–5k instead of 60k → the CU loop becomes economically viable.
 + Deterministic, no ML training needed.
-+ The pruning stages are independently configurable in `jarvis.toml:[vision.pruning]`.
++ The pruning stages are independently configurable in `nexus.toml:[vision.pruning]`.
 - False negatives: very deep, rarely used controls (e.g. 8 levels deep in a TreeView) are missed. Mitigation: if the LLM says "I don't see the element I'm looking for", the depth limit temporarily goes to 10 (one retry pass).
 - Dependency on `pywinauto.uia_element_info.UIAElementInfo` — the alternative `uiautomation` package is NOT needed in `requirements`, but might be more robust for modern WinUI3 apps. Worth keeping an eye on.
 

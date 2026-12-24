@@ -40,8 +40,8 @@ class _Renderer:
         return Image.new("RGB", (4, 4), "magenta")
 
 
-def test_jarvisbar_frame_binds_photo_to_its_overlay_root(monkeypatch) -> None:
-    from jarvis.ui.jarvisbar.overlay import JarvisBarOverlay
+def test_nexusbar_frame_binds_photo_to_its_overlay_root(monkeypatch) -> None:
+    from nexus.ui.nexusbar.overlay import NexusBarOverlay
 
     root = _Root()
     canvas = _Canvas()
@@ -53,9 +53,9 @@ def test_jarvisbar_frame_binds_photo_to_its_overlay_root(monkeypatch) -> None:
         return object()
 
     monkeypatch.setattr(ImageTk, "PhotoImage", _photo)
-    monkeypatch.setattr("jarvis.audio.level_tap.playback_active", lambda: False)
+    monkeypatch.setattr("nexus.audio.level_tap.playback_active", lambda: False)
 
-    bar = JarvisBarOverlay.__new__(JarvisBarOverlay)
+    bar = NexusBarOverlay.__new__(NexusBarOverlay)
     bar._running = True
     bar._root = root
     bar._canvas = canvas

@@ -1,6 +1,6 @@
 """Tests for the Contacts section REST endpoints (CRUD + validation).
 
-Contract (see jarvis/ui/web/contacts_routes.py):
+Contract (see nexus/ui/web/contacts_routes.py):
 - GET    /api/contacts          → {"contacts": [summary, ...]} sorted by name.
 - GET    /api/contacts/{slug}   → full contact dict, or 404.
 - POST   /api/contacts          → create one (server derives slug); returns full (201).
@@ -34,7 +34,7 @@ def _isolate_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _client() -> TestClient:
-    from jarvis.ui.web.contacts_routes import router
+    from nexus.ui.web.contacts_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -208,7 +208,7 @@ def test_changes_persist_across_fresh_app(client: TestClient) -> None:
 
 def test_store_file_is_written_under_data_dir(client: TestClient, tmp_path: Path) -> None:
     created = _make(client, name="On Disk")
-    md = tmp_path / "Jarvis" / "data" / "contacts" / f"{created['slug']}.md"
+    md = tmp_path / "Nexus" / "data" / "contacts" / f"{created['slug']}.md"
     assert md.is_file()
 
 

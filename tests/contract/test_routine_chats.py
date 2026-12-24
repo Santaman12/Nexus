@@ -4,11 +4,11 @@ import asyncio
 
 import pytest
 
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.society.routine_runner import run_owned_routine
-from jarvis.society.routines import build_task_spec
-from jarvis.tasks.runner import _owner_blocks_fallback
-from jarvis.tasks.store import TaskStore
+from nexus.agent_chat.store import AgentChatStore
+from nexus.society.routine_runner import run_owned_routine
+from nexus.society.routines import build_task_spec
+from nexus.tasks.runner import _owner_blocks_fallback
+from nexus.tasks.store import TaskStore
 from tests.contract.test_society_continuity import world as world
 
 

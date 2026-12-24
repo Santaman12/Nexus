@@ -11,10 +11,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.agent_chat import generated_images as images
-from jarvis.agent_chat import runner_cli as rc
-from jarvis.missions.standalone_run import read_marker
-from jarvis.ui.web.outputs_routes import router
+from nexus.agent_chat import generated_images as images
+from nexus.agent_chat import runner_cli as rc
+from nexus.missions.standalone_run import read_marker
+from nexus.ui.web.outputs_routes import router
 from tests.unit.agent_chat.test_ide_cli_seats import _turn
 
 THREAD = "a2d21c42-3c21-4bde-b602-a8a3dc99440a"
@@ -122,7 +122,7 @@ def test_cli_pump_delivers_native_image_or_reports_delivery_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes | None
 ) -> None:
     home, root = tmp_path / "seat", tmp_path / "outputs"
-    monkeypatch.setenv("JARVIS_ISOLATION_ROOT", str(root))
+    monkeypatch.setenv("NEXUS_ISOLATION_ROOT", str(root))
     target = home / "generated_images" / THREAD / "native.png"
     started = {"type": "thread.started", "thread_id": THREAD}
     # An actual lightweight subprocess writes the file without an image event,

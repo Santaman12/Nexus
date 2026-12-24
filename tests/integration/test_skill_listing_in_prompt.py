@@ -1,7 +1,7 @@
 """Integration tests for AVAILABLE SKILLS injection into BrainManager system prompt.
 
 Skills-Brain-Integration (Track B): the Markdown section produced by
-``jarvis.skills.prompt_injection.render_available_skills_section`` must
+``nexus.skills.prompt_injection.render_available_skills_section`` must
 land in the assembled system prompt that ``BrainManager._build_system_prompt``
 returns — when (and only when) a process-wide ``SkillContext`` is set.
 
@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import (
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import (
     SkillContext,
     set_skill_context,
 )
@@ -74,7 +74,7 @@ def _reset_skill_context() -> Iterator[None]:
 
 def _make_brain_manager() -> BrainManager:
     """BrainManager with no memory — minimal harness for prompt tests."""
-    return BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
+    return BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
 
 
 def test_skill_section_present_in_prompt_when_context_set(tmp_path: Path) -> None:
@@ -131,7 +131,7 @@ def test_skill_section_failure_doesnt_crash_prompt(
 
     # Patch at the module the manager imports from (lazy import inside
     # _build_system_prompt resolves to this attribute).
-    import jarvis.skills.prompt_injection as pi_mod
+    import nexus.skills.prompt_injection as pi_mod
 
     monkeypatch.setattr(pi_mod, "render_available_skills_section", _boom)
 

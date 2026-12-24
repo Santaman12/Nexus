@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import device, recents
-from jarvis.agentic_ide.folders import search_folders
+from nexus.agentic_ide import device, recents
+from nexus.agentic_ide.folders import search_folders
 
 
 @pytest.fixture

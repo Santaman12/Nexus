@@ -4,7 +4,7 @@ Live bug 2026-06-01: a voice vision question ("Was ist das hier?") triggers a
 Gemini tool-use loop (large image upload + context-cache build + function_call
 + tool execution). The whole turn legitimately exceeds the old 25 s TOTAL
 wall-clock cap, so ``asyncio.wait_for`` cancelled the in-flight turn mid-work
-and spoke "That took too long, say it again" — Jarvis looked lazy while it was
+and spoke "That took too long, say it again" — Nexus looked lazy while it was
 actually still working.
 
 Root cause: a single wall-clock cap cannot tell a genuinely STALLED provider
@@ -20,7 +20,7 @@ import time
 
 import pytest
 
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _make_pipeline(*, stall: float, ceiling: float, poll: float) -> SpeechPipeline:

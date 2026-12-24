@@ -1,8 +1,8 @@
 import click
 import pytest
 
-from jarvis.cli_ctl import dynamic
-from jarvis.cli_ctl.dynamic import _clean_name
+from nexus.cli_ctl import dynamic
+from nexus.cli_ctl.dynamic import _clean_name
 
 
 @pytest.mark.parametrize(
@@ -102,7 +102,7 @@ def test_route_timeout_metadata_and_cli_override_reach_runner():
                 "post": {
                     "tags": ["wiki"],
                     "operationId": "backfill_wiki",
-                    "x-jarvis-timeout-seconds": 21600,
+                    "x-nexus-timeout-seconds": 21600,
                 }
             }
         },

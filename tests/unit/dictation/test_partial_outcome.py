@@ -30,16 +30,16 @@ from typing import Any
 
 import pytest
 
-import jarvis.speech.pipeline as pipeline_mod
-from jarvis.core.config import DictationConfig
-from jarvis.core.events import DictationCompleted
-from jarvis.dictation.insert import InsertResult
-from jarvis.dictation.outcomes import (
+import nexus.speech.pipeline as pipeline_mod
+from nexus.core.config import DictationConfig
+from nexus.core.events import DictationCompleted
+from nexus.dictation.insert import InsertResult
+from nexus.dictation.outcomes import (
     DICTATION_OUTCOMES,
     RECOVERABLE_OUTCOMES,
     is_recoverable,
 )
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 def _pipeline(

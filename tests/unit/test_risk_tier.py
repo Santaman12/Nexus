@@ -5,12 +5,12 @@ import logging
 
 import pytest
 
-from jarvis.core.config import (
+from nexus.core.config import (
     SafetyBlacklistConfig,
     SafetyConfig,
     SafetyWhitelistConfig,
 )
-from jarvis.safety.risk_tier import ActionBlocked, RiskTierEvaluator
+from nexus.safety.risk_tier import ActionBlocked, RiskTierEvaluator
 
 
 class _StubTool:
@@ -118,7 +118,7 @@ def test_needs_confirmation_whitelist_skips():
 # ----------------------------------------------------------------------
 # Per-action risk (forensic 2026-06-19, session dc533e39): a read-only
 # ``gmail action=list_messages`` (the morning-routine "check unread mail"
-# step) was forced through the ask-tier confirmation and Jarvis spoke
+# step) was forced through the ask-tier confirmation and Nexus spoke
 # "Do you really want me to send the email?" for a calendar question. The
 # whole gmail tool declared risk_tier="ask" and ``evaluate`` only ever
 # looked at ``tool.risk_tier``, never at the action. A tool may now expose

@@ -6,7 +6,7 @@
 
 **Architecture:** A new `plugin-tools` virtual-loader expands every *connected* plugin into in-process `MCPToolAdapter` tools (real `MCPClient` connections). It rides the exact same shared-registry + `BrainToolsChanged` machinery `cli-tools` already uses, so connecting a plugin re-expands the live brain with no restart. Usage cards (markdown + frontmatter) supply per-plugin guidance and relevance keywords. Reads run inline in the turn; heavy jobs stay on `spawn-worker`.
 
-**Tech Stack:** Python 3.11, asyncio, the in-repo `jarvis/mcp/` MCP client, `jarvis/marketplace/` catalog+keyring, pytest (asyncio_mode=auto), `tests/fakes/`.
+**Tech Stack:** Python 3.11, asyncio, the in-repo `nexus/mcp/` MCP client, `nexus/marketplace/` catalog+keyring, pytest (asyncio_mode=auto), `tests/fakes/`.
 
 **Spec:** `docs/superpowers/specs/2026-06-01-live-plugin-tools-design.md`
 
@@ -15,7 +15,7 @@
 ## Conventions (read once)
 
 - **All artifacts English** (code, comments, tests, commit messages) — CLAUDE.md Output-Language policy.
-- Run tests with the **Jarvis Python**, not a venv: `& "C:\Program Files\Python311\python.exe" -m pytest …` (memory: pytest-venv ≠ Jarvis-Python). If a plain `pytest` works in your shell, fine — just confirm the same interpreter that imports `jarvis`.
+- Run tests with the **Nexus Python**, not a venv: `& "C:\Program Files\Python311\python.exe" -m pytest …` (memory: pytest-venv ≠ Nexus-Python). If a plain `pytest` works in your shell, fine — just confirm the same interpreter that imports `nexus`.
 - After editing `pyproject.toml` entry-points: `pip install -e . --no-deps` (BUG-006/014).
 - Subprocess hygiene is handled inside `MCPClient` already; do not add new `subprocess` calls.
 - Commit after every green step. Never `git add -A` — add the exact files (memory: save-to-github).
@@ -23,23 +23,23 @@
 ## File Structure
 
 **Create:**
-- `jarvis/marketplace/plugin_mcp.py` — pure: map a connected `PluginSpec` + `Tokens` → `(MCPServerSpec, env_overrides)`.
-- `jarvis/marketplace/plugin_registry.py` — `PluginToolRegistry`: bootstrap connected plugins into live `MCPClient`s + `MCPToolAdapter`s; `active_tools()`; `refresh_plugin()`; publishes `BrainToolsChanged`. Mirror of `jarvis/clis/registry.py`.
-- `jarvis/marketplace/plugin_shared.py` — module-global `get/set_active_plugin_registry`. Mirror of `jarvis/clis/shared.py`.
-- `jarvis/marketplace/plugin_loader.py` — `PluginToolLoader` virtual loader. Mirror of `jarvis/clis/loader.py`.
-- `jarvis/marketplace/usage_cards/__init__.py` + `jarvis/marketplace/usage_cards/loader.py` — usage-card load + parse (frontmatter).
-- `jarvis/marketplace/usage_cards/google-calendar.md` (+ later: github.md, notion.md, …).
+- `nexus/marketplace/plugin_mcp.py` — pure: map a connected `PluginSpec` + `Tokens` → `(MCPServerSpec, env_overrides)`.
+- `nexus/marketplace/plugin_registry.py` — `PluginToolRegistry`: bootstrap connected plugins into live `MCPClient`s + `MCPToolAdapter`s; `active_tools()`; `refresh_plugin()`; publishes `BrainToolsChanged`. Mirror of `nexus/clis/registry.py`.
+- `nexus/marketplace/plugin_shared.py` — module-global `get/set_active_plugin_registry`. Mirror of `nexus/clis/shared.py`.
+- `nexus/marketplace/plugin_loader.py` — `PluginToolLoader` virtual loader. Mirror of `nexus/clis/loader.py`.
+- `nexus/marketplace/usage_cards/__init__.py` + `nexus/marketplace/usage_cards/loader.py` — usage-card load + parse (frontmatter).
+- `nexus/marketplace/usage_cards/google-calendar.md` (+ later: github.md, notion.md, …).
 - Tests under `tests/unit/marketplace/` and `tests/integration/marketplace/`.
 
 **Modify:**
 - `pyproject.toml` — add entry-point `plugin-tools` (near `cli-tools`, line ~232).
-- `jarvis/brain/factory.py` — add `"plugin-tools"` to `ROUTER_TOOLS` (the frozenset at line 40).
-- `jarvis/ui/web/server.py` — construct + background-bootstrap `PluginToolRegistry`, publish via `set_active_plugin_registry` (mirror the CLI registry bootstrap).
-- `jarvis/ui/web/marketplace_routes.py` — call `refresh_plugin()` after a successful connect (pat + oauth) and after disconnect (DELETE).
-- `data/plugin_catalog.json` (or `jarvis/marketplace/seed_catalog.json`) — add the Google Calendar entry with its `mcp_server` spec (Wave 1) and update existing plugins' `mcp_server` if needed (Wave 3).
-- `jarvis/brain/manager.py` — Wave 2: relevance filter in the per-turn tool assembly; Wave 3: usage-card prompt injection.
-- `jarvis/brain/router.py` — Wave 4: system-prompt framing for inline-read-vs-delegate.
-- `jarvis/ui/web/frontend/src/views/PluginsView.tsx` — Wave 4: "live-callable" badge.
+- `nexus/brain/factory.py` — add `"plugin-tools"` to `ROUTER_TOOLS` (the frozenset at line 40).
+- `nexus/ui/web/server.py` — construct + background-bootstrap `PluginToolRegistry`, publish via `set_active_plugin_registry` (mirror the CLI registry bootstrap).
+- `nexus/ui/web/marketplace_routes.py` — call `refresh_plugin()` after a successful connect (pat + oauth) and after disconnect (DELETE).
+- `data/plugin_catalog.json` (or `nexus/marketplace/seed_catalog.json`) — add the Google Calendar entry with its `mcp_server` spec (Wave 1) and update existing plugins' `mcp_server` if needed (Wave 3).
+- `nexus/brain/manager.py` — Wave 2: relevance filter in the per-turn tool assembly; Wave 3: usage-card prompt injection.
+- `nexus/brain/router.py` — Wave 4: system-prompt framing for inline-read-vs-delegate.
+- `nexus/ui/web/frontend/src/views/PluginsView.tsx` — Wave 4: "live-callable" badge.
 
 ---
 
@@ -50,7 +50,7 @@ After Wave 1, a connected plugin's tools appear in the live router surface with 
 ### Task 1.1: Plugin → MCPServerSpec resolver (pure)
 
 **Files:**
-- Create: `jarvis/marketplace/plugin_mcp.py`
+- Create: `nexus/marketplace/plugin_mcp.py`
 - Test: `tests/unit/marketplace/test_plugin_mcp.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -59,9 +59,9 @@ After Wave 1, a connected plugin's tools appear in the live router surface with 
 # tests/unit/marketplace/test_plugin_mcp.py
 """plugin_to_mcp_server_spec maps a connected plugin's mcp_server dict + token
 into the in-process MCPServerSpec the MCPClient consumes."""
-from jarvis.marketplace.plugin_mcp import plugin_to_mcp_server_spec
-from jarvis.marketplace.catalog import PluginSpec
-from jarvis.marketplace.token_store import Tokens
+from nexus.marketplace.plugin_mcp import plugin_to_mcp_server_spec
+from nexus.marketplace.catalog import PluginSpec
+from nexus.marketplace.token_store import Tokens
 
 
 def _spec(mcp_server) -> PluginSpec:
@@ -119,26 +119,26 @@ def test_no_mcp_server_returns_none():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/marketplace/test_plugin_mcp.py -v`
-Expected: FAIL with `ModuleNotFoundError: jarvis.marketplace.plugin_mcp`
+Expected: FAIL with `ModuleNotFoundError: nexus.marketplace.plugin_mcp`
 
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# jarvis/marketplace/plugin_mcp.py
+# nexus/marketplace/plugin_mcp.py
 """Map a connected Marketplace plugin into the in-process MCPServerSpec.
 
 This is the live-brain analogue of marketplace.mcp_bridge (which targets the
-claude-cli worker). Here we build a jarvis.mcp.MCPServerSpec + env_overrides
+claude-cli worker). Here we build a nexus.mcp.MCPServerSpec + env_overrides
 so an in-process MCPClient can connect and expose the plugin's tools to the
 router-brain directly. Token placeholders reuse mcp_bridge's resolver so the
 two paths stay byte-identical on placeholder semantics.
 """
 from __future__ import annotations
 
-from jarvis.marketplace.catalog import PluginSpec
-from jarvis.marketplace.mcp_bridge import _resolve_placeholders, _token_replacements
-from jarvis.marketplace.token_store import Tokens
-from jarvis.mcp.registry import MCPServerSpec
+from nexus.marketplace.catalog import PluginSpec
+from nexus.marketplace.mcp_bridge import _resolve_placeholders, _token_replacements
+from nexus.marketplace.token_store import Tokens
+from nexus.mcp.registry import MCPServerSpec
 
 
 def plugin_to_mcp_server_spec(
@@ -207,7 +207,7 @@ Expected: PASS (4 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_mcp.py tests/unit/marketplace/test_plugin_mcp.py
+git add nexus/marketplace/plugin_mcp.py tests/unit/marketplace/test_plugin_mcp.py
 git commit -m "feat(marketplace): plugin->MCPServerSpec resolver for in-process bridge"
 ```
 
@@ -216,10 +216,10 @@ git commit -m "feat(marketplace): plugin->MCPServerSpec resolver for in-process 
 ### Task 1.2: `PluginToolRegistry` — bootstrap connected plugins into live tools
 
 **Files:**
-- Create: `jarvis/marketplace/plugin_registry.py`
+- Create: `nexus/marketplace/plugin_registry.py`
 - Test: `tests/unit/marketplace/test_plugin_registry.py`
 
-This mirrors `jarvis/clis/registry.py`: a `bootstrap()` that builds tool instances for connected plugins and publishes `BrainToolsChanged`, an `active_tools()`, and a `refresh_plugin()` for connect/disconnect. `MCPClient.start()` is injected via a factory so tests use a fake (no network).
+This mirrors `nexus/clis/registry.py`: a `bootstrap()` that builds tool instances for connected plugins and publishes `BrainToolsChanged`, an `active_tools()`, and a `refresh_plugin()` for connect/disconnect. `MCPClient.start()` is injected via a factory so tests use a fake (no network).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -227,9 +227,9 @@ This mirrors `jarvis/clis/registry.py`: a `bootstrap()` that builds tool instanc
 # tests/unit/marketplace/test_plugin_registry.py
 import pytest
 
-from jarvis.marketplace.catalog import PluginCatalog, PluginSpec
-from jarvis.marketplace.plugin_registry import PluginToolRegistry
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.catalog import PluginCatalog, PluginSpec
+from nexus.marketplace.plugin_registry import PluginToolRegistry
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 def _calendar_plugin() -> PluginSpec:
@@ -244,7 +244,7 @@ def _calendar_plugin() -> PluginSpec:
 
 
 class _FakeClient:
-    """Stands in for jarvis.mcp.MCPClient — no network."""
+    """Stands in for nexus.mcp.MCPClient — no network."""
     def __init__(self, spec, env_overrides=None):
         self.spec = spec
         self._tools = [{"name": "list_events", "description": "List events", "inputSchema": {}}]
@@ -306,15 +306,15 @@ async def test_refresh_plugin_disconnect_removes_tools():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/unit/marketplace/test_plugin_registry.py -v`
-Expected: FAIL with `ModuleNotFoundError: jarvis.marketplace.plugin_registry`
+Expected: FAIL with `ModuleNotFoundError: nexus.marketplace.plugin_registry`
 
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# jarvis/marketplace/plugin_registry.py
+# nexus/marketplace/plugin_registry.py
 """PluginToolRegistry — connected Marketplace plugins as live in-process tools.
 
-Mirror of jarvis/clis/registry.py for MCP plugins. bootstrap() opens an
+Mirror of nexus/clis/registry.py for MCP plugins. bootstrap() opens an
 in-process MCPClient per connected plugin, wraps each server tool in an
 MCPToolAdapter (which already runs the risk-tier flow + capability
 registration), and publishes BrainToolsChanged so the live brain re-expands.
@@ -330,11 +330,11 @@ import asyncio
 import logging
 from typing import Any, Callable
 
-from jarvis.marketplace.catalog import PluginCatalog, PluginSpec
-from jarvis.marketplace.catalog_data import load_catalog
-from jarvis.marketplace.plugin_mcp import plugin_to_mcp_server_spec
-from jarvis.marketplace.token_store import TokenStore
-from jarvis.mcp.adapter import MCPToolAdapter
+from nexus.marketplace.catalog import PluginCatalog, PluginSpec
+from nexus.marketplace.catalog_data import load_catalog
+from nexus.marketplace.plugin_mcp import plugin_to_mcp_server_spec
+from nexus.marketplace.token_store import TokenStore
+from nexus.mcp.adapter import MCPToolAdapter
 
 log = logging.getLogger(__name__)
 
@@ -429,7 +429,7 @@ class PluginToolRegistry:
     async def _publish_brain_tools_changed(self, plugin_id: str, connected: bool) -> None:
         if self._bus is None:
             return
-        from jarvis.core.events import BrainToolsChanged
+        from nexus.core.events import BrainToolsChanged
 
         verb = "plugin_connected" if connected else "plugin_disconnected"
         event = BrainToolsChanged(
@@ -446,7 +446,7 @@ class PluginToolRegistry:
 
 
 def _default_client_factory(spec: Any, *, env_overrides: dict[str, str] | None = None) -> Any:
-    from jarvis.mcp.client import MCPClient
+    from nexus.mcp.client import MCPClient
 
     return MCPClient(spec, env_overrides=env_overrides)
 
@@ -462,7 +462,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_registry.py tests/unit/marketplace/test_plugin_registry.py
+git add nexus/marketplace/plugin_registry.py tests/unit/marketplace/test_plugin_registry.py
 git commit -m "feat(marketplace): PluginToolRegistry bridges connected plugins into live tools"
 ```
 
@@ -471,16 +471,16 @@ git commit -m "feat(marketplace): PluginToolRegistry bridges connected plugins i
 ### Task 1.3: Shared registry + `PluginToolLoader` virtual loader
 
 **Files:**
-- Create: `jarvis/marketplace/plugin_shared.py`
-- Create: `jarvis/marketplace/plugin_loader.py`
+- Create: `nexus/marketplace/plugin_shared.py`
+- Create: `nexus/marketplace/plugin_loader.py`
 - Test: `tests/unit/marketplace/test_plugin_loader.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_plugin_loader.py
-from jarvis.marketplace import plugin_shared
-from jarvis.marketplace.plugin_loader import PluginToolLoader
+from nexus.marketplace import plugin_shared
+from nexus.marketplace.plugin_loader import PluginToolLoader
 
 
 class _FakeRegistry:
@@ -515,8 +515,8 @@ Expected: FAIL with `ModuleNotFoundError`
 - [ ] **Step 3: Write both modules**
 
 ```python
-# jarvis/marketplace/plugin_shared.py
-"""Shared handle to the active PluginToolRegistry (mirror of jarvis.clis.shared).
+# nexus/marketplace/plugin_shared.py
+"""Shared handle to the active PluginToolRegistry (mirror of nexus.clis.shared).
 
 The UI server constructs the registry, bootstraps it, and publishes it here so
 the brain loader and the marketplace routes see the SAME instance on the SAME
@@ -539,12 +539,12 @@ def get_active_plugin_registry() -> Any:
 ```
 
 ```python
-# jarvis/marketplace/plugin_loader.py
+# nexus/marketplace/plugin_loader.py
 """PluginToolLoader — the single static entry point for the plugin tool slot.
 
-Registered once in pyproject.toml: plugin-tools = jarvis.marketplace.plugin_loader:PluginToolLoader.
+Registered once in pyproject.toml: plugin-tools = nexus.marketplace.plugin_loader:PluginToolLoader.
 The brain factory recognises is_virtual_loader=True and calls expand() -> list[Tool].
-Mirror of jarvis/clis/loader.py: it returns the active tools of the shared
+Mirror of nexus/clis/loader.py: it returns the active tools of the shared
 PluginToolRegistry, or [] when none is published yet (the BrainToolsChanged
 live-reload re-runs expand() once bootstrap finishes / a plugin connects).
 """
@@ -553,7 +553,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from jarvis.core.protocols import ExecutionContext, ToolResult
+from nexus.core.protocols import ExecutionContext, ToolResult
 
 log = logging.getLogger(__name__)
 
@@ -571,7 +571,7 @@ class PluginToolLoader:
 
     def expand(self) -> list[Any]:
         try:
-            from jarvis.marketplace.plugin_shared import get_active_plugin_registry
+            from nexus.marketplace.plugin_shared import get_active_plugin_registry
 
             registry = get_active_plugin_registry()
         except Exception as exc:  # noqa: BLE001
@@ -604,7 +604,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_shared.py jarvis/marketplace/plugin_loader.py tests/unit/marketplace/test_plugin_loader.py
+git add nexus/marketplace/plugin_shared.py nexus/marketplace/plugin_loader.py tests/unit/marketplace/test_plugin_loader.py
 git commit -m "feat(marketplace): PluginToolLoader virtual loader + shared registry handle"
 ```
 
@@ -614,7 +614,7 @@ git commit -m "feat(marketplace): PluginToolLoader virtual loader + shared regis
 
 **Files:**
 - Modify: `pyproject.toml` (entry-points, line ~232)
-- Modify: `jarvis/brain/factory.py` (ROUTER_TOOLS frozenset, line 40)
+- Modify: `nexus/brain/factory.py` (ROUTER_TOOLS frozenset, line 40)
 - Test: `tests/unit/brain/test_routing.py` (extend the existing ROUTER_TOOLS test)
 
 - [ ] **Step 1: Write the failing test** (append to the routing test file)
@@ -622,7 +622,7 @@ git commit -m "feat(marketplace): PluginToolLoader virtual loader + shared regis
 ```python
 # tests/unit/brain/test_routing.py  (add this test)
 def test_plugin_tools_in_router_set():
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
     assert "plugin-tools" in ROUTER_TOOLS
 ```
 
@@ -633,7 +633,7 @@ Expected: FAIL (`plugin-tools` not in set)
 
 - [ ] **Step 3: Edit the two files**
 
-In `jarvis/brain/factory.py`, inside the `ROUTER_TOOLS = frozenset({ … })` block, add after `"cli-tools",`:
+In `nexus/brain/factory.py`, inside the `ROUTER_TOOLS = frozenset({ … })` block, add after `"cli-tools",`:
 
 ```python
     # Marketplace plugins as live brain tools (2026-06-01). Virtual loader,
@@ -643,10 +643,10 @@ In `jarvis/brain/factory.py`, inside the `ROUTER_TOOLS = frozenset({ … })` blo
     "plugin-tools",
 ```
 
-In `pyproject.toml`, under `[project.entry-points."jarvis.tool"]`, after the `cli-tools = …` line (~232):
+In `pyproject.toml`, under `[project.entry-points."nexus.tool"]`, after the `cli-tools = …` line (~232):
 
 ```toml
-plugin-tools = "jarvis.marketplace.plugin_loader:PluginToolLoader"
+plugin-tools = "nexus.marketplace.plugin_loader:PluginToolLoader"
 ```
 
 - [ ] **Step 4: Re-install editable + run test**
@@ -667,7 +667,7 @@ from importlib.metadata import entry_points
 
 
 def test_plugin_tools_entry_point_registered():
-    eps = {ep.name: ep for ep in entry_points(group="jarvis.tool")}
+    eps = {ep.name: ep for ep in entry_points(group="nexus.tool")}
     assert "plugin-tools" in eps
     cls = eps["plugin-tools"].load()
     assert getattr(cls(), "is_virtual_loader", False) is True
@@ -679,7 +679,7 @@ Expected: PASS (proves `pip install -e .` activated the entry point)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pyproject.toml jarvis/brain/factory.py tests/unit/brain/test_routing.py tests/integration/marketplace/test_plugin_loader_wired.py
+git add pyproject.toml nexus/brain/factory.py tests/unit/brain/test_routing.py tests/integration/marketplace/test_plugin_loader_wired.py
 git commit -m "feat(brain): register plugin-tools loader in ROUTER_TOOLS + entry-points"
 ```
 
@@ -688,10 +688,10 @@ git commit -m "feat(brain): register plugin-tools loader in ROUTER_TOOLS + entry
 ### Task 1.5: Server bootstrap + connect/disconnect live-reload
 
 **Files:**
-- Modify: `jarvis/ui/web/server.py` (next to the existing CLI registry bootstrap)
-- Modify: `jarvis/ui/web/marketplace_routes.py` (connect pat/oauth success + DELETE)
+- Modify: `nexus/ui/web/server.py` (next to the existing CLI registry bootstrap)
+- Modify: `nexus/ui/web/marketplace_routes.py` (connect pat/oauth success + DELETE)
 
-> **Orientation step (not code):** `grep -n "set_active_registry\|CliToolRegistry\|bootstrap" jarvis/ui/web/server.py` to find where the CLI registry is constructed, bus-attached, bootstrapped as a background task, and published. Place the plugin equivalent right beside it so both share the bus and lifecycle.
+> **Orientation step (not code):** `grep -n "set_active_registry\|CliToolRegistry\|bootstrap" nexus/ui/web/server.py` to find where the CLI registry is constructed, bus-attached, bootstrapped as a background task, and published. Place the plugin equivalent right beside it so both share the bus and lifecycle.
 
 - [ ] **Step 1: Add the plugin-registry bootstrap to `server.py`**
 
@@ -702,8 +702,8 @@ Beside the CLI-registry bootstrap, add (adapt the variable name for the app's bu
 # plugin-tools loader (and the marketplace routes) see the same instance on
 # the same bus. Bootstrap runs in the background; BrainToolsChanged re-expands
 # the live brain once connected plugins finish probing.
-from jarvis.marketplace.plugin_registry import PluginToolRegistry
-from jarvis.marketplace.plugin_shared import set_active_plugin_registry
+from nexus.marketplace.plugin_registry import PluginToolRegistry
+from nexus.marketplace.plugin_shared import set_active_plugin_registry
 
 plugin_registry = PluginToolRegistry(bus=bus)
 app.state.plugin_registry = plugin_registry
@@ -731,7 +731,7 @@ def _refresh_plugin_in_live_registry(plugin_id: str) -> None:
     No-op when no shared registry is published (headless without web boot).
     """
     try:
-        from jarvis.marketplace.plugin_shared import get_active_plugin_registry
+        from nexus.marketplace.plugin_shared import get_active_plugin_registry
 
         reg = get_active_plugin_registry()
         if reg is not None:
@@ -751,10 +751,10 @@ Create `tests/integration/marketplace/test_plugin_live_reload.py`:
 ```python
 import pytest
 
-from jarvis.marketplace import plugin_shared
-from jarvis.marketplace.catalog import PluginCatalog, PluginSpec
-from jarvis.marketplace.plugin_registry import PluginToolRegistry
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace import plugin_shared
+from nexus.marketplace.catalog import PluginCatalog, PluginSpec
+from nexus.marketplace.plugin_registry import PluginToolRegistry
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 class _FakeClient:
@@ -777,7 +777,7 @@ def _plugin():
 
 @pytest.mark.asyncio
 async def test_connect_then_refresh_exposes_tool_via_loader():
-    from jarvis.marketplace.plugin_loader import PluginToolLoader
+    from nexus.marketplace.plugin_loader import PluginToolLoader
 
     store = TokenStore(InMemoryBackend())
     catalog = PluginCatalog(version=1, schema_version="1", plugins=[_plugin()])
@@ -805,7 +805,7 @@ Expected: PASS
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/server.py jarvis/ui/web/marketplace_routes.py tests/integration/marketplace/test_plugin_live_reload.py
+git add nexus/ui/web/server.py nexus/ui/web/marketplace_routes.py tests/integration/marketplace/test_plugin_live_reload.py
 git commit -m "feat(marketplace): bootstrap PluginToolRegistry + live-reload on connect/disconnect"
 ```
 
@@ -814,7 +814,7 @@ git commit -m "feat(marketplace): bootstrap PluginToolRegistry + live-reload on 
 ### Task 1.6: Google Calendar catalog entry (the real pilot)
 
 **Files:**
-- Modify: the live catalog file. Determine which: `grep -rl '"plugins"' data/plugin_catalog.json jarvis/marketplace/seed_catalog.json` — `data/plugin_catalog.json` overrides the seed; if it exists, edit it, else edit `seed_catalog.json`.
+- Modify: the live catalog file. Determine which: `grep -rl '"plugins"' data/plugin_catalog.json nexus/marketplace/seed_catalog.json` — `data/plugin_catalog.json` overrides the seed; if it exists, edit it, else edit `seed_catalog.json`.
 
 - [ ] **Step 1: Add the Calendar plugin entry**
 
@@ -851,7 +851,7 @@ Add to the `plugins` array (use the team's confirmed remote Google Calendar MCP 
 
 Run:
 ```bash
-python -c "from jarvis.marketplace.catalog_data import load_catalog; c=load_catalog(); print(c.by_id('google-calendar').display_name)"
+python -c "from nexus.marketplace.catalog_data import load_catalog; c=load_catalog(); print(c.by_id('google-calendar').display_name)"
 ```
 Expected: `Google Calendar` (PluginSpec validation passed — `extra='forbid'`, so a typo fails loudly).
 
@@ -873,8 +873,8 @@ Per-turn, inject only the plugins plausibly relevant to the utterance, so 6 plug
 ### Task 2.1: Usage-card loader (frontmatter = relevance keywords + body = guidance)
 
 **Files:**
-- Create: `jarvis/marketplace/usage_cards/__init__.py` (empty), `jarvis/marketplace/usage_cards/loader.py`
-- Create: `jarvis/marketplace/usage_cards/google-calendar.md`
+- Create: `nexus/marketplace/usage_cards/__init__.py` (empty), `nexus/marketplace/usage_cards/loader.py`
+- Create: `nexus/marketplace/usage_cards/google-calendar.md`
 - Test: `tests/unit/marketplace/test_usage_cards.py`
 
 Card format (markdown with a tiny YAML-ish frontmatter we parse without a YAML dep):
@@ -895,7 +895,7 @@ Use the google-calendar/* tools to read and manage the user's calendar.
 
 ```python
 # tests/unit/marketplace/test_usage_cards.py
-from jarvis.marketplace.usage_cards.loader import UsageCard, load_usage_card
+from nexus.marketplace.usage_cards.loader import UsageCard, load_usage_card
 
 
 def test_load_calendar_card_parses_frontmatter_and_body():
@@ -924,7 +924,7 @@ Expected: FAIL (`ModuleNotFoundError`)
 - [ ] **Step 3: Write the loader + the Calendar card**
 
 ```python
-# jarvis/marketplace/usage_cards/loader.py
+# nexus/marketplace/usage_cards/loader.py
 """Load per-plugin usage cards: frontmatter (keywords) + markdown body.
 
 A card co-locates two things: the relevance keywords (for the per-turn gate)
@@ -974,7 +974,7 @@ def load_usage_card(plugin_id: str) -> UsageCard | None:
     return UsageCard(plugin_id=plugin_id, keywords=keywords, body=body.strip())
 ```
 
-Create `jarvis/marketplace/usage_cards/__init__.py` (empty) and `jarvis/marketplace/usage_cards/google-calendar.md` with the card content shown above this task.
+Create `nexus/marketplace/usage_cards/__init__.py` (empty) and `nexus/marketplace/usage_cards/google-calendar.md` with the card content shown above this task.
 
 - [ ] **Step 4: Run to verify it passes**
 
@@ -984,7 +984,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/usage_cards/ tests/unit/marketplace/test_usage_cards.py
+git add nexus/marketplace/usage_cards/ tests/unit/marketplace/test_usage_cards.py
 git commit -m "feat(marketplace): usage-card loader + Google Calendar card"
 ```
 
@@ -993,14 +993,14 @@ git commit -m "feat(marketplace): usage-card loader + Google Calendar card"
 ### Task 2.2: Relevance filter (pure function)
 
 **Files:**
-- Create: `jarvis/marketplace/plugin_relevance.py`
+- Create: `nexus/marketplace/plugin_relevance.py`
 - Test: `tests/unit/marketplace/test_plugin_relevance.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_plugin_relevance.py
-from jarvis.marketplace.plugin_relevance import filter_plugin_tools
+from nexus.marketplace.plugin_relevance import filter_plugin_tools
 
 
 class _Tool:
@@ -1036,7 +1036,7 @@ Expected: FAIL (`ModuleNotFoundError`)
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# jarvis/marketplace/plugin_relevance.py
+# nexus/marketplace/plugin_relevance.py
 """Per-turn relevance gate for plugin tools. Keyword-only, no LLM, no IO (AP-9).
 
 A plugin tool is namespaced "<plugin_id>/<tool>". We keep a plugin's tools when
@@ -1048,7 +1048,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from jarvis.marketplace.usage_cards.loader import load_usage_card
+from nexus.marketplace.usage_cards.loader import load_usage_card
 
 
 def _plugin_id_of(tool_name: str) -> str | None:
@@ -1088,7 +1088,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/plugin_relevance.py tests/unit/marketplace/test_plugin_relevance.py
+git add nexus/marketplace/plugin_relevance.py tests/unit/marketplace/test_plugin_relevance.py
 git commit -m "feat(marketplace): keyword-only per-turn plugin relevance gate"
 ```
 
@@ -1097,7 +1097,7 @@ git commit -m "feat(marketplace): keyword-only per-turn plugin relevance gate"
 ### Task 2.3: Wire the relevance filter into the brain turn
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (the per-turn tool assembly inside `generate()`)
+- Modify: `nexus/brain/manager.py` (the per-turn tool assembly inside `generate()`)
 - Test: `tests/unit/brain/test_plugin_relevance_wiring.py`
 
 > **Orientation step:** in `manager.py::generate()` find where the per-turn tool dict is finalised before being handed to the provider (near the `_smalltalk_tool_override` application, ~line 2300). The filter is applied to that final dict's values.
@@ -1105,7 +1105,7 @@ git commit -m "feat(marketplace): keyword-only per-turn plugin relevance gate"
 - [ ] **Step 1: Add a small method on BrainManager**
 
 ```python
-# in jarvis/brain/manager.py, BrainManager
+# in nexus/brain/manager.py, BrainManager
 def _apply_plugin_relevance(self, user_text: str, tools: dict[str, "Tool"]) -> dict[str, "Tool"]:
     """Drop plugin tools (namespaced '<id>/<tool>') irrelevant to this turn.
 
@@ -1113,7 +1113,7 @@ def _apply_plugin_relevance(self, user_text: str, tools: dict[str, "Tool"]) -> d
     returns the unfiltered dict so a gate bug never blinds the brain.
     """
     try:
-        from jarvis.marketplace.plugin_relevance import filter_plugin_tools
+        from nexus.marketplace.plugin_relevance import filter_plugin_tools
 
         kept = filter_plugin_tools(user_text, list(tools.values()))
         kept_names = {t.name for t in kept}
@@ -1133,7 +1133,7 @@ turn_tools = self._apply_plugin_relevance(user_text, turn_tools)
 
 ```python
 # tests/unit/brain/test_plugin_relevance_wiring.py
-from jarvis.brain.manager import BrainManager
+from nexus.brain.manager import BrainManager
 
 
 class _T:
@@ -1160,7 +1160,7 @@ Expected: PASS
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_plugin_relevance_wiring.py
+git add nexus/brain/manager.py tests/unit/brain/test_plugin_relevance_wiring.py
 git commit -m "feat(brain): apply per-turn plugin relevance gate in generate()"
 ```
 
@@ -1173,20 +1173,20 @@ git commit -m "feat(brain): apply per-turn plugin relevance gate in generate()"
 ### Task 3.1: Inject active plugins' usage cards into the system prompt
 
 **Files:**
-- Modify: `jarvis/brain/manager.py` (system-prompt assembly for the turn)
+- Modify: `nexus/brain/manager.py` (system-prompt assembly for the turn)
 - Test: `tests/unit/brain/test_usage_card_injection.py`
 
 - [ ] **Step 1: Add a helper that builds the card block for the turn's tools**
 
 ```python
-# in jarvis/brain/manager.py
+# in nexus/brain/manager.py
 def _plugin_usage_cards_block(self, tools: dict[str, "Tool"]) -> str:
     """Markdown block of usage cards for the plugins present in this turn.
 
     Only the plugins that survived the relevance gate contribute, so the prompt
     stays small. Returns '' when no plugin tools are active.
     """
-    from jarvis.marketplace.usage_cards.loader import load_usage_card
+    from nexus.marketplace.usage_cards.loader import load_usage_card
 
     plugin_ids: list[str] = []
     for name in tools:
@@ -1209,7 +1209,7 @@ Append the returned block to the per-turn system prompt where `self._system_prom
 
 ```python
 # tests/unit/brain/test_usage_card_injection.py
-from jarvis.brain.manager import BrainManager
+from nexus.brain.manager import BrainManager
 
 
 class _T:
@@ -1236,7 +1236,7 @@ Expected: PASS
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/brain/manager.py tests/unit/brain/test_usage_card_injection.py
+git add nexus/brain/manager.py tests/unit/brain/test_usage_card_injection.py
 git commit -m "feat(brain): inject active plugins' usage cards into the turn prompt"
 ```
 
@@ -1245,15 +1245,15 @@ git commit -m "feat(brain): inject active plugins' usage cards into the turn pro
 ### Task 3.2: Author usage cards for the remaining catalog plugins
 
 **Files:**
-- Create: `jarvis/marketplace/usage_cards/{github,notion,slack,vercel,supabase}.md`
+- Create: `nexus/marketplace/usage_cards/{github,notion,slack,vercel,supabase}.md`
 - Test: `tests/unit/marketplace/test_all_cards_parse.py`
 
 - [ ] **Step 1: Write a guard test that every connected-capable plugin parses**
 
 ```python
 # tests/unit/marketplace/test_all_cards_parse.py
-from jarvis.marketplace.catalog_data import load_catalog
-from jarvis.marketplace.usage_cards.loader import load_usage_card
+from nexus.marketplace.catalog_data import load_catalog
+from nexus.marketplace.usage_cards.loader import load_usage_card
 
 
 def test_every_mcp_plugin_has_a_parsable_card():
@@ -1285,7 +1285,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/usage_cards/ tests/unit/marketplace/test_all_cards_parse.py
+git add nexus/marketplace/usage_cards/ tests/unit/marketplace/test_all_cards_parse.py
 git commit -m "feat(marketplace): usage cards for all MCP-capable catalog plugins"
 ```
 
@@ -1298,7 +1298,7 @@ git commit -m "feat(marketplace): usage cards for all MCP-capable catalog plugin
 ### Task 4.1: Router-prompt framing for inline-read vs delegate
 
 **Files:**
-- Modify: `jarvis/brain/router.py` (`SYSTEM_PROMPT`)
+- Modify: `nexus/brain/router.py` (`SYSTEM_PROMPT`)
 - Test: `tests/unit/brain/test_router_prompt_plugins.py`
 
 - [ ] **Step 1: Add a clause to the router system prompt**
@@ -1316,7 +1316,7 @@ long-running jobs, not for a single read.
 
 ```python
 # tests/unit/brain/test_router_prompt_plugins.py
-from jarvis.brain.router import SYSTEM_PROMPT
+from nexus.brain.router import SYSTEM_PROMPT
 
 
 def test_router_prompt_mentions_plugin_inline_reads():
@@ -1331,7 +1331,7 @@ Expected: PASS
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/brain/router.py tests/unit/brain/test_router_prompt_plugins.py
+git add nexus/brain/router.py tests/unit/brain/test_router_prompt_plugins.py
 git commit -m "feat(brain): router prompt frames plugin reads as inline, not spawn"
 ```
 
@@ -1349,11 +1349,11 @@ git commit -m "feat(brain): router prompt frames plugin reads as inline, not spa
 def test_plugin_tools_is_router_only_not_a_spawn():
     """plugin-tools is a direct safe-gated loader; it must never become a
     spawn-style tool in a worker set (AP-5/AP-14, D9 recursion guard)."""
-    from jarvis.brain.factory import ROUTER_TOOLS
+    from nexus.brain.factory import ROUTER_TOOLS
     # It lives in the router set...
     assert "plugin-tools" in ROUTER_TOOLS
     # ...and no SUB_TOOLS / worker set exists to leak it into.
-    import jarvis.brain.factory as f
+    import nexus.brain.factory as f
     assert not hasattr(f, "SUB_TOOLS")
 ```
 
@@ -1372,9 +1372,9 @@ git commit -m "test(brain): guard plugin-tools stays router-only (AP-5/AP-14)"
 ### Task 4.3: "Live-callable" badge in the Plugins UI
 
 **Files:**
-- Modify: `jarvis/ui/web/marketplace_routes.py` (include a `live_callable` flag per plugin in `GET /api/marketplace/plugins`)
-- Modify: `jarvis/ui/web/frontend/src/views/PluginsView.tsx`
-- Test: `jarvis/ui/web/frontend/src/views/PluginsView.test.tsx`
+- Modify: `nexus/ui/web/marketplace_routes.py` (include a `live_callable` flag per plugin in `GET /api/marketplace/plugins`)
+- Modify: `nexus/ui/web/frontend/src/views/PluginsView.tsx`
+- Test: `nexus/ui/web/frontend/src/views/PluginsView.test.tsx`
 
 - [ ] **Step 1: Backend — add `live_callable` to each catalog plugin payload**
 
@@ -1404,7 +1404,7 @@ In `PluginsView.tsx`, extend `CatalogPlugin`/`Plugin` with `liveCallable?: boole
 
 Add a case to `PluginsView.test.tsx` asserting a connected + `liveCallable` plugin renders the "Live" badge.
 
-Run (in `jarvis/ui/web/frontend/`):
+Run (in `nexus/ui/web/frontend/`):
 ```bash
 npm run test
 npm run build
@@ -1414,7 +1414,7 @@ Expected: tests pass; build succeeds. **Then restart the app** (pywebview holds 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/marketplace_routes.py jarvis/ui/web/frontend/src/views/PluginsView.tsx jarvis/ui/web/frontend/src/views/PluginsView.test.tsx
+git add nexus/ui/web/marketplace_routes.py nexus/ui/web/frontend/src/views/PluginsView.tsx nexus/ui/web/frontend/src/views/PluginsView.test.tsx
 git commit -m "feat(ui): live-callable badge for connected plugins"
 ```
 
@@ -1425,8 +1425,8 @@ git commit -m "feat(ui): live-callable badge for connected plugins"
 ## Final verification (after all waves)
 
 - [ ] Full relevant suite: `pytest tests/unit/marketplace tests/integration/marketplace tests/unit/brain/test_routing.py -v` → all green.
-- [ ] Boot the app, connect Google Calendar, ask (voice AND chat): "Was habe ich heute für Termine?" → Jarvis calls `google-calendar/list_events` inline and answers from real data, through `scrub_for_voice`. (memory: verify UI/behavior, don't claim done blind.) <!-- i18n-allow -->
-- [ ] Headless boot guard: `python -m jarvis.ui.web.launcher --headless` still boots with zero plugins connected (loader returns `[]`, no crash) — cloud-first base-install invariant.
+- [ ] Boot the app, connect Google Calendar, ask (voice AND chat): "Was habe ich heute für Termine?" → Nexus calls `google-calendar/list_events` inline and answers from real data, through `scrub_for_voice`. (memory: verify UI/behavior, don't claim done blind.) <!-- i18n-allow -->
+- [ ] Headless boot guard: `python -m nexus.ui.web.launcher --headless` still boots with zero plugins connected (loader returns `[]`, no crash) — cloud-first base-install invariant.
 
 ---
 

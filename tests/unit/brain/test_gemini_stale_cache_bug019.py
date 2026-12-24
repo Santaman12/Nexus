@@ -1,6 +1,6 @@
 """BUG-019 regression reproducer for GeminiBrain stale-cache failure.
 
-Voice-Session 2026-05-11 starting at 17:22 went silent: Jarvis listened,
+Voice-Session 2026-05-11 starting at 17:22 went silent: Nexus listened,
 moved to THINKING, but never spoke. Log evidence:
 
     Brain gemini(gemini-3-flash-preview) fehlgeschlagen:  # i18n-allow
@@ -9,7 +9,7 @@ moved to THINKING, but never spoke. Log evidence:
         "status": "PERMISSION_DENIED"}}
     Brain-Stream timed out after 40.0s — back to LISTENING
 
-Root cause (annotated in ``jarvis/plugins/brain/gemini.py``):
+Root cause (annotated in ``nexus/plugins/brain/gemini.py``):
 
 * ``_ensure_cache`` lazily creates a Gemini context cache with
   ``ttl="3600s"`` and stores its name in ``self._cached_content_name``.
@@ -46,8 +46,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.protocols import BrainMessage, BrainRequest
-from jarvis.plugins.brain.gemini import GeminiBrain
+from nexus.core.protocols import BrainMessage, BrainRequest
+from nexus.plugins.brain.gemini import GeminiBrain
 
 
 _STALE_CACHE_NAME = "cachedContents/dead-id-from-previous-process-or-ttl-expiry"
@@ -182,7 +182,7 @@ async def test_stale_cache_403_auto_recovers_without_manual_invalidate(
     ``cached_content``) so the turn SUCCEEDS — no propagated 403, no
     manual ``invalidate_cache()``, no 40 s timeout into silence.
     """
-    monkeypatch.setenv("JARVIS_GEMINI_CONTEXT_CACHE", "1")
+    monkeypatch.setenv("NEXUS_GEMINI_CONTEXT_CACHE", "1")
 
     provider, fake_client = _provider_with_stale_cache()
 
@@ -226,7 +226,7 @@ async def test_invalidate_cache_clears_state_so_next_call_can_succeed(
     ``_ensure_cache`` is stubbed to return ``None`` so the next call takes
     the direct (no-cache) path without hitting ``client.aio.caches.create``.
     """
-    monkeypatch.setenv("JARVIS_GEMINI_CONTEXT_CACHE", "1")
+    monkeypatch.setenv("NEXUS_GEMINI_CONTEXT_CACHE", "1")
 
     provider, fake_client = _provider_with_stale_cache()
 
@@ -261,7 +261,7 @@ async def test_invalidate_cache_clears_state_so_next_call_can_succeed(
 
 
 # ---------------------------------------------------------------------------
-# Test 3 — Automatic Function Calling must be OFF (Jarvis owns the tool loop).
+# Test 3 — Automatic Function Calling must be OFF (Nexus owns the tool loop).
 # ---------------------------------------------------------------------------
 
 
@@ -269,7 +269,7 @@ async def test_invalidate_cache_clears_state_so_next_call_can_succeed(
 async def test_automatic_function_calling_is_disabled() -> None:
     """Gemini's Automatic Function Calling must be disabled on every call.
 
-    Jarvis runs its own tool-use loop. With AFC on (the SDK default) Gemini
+    Nexus runs its own tool-use loop. With AFC on (the SDK default) Gemini
     makes its own tool round-trips and, finding no executable Python callable for
     a declaration-only tool, leaks the function_call as response TEXT. Live
     forensic 2026-06-27: a voice "switch the worker from antigravity to codex"

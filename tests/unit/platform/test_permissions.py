@@ -12,13 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.platform.permissions import (
+from nexus.platform.permissions import (
     EXPECTED_BUNDLE_ID,
     PermissionId,
     PermissionState,
     SystemPermissionPort,
 )
-from jarvis.setup.macos_app_bundle import BUNDLE_ID
+from nexus.setup.macos_app_bundle import BUNDLE_ID
 
 
 class _Bundle:
@@ -29,7 +29,7 @@ class _Bundle:
         return self._bundle_id
 
     def bundlePath(self) -> str:
-        return str(Path.home() / "Applications" / "Personal Jarvis.app")
+        return str(Path.home() / "Applications" / "Personal Nexus.app")
 
 
 class _RunningApp:
@@ -169,7 +169,7 @@ def test_matching_bundle_id_at_noncanonical_path_is_not_stable(tmp_path: Path) -
     modules, _, _ = _native_modules()
     copied_bundle = SimpleNamespace(
         bundleIdentifier=lambda: EXPECTED_BUNDLE_ID,
-        bundlePath=lambda: str(tmp_path / "Personal Jarvis.app"),
+        bundlePath=lambda: str(tmp_path / "Personal Nexus.app"),
     )
     modules["Foundation"].NSBundle = SimpleNamespace(mainBundle=lambda: copied_bundle)
     port = _port(modules)
@@ -598,7 +598,7 @@ def test_the_app_in_the_shared_applications_folder_is_a_stable_identity() -> Non
     modules, _, _ = _native_modules()
     shared_copy = SimpleNamespace(
         bundleIdentifier=lambda: EXPECTED_BUNDLE_ID,
-        bundlePath=lambda: "/Applications/Personal Jarvis.app",
+        bundlePath=lambda: "/Applications/Personal Nexus.app",
     )
     modules["Foundation"].NSBundle = SimpleNamespace(mainBundle=lambda: shared_copy)
     port = _port(modules)
@@ -622,11 +622,11 @@ def test_the_downloaded_dmg_app_is_a_stable_identity() -> None:
     The identity check once accepted only the managed bundle's id, so the .dmg app
     read as a foreign app: it could neither reset its own rows nor ask on its own.
     """
-    from jarvis.core.branding import MACOS_DMG_BUNDLE_ID
+    from nexus.core.branding import MACOS_DMG_BUNDLE_ID
 
     _CaptureDevice.status = 3
     modules, _, _ = _native_modules()
-    _installed_as(modules, MACOS_DMG_BUNDLE_ID, "/Applications/Personal Jarvis.app")
+    _installed_as(modules, MACOS_DMG_BUNDLE_ID, "/Applications/Personal Nexus.app")
     port = _port(modules, iohid_check=lambda _type: 0)
 
     identity = _identity(port)
@@ -643,7 +643,7 @@ def test_the_downloaded_dmg_app_is_a_stable_identity() -> None:
 def test_an_app_that_is_not_ours_is_never_a_stable_identity(bundle_id: str | None) -> None:
     """Widening the check to the .dmg id must not turn it into "any app"."""
     modules, _, _ = _native_modules()
-    _installed_as(modules, bundle_id, "/Applications/Personal Jarvis.app")  # type: ignore[arg-type]
+    _installed_as(modules, bundle_id, "/Applications/Personal Nexus.app")  # type: ignore[arg-type]
     port = _port(modules)
 
     assert _identity(port).stable is False
@@ -665,7 +665,7 @@ def test_reset_drops_the_rows_of_the_app_that_is_running(
     import subprocess
 
     modules, _, _ = _native_modules()
-    _installed_as(modules, running_id, "/Applications/Personal Jarvis.app")
+    _installed_as(modules, running_id, "/Applications/Personal Nexus.app")
     commands: list[list[str]] = []
 
     def fake_run(command, **_kwargs):
@@ -689,7 +689,7 @@ def test_a_process_that_is_not_the_installed_app_cannot_reset_anything(
     import subprocess
 
     modules, _, _ = _native_modules()
-    _installed_as(modules, running_id, "/Applications/Personal Jarvis.app")  # type: ignore[arg-type]
+    _installed_as(modules, running_id, "/Applications/Personal Nexus.app")  # type: ignore[arg-type]
     monkeypatch.setattr(
         subprocess,
         "run",
@@ -807,9 +807,9 @@ def test_a_crashing_live_probe_leaves_the_preflight_verdict_intact() -> None:
 
 
 def test_window_titles_prove_the_grant_only_from_another_apps_own_layer() -> None:
-    from jarvis.platform.permissions import _window_titles_are_visible
+    from nexus.platform.permissions import _window_titles_are_visible
 
-    own = [{"kCGWindowLayer": 0, "kCGWindowOwnerPID": 42, "kCGWindowName": "Jarvis"}]
+    own = [{"kCGWindowLayer": 0, "kCGWindowOwnerPID": 42, "kCGWindowName": "Nexus"}]
     chrome = [{"kCGWindowLayer": 25, "kCGWindowOwnerPID": 7, "kCGWindowName": "Menubar"}]
     nameless = [{"kCGWindowLayer": 0, "kCGWindowOwnerPID": 7, "kCGWindowName": ""}]
     foreign = [{"kCGWindowLayer": 0, "kCGWindowOwnerPID": 7, "kCGWindowName": "Safari"}]
@@ -876,7 +876,7 @@ def test_the_default_automation_probe_never_forwards_an_asking_flag() -> None:
     """The in-process Apple Event probe is a silent read: only the killable runner asks."""
     import inspect
 
-    import jarvis.platform.permissions as permissions
+    import nexus.platform.permissions as permissions
 
     source = inspect.getsource(permissions._default_automation_probe)
 
@@ -982,7 +982,7 @@ def test_automation_strictest_player_wins() -> None:
 def test_the_leftover_state_files_are_removed_and_nothing_else(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from jarvis.platform import permissions as permissions_module
+    from nexus.platform import permissions as permissions_module
 
     for name in ("macos-tcc-reset.json", "macos-automation-consent.json", "keep.json"):
         (tmp_path / name).write_text("{}", encoding="utf-8")
@@ -999,7 +999,7 @@ def test_the_leftover_cleanup_never_raises(
 ) -> None:
     import logging
 
-    from jarvis.platform import permissions as permissions_module
+    from nexus.platform import permissions as permissions_module
 
     # A directory with the file's name makes unlink fail with an OSError.
     (tmp_path / "macos-tcc-reset.json").mkdir()

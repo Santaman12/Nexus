@@ -1,7 +1,7 @@
 """A user HARD hangup must not deafen the wake to the very next word.
 
-Live bug (data/jarvis_desktop.log 2026-07-02 18:40 / 18:46): closing the
-JarvisBar (or muting then hanging up) ended the session and armed the full 3 s
+Live bug (data/nexus_desktop.log 2026-07-02 18:40 / 18:46): closing the
+NexusBar (or muting then hanging up) ended the session and armed the full 3 s
 post-hangup wake-lock, so the user's immediate "Hey <wake>" was swallowed and
 had to be said twice:
 
@@ -19,8 +19,8 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from jarvis.core.config import STTConfig
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.core.config import STTConfig
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -50,7 +50,7 @@ def _pipe() -> SpeechPipeline:
 
 def test_hard_hangup_uses_the_short_lock() -> None:
     pipe = _pipe()
-    pipe._trigger_voice_hangup(stop_player=True)  # JarvisBar / hotkey / "auflegen"
+    pipe._trigger_voice_hangup(stop_player=True)  # NexusBar / hotkey / "auflegen"
     assert pipe._explicit_hard_hangup is True
     lock = pipe._post_hangup_lock_seconds()
     assert lock == pipe._explicit_hangup_lock_s

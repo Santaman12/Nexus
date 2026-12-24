@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from jarvis.core.events import ActionExecuted, ActionProposed
+from nexus.core.events import ActionExecuted, ActionProposed
 
 
 class FakeBrainManager:
@@ -20,8 +20,8 @@ class FakeBrainManager:
         self,
         *,
         bus: Any | None = None,
-        reply: str = "Hello from Jarvis",
-        chunks: tuple[str, ...] = ("Hello ", "from ", "Jarvis"),
+        reply: str = "Hello from Nexus",
+        chunks: tuple[str, ...] = ("Hello ", "from ", "Nexus"),
         tool: tuple[str, dict[str, Any]] | None = None,
         hold: asyncio.Event | None = None,
         fail: Exception | None = None,
@@ -48,7 +48,7 @@ class FakeBrainManager:
 
     async def generate(self, text: str, **kwargs: Any) -> str:
         self.calls.append((text, dict(kwargs)))
-        from jarvis.core.config import get_provider_secret
+        from nexus.core.config import get_provider_secret
 
         override = kwargs.get("turn_override")
         provider = getattr(override, "provider", "") or ""

@@ -4,8 +4,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.sessions.store import SessionStore
-from jarvis.ui.web import sessions_routes
+from nexus.sessions.store import SessionStore
+from nexus.ui.web import sessions_routes
 
 
 def _finalize_session(
@@ -36,8 +36,8 @@ def _finalize_session(
             ended_ms=started_ms + 500,
             user_text=user_text,
             user_lang="en" if user_text else "",
-            jarvis_text=assistant_text,
-            jarvis_lang="en" if assistant_text else "",
+            nexus_text=assistant_text,
+            nexus_lang="en" if assistant_text else "",
             tier="realtime",
             provider="test-live",
             model="test-model",

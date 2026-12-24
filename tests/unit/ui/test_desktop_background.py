@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.ui.desktop_app import DesktopApp
-from jarvis.ui.desktop_background import BackgroundSession
+from nexus.ui.desktop_app import DesktopApp
+from nexus.ui.desktop_background import BackgroundSession
 
 
 class Event:
@@ -105,9 +105,9 @@ def rig(monkeypatch):
         return window
 
     monkeypatch.setitem(sys.modules, "webview", SimpleNamespace(create_window=create_window))
-    monkeypatch.setattr("jarvis.ui.desktop_app._bring_window_to_front_by_title", lambda title: True)
-    monkeypatch.setattr("jarvis.ui.icon_utils.set_window_icon_by_title", lambda *args: True)
-    monkeypatch.setattr("jarvis.ui.icon_utils.project_icon_path", lambda: "icon.ico")
+    monkeypatch.setattr("nexus.ui.desktop_app._bring_window_to_front_by_title", lambda title: True)
+    monkeypatch.setattr("nexus.ui.icon_utils.set_window_icon_by_title", lambda *args: True)
+    monkeypatch.setattr("nexus.ui.icon_utils.project_icon_path", lambda: "icon.ico")
     return app
 
 
@@ -125,7 +125,7 @@ async def test_opt_in_destroys_real_window_keeps_same_backend_and_reopens(rig):
     assert url is None
     assert kwargs["hidden"] is True
     assert "script" not in kwargs["html"]
-    assert "jarvis" not in kwargs["html"].lower()
+    assert "nexus" not in kwargs["html"].lower()
     assert keeper.evaluated == []
     assert not keeper.events.loaded.handlers
 
@@ -240,7 +240,7 @@ async def test_explicit_quit_destroys_keeper_even_with_no_visible_window(rig, mo
         destroy_window()
         done.set()
 
-    monkeypatch.setattr("jarvis.ui.relauncher.run_restart_quit_sequence", sequence)
+    monkeypatch.setattr("nexus.ui.relauncher.run_restart_quit_sequence", sequence)
     assert rig.request_quit()
     assert await asyncio.to_thread(done.wait, 2.0)
     assert keeper.destroyed and rig._user_requested_quit
@@ -271,7 +271,7 @@ async def test_tray_loss_with_failed_reopen_ends_hidden_execution(rig):
 async def test_idle_bridge_restores_control_without_any_client_or_status_request(rig, monkeypatch):
     import queue
 
-    from jarvis.ui.tray import TrayCommand
+    from nexus.ui.tray import TrayCommand
 
     class BridgeTray(Tray):
         def __init__(self):
@@ -288,7 +288,7 @@ async def test_idle_bridge_restores_control_without_any_client_or_status_request
     keeper = rig._background.keeper
     rig._window = None
     tray = BridgeTray()
-    monkeypatch.setattr("jarvis.ui.tray.JarvisTray", lambda: tray)
+    monkeypatch.setattr("nexus.ui.tray.NexusTray", lambda: tray)
     restored = threading.Event()
     restore = rig._background_control_lost
 
@@ -342,9 +342,9 @@ def test_reopened_main_does_not_replay_one_time_auth_token(rig):
     window = Window()
     rig._inject_reopened_main(window)
     script = "".join(window.evaluated)
-    assert "__JARVIS_EMBEDDED_DESKTOP" in script
-    assert "__JARVIS_REALTIME_BROKER_TOKEN" in script
-    assert "__JARVIS_TOKEN =" not in script
+    assert "__NEXUS_EMBEDDED_DESKTOP" in script
+    assert "__NEXUS_REALTIME_BROKER_TOKEN" in script
+    assert "__NEXUS_TOKEN =" not in script
 
 
 async def test_quit_racing_enable_cannot_leave_keeper(rig, monkeypatch):

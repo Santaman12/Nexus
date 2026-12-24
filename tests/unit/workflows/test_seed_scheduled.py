@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.workflows import seed as seed_module
-from jarvis.workflows.schema import (
+from nexus.workflows import seed as seed_module
+from nexus.workflows.schema import (
     BrainPromptStep,
     CronTrigger,
     ManualTrigger,
@@ -22,13 +22,13 @@ from jarvis.workflows.schema import (
     TelegramSendStep,
     WorkflowDef,
 )
-from jarvis.workflows.seed import SEED_WORKFLOWS, ensure_seed_workflows
-from jarvis.workflows.store import WorkflowStore
+from nexus.workflows.seed import SEED_WORKFLOWS, ensure_seed_workflows
+from nexus.workflows.store import WorkflowStore
 
 _BRIEFING_ID = seed_module._WF_MORNING_BRIEFING
 
 #: Stand-in for a shipped v2 prompt; the fixture registers its hash as shipped.
-_SHIPPED_V2_PROMPT = "You are Jarvis, compiling the user's daily briefing.\n"
+_SHIPPED_V2_PROMPT = "You are Nexus, compiling the user's daily briefing.\n"
 
 
 def _seed(name: str) -> WorkflowDef:
@@ -125,7 +125,7 @@ async def test_a_switched_off_shipped_row_is_removed_too(store: WorkflowStore) -
 
 async def test_the_shipped_v1_greeting_row_is_removed(store: WorkflowStore) -> None:
     v1_prompt = (
-        "You are Jarvis. It's currently morning. Compose a short, friendly "
+        "You are Nexus. It's currently morning. Compose a short, friendly "
         "morning announcement (max 3 sentences) in the configured output language."
     )
     await store.upsert_workflow(_briefing_row(prompt=v1_prompt))

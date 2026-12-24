@@ -16,12 +16,12 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig
-from jarvis.core.events import ActionApprovalRequired, ActionApproved, ActionProposed
-from jarvis.core.protocols import ExecutionContext, ToolResult
-from jarvis.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
-from jarvis.tasks.approval_bridge import TaskAutoApprover
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig
+from nexus.core.events import ActionApprovalRequired, ActionApproved, ActionProposed
+from nexus.core.protocols import ExecutionContext, ToolResult
+from nexus.safety import ApprovalWorkflow, RiskTierEvaluator, ToolExecutor
+from nexus.tasks.approval_bridge import TaskAutoApprover
 
 pytestmark = pytest.mark.phase5
 

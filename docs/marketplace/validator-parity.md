@@ -33,7 +33,7 @@ noted at the end.
 | 4 | `plugin_json.$schema` must equal the Agent Plugins v1.0.0 URL exactly | `validate_plugin` | not checked |
 | 5 | `plugin_json.name` must equal the submission name | `validate_plugin` | not checked |
 | 6 | `plugin_json.description` is **required** (not just length-capped) | `validate_plugin` | length checked only when present |
-| 7 | `extensions["io.github.personaljarvis"]` is required | `validate_plugin` | not checked |
+| 7 | `extensions["io.github.personalnexus"]` is required | `validate_plugin` | not checked |
 | 8 | `native_tool` is refused (repo-contributed code, not publishable) | `validate_plugin` | not checked |
 | 9 | `auth.mode` must be one of the five known modes | `AUTH_MODES` | not checked |
 | 10 | `mcp_auth_header_template` needs a `$plugin_…` placeholder and may embed no literal credential | `validate_plugin` | not checked |
@@ -88,7 +88,7 @@ Number 17 needs no shared data at all: measure the bytes of the exact JSON
 the App is about to commit — pretty-printed, publisher fields included —
 rather than the payload as received.
 
-## Closed in `jarvis/marketplace/publish.py` (2026-08-15)
+## Closed in `nexus/marketplace/publish.py` (2026-08-15)
 
 | # | Fix |
 |---|---|

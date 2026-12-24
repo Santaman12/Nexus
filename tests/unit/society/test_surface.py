@@ -8,27 +8,27 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agent_chat.approval_bridge import ChatApprovalBridge, ChatGrant, approval_ref
-from jarvis.core.bus import EventBus
-from jarvis.core.config import SafetyConfig
-from jarvis.core.protocols import ToolResult
-from jarvis.core.response_style import KEEP_GOING_ON_TOOL_FAILURE, TASK_EXECUTION_GUIDANCE
-from jarvis.safety.approval import ApprovalWorkflow
-from jarvis.safety.risk_tier import RiskTierEvaluator
-from jarvis.safety.tool_executor import ToolExecutor
-from jarvis.society import runtime as runtime_mod
-from jarvis.society.agent_tools import (
+from nexus.agent_chat.approval_bridge import ChatApprovalBridge, ChatGrant, approval_ref
+from nexus.core.bus import EventBus
+from nexus.core.config import SafetyConfig
+from nexus.core.protocols import ToolResult
+from nexus.core.response_style import KEEP_GOING_ON_TOOL_FAILURE, TASK_EXECUTION_GUIDANCE
+from nexus.safety.approval import ApprovalWorkflow
+from nexus.safety.risk_tier import RiskTierEvaluator
+from nexus.safety.tool_executor import ToolExecutor
+from nexus.society import runtime as runtime_mod
+from nexus.society.agent_tools import (
     MEMORY_RECALL_TOOL_NAME,
     MESSAGE_TOOL_NAME,
     PROPOSE_TOOL_NAME,
     SHELL_TOOL_NAME,
     WIKI_NOTE_TOOL_NAME,
 )
-from jarvis.society.ask_tool import ASK_USER_TOOL_NAME
-from jarvis.society.learning import RUN_SKILL_TOOL_NAME
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.society.shell import ShellResult
-from jarvis.society.surface import (
+from nexus.society.ask_tool import ASK_USER_TOOL_NAME
+from nexus.society.learning import RUN_SKILL_TOOL_NAME
+from nexus.society.runtime import SocietyRuntime
+from nexus.society.shell import ShellResult
+from nexus.society.surface import (
     agent_id_of,
     build_briefing,
     capability_epoch,
@@ -65,7 +65,7 @@ async def rt(tmp_path: Path):
 
 
 async def test_task_execution_contract_survives_long_memory_and_compact_transport(rt):
-    from jarvis.agent_chat.jarvis_harness import SYSTEM_PREAMBLE, compact_identity
+    from nexus.agent_chat.nexus_harness import SYSTEM_PREAMBLE, compact_identity
 
     agent, _ = await rt.roster.create(name="Task owner", description="Complete assigned work.")
     briefing = build_briefing(
@@ -190,8 +190,8 @@ async def test_briefing_is_deterministic_and_complete(rt: SocietyRuntime):
     assert f"Capability epoch: {capability_epoch(catalog)}" in a
     assert "## When a tool fails" in a and KEEP_GOING_ON_TOOL_FAILURE in a
     assert a.index("## When a tool fails") < a.index("## Standing instructions")
-    assert "## The Jarvis ecosystem" in a and "society_message_agent" in a
-    assert "## Teammates\n- Jarvis — Lead (lead)\n- Scout — Research scout (orchestrator)" in a
+    assert "## The Nexus ecosystem" in a and "society_message_agent" in a
+    assert "## Teammates\n- Nexus — Lead (lead)\n- Scout — Research scout (orchestrator)" in a
     assert "Mailbox" not in a.split("## Teammates")[1]
     assert "You do not assign work" in a
 
@@ -363,7 +363,7 @@ async def test_shell_uses_one_chat_approval_for_one_command(rt: SocietyRuntime, 
         session_id="society:runner", permission_mode="ask", cwd=str(workspace)
     )
     await society_system_extra(None, None, session)
-    from jarvis.society.agent_tools import ShellTool
+    from nexus.society.agent_tools import ShellTool
 
     class Backend:
         name = "fake"
@@ -412,7 +412,7 @@ async def test_shell_uses_one_chat_approval_for_one_command(rt: SocietyRuntime, 
 
 
 async def test_always_allow_writes_the_agents_own_rule(rt: SocietyRuntime):
-    from jarvis.society.surface import remember_always_allow
+    from nexus.society.surface import remember_always_allow
 
     await rt.roster.create(name="Mailbox", title="Gmail agent", focus=["plugin:gmail"])
     session = SimpleNamespace(session_id="society:mailbox")

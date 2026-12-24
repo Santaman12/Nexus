@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.board.aggregator import BoardAggregator
-from jarvis.board.profile import BioGenerator, BioStore, make_resolver_from_brain
-from jarvis.board.prompts import render_bio_prompt
-from jarvis.board.store import BoardStore
-from jarvis.core.protocols import BrainDelta, BrainRequest
+from nexus.board.aggregator import BoardAggregator
+from nexus.board.profile import BioGenerator, BioStore, make_resolver_from_brain
+from nexus.board.prompts import render_bio_prompt
+from nexus.board.store import BoardStore
+from nexus.core.protocols import BrainDelta, BrainRequest
 
 
 # ----------------------------------------------------------------------
@@ -57,7 +57,7 @@ class FakeBrain:
 
     ``async def`` with ``yield`` turns the method into an AsyncGenerator —
     the caller gets an ``AsyncIterator`` directly, compatible with
-    ``aggregate()`` from ``jarvis.brain.streaming``.
+    ``aggregate()`` from ``nexus.brain.streaming``.
     """
 
     def __init__(self, script: list[str] | str) -> None:
@@ -113,7 +113,7 @@ def _power_user_db(tmp_path: Path) -> tuple[Path, Path]:
             events.append({
                 "ts_ns": _ns(day + timedelta(hours=1, minutes=k * 10)),
                 "trace_id": f"{day_off:032x}sub{k}",
-                "event": "JarvisAgentTaskCompleted",
+                "event": "NexusAgentTaskCompleted",
                 "layer": "agents",
                 "payload": {"success": True, "duration_s": 900.0},
             })
@@ -275,7 +275,7 @@ async def test_power_user_bio_not_cliche(tmp_path: Path) -> None:
     gen = _make_generator(brain, jsonl, db)
     result = await gen.generate_bio(
         memory_text="User is a non-coder, prefers to work autonomously.",
-        soul_text="Jarvis is laconic and dry.",
+        soul_text="Nexus is laconic and dry.",
         triggered_by="manual",
         model_hint="claude-opus-4-7",
     )

@@ -1,10 +1,10 @@
 """End-to-end verification for the sub-mission provider-fallback fix (2026-06-08).
 
 THE BUG (forensic `data/missions.db`, missions 019ea82e* / 019ea830*): with
-``[brain.sub_jarvis].provider`` set to anything but ``claude-api`` / codex
+``[brain.sub_nexus].provider`` set to anything but ``claude-api`` / codex
 (here: ``grok``), every mission died in ~3 s because ``ClaudeDirectWorker``
 refused to run ("primary provider is grok, expected claude-api") — a guard that
-assumed a fall-through to the (now-removed) OpenClaw SubJarvisWorker.
+assumed a fall-through to the (now-removed) OpenClaw SubNexusWorker.
 
 THE PROOF this script provides: it drives the REAL mission pipeline
 (``manager.dispatch`` -> ``kontrollierer.run_mission``) with the REAL live config
@@ -33,8 +33,8 @@ if sys.stdout.encoding != "utf-8":
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jarvis.missions.init import bootstrap_missions  # noqa: E402
-from jarvis.missions.state_machine import MissionState  # noqa: E402
+from nexus.missions.init import bootstrap_missions  # noqa: E402
+from nexus.missions.state_machine import MissionState  # noqa: E402
 
 OK = "[OK]"
 FAIL = "[FAIL]"
@@ -87,7 +87,7 @@ async def _run_round(kontrollierer, manager, n: int) -> tuple[bool, str]:
 
 async def verify(rounds_target: int, max_attempts: int) -> int:
     repo_root = Path(__file__).resolve().parent.parent
-    with tempfile.TemporaryDirectory(prefix="jarvis-verify-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nexus-verify-") as tmp:
         tmp_path = Path(tmp)
         db_path = tmp_path / "missions.db"
         isolation_root = tmp_path / "outputs"
@@ -104,14 +104,14 @@ async def verify(rounds_target: int, max_attempts: int) -> int:
 
         # Echo the exact bug condition we are exercising.
         try:
-            from jarvis.core.config import load_config
+            from nexus.core.config import load_config
 
             cfg = load_config()
-            sub = getattr(cfg.brain, "sub_jarvis", None)
+            sub = getattr(cfg.brain, "sub_nexus", None)
             sub_provider = getattr(sub, "provider", None) if sub else None
             print(
                 f"{INFO} Live config: brain.primary={cfg.brain.primary!r}, "
-                f"sub_jarvis.provider={sub_provider!r} "
+                f"sub_nexus.provider={sub_provider!r} "
                 f"(the value that triggered the bug).",
             )
         except Exception as exc:  # noqa: BLE001
@@ -133,7 +133,7 @@ async def verify(rounds_target: int, max_attempts: int) -> int:
                         print(f"{FAIL} The fix is NOT live in this interpreter — aborting.")
                         return 1
         finally:
-            from jarvis.missions.init import shutdown_missions
+            from nexus.missions.init import shutdown_missions
 
             await shutdown_missions(result)
 

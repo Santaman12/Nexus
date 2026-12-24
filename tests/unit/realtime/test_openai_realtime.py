@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.model_catalog import REALTIME_MODELS
-from jarvis.plugins.realtime import openai_realtime
-from jarvis.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
-from jarvis.realtime.protocol import RealtimeSessionConfig
+from nexus.brain.model_catalog import REALTIME_MODELS
+from nexus.plugins.realtime import openai_realtime
+from nexus.plugins.realtime.openai_realtime import OpenAIRealtimeProvider
+from nexus.realtime.protocol import RealtimeSessionConfig
 
 
 class _FakeConn:
@@ -227,7 +227,7 @@ async def test_text_update_creates_tool_free_audio_response(
     ]
     response = conn.response_create_payloads[0]["response"]
     assert response["tool_choice"] == "none"
-    assert response["metadata"]["jarvis_request_id"]
+    assert response["metadata"]["nexus_request_id"]
     await session.close()
 
 
@@ -339,14 +339,14 @@ async def test_unsolicited_second_response_is_cancelled_without_replaying_audio(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-requested",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             ),
             SimpleNamespace(
@@ -404,7 +404,7 @@ async def test_automatic_response_race_consumes_only_one_manual_allowance(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
@@ -425,7 +425,7 @@ async def test_automatic_response_race_consumes_only_one_manual_allowance(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-client-late",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             ),
             SimpleNamespace(
@@ -459,19 +459,19 @@ async def test_interrupt_invalidates_late_events_from_cancelled_response(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    old_marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    old_marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     await session._handle_response_created(
         SimpleNamespace(
             type="response.created",
             response=SimpleNamespace(
                 id="resp-old",
-                metadata={"jarvis_request_id": old_marker},
+                metadata={"nexus_request_id": old_marker},
             ),
         )
     )
     await session.interrupt()
     await session.request_response()
-    new_marker = conn.response_create_payloads[1]["response"]["metadata"]["jarvis_request_id"]
+    new_marker = conn.response_create_payloads[1]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
@@ -488,7 +488,7 @@ async def test_interrupt_invalidates_late_events_from_cancelled_response(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-new",
-                    metadata={"jarvis_request_id": new_marker},
+                    metadata={"nexus_request_id": new_marker},
                 ),
             ),
             SimpleNamespace(
@@ -522,17 +522,17 @@ async def test_interrupt_invalidates_pending_response_before_created_event(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    old_marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    old_marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     await session.interrupt()
     await session.request_response()
-    new_marker = conn.response_create_payloads[1]["response"]["metadata"]["jarvis_request_id"]
+    new_marker = conn.response_create_payloads[1]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-old",
-                    metadata={"jarvis_request_id": old_marker},
+                    metadata={"nexus_request_id": old_marker},
                 ),
             ),
             SimpleNamespace(
@@ -549,7 +549,7 @@ async def test_interrupt_invalidates_pending_response_before_created_event(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-new",
-                    metadata={"jarvis_request_id": new_marker},
+                    metadata={"nexus_request_id": new_marker},
                 ),
             ),
             SimpleNamespace(
@@ -657,14 +657,14 @@ async def test_failed_response_done_is_reported_before_turn_completion(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-failed",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             ),
             SimpleNamespace(
@@ -702,7 +702,7 @@ async def test_response_requests_wait_for_the_active_response_boundary(
     conn = holder["client"].realtime.last_conn
 
     await session.send_text("First trusted update")
-    first_marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    first_marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     second = asyncio.create_task(session.send_text("Second trusted update"))
     await asyncio.sleep(0)
 
@@ -715,7 +715,7 @@ async def test_response_requests_wait_for_the_active_response_boundary(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-first",
-                    metadata={"jarvis_request_id": first_marker},
+                    metadata={"nexus_request_id": first_marker},
                 ),
             ),
             SimpleNamespace(
@@ -821,14 +821,14 @@ async def test_tools_are_declared_mapped_and_answered(monkeypatch: pytest.Monkey
         "type": "function",
         "name": "open_app",
     }
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-tool",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             ),
             SimpleNamespace(
@@ -935,7 +935,7 @@ async def test_unsolicited_response_after_heard_user_turn_is_adopted(
     """When the server dropped the manual-response contract and auto-answers a
     user turn it audibly heard (speech_started since our last response), that
     response is the ONLY answer the turn will ever get. Suppressing it left
-    Jarvis silent until manual hang-up (live grok-realtime 2026-07-16 09:23).
+    Nexus silent until manual hang-up (live grok-realtime 2026-07-16 09:23).
     It must be adopted — audible, uncancelled — while the contract is still
     re-armed for the following turns."""
     holder = _patch_openai_client(monkeypatch)
@@ -1484,7 +1484,7 @@ async def test_accepted_response_without_done_stalls_and_rebuilds(
 
     await session.request_response()
     marker = conn1.response_create_payloads[0]["response"]["metadata"][
-        "jarvis_request_id"
+        "nexus_request_id"
     ]
     conn1._events = iter(
         [
@@ -1492,7 +1492,7 @@ async def test_accepted_response_without_done_stalls_and_rebuilds(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-hung",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             ),
             # Thinking before the first material output may legitimately take
@@ -1546,7 +1546,7 @@ async def test_slow_first_output_uses_the_declared_response_start_budget(
 
     await session.request_response()
     marker = conn.response_create_payloads[0]["response"]["metadata"][
-        "jarvis_request_id"
+        "nexus_request_id"
     ]
     conn._events = iter(
         [
@@ -1554,7 +1554,7 @@ async def test_slow_first_output_uses_the_declared_response_start_budget(
                 type="response.created",
                 response=SimpleNamespace(
                     id="resp-thinking",
-                    metadata={"jarvis_request_id": marker},
+                    metadata={"nexus_request_id": marker},
                 ),
             )
         ]
@@ -1585,11 +1585,11 @@ async def test_local_text_does_not_expire_the_first_audio_budget(monkeypatch) ->
     try:
         await session.request_response()
         marker = session._conn.response_create_payloads[0]["response"]["metadata"][
-            "jarvis_request_id"
+            "nexus_request_id"
         ]
         created = SimpleNamespace(
             type="response.created",
-            response=SimpleNamespace(id="local-answer", metadata={"jarvis_request_id": marker}),
+            response=SimpleNamespace(id="local-answer", metadata={"nexus_request_id": marker}),
         )
         _ = [event async for event in session._dispatch_event(created)]
         transcript = SimpleNamespace(
@@ -1824,7 +1824,7 @@ async def test_whole_line_output_transcript_is_delivered(
 
     Field report 2026-08-06: against a self-hosted realtime server every answer
     was audibly generated and then cancelled at the turn boundary with "output
-    transcript missing". Jarvis refuses to speak text it has not vetted
+    transcript missing". Nexus refuses to speak text it has not vetted
     (ADR-0010), and this adapter only listened for the delta STREAM that OpenAI
     sends. A stack whose TTS receives a finished line has nothing to stream, so
     it sends the complete transcript once, in the closing event — and the
@@ -1837,13 +1837,13 @@ async def test_whole_line_output_transcript_is_delivered(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
-                    id="resp-1", metadata={"jarvis_request_id": marker}
+                    id="resp-1", metadata={"nexus_request_id": marker}
                 ),
             ),
             SimpleNamespace(
@@ -1888,13 +1888,13 @@ async def test_a_streamed_transcript_is_not_repeated_by_its_done_event(
     conn = holder["client"].realtime.last_conn
 
     await session.request_response()
-    marker = conn.response_create_payloads[0]["response"]["metadata"]["jarvis_request_id"]
+    marker = conn.response_create_payloads[0]["response"]["metadata"]["nexus_request_id"]
     conn._events = iter(
         [
             SimpleNamespace(
                 type="response.created",
                 response=SimpleNamespace(
-                    id="resp-1", metadata={"jarvis_request_id": marker}
+                    id="resp-1", metadata={"nexus_request_id": marker}
                 ),
             ),
             SimpleNamespace(

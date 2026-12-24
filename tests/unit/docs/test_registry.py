@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.docs.registry import DocRegistry
-from jarvis.docs.schema import DocDiataxis, DocStatus
+from nexus.docs.registry import DocRegistry
+from nexus.docs.schema import DocDiataxis, DocStatus
 
 CONCEPT_MD = """---
 title: "Concept: Router"
@@ -22,7 +22,7 @@ tags: [brain, routing]
 
 # Concept: Router
 
-The main assistant dispatches through a Jarvis-Agent.
+The main assistant dispatches through a Nexus-Agent.
 """
 
 HOWTO_MD = """---
@@ -146,7 +146,7 @@ def test_grouped_by_diataxis(registry: DocRegistry) -> None:
 
 
 def test_search_via_registry(registry: DocRegistry) -> None:
-    results = registry.search_query("Jarvis-Agent")
+    results = registry.search_query("Nexus-Agent")
     assert len(results) == 1
     assert results[0].slug == "router-concept"
 
@@ -206,7 +206,7 @@ async def test_ensure_loaded_deduplicates_concurrent_first_requests(
     doc_root: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import jarvis.docs.registry as registry_module
+    import nexus.docs.registry as registry_module
 
     calls = 0
     real_discover = registry_module.discover_docs
@@ -240,7 +240,7 @@ async def test_process_local_index_loads_without_a_database_path(doc_root: Path)
     try:
         await reg.ensure_loaded()
         assert reg.is_loaded is True
-        assert len(reg.search_query("Jarvis-Agent")) == 1
+        assert len(reg.search_query("Nexus-Agent")) == 1
     finally:
         reg.close()
 

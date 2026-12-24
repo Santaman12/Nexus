@@ -24,14 +24,14 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.events import PERMISSION_NEEDED_REASONS
-from jarvis.platform import permission_service as service_module
-from jarvis.platform.permission_service import (
+from nexus.core.events import PERMISSION_NEEDED_REASONS
+from nexus.platform import permission_service as service_module
+from nexus.platform.permission_service import (
     PermissionOutcome,
     PermissionService,
     user_detail_for,
 )
-from jarvis.platform.permissions import AUTOMATION_TARGETS, PermissionId, PermissionState
+from nexus.platform.permissions import AUTOMATION_TARGETS, PermissionId, PermissionState
 from tests.fakes.fake_tcc import CallKind, DialogPolicy, FakeTCC, TccService, install_port
 from tests.unit.platform.test_permission_service import (  # noqa: F401 - fixtures
     Env,
@@ -344,7 +344,7 @@ def test_a_deep_read_after_a_revoke_is_not_papered_over_by_the_remembered_proof(
     env.clock.advance(2)
     assert env.service.check(_SR) is PermissionState.GRANTED  # shallow reads keep the proof
 
-    env.tcc.deny("screen_recording")  # revoked while Jarvis runs
+    env.tcc.deny("screen_recording")  # revoked while Nexus runs
     env.clock.advance(2)
 
     # The Computer-Use pre-dispatch gate reads deep to see exactly this.
@@ -864,7 +864,7 @@ def test_the_outside_sentence_names_the_right_grantee(make_env: Callable[..., En
     # One env after the other: each installs its own port as the process port.
     terminal = make_env(bundle_id=None, bundle_path=None)
     from_terminal = terminal.service.ensure(_MIC, feature="voice")
-    mounted = make_env(bundle_path="/Volumes/Personal Jarvis/Personal Jarvis.app")
+    mounted = make_env(bundle_path="/Volumes/Personal Nexus/Personal Nexus.app")
     from_dmg = mounted.service.ensure(_MIC, feature="voice")
 
     assert from_terminal.outside_installed_app and from_dmg.outside_installed_app

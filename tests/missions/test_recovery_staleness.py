@@ -2,8 +2,8 @@
 
 Root cause of the "Mission failed although it worked, ~1h later, randomly"
 report (live forensic 2026-05-31, missions 019e6fea / 019e7095): a SECOND
-Jarvis instance (e.g. a `--headless` launch that never sets
-JARVIS_PRIMARY_INSTANCE, so server.py defaults it to primary) runs
+Nexus instance (e.g. a `--headless` launch that never sets
+NEXUS_PRIMARY_INSTANCE, so server.py defaults it to primary) runs
 `startup_recover` against the shared `missions.db` and sweeps the FIRST
 (live) instance's ACTIVELY RUNNING missions to FAILED('crash_recovery').
 Mission 019e6fea was marked crash_recovery 39 s after its iter-1 WorkerSpawned,
@@ -23,15 +23,15 @@ from pathlib import Path
 
 import pytest_asyncio
 
-from jarvis.missions.events import (
+from nexus.missions.events import (
     EventEnvelope,
     MissionApproved,
     WorkerDraftReady,
     now_ms,
 )
-from jarvis.missions.manager import MissionManager
-from jarvis.missions.recovery import startup_recover
-from jarvis.missions.state_machine import MissionState
+from nexus.missions.manager import MissionManager
+from nexus.missions.recovery import startup_recover
+from nexus.missions.state_machine import MissionState
 
 
 _MIN_MS = 60_000

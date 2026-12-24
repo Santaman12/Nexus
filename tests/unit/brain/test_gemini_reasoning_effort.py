@@ -31,8 +31,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.protocols import BrainMessage, BrainRequest
-from jarvis.plugins.brain.gemini import (
+from nexus.core.protocols import BrainMessage, BrainRequest
+from nexus.plugins.brain.gemini import (
     _REJECTED_THINKING_BUDGETS,
     _REJECTED_THINKING_LEVELS,
     GeminiBrain,
@@ -364,7 +364,7 @@ async def test_generic_400_with_live_cache_clears_cache_and_blames_nothing(
     poisoned name survives forever — BUG-019's symptom) and must NOT blame
     the thinking budget, because with two variables changed the accepted
     retry proves nothing."""
-    monkeypatch.setenv("JARVIS_GEMINI_CONTEXT_CACHE", "1")
+    monkeypatch.setenv("NEXUS_GEMINI_CONTEXT_CACHE", "1")
 
     system_text = "X" * (4096 * 4 + 100)  # above the _MIN_CACHE_TOKENS floor
     provider = GeminiBrain(model="gemini-3.6-flash")

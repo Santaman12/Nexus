@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from jarvis.speech.stt_eval import metrics as metrics_module
-from jarvis.speech.stt_eval.metrics import (
+from nexus.speech.stt_eval import metrics as metrics_module
+from nexus.speech.stt_eval.metrics import (
     repeatability_error_rate,
     switch_error_rate,
     word_error_rate,
@@ -30,7 +30,7 @@ def test_word_error_rate_preserves_legacy_contraction_tokenization() -> None:
 def test_metrics_import_without_private_tts_eval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(sys.modules, "jarvis.speech.tts_eval.metrics", None)
+    monkeypatch.setitem(sys.modules, "nexus.speech.tts_eval.metrics", None)
 
     reloaded = importlib.reload(metrics_module)
 

@@ -1,7 +1,7 @@
 """Contract test for `acquire_single_instance_lock`.
 
 Uses isolated temp paths so parallel test runs don't block each other —
-the prod paths live under `DATA_DIR` and are reserved for real Jarvis
+the prod paths live under `DATA_DIR` and are reserved for real Nexus
 instances.
 """
 
@@ -12,15 +12,15 @@ import os
 
 import pytest
 
-from jarvis.ui.desktop_app import (
+from nexus.ui.desktop_app import (
     SingleInstanceError,
     acquire_single_instance_lock,
 )
 
 
 def test_first_claim_succeeds(tmp_path) -> None:
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     lock = acquire_single_instance_lock(timeout=0.0, lock_path=lock_file, meta_path=meta_file)
     try:
@@ -30,8 +30,8 @@ def test_first_claim_succeeds(tmp_path) -> None:
 
 
 def test_second_claim_raises_when_first_alive(tmp_path) -> None:
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     first = acquire_single_instance_lock(timeout=0.0, lock_path=lock_file, meta_path=meta_file)
     # Write the meta file with our PID (our process is guaranteed to be alive)
@@ -51,8 +51,8 @@ def test_live_but_portless_holder_is_evicted(tmp_path, monkeypatch) -> None:
     socket died on WinError 64, but voice/telegram kept the process alive) held
     the lock with no port and no window, so every restart bounced. A live holder
     whose port does NOT answer health must be evicted so the boot can proceed."""
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     from filelock import FileLock
 
@@ -63,7 +63,7 @@ def test_live_but_portless_holder_is_evicted(tmp_path, monkeypatch) -> None:
         encoding="utf-8",
     )
     # Pretend the zombie pid is alive (it is — that is the whole trap).
-    monkeypatch.setattr("jarvis.ui.desktop_app._pid_alive", lambda pid: pid == 424242)
+    monkeypatch.setattr("nexus.ui.desktop_app._pid_alive", lambda pid: pid == 424242)
 
     killed: dict[str, int] = {}
 
@@ -88,9 +88,9 @@ def test_live_but_portless_holder_is_evicted(tmp_path, monkeypatch) -> None:
 
 def test_live_holder_with_responsive_port_is_respected(tmp_path) -> None:
     """A live holder whose port ANSWERS health is a real running instance — it
-    must NOT be evicted (anti-false-positive: never kill a healthy Jarvis)."""
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    must NOT be evicted (anti-false-positive: never kill a healthy Nexus)."""
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     first = acquire_single_instance_lock(timeout=0.0, lock_path=lock_file, meta_path=meta_file)
     meta_file.write_text(
@@ -117,8 +117,8 @@ def test_live_holder_with_responsive_port_is_respected(tmp_path) -> None:
 def test_live_self_pid_holder_is_never_terminated(tmp_path) -> None:
     """Defense: even with a dead port, the holder pid == our own pid must never
     be evicted (no suicide). It is treated as a live instance instead."""
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     first = acquire_single_instance_lock(timeout=0.0, lock_path=lock_file, meta_path=meta_file)
     meta_file.write_text(
@@ -143,17 +143,17 @@ def test_live_self_pid_holder_is_never_terminated(tmp_path) -> None:
 
 
 def test_missing_sidecar_names_the_listener_instead_of_waiting(tmp_path, monkeypatch) -> None:
-    """A headless boot holds the lock and never writes ``.jarvis-running``.
+    """A headless boot holds the lock and never writes ``.nexus-running``.
 
     The desktop launch must name that process immediately — not wait 5 s and
     report "not responding" with no pid to evict.
     """
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     first = acquire_single_instance_lock(timeout=0.0, lock_path=lock_file, meta_path=meta_file)
     monkeypatch.setattr(
-        "jarvis.ui.desktop_app._pid_alive",
+        "nexus.ui.desktop_app._pid_alive",
         lambda pid: pid == 99 or pid == os.getpid(),
     )
 
@@ -176,8 +176,8 @@ def test_missing_sidecar_names_the_listener_instead_of_waiting(tmp_path, monkeyp
 
 def test_stale_lock_is_reclaimed(tmp_path) -> None:
     """If the PID in the meta file is dead, a new process may take over."""
-    lock_file = tmp_path / "jarvis.lock"
-    meta_file = tmp_path / ".jarvis-running"
+    lock_file = tmp_path / "nexus.lock"
+    meta_file = tmp_path / ".nexus-running"
 
     # Simulate a stale lock: meta file with a guaranteed-dead PID (0).
     # (filelock alone isn't enough here — we also need to simulate it as held.)

@@ -1,6 +1,6 @@
 """Live end-to-end proof for the drag-drop recap doom-loop fix (2026-06-16).
 
-Drives the RUNNING app over its WebSocket exactly as the JarvisDock does when a
+Drives the RUNNING app over its WebSocket exactly as the NexusDock does when a
 mission/output card is dropped onto it: sends a ``mission.inject`` command whose
 dropped-card text carries a spawn trigger ("sub-agent") + an action verb
 ("writes"). BEFORE the fix this force-spawned a NEW mission whose only

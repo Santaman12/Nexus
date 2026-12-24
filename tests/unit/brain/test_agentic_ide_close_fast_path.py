@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from jarvis.agentic_ide import session as session_mod
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
+from nexus.agentic_ide import session as session_mod
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
 
 
 class _Bus:
@@ -42,7 +42,7 @@ async def test_close_all_codex_is_exact_and_not_model_dependent(
 ) -> None:
     registry = _Registry()
     monkeypatch.setattr(session_mod, "get_registry", lambda: registry)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools={})
     bus = _Bus()
@@ -64,7 +64,7 @@ async def test_close_all_codex_is_exact_and_not_model_dependent(
 async def test_non_close_turn_stands_aside(monkeypatch: pytest.MonkeyPatch) -> None:
     registry = _Registry()
     monkeypatch.setattr(session_mod, "get_registry", lambda: registry)
-    cfg = JarvisConfig()
+    cfg = NexusConfig()
     cfg.brain.primary = "fake"
     manager = BrainManager(config=cfg, bus=EventBus(), tools={})
 

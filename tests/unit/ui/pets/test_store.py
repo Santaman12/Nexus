@@ -12,11 +12,11 @@ import pytest
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from jarvis.ui.pets import store as store_module
-from jarvis.ui.pets.loader import load_pet
-from jarvis.ui.pets.manifest import USER_ID_RE, PetManifestError
-from jarvis.ui.pets.states import PET_FORMAT
-from jarvis.ui.pets.store import PetStore
+from nexus.ui.pets import store as store_module
+from nexus.ui.pets.loader import load_pet
+from nexus.ui.pets.manifest import USER_ID_RE, PetManifestError
+from nexus.ui.pets.states import PET_FORMAT
+from nexus.ui.pets.store import PetStore
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 

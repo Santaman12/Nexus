@@ -19,7 +19,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-tar -cf - jarvis tests scripts/ci pyproject.toml README.md \
+tar -cf - nexus tests scripts/ci pyproject.toml README.md \
   | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 python:3.11-slim bash -c '
       set -e
       mkdir -p /build && cd /build && tar -xf -
@@ -28,7 +28,7 @@ tar -cf - jarvis tests scripts/ci pyproject.toml README.md \
       echo "=== import-cleanliness gate ==="
       python scripts/ci/check_import_clean.py
       echo "=== imports with sounddevice absent ==="
-      PYTHONPATH=/build python -c "import jarvis.browser_voice.session, jarvis.browser_voice.route, jarvis.telephony.audio, jarvis.audio.player, jarvis.audio.capture; print(\"imports OK on Linux\")"
+      PYTHONPATH=/build python -c "import nexus.browser_voice.session, nexus.browser_voice.route, nexus.telephony.audio, nexus.audio.player, nexus.audio.capture; print(\"imports OK on Linux\")"
       echo "=== B2 backend + headless-import test suites ==="
       PYTHONPATH=/build python -m pytest \
         tests/unit/browser_voice \

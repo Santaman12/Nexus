@@ -7,10 +7,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.society.events import AgentState, GrantMode, PermissionCeiling
-from jarvis.society.inherit import inherit_creator_fields
-from jarvis.society.runtime import SocietyRuntime
-from jarvis.ui.web.society_routes import router
+from nexus.society.events import AgentState, GrantMode, PermissionCeiling
+from nexus.society.inherit import inherit_creator_fields
+from nexus.society.runtime import SocietyRuntime
+from nexus.ui.web.society_routes import router
 
 
 def _client(tmp_path: Path) -> tuple[TestClient, SocietyRuntime]:
@@ -109,7 +109,7 @@ async def test_create_from_society_session_inherits_seat_and_permissions(tmp_pat
                 "title": "Mail assistant",
                 "description": "Sort mail and draft replies.",
             },
-            headers={"X-Jarvis-Chat-Session": creator.session_id},
+            headers={"X-Nexus-Chat-Session": creator.session_id},
         )
     assert res.status_code == 200, res.text
     body = res.json()["agent"]
@@ -182,7 +182,7 @@ async def test_paused_creator_session_does_not_inherit(tmp_path: Path) -> None:
         agent = c.post(
             "/api/society/agents",
             json={"name": "Kid"},
-            headers={"X-Jarvis-Chat-Session": creator.session_id},
+            headers={"X-Nexus-Chat-Session": creator.session_id},
         ).json()["agent"]
     assert agent["provider"] == ""
     assert agent["permission_ceiling"] == "ask"

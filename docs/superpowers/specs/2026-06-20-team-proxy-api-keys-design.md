@@ -9,13 +9,13 @@
 
 ## 1. Context & Goal
 
-Today every Jarvis install holds its own provider credentials per machine
+Today every Nexus install holds its own provider credentials per machine
 (`get_secret`: Windows Credential Manager → ENV → `.env`). That is the
 "solo / local key" model.
 
 This feature adds a **second, team-shareable mode** modelled on the
 "Serverlink" pattern: one set of real vendor keys lives **server-side** on a
-small hosted proxy; each Jarvis client stores only a **proxy URL + a per-user
+small hosted proxy; each Nexus client stores only a **proxy URL + a per-user
 token** and never sees a real vendor key. The proxy swaps the per-user token
 for the real key, forwards to the vendor, and records usage.
 
@@ -35,7 +35,7 @@ The four product decisions that fix the scope (from the brainstorm):
 
 ### Key code finding that shapes the design
 
-`BrainProviderConfig.base_url` (`jarvis/core/config.py:300`) **already exists and
+`BrainProviderConfig.base_url` (`nexus/core/config.py:300`) **already exists and
 is parsed from TOML, but no provider consumes it.** OpenRouter and Grok use the
 OpenAI SDK yet hardcode their endpoint as a module constant
 (`base_url=BASE_URL`, `openrouter.py:38`); `claude-api`, `openai`, `gemini`
@@ -68,7 +68,7 @@ Two independently-deployable units that share one wire contract (the
 
 ```
 ┌─────────────────────────────┐         ┌──────────────────────────────────┐
-│  Jarvis client (any host)   │  HTTPS  │  jarvis-keyproxy (a small VPS)    │
+│  Nexus client (any host)   │  HTTPS  │  nexus-keyproxy (a small VPS)    │
 │                             │ ──────► │                                  │
 │  provider._ensure_client()  │  proxy  │  /p/{provider_id}/...   passthru │
 │    base_url = proxy/p/<id>  │  URL +  │   1. validate per-user token     │
@@ -94,7 +94,7 @@ own SQLite, its own Dockerfile, boots on a fresh `python:3.11-slim` with only
 
 ### A1. Endpoint resolver (single source of truth)
 
-New helper in `jarvis/core/config.py`:
+New helper in `nexus/core/config.py`:
 
 ```
 resolve_provider_endpoint(provider_id, *, vendor_base_url, vendor_secret)
@@ -114,7 +114,7 @@ result to its SDK. The provider no longer hardcodes its endpoint.
 
 ### A2. Config model
 
-New `TeamProxyConfig` (`jarvis/core/config.py`), section `[team_proxy]`:
+New `TeamProxyConfig` (`nexus/core/config.py`), section `[team_proxy]`:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -277,7 +277,7 @@ mirroring `tests/unit/sessions/test_hangup_reason_parity.py`.
 ## 8. Error handling & honesty
 
 Upstream errors pass through with their original status and are classified by the
-**existing** `classify_provider_error` (`jarvis/brain/provider_test.py`) so the
+**existing** `classify_provider_error` (`nexus/brain/provider_test.py`) so the
 client's Test button reports `bad_key` / `no_credits` / `rate_limited` /
 `unreachable` honestly — including the team-mode-specific case "proxy reachable
 but upstream key invalid" vs "proxy unreachable". The two must not be flattened

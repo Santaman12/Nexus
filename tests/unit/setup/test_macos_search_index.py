@@ -1,6 +1,6 @@
 """Installed in LaunchServices is not the same as findable in Spotlight.
 
-The 2026-09-16 report: ``~/Applications/Personal Jarvis.app`` was registered
+The 2026-09-16 report: ``~/Applications/Personal Nexus.app`` was registered
 with LaunchServices (``lsregister -dump`` listed it) yet Spotlight returned
 nothing. Spotlight answers from its own per-volume metadata store; these tests
 pin that the bundle is imported there, that a switched-off or stalled index is
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.setup import macos_app_bundle, macos_search_index
-from jarvis.setup.macos_search_index import (
+from nexus.setup import macos_app_bundle, macos_search_index
+from nexus.setup.macos_search_index import (
     SpotlightVolumeIssue,
     announce_to_spotlight,
     indexed_bundle_paths,
@@ -95,7 +95,7 @@ def test_every_probe_is_inert_off_macos(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(
         subprocess, "run", lambda *_a, **_k: pytest.fail("no metadata tool may run off macOS")
     )
-    bundle = Path("/x/Personal Jarvis.app")
+    bundle = Path("/x/Personal Nexus.app")
 
     assert request_spotlight_import(bundle) is False
     assert spotlight_volume_issue(bundle) is None
@@ -104,7 +104,7 @@ def test_every_probe_is_inert_off_macos(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_import_targets_the_bundle(fake_tools) -> None:
     calls, _replies = fake_tools
-    bundle = Path("/Users/u/Applications/Personal Jarvis.app")
+    bundle = Path("/Users/u/Applications/Personal Nexus.app")
 
     assert request_spotlight_import(bundle) is True
     assert calls == [["/usr/bin/mdimport", str(bundle)]]
@@ -114,7 +114,7 @@ def test_a_failed_import_reports_false(fake_tools) -> None:
     _calls, replies = fake_tools
     replies["mdimport"] = _Result(returncode=1, stderr="boom")
 
-    assert request_spotlight_import(Path("/a/Personal Jarvis.app")) is False
+    assert request_spotlight_import(Path("/a/Personal Nexus.app")) is False
 
 
 def test_a_missing_tool_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -126,7 +126,7 @@ def test_a_missing_tool_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(subprocess, "run", _raise)
 
-    assert request_spotlight_import(Path("/a/Personal Jarvis.app")) is False
+    assert request_spotlight_import(Path("/a/Personal Nexus.app")) is False
     assert spotlight_volume_issue(Path("/a")) is None
 
 
@@ -136,7 +136,7 @@ def test_announce_warns_with_the_repair_command_when_indexing_is_off(
     calls, replies = fake_tools
     replies["df"] = _Result(stdout=_DF_EXTERNAL)
     replies["mdutil"] = _Result(stdout=_DISABLED)
-    bundle = Path("/Volumes/External/Applications/Personal Jarvis.app")
+    bundle = Path("/Volumes/External/Applications/Personal Nexus.app")
 
     with caplog.at_level(logging.WARNING, logger=macos_search_index.__name__):
         assert announce_to_spotlight(bundle) is True
@@ -153,7 +153,7 @@ def test_the_data_volume_is_judged_through_the_root_volume(fake_tools) -> None:
     replies["df"] = _Result(stdout=_DF_DATA)
     replies["mdutil"] = _Result(stdout=_HEALTHY)
 
-    issue = spotlight_volume_issue(Path("/Users/u/Applications/Personal Jarvis.app"))
+    issue = spotlight_volume_issue(Path("/Users/u/Applications/Personal Nexus.app"))
 
     assert calls[-1] == ["/usr/bin/mdutil", "-s", "/"]
     assert issue is None
@@ -174,7 +174,7 @@ def test_mdutil_is_never_handed_the_bundle_path(fake_tools) -> None:
     replies["df"] = _Result(stdout=_DF_EXTERNAL)
     replies["mdutil"] = _Result(stdout=_DISABLED)
 
-    issue = spotlight_volume_issue(Path("/Volumes/External/Apps/Personal Jarvis.app"))
+    issue = spotlight_volume_issue(Path("/Volumes/External/Apps/Personal Nexus.app"))
 
     assert calls[-1] == ["/usr/bin/mdutil", "-s", "/Volumes/External"]
     assert issue is not None and issue.volume == "/Volumes/External"
@@ -192,7 +192,7 @@ class _Clock:
 
 
 def test_wait_reports_an_index_that_catches_up(monkeypatch: pytest.MonkeyPatch) -> None:
-    bundle = Path("/Users/u/Applications/Personal Jarvis.app")
+    bundle = Path("/Users/u/Applications/Personal Nexus.app")
     answers = iter([[], [], [bundle]])
     monkeypatch.setattr(macos_search_index, "request_spotlight_import", lambda _b: True)
     monkeypatch.setattr(macos_search_index, "indexed_bundle_paths", lambda: next(answers))
@@ -203,7 +203,7 @@ def test_wait_reports_an_index_that_catches_up(monkeypatch: pytest.MonkeyPatch) 
 
 def test_wait_reports_a_stalled_index(monkeypatch: pytest.MonkeyPatch) -> None:
     """The reporting Mac: "Indexing enabled", import accepted, never listed."""
-    bundle = Path("/Users/u/Applications/Personal Jarvis.app")
+    bundle = Path("/Users/u/Applications/Personal Nexus.app")
     monkeypatch.setattr(macos_search_index, "request_spotlight_import", lambda _b: True)
     monkeypatch.setattr(macos_search_index, "indexed_bundle_paths", lambda: [])
     clock = _Clock()
@@ -256,23 +256,23 @@ def test_announce_is_quiet_on_a_healthy_volume(
     replies["mdutil"] = _Result(stdout=_DATA_VOLUME_UNKNOWN)
 
     with caplog.at_level(logging.WARNING, logger=macos_search_index.__name__):
-        announce_to_spotlight(Path("/Users/u/Applications/Personal Jarvis.app"))
+        announce_to_spotlight(Path("/Users/u/Applications/Personal Nexus.app"))
 
     assert caplog.text == ""
 
 
 def test_indexed_paths_skip_hidden_build_directories(fake_tools) -> None:
-    """A stale ``.jarvis-native-*/previous.app`` hit is not what search shows."""
+    """A stale ``.nexus-native-*/previous.app`` hit is not what search shows."""
     calls, replies = fake_tools
     replies["mdfind"] = _Result(
         stdout=(
-            "/Users/u/Applications/.jarvis-native-abc/previous.app\n"
-            "/Users/u/Applications/Personal Jarvis.app\n"
+            "/Users/u/Applications/.nexus-native-abc/previous.app\n"
+            "/Users/u/Applications/Personal Nexus.app\n"
         )
     )
 
     assert indexed_bundle_paths("com.example.app") == [
-        Path("/Users/u/Applications/Personal Jarvis.app")
+        Path("/Users/u/Applications/Personal Nexus.app")
     ]
     assert calls[0][1] == "kMDItemCFBundleIdentifier == 'com.example.app'"
 
@@ -284,7 +284,7 @@ def test_launch_services_registration_also_imports_into_spotlight(
     left the app registered but unsearchable."""
     calls, replies = fake_tools
     replies["mdutil"] = _Result(stdout=_HEALTHY)
-    bundle = tmp_path / "Personal Jarvis.app"
+    bundle = tmp_path / "Personal Nexus.app"
 
     assert macos_app_bundle.register_with_launch_services(bundle) is True
 

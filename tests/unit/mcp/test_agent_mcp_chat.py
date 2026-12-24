@@ -16,10 +16,10 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from jarvis.agent_chat.store import AgentChatStore
-from jarvis.core import runtime_refs
-from jarvis.mcp.agents import tools as agent_tools
-from jarvis.society.runtime import SocietyRuntime
+from nexus.agent_chat.store import AgentChatStore
+from nexus.core import runtime_refs
+from nexus.mcp.agents import tools as agent_tools
+from nexus.society.runtime import SocietyRuntime
 
 
 class FakeChatService:

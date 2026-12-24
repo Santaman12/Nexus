@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Entfernt den Personal-Jarvis-EoD-Push Task aus dem Windows Task Scheduler.
+    Entfernt den Personal-Nexus-EoD-Push Task aus dem Windows Task Scheduler.
 #>
 
 [CmdletBinding()]
 param()
 
 $ErrorActionPreference = "Stop"
-$taskName = "Personal-Jarvis-EoD-Push"
+$taskName = "Personal-Nexus-EoD-Push"
 
 $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if (-not $existing) {

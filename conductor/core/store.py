@@ -1,10 +1,10 @@
 """ConductorStore — aiosqlite persistence.
 
-Pattern identical to ``jarvis.workflows.store``: lazy init via ``init()``,
+Pattern identical to ``nexus.workflows.store``: lazy init via ``init()``,
 context-manager support, additive schema via ``executescript``.
 
 Default DB path: ``~/.conductor/conductor.sqlite`` — deliberately
-separate from Jarvis, so Conductor also runs without a Jarvis install.
+separate from Nexus, so Conductor also runs without a Nexus install.
 """
 from __future__ import annotations
 

@@ -1,25 +1,25 @@
 """Run OUTCOME (success/partial/failed) is distinct from SLO latency, and run
 ACTIVITY surfaces which tools/agents ran. The run list colored runs by latency,
 so a slow-but-successful run looked failed (red); outcome fixes that."""
-from jarvis.runs.analyzer import (
+from nexus.runs.analyzer import (
     build_activity,
     build_outcome,
     feature_tags_from_events,
     outcome_from_events,
     turn_outcome,
 )
-from jarvis.runs.constants import (
+from nexus.runs.constants import (
     OUTCOME_FAILED,
     OUTCOME_PARTIAL,
     OUTCOME_SUCCESS,
     RUN_OUTCOMES,
 )
-from jarvis.runs.model import DecisionStep, ErrorEntry, RunActivity, RunTurn, ToolCall
-from jarvis.sessions.models import VoiceEventRow
+from nexus.runs.model import DecisionStep, ErrorEntry, RunActivity, RunTurn, ToolCall
+from nexus.sessions.models import VoiceEventRow
 
 
-def _turn(idx=0, jarvis_text="ok", tools=None, errors=None, decision=None):
-    return RunTurn(idx=idx, trace_id=f"t{idx}", jarvis_text=jarvis_text,
+def _turn(idx=0, nexus_text="ok", tools=None, errors=None, decision=None):
+    return RunTurn(idx=idx, trace_id=f"t{idx}", nexus_text=nexus_text,
                    tools=tools or [], errors=errors or [], decision_path=decision or [])
 
 
@@ -33,31 +33,31 @@ def test_outcomes_complete_and_stable():
 
 
 def test_answered_no_issues_is_success():
-    assert turn_outcome(_turn(jarvis_text="Hallo")) == OUTCOME_SUCCESS
-    assert build_outcome([_turn(jarvis_text="Hallo")]) == OUTCOME_SUCCESS
+    assert turn_outcome(_turn(nexus_text="Hallo")) == OUTCOME_SUCCESS
+    assert build_outcome([_turn(nexus_text="Hallo")]) == OUTCOME_SUCCESS
 
 
 def test_tool_failure_but_answered_is_partial():
-    t = _turn(jarvis_text="läuft",
+    t = _turn(nexus_text="läuft",
               tools=[ToolCall(name="open_app", success=False, error_line="not found")])
     assert turn_outcome(t) == OUTCOME_PARTIAL
 
 
 def test_hard_error_without_answer_is_failed():
-    t = _turn(jarvis_text="",
+    t = _turn(nexus_text="",
               errors=[ErrorEntry(source="ErrorOccurred", message="chain down", recoverable=False)])
     assert turn_outcome(t) == OUTCOME_FAILED
 
 
 def test_hard_error_but_answered_is_partial():
-    t = _turn(jarvis_text="trotzdem geantwortet",
+    t = _turn(nexus_text="trotzdem geantwortet",
               errors=[ErrorEntry(source="ErrorOccurred", message="x", recoverable=False)])
     assert turn_outcome(t) == OUTCOME_PARTIAL
 
 
 def test_build_outcome_is_worst_across_turns():
-    turns = [_turn(idx=0, jarvis_text="ok"),
-             _turn(idx=1, jarvis_text="ok",
+    turns = [_turn(idx=0, nexus_text="ok"),
+             _turn(idx=1, nexus_text="ok",
                    tools=[ToolCall(name="click", success=False)])]
     assert build_outcome(turns) == OUTCOME_PARTIAL
 
@@ -89,7 +89,7 @@ def test_feature_tags_from_events():
     events = [
         _ev("ActionProposed", tool_name="computer_use"),
         _ev("ActionProposed", tool_name="cli_gcloud"),
-        _ev("JarvisAgentTaskStarted"),
+        _ev("NexusAgentTaskStarted"),
     ]
     tags = feature_tags_from_events(events)
     assert "computer_use" in tags

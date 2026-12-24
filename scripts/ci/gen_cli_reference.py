@@ -1,4 +1,4 @@
-"""Generate docs/jarvis-cli-reference.md from the curated CLI command tree.
+"""Generate docs/nexus-cli-reference.md from the curated CLI command tree.
 
 Walks the Typer app (the curated commands only — NOT the dynamic `api` group,
 which needs a live server's OpenAPI) and emits a grouped markdown reference. Run
@@ -6,7 +6,7 @@ after adding/removing commands so the reference never drifts; the
 ``generate-cli-command`` skill calls this.
 
 Modes:
-* (no flag) — regenerate ``docs/jarvis-cli-reference.md`` in place.
+* (no flag) — regenerate ``docs/nexus-cli-reference.md`` in place.
 * ``--check`` — build the reference in memory and exit non-zero if it differs
   from the committed file (the pre-push hook + CI drift gate use this, so the
   reference can never silently fall behind the command tree).
@@ -22,9 +22,9 @@ sys.path.insert(0, str(_REPO))
 import click  # noqa: E402
 import typer  # noqa: E402
 
-from jarvis.cli_ctl.__main__ import app  # noqa: E402
+from nexus.cli_ctl.__main__ import app  # noqa: E402
 
-_OUT = _REPO / "docs" / "jarvis-cli-reference.md"
+_OUT = _REPO / "docs" / "nexus-cli-reference.md"
 
 
 def _is_group(cmd: click.Command) -> bool:
@@ -65,20 +65,20 @@ def _walk(cmd: click.Command, prefix: str, lines: list[str]) -> None:
         summary = (cmd.help or cmd.short_help or "").strip().splitlines()
         summary_line = summary[0] if summary else ""
         usage = _usage(cmd)
-        sig = f"jarvis {prefix}" + (f" {usage}" if usage else "")
+        sig = f"nexus {prefix}" + (f" {usage}" if usage else "")
         lines.append(f"- `{sig}` — {summary_line}")
 
 
 def _build_reference() -> str:
     root = typer.main.get_command(app)
     if not _is_group(root):  # defensive: a bare single-command app has no tree
-        raise SystemExit("jarvisctl root is not a command group — cannot build reference")
+        raise SystemExit("nexusctl root is not a command group — cannot build reference")
     lines = [
-        "# Jarvis CLI — Command Reference",
+        "# Nexus CLI — Command Reference",
         "",
         "_Generated from the curated command tree by "
         "`scripts/ci/gen_cli_reference.py` — do not edit by hand. Every mounted "
-        "REST endpoint is additionally reachable via `jarvis api <tag> <op>`._",
+        "REST endpoint is additionally reachable via `nexus api <tag> <op>`._",
         "",
     ]
     for name in sorted(root.commands):

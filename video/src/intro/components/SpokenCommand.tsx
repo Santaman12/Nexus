@@ -5,7 +5,7 @@ import { WaveBars } from "./WaveBars";
 
 /**
  * Represents a SPOKEN line, not a chat message — a mic (user) or the orb
- * (Jarvis) plus a live waveform with large quoted text. This is the core of the
+ * (Nexus) plus a live waveform with large quoted text. This is the core of the
  * "you talk to it, you don't type" message.
  *
  * `compact` lays it out as a single horizontal pill (mic · waveform · text) for
@@ -13,15 +13,15 @@ import { WaveBars } from "./WaveBars";
  */
 export const SpokenCommand: React.FC<{
   text: string;
-  speaker?: "user" | "jarvis";
+  speaker?: "user" | "nexus";
   delay?: number;
   size?: number;
   compact?: boolean;
-  jarvisSrc?: string;
+  nexusSrc?: string;
   /** Optional wake word shown highlighted before the command (e.g. "Hey Ruben") —
    *  makes clear you say the wake word first, then the command. */
   wake?: string;
-}> = ({ text, speaker = "user", delay = 0, size = 40, compact = false, jarvisSrc = "jarvis-mark.png", wake }) => {
+}> = ({ text, speaker = "user", delay = 0, size = 40, compact = false, nexusSrc = "nexus-mark.png", wake }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = spring({ frame: frame - delay, fps, config: { damping: 200, mass: 0.7 } });
@@ -68,7 +68,7 @@ export const SpokenCommand: React.FC<{
       }}
     >
       <Img
-        src={staticFile(jarvisSrc)}
+        src={staticFile(nexusSrc)}
         style={{ width: dim * 0.78, height: dim * 0.78, objectFit: "contain" }}
       />
     </div>

@@ -15,7 +15,7 @@
 - **Wave 2** — PAT `auth_scheme` + Telegram (channel reuse) + Discord (bot token).
 - **Wave 3** — PKCE `resource` param + Asana + Drive + Gmail (maintainer registers OAuth apps).
 
-**Conventions:** new providers use `logo_color: "F4F4F5"` (monochrome, matching GitHub/Vercel/Notion). Tests live in `tests/unit/marketplace/`. After any catalog edit, the lru-cache must be cleared in tests via `load_catalog.cache_clear()` (or `from jarvis.marketplace.catalog_data import clear_cache`). Commit after each task.
+**Conventions:** new providers use `logo_color: "F4F4F5"` (monochrome, matching GitHub/Vercel/Notion). Tests live in `tests/unit/marketplace/`. After any catalog edit, the lru-cache must be cleared in tests via `load_catalog.cache_clear()` (or `from nexus.marketplace.catalog_data import clear_cache`). Commit after each task.
 
 ---
 
@@ -24,14 +24,14 @@
 ### Task 1: Add `needs_reauth` to the `Tokens` model
 
 **Files:**
-- Modify: `jarvis/marketplace/token_store.py` (the `Tokens` dataclass + `to_json`/`from_json`)
+- Modify: `nexus/marketplace/token_store.py` (the `Tokens` dataclass + `to_json`/`from_json`)
 - Test: `tests/unit/marketplace/test_token_store.py` (create)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_token_store.py
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 def test_needs_reauth_round_trips_through_json():
@@ -60,7 +60,7 @@ Expected: FAIL — `TypeError: Tokens.__init__() got an unexpected keyword argum
 
 - [ ] **Step 3: Add the field + serialize it**
 
-In `jarvis/marketplace/token_store.py`, add the field to the dataclass (after `extra`):
+In `nexus/marketplace/token_store.py`, add the field to the dataclass (after `extra`):
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -87,7 +87,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/token_store.py tests/unit/marketplace/test_token_store.py
+git add nexus/marketplace/token_store.py tests/unit/marketplace/test_token_store.py
 git commit -m "feat(marketplace): add needs_reauth flag to Tokens (never-delete groundwork)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -98,7 +98,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 2: Scheduler marks `needs_reauth` instead of deleting
 
 **Files:**
-- Modify: `jarvis/marketplace/refresh_scheduler.py:75-83` (the `RuntimeError`/"revoked" branch)
+- Modify: `nexus/marketplace/refresh_scheduler.py:75-83` (the `RuntimeError`/"revoked" branch)
 - Test: `tests/unit/marketplace/test_refresh_scheduler.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -108,8 +108,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 import dataclasses
 from datetime import UTC, datetime, timedelta
 
-from jarvis.marketplace.refresh_scheduler import REVOKED, refresh_due_tokens
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.refresh_scheduler import REVOKED, refresh_due_tokens
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 class _RevokingHandler:
@@ -177,7 +177,7 @@ Expected: PASS (new test passes; pre-existing tests still pass — the SKIPPED/R
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/refresh_scheduler.py tests/unit/marketplace/test_refresh_scheduler.py
+git add nexus/marketplace/refresh_scheduler.py tests/unit/marketplace/test_refresh_scheduler.py
 git commit -m "fix(marketplace): revoked refresh marks needs_reauth, never deletes the token
 
 A plugin must stay visible until the user disconnects it. The scheduler was
@@ -192,15 +192,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 3: `_plugin_status` surfaces `needs_reauth`
 
 **Files:**
-- Modify: `jarvis/ui/web/marketplace_routes.py:51-56` (`_plugin_status`)
+- Modify: `nexus/ui/web/marketplace_routes.py:51-56` (`_plugin_status`)
 - Test: `tests/unit/marketplace/test_plugin_status.py` (create)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_plugin_status.py
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
-from jarvis.ui.web.marketplace_routes import _plugin_status
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.ui.web.marketplace_routes import _plugin_status
 
 
 def test_status_connected_for_healthy_token():
@@ -248,7 +248,7 @@ Expected: PASS (3 passed). The frontend already renders a `needs_reauth` status 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_plugin_status.py
+git add nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_plugin_status.py
 git commit -m "feat(marketplace): surface needs_reauth status from the plugin list endpoint
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -269,8 +269,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 are NEVER auto-removed — only an explicit user DELETE removes one."""
 from datetime import UTC, datetime, timedelta
 
-from jarvis.marketplace.refresh_scheduler import refresh_due_tokens
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.refresh_scheduler import refresh_due_tokens
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 class _InvalidGrantHandler:
@@ -326,15 +326,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 5: Stripe catalog entry (hosted-MCP DCR)
 
 **Files:**
-- Modify: `jarvis/marketplace/seed_catalog.json` (append to `plugins`)
+- Modify: `nexus/marketplace/seed_catalog.json` (append to `plugins`)
 - Test: `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # add to tests/unit/marketplace/test_catalog_seed.py
-from jarvis.marketplace.catalog import HostedMcpOAuthDcrAuth
-from jarvis.marketplace.catalog_data import load_catalog
+from nexus.marketplace.catalog import HostedMcpOAuthDcrAuth
+from nexus.marketplace.catalog_data import load_catalog
 
 
 def test_stripe_is_dcr_one_click_with_http_mcp():
@@ -389,7 +389,7 @@ Expected: PASS. Also run `pytest tests/unit/marketplace/test_catalog_load.py -v`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
+git add nexus/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
 git commit -m "feat(marketplace): Stripe plugin via hosted-MCP DCR (one-click, zero setup)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -400,7 +400,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 6: Cloudflare catalog entry (hosted-MCP DCR)
 
 **Files:**
-- Modify: `jarvis/marketplace/seed_catalog.json`
+- Modify: `nexus/marketplace/seed_catalog.json`
 - Test: `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -465,7 +465,7 @@ Run: `pytest tests/unit/marketplace/test_catalog_seed.py tests/unit/marketplace/
 Expected: PASS.
 
 ```bash
-git add jarvis/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
+git add nexus/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
 git commit -m "feat(marketplace): Cloudflare plugin via hosted-MCP DCR (observability default)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -482,9 +482,9 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ```python
 # add to tests/unit/marketplace/test_mcp_bridge.py
-from jarvis.marketplace.catalog_data import load_catalog
-from jarvis.marketplace.mcp_bridge import assemble_claude_mcp_servers
-from jarvis.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
+from nexus.marketplace.catalog_data import load_catalog
+from nexus.marketplace.mcp_bridge import assemble_claude_mcp_servers
+from nexus.marketplace.token_store import InMemoryBackend, Tokens, TokenStore
 
 
 def test_connected_stripe_becomes_http_mcp_with_bearer():
@@ -523,7 +523,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 8: Frontend — drop stale "Linear" teaser, rebuild
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/views/PluginsView.tsx:121-130` (`COMING_SOON`)
+- Modify: `nexus/ui/web/frontend/src/views/PluginsView.tsx:121-130` (`COMING_SOON`)
 
 - [ ] **Step 1: Trim the array**
 
@@ -545,13 +545,13 @@ const COMING_SOON = [
 
 - [ ] **Step 2: Build the frontend**
 
-Run: `cd jarvis/ui/web/frontend && npm run build`
-Expected: build succeeds (output to `jarvis/ui/web/dist`). Per `feedback_verify_ui_visually`, a frontend change needs `npm run build` + app restart to take effect (pywebview holds the RAM bundle).
+Run: `cd nexus/ui/web/frontend && npm run build`
+Expected: build succeeds (output to `nexus/ui/web/dist`). Per `feedback_verify_ui_visually`, a frontend change needs `npm run build` + app restart to take effect (pywebview holds the RAM bundle).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/views/PluginsView.tsx jarvis/ui/web/dist
+git add nexus/ui/web/frontend/src/views/PluginsView.tsx nexus/ui/web/dist
 git commit -m "feat(ui): drop shipped Linear from the coming-soon strip
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -573,14 +573,14 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 9: Add `auth_scheme` to `PatPasteAuth`
 
 **Files:**
-- Modify: `jarvis/marketplace/catalog.py` (`PatPasteAuth`)
+- Modify: `nexus/marketplace/catalog.py` (`PatPasteAuth`)
 - Test: `tests/unit/marketplace/test_catalog_load.py`
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # add to tests/unit/marketplace/test_catalog_load.py
-from jarvis.marketplace.catalog import PatPasteAuth
+from nexus.marketplace.catalog import PatPasteAuth
 
 
 def test_pat_auth_scheme_defaults_to_bearer():
@@ -630,7 +630,7 @@ Run: `pytest tests/unit/marketplace/test_catalog_load.py -k auth_scheme -v`
 Expected: PASS.
 
 ```bash
-git add jarvis/marketplace/catalog.py tests/unit/marketplace/test_catalog_load.py
+git add nexus/marketplace/catalog.py tests/unit/marketplace/test_catalog_load.py
 git commit -m "feat(marketplace): add auth_scheme to pat_paste (bearer|bot|telegram_path)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -641,7 +641,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 10: `connect_pat` branches on `auth_scheme`
 
 **Files:**
-- Modify: `jarvis/ui/web/marketplace_routes.py:104-146` (`connect_pat`)
+- Modify: `nexus/ui/web/marketplace_routes.py:104-146` (`connect_pat`)
 - Test: `tests/unit/marketplace/test_connect_pat_schemes.py` (create)
 
 - [ ] **Step 1: Write the failing test (httpx mocked via a transport)**
@@ -651,7 +651,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 import httpx
 import pytest
 
-from jarvis.ui.web import marketplace_routes as mr
+from nexus.ui.web import marketplace_routes as mr
 
 
 def _patch_catalog(monkeypatch, spec):
@@ -671,7 +671,7 @@ def _capture_transport(captured):
 
 @pytest.mark.asyncio
 async def test_bot_scheme_uses_bot_header(monkeypatch):
-    from jarvis.marketplace.catalog import PatPasteAuth, PluginSpec
+    from nexus.marketplace.catalog import PatPasteAuth, PluginSpec
     spec = PluginSpec(
         id="discord", display_name="Discord", description="d",
         category="Communication", logo_slug="discord",
@@ -709,7 +709,7 @@ def _make_validator(transport: httpx.AsyncBaseTransport | None = None):
     async def _validate(auth, token: str) -> tuple[bool, int]:
         """Returns (ok, status). Branches on auth.auth_scheme."""
         scheme = getattr(auth, "auth_scheme", "bearer")
-        headers = {"User-Agent": "Personal-Jarvis/1.0"}
+        headers = {"User-Agent": "Personal-Nexus/1.0"}
         if scheme == "telegram_path":
             url = auth.validation_endpoint.replace("{token}", token)
         elif scheme == "bot":
@@ -761,7 +761,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_connect_pat_schemes.py
+git add nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_connect_pat_schemes.py
 git commit -m "feat(marketplace): connect_pat honours auth_scheme (bot header, telegram path)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -772,7 +772,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 11: Discord catalog entry (bot token + community stdio MCP)
 
 **Files:**
-- Modify: `jarvis/marketplace/seed_catalog.json`
+- Modify: `nexus/marketplace/seed_catalog.json`
 - Test: `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -824,7 +824,7 @@ Run: `pytest tests/unit/marketplace/test_catalog_seed.py -k discord -v && pytest
 Expected: PASS.
 
 ```bash
-git add jarvis/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
+git add nexus/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
 git commit -m "feat(marketplace): Discord plugin via bot token + community stdio MCP
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -835,15 +835,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 12: Telegram catalog entry + channel-reuse post-connect hook
 
 **Files:**
-- Create: `jarvis/marketplace/telegram_connect.py` (the hook)
-- Modify: `jarvis/marketplace/seed_catalog.json`, `jarvis/ui/web/marketplace_routes.py` (call hook on telegram connect/disconnect)
+- Create: `nexus/marketplace/telegram_connect.py` (the hook)
+- Modify: `nexus/marketplace/seed_catalog.json`, `nexus/ui/web/marketplace_routes.py` (call hook on telegram connect/disconnect)
 - Test: `tests/unit/marketplace/test_telegram_connect.py` (create), `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test for the hook**
 
 ```python
 # tests/unit/marketplace/test_telegram_connect.py
-from jarvis.marketplace import telegram_connect as tc
+from nexus.marketplace import telegram_connect as tc
 
 
 def test_enable_writes_secret_and_flips_flag(monkeypatch):
@@ -871,11 +871,11 @@ def test_disable_clears_secret_and_flag(monkeypatch):
 - [ ] **Step 2: Run it (fails), then create the hook**
 
 ```python
-# jarvis/marketplace/telegram_connect.py
+# nexus/marketplace/telegram_connect.py
 """Bridge a Telegram marketplace connect into the existing TelegramChannel.
 
 "Connecting Telegram" is not an MCP tool — it enables the in-repo bidirectional
-channel (jarvis/channels/telegram.py). We mirror the validated bot token into
+channel (nexus/channels/telegram.py). We mirror the validated bot token into
 the canonical `telegram_bot_token` secret and flip [integrations.telegram].enabled
 so the channel boots. Disconnecting reverses both.
 """
@@ -883,7 +883,7 @@ from __future__ import annotations
 
 import logging
 
-from jarvis.core.config import delete_secret, set_secret
+from nexus.core.config import delete_secret, set_secret
 
 log = logging.getLogger(__name__)
 
@@ -891,7 +891,7 @@ _SECRET_KEY = "telegram_bot_token"
 
 
 def _set_telegram_enabled(on: bool) -> None:
-    from jarvis.core.config_writer import set_value
+    from nexus.core.config_writer import set_value
     set_value("integrations.telegram.enabled", on)
 
 
@@ -908,7 +908,7 @@ def on_telegram_disconnected() -> None:
     log.info("telegram disconnected via marketplace — channel disabled")
 ```
 
-> EXECUTION NOTE: confirm the real config-writer API. The codebase mutates `jarvis.toml` via `jarvis/core/config_writer.py` (lock + tempfile + BOM-safe). Find the exact setter (e.g. `set_value(dotted_key, value)` or a `ConfigWriter` class) by reading that module, and adapt `_set_telegram_enabled` to it. Do NOT hand-write TOML.
+> EXECUTION NOTE: confirm the real config-writer API. The codebase mutates `nexus.toml` via `nexus/core/config_writer.py` (lock + tempfile + BOM-safe). Find the exact setter (e.g. `set_value(dotted_key, value)` or a `ConfigWriter` class) by reading that module, and adapt `_set_telegram_enabled` to it. Do NOT hand-write TOML.
 
 - [ ] **Step 3: Run the hook test (passes), then append the Telegram catalog entry**
 
@@ -916,7 +916,7 @@ def on_telegram_disconnected() -> None:
     {
       "id": "telegram",
       "display_name": "Telegram",
-      "description": "Chat with Jarvis from Telegram (your bot)",
+      "description": "Chat with Nexus from Telegram (your bot)",
       "category": "Communication",
       "logo_slug": "telegram",
       "logo_color": "F4F4F5",
@@ -929,7 +929,7 @@ def on_telegram_disconnected() -> None:
         "validation_endpoint": "https://api.telegram.org/bot{token}/getMe",
         "instruction_md": "1. Open @BotFather in Telegram (https://t.me/BotFather).\n2. Send /newbot, pick a name and a username ending in 'bot'.\n3. Copy the token BotFather gives you (looks like 123456789:AAH...).\n4. Paste it below, then send /start to your new bot so it can reach you."
       },
-      "post_install_hint_md": "This enables the Telegram channel — message your bot to talk to Jarvis. Outbound replies pass through the voice scrubber and your allowlist."
+      "post_install_hint_md": "This enables the Telegram channel — message your bot to talk to Nexus. Outbound replies pass through the voice scrubber and your allowlist."
     }
 ```
 
@@ -940,7 +940,7 @@ def on_telegram_disconnected() -> None:
 In `marketplace_routes.connect_pat`, after `store.save(...)` succeeds, if `plugin_id == "telegram"` call `on_telegram_connected(token)`. In `disconnect`, if `plugin_id == "telegram"` call `on_telegram_disconnected()` after `TokenStore().delete(...)`. Import at top:
 
 ```python
-from jarvis.marketplace.telegram_connect import (
+from nexus.marketplace.telegram_connect import (
     on_telegram_connected,
     on_telegram_disconnected,
 )
@@ -954,7 +954,7 @@ Run: `pytest tests/unit/marketplace/test_telegram_connect.py tests/unit/marketpl
 Expected: PASS.
 
 ```bash
-git add jarvis/marketplace/telegram_connect.py jarvis/marketplace/seed_catalog.json jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_telegram_connect.py tests/unit/marketplace/test_catalog_seed.py
+git add nexus/marketplace/telegram_connect.py nexus/marketplace/seed_catalog.json nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_telegram_connect.py tests/unit/marketplace/test_catalog_seed.py
 git commit -m "feat(marketplace): Telegram plugin reuses the existing channel (token mirror + enable)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -965,7 +965,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Wave 2 verification gate
 
 - [ ] `pytest tests/unit/marketplace/ -v` — all green.
-- [ ] **Live (maintainer):** create a Telegram bot via @BotFather and a Discord bot; paste each token in the Plugins UI; Telegram → message the bot, Jarvis replies; Discord → the worker can read/send in an invited server. Both survive a restart.
+- [ ] **Live (maintainer):** create a Telegram bot via @BotFather and a Discord bot; paste each token in the Plugins UI; Telegram → message the bot, Nexus replies; Discord → the worker can read/send in an invited server. Both survive a restart.
 
 ---
 
@@ -974,14 +974,14 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 13: Add `resource` pass-through to PKCE-loopback
 
 **Files:**
-- Modify: `jarvis/marketplace/auth/oauth_pkce_loopback.py` (`PkceLoopbackConfig` + `start`/`_exchange`/`refresh`), `jarvis/marketplace/catalog.py` (`OAuthPkceLoopbackAuth`), `jarvis/marketplace/connect_helpers.py` + `jarvis/ui/web/marketplace_routes.py` (thread the field)
+- Modify: `nexus/marketplace/auth/oauth_pkce_loopback.py` (`PkceLoopbackConfig` + `start`/`_exchange`/`refresh`), `nexus/marketplace/catalog.py` (`OAuthPkceLoopbackAuth`), `nexus/marketplace/connect_helpers.py` + `nexus/ui/web/marketplace_routes.py` (thread the field)
 - Test: `tests/unit/marketplace/test_pkce_resource.py` (create)
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/marketplace/test_pkce_resource.py
-from jarvis.marketplace.auth.oauth_pkce_loopback import (
+from nexus.marketplace.auth.oauth_pkce_loopback import (
     PkceLoopbackConfig, PkceLoopbackHandler,
 )
 
@@ -1036,7 +1036,7 @@ Run: `pytest tests/unit/marketplace/test_pkce_resource.py tests/unit/marketplace
 Expected: PASS.
 
 ```bash
-git add jarvis/marketplace/auth/oauth_pkce_loopback.py jarvis/marketplace/catalog.py jarvis/marketplace/connect_helpers.py jarvis/ui/web/marketplace_routes.py tests/unit/marketplace/test_pkce_resource.py
+git add nexus/marketplace/auth/oauth_pkce_loopback.py nexus/marketplace/catalog.py nexus/marketplace/connect_helpers.py nexus/ui/web/marketplace_routes.py tests/unit/marketplace/test_pkce_resource.py
 git commit -m "feat(marketplace): PKCE-loopback passes an OAuth resource param (Asana V2 MCP)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -1047,7 +1047,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 14: Asana catalog entry (PKCE loopback, placeholder client_id)
 
 **Files:**
-- Modify: `jarvis/marketplace/seed_catalog.json`
+- Modify: `nexus/marketplace/seed_catalog.json`
 - Test: `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -1080,7 +1080,7 @@ def test_asana_is_pkce_loopback_with_resource_and_http_mcp():
         "authorization_url": "https://app.asana.com/-/oauth_authorize",
         "token_url": "https://app.asana.com/-/oauth_token",
         "revocation_url": "https://app.asana.com/-/oauth_revoke",
-        "client_id": "REPLACE_WITH_JARVIS_ASANA_CLIENT_ID",
+        "client_id": "REPLACE_WITH_NEXUS_ASANA_CLIENT_ID",
         "callback_port": 3119,
         "scopes": ["default"],
         "refresh_supported": true,
@@ -1100,7 +1100,7 @@ def test_asana_is_pkce_loopback_with_resource_and_http_mcp():
 Run: `pytest tests/unit/marketplace/test_catalog_seed.py -k asana -v && pytest tests/unit/marketplace/test_catalog_load.py -v`
 
 ```bash
-git add jarvis/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
+git add nexus/marketplace/seed_catalog.json tests/unit/marketplace/test_catalog_seed.py
 git commit -m "feat(marketplace): Asana plugin via PKCE loopback + V2 hosted MCP (resource param)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -1133,7 +1133,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 16: Google Drive catalog entry (PKCE loopback, drive.file)
 
 **Files:**
-- Modify: `jarvis/marketplace/seed_catalog.json`
+- Modify: `nexus/marketplace/seed_catalog.json`
 - Test: `tests/unit/marketplace/test_catalog_seed.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -1155,7 +1155,7 @@ def test_google_drive_uses_drive_file_scope():
     {
       "id": "google_drive",
       "display_name": "Google Drive",
-      "description": "Files Jarvis creates or you share with it (drive.file)",
+      "description": "Files Nexus creates or you share with it (drive.file)",
       "category": "Productivity",
       "logo_slug": "googledrive",
       "logo_color": "F4F4F5",
@@ -1165,7 +1165,7 @@ def test_google_drive_uses_drive_file_scope():
         "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth",
         "token_url": "https://oauth2.googleapis.com/token",
         "revocation_url": "https://oauth2.googleapis.com/revoke",
-        "client_id": "REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID",
+        "client_id": "REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID",
         "callback_port": 3120,
         "scopes": ["https://www.googleapis.com/auth/drive.file"],
         "user_scopes_only": false,
@@ -1191,7 +1191,7 @@ Add `offline_access: bool = False` to `OAuthPkceLoopbackAuth` and `PkceLoopbackC
 Run: `pytest tests/unit/marketplace/test_catalog_seed.py -k drive tests/unit/marketplace/test_pkce_resource.py -v`
 
 ```bash
-git add jarvis/marketplace/seed_catalog.json jarvis/marketplace/catalog.py jarvis/marketplace/auth/oauth_pkce_loopback.py tests/unit/marketplace/test_catalog_seed.py tests/unit/marketplace/test_pkce_resource.py
+git add nexus/marketplace/seed_catalog.json nexus/marketplace/catalog.py nexus/marketplace/auth/oauth_pkce_loopback.py tests/unit/marketplace/test_catalog_seed.py tests/unit/marketplace/test_pkce_resource.py
 git commit -m "feat(marketplace): Google Drive plugin via PKCE loopback (drive.file, offline access)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -1202,8 +1202,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ### Task 17: Gmail catalog entry + in-repo Gmail REST tool
 
 **Files:**
-- Create: `jarvis/plugins/tool/gmail_rest.py` (the tool), entry in `pyproject.toml` `[project.entry-points."jarvis.tool"]`
-- Modify: `jarvis/marketplace/seed_catalog.json`
+- Create: `nexus/plugins/tool/gmail_rest.py` (the tool), entry in `pyproject.toml` `[project.entry-points."nexus.tool"]`
+- Modify: `nexus/marketplace/seed_catalog.json`
 - Test: `tests/unit/marketplace/test_catalog_seed.py`, `tests/unit/plugins/tool/test_gmail_rest.py` (create)
 
 - [ ] **Step 1: Write the failing catalog test**
@@ -1236,7 +1236,7 @@ def test_gmail_pkce_loopback_read_and_send_scopes():
         "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth",
         "token_url": "https://oauth2.googleapis.com/token",
         "revocation_url": "https://oauth2.googleapis.com/revoke",
-        "client_id": "REPLACE_WITH_JARVIS_GOOGLE_CLIENT_ID",
+        "client_id": "REPLACE_WITH_NEXUS_GOOGLE_CLIENT_ID",
         "callback_port": 3121,
         "scopes": [
           "https://www.googleapis.com/auth/gmail.readonly",
@@ -1259,7 +1259,7 @@ def test_gmail_pkce_loopback_read_and_send_scopes():
 import httpx
 import pytest
 
-from jarvis.plugins.tool.gmail_rest import GmailRestTool
+from nexus.plugins.tool.gmail_rest import GmailRestTool
 
 
 @pytest.mark.asyncio
@@ -1278,16 +1278,16 @@ async def test_list_messages_uses_bearer_from_store():
 
 - [ ] **Step 4: Implement the tool (minimal: list + get + send)**
 
-Create `jarvis/plugins/tool/gmail_rest.py` with a `GmailRestTool` that calls `https://gmail.googleapis.com/gmail/v1/users/me/...` with `Authorization: Bearer <token>` from an injected `access_token_provider` (in production: `lambda: TokenStore().load("gmail").access`). Structural-compatible with the tool protocol (see a sibling in `jarvis/plugins/tool/`). Register the entry-point in `pyproject.toml` and run `pip install -e . --no-deps`.
+Create `nexus/plugins/tool/gmail_rest.py` with a `GmailRestTool` that calls `https://gmail.googleapis.com/gmail/v1/users/me/...` with `Authorization: Bearer <token>` from an injected `access_token_provider` (in production: `lambda: TokenStore().load("gmail").access`). Structural-compatible with the tool protocol (see a sibling in `nexus/plugins/tool/`). Register the entry-point in `pyproject.toml` and run `pip install -e . --no-deps`.
 
-> EXECUTION NOTE: read an existing `jarvis/plugins/tool/*.py` first to match the exact tool protocol (name, description, risk tier, `execute`/streaming signature) and the `ROUTER_TOOLS` policy. The Gmail tool is a worker-tier action tool, NOT a router tool — do not add it to `ROUTER_TOOLS` (AP-5).
+> EXECUTION NOTE: read an existing `nexus/plugins/tool/*.py` first to match the exact tool protocol (name, description, risk tier, `execute`/streaming signature) and the `ROUTER_TOOLS` policy. The Gmail tool is a worker-tier action tool, NOT a router tool — do not add it to `ROUTER_TOOLS` (AP-5).
 
 - [ ] **Step 5: Run + commit**
 
 Run: `pytest tests/unit/marketplace/test_catalog_seed.py -k gmail tests/unit/plugins/tool/test_gmail_rest.py -v`
 
 ```bash
-git add jarvis/plugins/tool/gmail_rest.py jarvis/marketplace/seed_catalog.json pyproject.toml tests/unit/marketplace/test_catalog_seed.py tests/unit/plugins/tool/test_gmail_rest.py
+git add nexus/plugins/tool/gmail_rest.py nexus/marketplace/seed_catalog.json pyproject.toml tests/unit/marketplace/test_catalog_seed.py tests/unit/plugins/tool/test_gmail_rest.py
 git commit -m "feat(marketplace): Gmail plugin via PKCE loopback + in-repo REST tool (Node-free)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -1306,8 +1306,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ## Final self-review checklist (run before declaring done)
 
 - [ ] `pytest tests/unit/marketplace/ -v` — full marketplace suite green.
-- [ ] `ruff check jarvis/marketplace/ jarvis/ui/web/marketplace_routes.py jarvis/plugins/tool/gmail_rest.py`
+- [ ] `ruff check nexus/marketplace/ nexus/ui/web/marketplace_routes.py nexus/plugins/tool/gmail_rest.py`
 - [ ] All seven providers appear in the Plugins UI; none remain in "Coming Soon".
 - [ ] The restart-survival test (Task 4) passes — the user's core invariant.
-- [ ] No `spawn-*` tool entered `ROUTER_TOOLS`; no secret in code/`jarvis.toml`; subprocess (if any new) uses `NO_WINDOW_CREATIONFLAGS`.
+- [ ] No `spawn-*` tool entered `ROUTER_TOOLS`; no secret in code/`nexus.toml`; subprocess (if any new) uses `NO_WINDOW_CREATIONFLAGS`.
 - [ ] Update `docs/BUGS.md` only if a new bug class surfaced; otherwise no change.

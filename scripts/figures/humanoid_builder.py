@@ -980,7 +980,7 @@ PART_SPECS: dict[str, dict] = {
     # ---- headgear -----------------------------------------------------------
     "headgear-beanie": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Beanie",
         "styles": ["modern", "cartoon", "fantasy"],
         "hides": ["hair"],
@@ -1013,7 +1013,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-hardhat": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Hard hat",
         "styles": ["modern", "scifi"],
         "hides": ["hair"],
@@ -1046,7 +1046,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-headset": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Headset",
         "styles": ["modern", "scifi", "cartoon"],
         "pieces": lambda: [
@@ -1086,7 +1086,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-crown": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Crown",
         "styles": ["fantasy", "cartoon"],
         "pieces": lambda: [
@@ -1134,7 +1134,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-space-helmet": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Space helmet",
         "styles": ["scifi"],
         "hides": ["hair"],
@@ -1167,7 +1167,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-top-hat": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Top hat",
         "styles": ["cartoon", "modern"],
         "hides": ["hair"],
@@ -1201,7 +1201,7 @@ PART_SPECS: dict[str, dict] = {
     # ---- face ---------------------------------------------------------------
     "face_extra-glasses": {
         "slot": "face_extra",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Glasses",
         "styles": ["modern", "scifi", "cartoon", "fantasy"],
         "pieces": lambda: [
@@ -1272,7 +1272,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "face_extra-shades": {
         "slot": "face_extra",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Shades",
         "styles": ["modern", "cartoon", "scifi", "fantasy"],
         "pieces": lambda: [
@@ -1296,7 +1296,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "face_extra-respirator": {
         "slot": "face_extra",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Respirator",
         "styles": ["scifi", "modern"],
         "pieces": lambda: [
@@ -1332,7 +1332,7 @@ PART_SPECS: dict[str, dict] = {
         "covers": ["sides"],
         "label": "Vest",
         "styles": ["modern", "fantasy", "scifi", "cartoon"],
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "wrapping": True,
         "pieces": lambda w, d: [
             box(
@@ -1361,7 +1361,7 @@ PART_SPECS: dict[str, dict] = {
         "covers": ["sides", "front_back"],
         "label": "Chest plate",
         "styles": ["scifi", "fantasy"],
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "wrapping": True,
         "pieces": lambda w, d: [
             box(
@@ -1406,7 +1406,7 @@ PART_SPECS: dict[str, dict] = {
         "covers": ["sides"],
         "label": "Apron",
         "styles": ["modern", "fantasy", "cartoon", "scifi"],
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "wrapping": True,
         "pieces": lambda w, d: [
             box(
@@ -1441,7 +1441,7 @@ PART_SPECS: dict[str, dict] = {
         "covers": ["sides", "front_back"],
         "label": "Tool belt",
         "styles": ["modern", "scifi", "cartoon", "fantasy"],
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "wrapping": True,
         "pieces": lambda w, d: [
             box("BeltStrap", "hips", "leather", (-w, w), (-d, d), (WAIST_Z - 0.07, WAIST_Z + 0.01)),
@@ -1468,7 +1468,7 @@ PART_SPECS: dict[str, dict] = {
         "covers": ["sides", "front_back"],
         "label": "Sash",
         "styles": ["fantasy", "cartoon", "modern"],
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "wrapping": True,
         "pieces": lambda w, d: [
             box("SashBand", "hips", "accent", (-w, w), (-d, d), (WAIST_Z - 0.09, WAIST_Z + 0.02)),
@@ -1842,7 +1842,7 @@ PART_SPECS: dict[str, dict] = {
     },
     "headgear-cap": {
         "slot": "headgear",
-        "fits_family": "jarvis-biped",
+        "fits_family": "nexus-biped",
         "label": "Cap",
         "styles": ["modern", "cartoon", "scifi"],
         "hides": ["hair"],

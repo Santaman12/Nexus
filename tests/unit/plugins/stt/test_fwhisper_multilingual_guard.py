@@ -1,6 +1,6 @@
 """English-only STT model must never be used for a non-English / auto user.
 
-Forensic 2026-06-28 (clipboard screenshot + jarvis.toml): the post-wake STT ran
+Forensic 2026-06-28 (clipboard screenshot + nexus.toml): the post-wake STT ran
 ``distil-large-v3`` — an ENGLISH-ONLY Distil-Whisper checkpoint — while the user
 spoke German. An English-only Whisper model cannot emit German: fed German audio
 it phonetically mangles it into English words. The live "Listening" bubble showed
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.plugins.stt.fwhisper import (
+from nexus.plugins.stt.fwhisper import (
     FasterWhisperProvider,
     _multilingual_equivalent,
 )

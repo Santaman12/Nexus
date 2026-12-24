@@ -21,9 +21,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import ConfigReloaded
-from jarvis.core.self_mod import (
+from nexus.core.config import NexusConfig
+from nexus.core.events import ConfigReloaded
+from nexus.core.self_mod import (
     AllowlistViolationError,
     AtomicConfigWriter,
     AuditActor,
@@ -36,7 +36,7 @@ from jarvis.core.self_mod import (
     SelfModAudit,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures" / "minimal_jarvis.toml"
+FIXTURE = Path(__file__).parent / "fixtures" / "minimal_nexus.toml"
 
 
 # ----------------------------------------------------------------------
@@ -44,13 +44,13 @@ FIXTURE = Path(__file__).parent / "fixtures" / "minimal_jarvis.toml"
 # ----------------------------------------------------------------------
 
 
-def _isolated_loader(path: Path) -> JarvisConfig:
-    """Loader without ENV overrides (test isolation against JARVIS__*)."""
+def _isolated_loader(path: Path) -> NexusConfig:
+    """Loader without ENV overrides (test isolation against NEXUS__*)."""
     raw = path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
     data = tomllib.loads(raw.decode("utf-8"))
-    return JarvisConfig.model_validate(data)
+    return NexusConfig.model_validate(data)
 
 
 class CaptureBus:
@@ -65,7 +65,7 @@ class CaptureBus:
 
 @pytest.fixture
 def fixture_path(tmp_path: Path) -> Path:
-    target = tmp_path / "jarvis.toml"
+    target = tmp_path / "nexus.toml"
     target.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     return target
 
@@ -100,7 +100,7 @@ def _make_request(path: str, new_value: Any, **kwargs: Any) -> MutationRequest:
     return MutationRequest(
         path=path,
         new_value=new_value,
-        actor=kwargs.pop("actor", AuditActor.HAUPTJARVIS),
+        actor=kwargs.pop("actor", AuditActor.HAUPTNEXUS),
         source=kwargs.pop("source", AuditSource.VOICE),
         **kwargs,
     )
@@ -147,7 +147,7 @@ class TestHappyPath:
         self, writer: AtomicConfigWriter, tmp_path: Path
     ) -> None:
         writer.mutate(_make_request("tts.voice_de", "Orus"))
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert len(backups) == 1
 
     def test_config_reloaded_event_fires(
@@ -201,7 +201,7 @@ class TestCommentPreservation:
         writer.mutate(_make_request("tts.speed", 1.5))
         text = fixture_path.read_text(encoding="utf-8")
         # Plan fixture comments:
-        assert "Personal Jarvis — test fixture" in text
+        assert "Personal Nexus — test fixture" in text
         assert "Trailing comment" in text
         assert "100 mutations" in text  # header comment
 
@@ -213,7 +213,7 @@ class TestCommentPreservation:
             value = 0.5 + (i % 10) * 0.1
             writer.mutate(_make_request("tts.speed", round(value, 2)))
         text = fixture_path.read_text(encoding="utf-8")
-        assert "Personal Jarvis — test fixture" in text
+        assert "Personal Nexus — test fixture" in text
         assert "Trailing comment" in text
         # File is still valid
         config = _isolated_loader(fixture_path)
@@ -247,7 +247,7 @@ class TestAllowlistRejection:
             writer.mutate(_make_request("brain.fantasy_field", "x"))
         backup_dir = tmp_path / "backups"
         if backup_dir.exists():
-            assert list(backup_dir.glob("jarvis.toml.*.bak")) == []
+            assert list(backup_dir.glob("nexus.toml.*.bak")) == []
 
     def test_unknown_path_writes_audit_failure(
         self, writer: AtomicConfigWriter, audit_log: SelfModAudit
@@ -296,7 +296,7 @@ class TestPreValidateReject:
             writer.mutate(_make_request("tts.provider", ["x"]))
         backup_dir = tmp_path / "backups"
         if backup_dir.exists():
-            assert list(backup_dir.glob("jarvis.toml.*.bak")) == []
+            assert list(backup_dir.glob("nexus.toml.*.bak")) == []
 
     def test_invalid_value_writes_audit_failure(
         self, writer: AtomicConfigWriter, audit_log: SelfModAudit
@@ -323,7 +323,7 @@ class TestReloadFailRollback:
     ) -> None:
         original_bytes = fixture_path.read_bytes()
 
-        def crashing_loader(_path: Path) -> JarvisConfig:
+        def crashing_loader(_path: Path) -> NexusConfig:
             raise RuntimeError("simulated reload crash")
 
         writer = AtomicConfigWriter(
@@ -343,7 +343,7 @@ class TestReloadFailRollback:
         tmp_path: Path,
         audit_log: SelfModAudit,
     ) -> None:
-        def crashing_loader(_path: Path) -> JarvisConfig:
+        def crashing_loader(_path: Path) -> NexusConfig:
             raise RuntimeError("nope")
 
         writer = AtomicConfigWriter(
@@ -369,7 +369,7 @@ class TestReloadFailRollback:
         """Backup is not removed, so the user can later recover manually
         (via `rollback(backup_filename)`)."""
 
-        def crashing_loader(_path: Path) -> JarvisConfig:
+        def crashing_loader(_path: Path) -> NexusConfig:
             raise RuntimeError("nope")
 
         writer = AtomicConfigWriter(
@@ -380,7 +380,7 @@ class TestReloadFailRollback:
         )
         with pytest.raises(ReloadError):
             writer.mutate(_make_request("tts.provider", "elevenlabs"))
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert len(backups) == 1
 
 
@@ -428,7 +428,7 @@ class TestAtomicWrite:
         audit_log: SelfModAudit,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """If `os.replace` blows up, no `.tmp` may be left next to jarvis.toml.
+        """If `os.replace` blows up, no `.tmp` may be left next to nexus.toml.
 
         The backup uses `mkstemp` without `os.replace`; only the atomic_write
         calls `os.replace`. We let the backup path run through and
@@ -452,8 +452,8 @@ class TestAtomicWrite:
 
         # Original file intact (byte-identical — replace never happened)
         assert fixture_path.read_bytes() == original_bytes
-        # No orphan .tmp next to jarvis.toml
-        orphans = list(fixture_path.parent.glob("jarvis.toml.*.tmp"))
+        # No orphan .tmp next to nexus.toml
+        orphans = list(fixture_path.parent.glob("nexus.toml.*.tmp"))
         assert orphans == [], f"Orphan tmp found: {orphans}"
 
 
@@ -480,7 +480,7 @@ class TestBackupGC:
         )
         for i in range(51):
             writer.mutate(_make_request("tts.speed", 1.0 + i * 0.001))
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert len(backups) == 50
 
     def test_age_gc_keeps_min_floor(
@@ -504,7 +504,7 @@ class TestBackupGC:
         for i in range(11):
             writer.mutate(_make_request("tts.speed", 1.0 + i * 0.001))
         backups = sorted(
-            (tmp_path / "backups").glob("jarvis.toml.*.bak"),
+            (tmp_path / "backups").glob("nexus.toml.*.bak"),
             key=lambda p: p.stat().st_mtime,
         )
         assert len(backups) == 11
@@ -516,7 +516,7 @@ class TestBackupGC:
         # Another mutation triggers GC
         writer.mutate(_make_request("tts.speed", 1.99))
         remaining = sorted(
-            (tmp_path / "backups").glob("jarvis.toml.*.bak"),
+            (tmp_path / "backups").glob("nexus.toml.*.bak"),
             key=lambda p: p.stat().st_mtime,
         )
         # Old file (31 days) deleted because >min_keep after the cap check
@@ -544,12 +544,12 @@ class TestBackupGC:
         backup_dir = tmp_path / "backups"
         # Artificially age all backups
         ancient = time.time() - 100 * 86400
-        for path in backup_dir.glob("jarvis.toml.*.bak"):
+        for path in backup_dir.glob("nexus.toml.*.bak"):
             os.utime(path, (ancient, ancient))
 
         writer.mutate(_make_request("tts.speed", 9.99))
         # Min-keep: 10 + 1 (fresh) should be retained
-        remaining = list(backup_dir.glob("jarvis.toml.*.bak"))
+        remaining = list(backup_dir.glob("nexus.toml.*.bak"))
         assert len(remaining) >= 10
 
 
@@ -598,7 +598,7 @@ class TestConcurrencyDifferentPaths:
             thread.join()
 
         # 10 backups, 10 audit entries, file is valid
-        backups = list((tmp_path / "backups").glob("jarvis.toml.*.bak"))
+        backups = list((tmp_path / "backups").glob("nexus.toml.*.bak"))
         assert len(backups) == 10
         entries = _read_audit_lines(audit_log)
         assert len(entries) == 10
@@ -638,7 +638,7 @@ class TestConcurrencySamePath:
 
         # Both mutations have audit + backup
         assert len(_read_audit_lines(audit_log)) == 2
-        assert len(list((tmp_path / "backups").glob("jarvis.toml.*.bak"))) == 2
+        assert len(list((tmp_path / "backups").glob("nexus.toml.*.bak"))) == 2
 
         # Final value is one of the two
         config = _isolated_loader(fixture_path)
@@ -658,8 +658,8 @@ class TestListBackups:
         audit_log: SelfModAudit,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        data_root = tmp_path / "jarvis-data"
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(data_root))
+        data_root = tmp_path / "nexus-data"
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(data_root))
 
         writer = AtomicConfigWriter(
             config_path=fixture_path,
@@ -678,9 +678,9 @@ class TestListBackups:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         data_root = tmp_path / "fallback-user-data"
-        monkeypatch.delenv("JARVIS_DATA_DIR", raising=False)
+        monkeypatch.delenv("NEXUS_DATA_DIR", raising=False)
         monkeypatch.setattr(
-            "jarvis.core.self_mod.writer.user_data_dir", lambda: data_root
+            "nexus.core.self_mod.writer.user_data_dir", lambda: data_root
         )
         writer = AtomicConfigWriter(
             config_path=fixture_path,
@@ -710,7 +710,7 @@ class TestListBackups:
         legacy_writer.mutate(_make_request("tts.speed", 1.5))
         legacy_filename = legacy_writer.list_backups()[0].filename
 
-        monkeypatch.setenv("JARVIS_DATA_DIR", str(tmp_path / "new-user-data"))
+        monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path / "new-user-data"))
         upgraded_writer = AtomicConfigWriter(
             config_path=fixture_path,
             audit=audit_log,
@@ -772,7 +772,7 @@ class TestRollbackPublic:
         self, writer: AtomicConfigWriter
     ) -> None:
         with pytest.raises(BackupError):
-            writer.rollback("../jarvis.toml")
+            writer.rollback("../nexus.toml")
 
     def test_rollback_unknown_file_raises(
         self, writer: AtomicConfigWriter

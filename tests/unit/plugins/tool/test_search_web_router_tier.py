@@ -8,12 +8,12 @@ fail fast and let the brain answer from context instead.
 """
 from __future__ import annotations
 
-from jarvis.plugins.tool.search_web import _TIMEOUT_S, SearchWebTool
+from nexus.plugins.tool.search_web import _TIMEOUT_S, SearchWebTool
 
 
 def test_timeout_is_voice_path_safe() -> None:
     """A wedged search must release the turn quickly (BUG-032 lesson: a
-    too-long ceiling on the voice path reads as 'Jarvis never answers')."""
+    too-long ceiling on the voice path reads as 'Nexus never answers')."""
     assert _TIMEOUT_S <= 5.0
 
 

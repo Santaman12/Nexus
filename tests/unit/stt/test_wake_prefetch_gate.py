@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from jarvis.plugins.stt import wake_whisper_is_consumed
+from nexus.plugins.stt import wake_whisper_is_consumed
 
 
 def _cfg(
@@ -50,7 +50,7 @@ def _cfg(
 @pytest.fixture()
 def vosk_installed(tmp_path, monkeypatch) -> None:
     """A German Vosk model on disk, which makes resolve_wake_plan pick vosk_kws."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
     (tmp_path / "wake_models" / "vosk" / "de" / "vosk-model-small-de-0.15" / "am").mkdir(
         parents=True
     )
@@ -59,7 +59,7 @@ def vosk_installed(tmp_path, monkeypatch) -> None:
 @pytest.fixture()
 def no_vosk(tmp_path, monkeypatch) -> None:
     """No Vosk model anywhere, so an arbitrary phrase falls to stt_match."""
-    monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))
 
 
 def test_a_vosk_host_skips_the_prefetch(vosk_installed) -> None:

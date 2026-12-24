@@ -26,7 +26,7 @@ whatever else is in the scene alone and removes only the building it made.
 Contract (§4.1), the same one every kit building keeps: origin at the
 footprint's ground centre, the FRONT (door side) faces glTF +Z, which is
 Blender −Y; metres; bevelled edges; one flat material per colour; the root
-empty carries the ``jarvis_building`` extras.
+empty carries the ``nexus_building`` extras.
 """
 
 from __future__ import annotations
@@ -120,7 +120,7 @@ def build_signal_office(k) -> bpy.types.Object:
     root = k.new_root(
         "signal-office",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "signal-office",
                 "footprint": [7, 5],
@@ -236,7 +236,7 @@ def build_control_room(k) -> bpy.types.Object:
     root = k.new_root(
         "control-room",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "control-room",
                 "footprint": [7, 5],
@@ -343,7 +343,7 @@ def build_gallery_hall(k) -> bpy.types.Object:
     root = k.new_root(
         "gallery-hall",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "gallery-hall",
                 "footprint": [7, 5],
@@ -422,7 +422,7 @@ def build_model_boilerhouse(k) -> bpy.types.Object:
     root = k.new_root(
         "model-boilerhouse",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "model-boilerhouse",
                 "footprint": [5, 5],
@@ -496,7 +496,7 @@ def build_town_hall(k) -> bpy.types.Object:
     root = k.new_root(
         "town-hall",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "town-hall",
                 "footprint": [7, 5],
@@ -594,7 +594,7 @@ def build_observatory(k) -> bpy.types.Object:
     root = k.new_root(
         "observatory",
         {
-            "jarvis_building": {
+            "nexus_building": {
                 "contract": 1,
                 "id": "observatory",
                 "footprint": [5, 5],

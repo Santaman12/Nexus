@@ -1,7 +1,7 @@
 """The macOS usage-description strings have exactly one source, and both bundles read it.
 
-``jarvis/core/macos_privacy_strings.py`` holds the single table of
-``NS...UsageDescription`` strings. The downloadable ``.dmg`` app (``jarvis.spec``,
+``nexus/core/macos_privacy_strings.py`` holds the single table of
+``NS...UsageDescription`` strings. The downloadable ``.dmg`` app (``nexus.spec``,
 evaluated by PyInstaller before the package is importable) and the managed
 source-install app (``macos_app_bundle._bundle_plist``) both load THAT FILE BY
 PATH. These tests pin the table's shape and prove that the spec's plist dict, the
@@ -9,7 +9,7 @@ managed bundle's plist and the table agree - including that neither carries a
 private copy - and that ``entitlements.plist`` stays comment-free and
 camera-free.
 
-Everything here runs off macOS: the real ``jarvis.spec`` is executed against
+Everything here runs off macOS: the real ``nexus.spec`` is executed against
 stand-in PyInstaller names (it needs no Mac to describe its own ``Info.plist``).
 What a real Mac does with these strings is not checked and stays unverified.
 """
@@ -27,13 +27,13 @@ from pathlib import Path
 
 import pytest
 
-import jarvis.setup.macos_app_bundle as mab
-from jarvis.core import macos_privacy_strings as table_module
-from jarvis.core.branding import PRODUCT_NAME
+import nexus.setup.macos_app_bundle as mab
+from nexus.core import macos_privacy_strings as table_module
+from nexus.core.branding import PRODUCT_NAME
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SPEC_PATH = REPO_ROOT / "jarvis.spec"
-TABLE_PATH = REPO_ROOT / "jarvis" / "core" / "macos_privacy_strings.py"
+SPEC_PATH = REPO_ROOT / "nexus.spec"
+TABLE_PATH = REPO_ROOT / "nexus" / "core" / "macos_privacy_strings.py"
 ENTITLEMENTS_PATH = REPO_ROOT / "packaging" / "macos" / "entitlements.plist"
 
 EXPECTED_KEYS = (
@@ -56,7 +56,7 @@ SENTINEL = "SENTINEL usage string that only the edited table carries."
 
 
 def _load_by_path(path: Path) -> types.ModuleType:
-    """Exactly what ``jarvis.spec`` and ``macos_app_bundle`` do to read the table."""
+    """Exactly what ``nexus.spec`` and ``macos_app_bundle`` do to read the table."""
     loader_spec = importlib.util.spec_from_file_location("_table_under_test", path)
     assert loader_spec is not None and loader_spec.loader is not None
     module = importlib.util.module_from_spec(loader_spec)
@@ -67,7 +67,7 @@ def _load_by_path(path: Path) -> types.ModuleType:
 # --- the table itself ----------------------------------------------------------
 
 
-def test_the_table_holds_exactly_the_keys_jarvis_has_a_caller_for() -> None:
+def test_the_table_holds_exactly_the_keys_nexus_has_a_caller_for() -> None:
     assert table_module.REQUIRED_USAGE_KEYS == EXPECTED_KEYS
     assert tuple(table_module.usage_descriptions()) == EXPECTED_KEYS
     assert table_module.REMOVED_USAGE_KEYS == REMOVED_KEYS
@@ -151,11 +151,11 @@ def test_loading_by_path_and_importing_give_the_same_table() -> None:
     assert Path(table_module.__file__).resolve() == TABLE_PATH.resolve()
 
 
-# --- the .dmg app: jarvis.spec -------------------------------------------------
+# --- the .dmg app: nexus.spec -------------------------------------------------
 
 
 def _exec_spec(monkeypatch: pytest.MonkeyPatch, root: Path) -> dict:
-    """Run the real ``jarvis.spec`` with stand-in PyInstaller names; return BUNDLE's kwargs."""
+    """Run the real ``nexus.spec`` with stand-in PyInstaller names; return BUNDLE's kwargs."""
     calls: dict[str, dict] = {}
 
     def recorder(name: str):
@@ -186,12 +186,12 @@ def _exec_spec(monkeypatch: pytest.MonkeyPatch, root: Path) -> dict:
 
     namespace: dict[str, object] = {
         "SPECPATH": str(root),
-        "__file__": str(root / "jarvis.spec"),
+        "__file__": str(root / "nexus.spec"),
     }
     for builtin in ("Analysis", "PYZ", "EXE", "COLLECT", "BUNDLE"):
         namespace[builtin] = recorder(builtin)
-    source = (root / "jarvis.spec").read_text(encoding="utf-8")
-    exec(compile(source, str(root / "jarvis.spec"), "exec"), namespace)  # noqa: S102
+    source = (root / "nexus.spec").read_text(encoding="utf-8")
+    exec(compile(source, str(root / "nexus.spec"), "exec"), namespace)  # noqa: S102
     assert "BUNDLE" in calls, "the spec must build a BUNDLE on darwin"
     return calls["BUNDLE"]
 
@@ -200,10 +200,10 @@ def _exec_spec(monkeypatch: pytest.MonkeyPatch, root: Path) -> dict:
 def spec_root(tmp_path: Path) -> Path:
     """A minimal checkout: the real spec, the real table, a version file."""
     root = tmp_path / "checkout"
-    (root / "jarvis" / "core").mkdir(parents=True)
-    (root / "jarvis" / "__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
-    shutil.copy2(TABLE_PATH, root / "jarvis" / "core" / "macos_privacy_strings.py")
-    shutil.copy2(SPEC_PATH, root / "jarvis.spec")
+    (root / "nexus" / "core").mkdir(parents=True)
+    (root / "nexus" / "__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
+    shutil.copy2(TABLE_PATH, root / "nexus" / "core" / "macos_privacy_strings.py")
+    shutil.copy2(SPEC_PATH, root / "nexus.spec")
     return root
 
 
@@ -232,7 +232,7 @@ def test_the_spec_reads_the_table_by_path_and_keeps_no_copy(
     monkeypatch: pytest.MonkeyPatch, spec_root: Path
 ) -> None:
     """Edit the table beside the spec: the spec's plist follows, so it is not a copy."""
-    table = spec_root / "jarvis" / "core" / "macos_privacy_strings.py"
+    table = spec_root / "nexus" / "core" / "macos_privacy_strings.py"
     text = table.read_text(encoding="utf-8")
     table.write_text(
         text + f'\n_USAGE_DESCRIPTIONS["NSMicrophoneUsageDescription"] = "{SENTINEL}"\n',
@@ -261,7 +261,7 @@ def test_the_managed_bundle_plist_carries_the_same_table() -> None:
     assert {key: info[key] for key in EXPECTED_KEYS} == table_module.usage_descriptions()
     for key in REMOVED_KEYS:
         assert key not in info
-    assert info["CFBundleIdentifier"] == "com.personal-jarvis.desktop"
+    assert info["CFBundleIdentifier"] == "com.personal-nexus.desktop"
 
 
 def test_the_managed_bundle_reads_the_table_by_path(
@@ -457,7 +457,7 @@ def test_the_managed_bundle_declares_the_same_localisations() -> None:
     assert info["CFBundleDevelopmentRegion"] == "en"
     # No format bump: a bump would rebuild every installed bundle and re-ask every
     # permission after an ad-hoc rebuild (see the comment above _BUNDLE_FORMAT_VERSION).
-    assert info["JarvisBundleFormatVersion"] == 3
+    assert info["NexusBundleFormatVersion"] == 3
 
 
 def test_the_managed_bundle_layout_carries_the_lproj_files(tmp_path: Path) -> None:
@@ -480,7 +480,7 @@ def test_both_bundles_write_the_same_strings_files(
     helper = importlib.util.module_from_spec(loader_spec)
     loader_spec.loader.exec_module(helper)
 
-    dmg_app = tmp_path / "dmg" / "Personal Jarvis.app"
+    dmg_app = tmp_path / "dmg" / "Personal Nexus.app"
     (dmg_app / "Contents").mkdir(parents=True)
     (dmg_app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({}))
     helper.add_localizations(dmg_app)

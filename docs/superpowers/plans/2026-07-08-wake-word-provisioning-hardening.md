@@ -14,10 +14,10 @@
 - **Never fatal / cross-platform** — every new path degrades gracefully offline, headless (`python:3.11-slim`, no audio/GPU/keyring), and without CUDA (CLAUDE.md §3, spec §4).
 - **Boot budget (AP-26)** — no new work on the boot critical path; the Vosk fetch is setup-time or off-boot only. The boot-budget gate (`scripts/ci/check_boot_budget.py`, ≤8 s window, ≤20 s voice-usable/app-interactive) must stay green.
 - **Base install stays torch-free/universal** — no new wheel; the Vosk model is *data*. `check_lockfile_universal.py` + `check_requirements_sync.py` stay green.
-- **Data dir** — target `cfg.memory.data_dir` (env seam `JARVIS__MEMORY__DATA_DIR`, default `./data`), NEVER `paths.user_data_dir()`. Must byte-match `resolve_vosk_model_path` (`jarvis/speech/wake_constants.py:175-221`).
+- **Data dir** — target `cfg.memory.data_dir` (env seam `NEXUS__MEMORY__DATA_DIR`, default `./data`), NEVER `paths.user_data_dir()`. Must byte-match `resolve_vosk_model_path` (`nexus/speech/wake_constants.py:175-221`).
 - **Model source** — `https://alphacephei.com/vosk/models/`, all Apache-2.0: `en`→`vosk-model-small-en-us-0.15.zip`, `de`→`vosk-model-small-de-0.15.zip`, `es`→`vosk-model-small-es-0.42.zip`. SHA-256 pinned, fail-closed on mismatch.
 - **Commit discipline (CLAUDE.md §9)** — stage only your own files by explicit path; never `git add -A`/`git add .`; Conventional-Commit messages; never commit secrets. End commit messages with the `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>` trailer.
-- **Naming** — the agent system is "Jarvis-Agents"; no branded wake words added anywhere.
+- **Naming** — the agent system is "Nexus-Agents"; no branded wake words added anywhere.
 
 ---
 
@@ -27,11 +27,11 @@ Whitelist and track the two word-agnostic feature models so `bundled_wakeword_mo
 
 **Files:**
 - Modify: `.gitignore:62-72` (add two whitelist lines next to the VAD whitelist)
-- Track (force-add): `jarvis/assets/wakeword/melspectrogram.onnx`, `jarvis/assets/wakeword/embedding_model.onnx`
+- Track (force-add): `nexus/assets/wakeword/melspectrogram.onnx`, `nexus/assets/wakeword/embedding_model.onnx`
 - Test: `tests/unit/assets/test_bundled_wakeword.py`
 
 **Interfaces:**
-- Consumes: `jarvis.assets.bundled_wakeword_models() -> dict[str, Path] | None` (`jarvis/assets/__init__.py:40`)
+- Consumes: `nexus.assets.bundled_wakeword_models() -> dict[str, Path] | None` (`nexus/assets/__init__.py:40`)
 - Produces: nothing new (data only).
 
 - [ ] **Step 1: Write the failing guard test**
@@ -42,7 +42,7 @@ Whitelist and track the two word-agnostic feature models so `bundled_wakeword_mo
 ONLY those two — no branded hey_* model may ever be smuggled back in."""
 from pathlib import Path
 
-import jarvis.assets as assets
+import nexus.assets as assets
 
 
 def test_backbones_are_bundled_and_resolvable():
@@ -62,29 +62,29 @@ def test_wakeword_dir_holds_only_word_agnostic_models():
 
 - [ ] **Step 2: Confirm the models exist locally, then verify the test fails only on tracking**
 
-Run: `ls -la jarvis/assets/wakeword/` — confirm both `.onnx` files are present on disk.
-Run: `git ls-files jarvis/assets/wakeword/` — expected: EMPTY (proves they are untracked → would not ship).
+Run: `ls -la nexus/assets/wakeword/` — confirm both `.onnx` files are present on disk.
+Run: `git ls-files nexus/assets/wakeword/` — expected: EMPTY (proves they are untracked → would not ship).
 If the files are absent on disk, STOP and obtain them (they are the openWakeWord package's `melspectrogram.onnx` + `embedding_model.onnx`); do not fabricate.
 
 - [ ] **Step 3: Whitelist the two files in `.gitignore`**
 
-After the existing `!jarvis/assets/vad/silero_vad.onnx` line (`.gitignore:72`), add:
+After the existing `!nexus/assets/vad/silero_vad.onnx` line (`.gitignore:72`), add:
 
 ```gitignore
 # The word-agnostic openWakeWord feature backbones are deliberately BUNDLED and
-# shipped in-repo (jarvis/assets/__init__.py loads them for user-trained custom
+# shipped in-repo (nexus/assets/__init__.py loads them for user-trained custom
 # wake models). Scoped to the exact files so nearby *.onnx (user-trained custom
 # wake models, Whisper cache) stay ignored. No branded hey_* model is tracked.
-!jarvis/assets/wakeword/melspectrogram.onnx
-!jarvis/assets/wakeword/embedding_model.onnx
+!nexus/assets/wakeword/melspectrogram.onnx
+!nexus/assets/wakeword/embedding_model.onnx
 ```
 
 - [ ] **Step 4: Force-add the tracked models and run the test**
 
-Run: `git add .gitignore jarvis/assets/wakeword/melspectrogram.onnx jarvis/assets/wakeword/embedding_model.onnx tests/unit/assets/test_bundled_wakeword.py`
+Run: `git add .gitignore nexus/assets/wakeword/melspectrogram.onnx nexus/assets/wakeword/embedding_model.onnx tests/unit/assets/test_bundled_wakeword.py`
 Run: `pytest tests/unit/assets/test_bundled_wakeword.py -v`
 Expected: PASS (2 tests).
-Run: `git ls-files jarvis/assets/wakeword/` — expected: both `.onnx` now listed.
+Run: `git ls-files nexus/assets/wakeword/` — expected: both `.onnx` now listed.
 
 - [ ] **Step 5: Commit**
 
@@ -102,14 +102,14 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ### Task 2: Vosk model fetch helper (B1 core)
 
-The pure download/extract module. No `jarvis.*` heavy imports beyond an optional config read; fully unit-testable with a fake HTTP client and a fake zip.
+The pure download/extract module. No `nexus.*` heavy imports beyond an optional config read; fully unit-testable with a fake HTTP client and a fake zip.
 
 **Files:**
-- Create: `jarvis/speech/wake_model_fetch.py`
+- Create: `nexus/speech/wake_model_fetch.py`
 - Test: `tests/unit/speech/test_wake_model_fetch.py`
 
 **Interfaces:**
-- Consumes: `resolve_vosk_model_path(language)` (`jarvis/speech/wake_constants.py:187`) to check presence; `_vosk_models_root()` layout (`wake_constants.py:175`).
+- Consumes: `resolve_vosk_model_path(language)` (`nexus/speech/wake_constants.py:187`) to check presence; `_vosk_models_root()` layout (`wake_constants.py:175`).
 - Produces:
   - `VOSK_MODELS: dict[str, VoskModelSpec]` — keys `"en"`, `"de"`, `"es"`.
   - `vosk_lang_for(language: str | None) -> str` — normalizes a config language to a supported model key (falls back to `"en"`).
@@ -128,8 +128,8 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.speech import wake_model_fetch as wmf
-from jarvis.speech.wake_constants import resolve_vosk_model_path
+from nexus.speech import wake_model_fetch as wmf
+from nexus.speech.wake_constants import resolve_vosk_model_path
 
 
 def _fake_model_zip() -> bytes:
@@ -170,7 +170,7 @@ def test_ensure_downloads_extracts_and_resolves(tmp_path, monkeypatch):
     out = wmf.ensure_vosk_model("de", data_dir=str(tmp_path), http_get=fake_get)
     assert out is not None
     # The layout must be exactly what the resolver accepts.
-    resolved = resolve_vosk_model_path("de")  # honors JARVIS__MEMORY__DATA_DIR
+    resolved = resolve_vosk_model_path("de")  # honors NEXUS__MEMORY__DATA_DIR
     # (test sets the env below via monkeypatch to tmp_path)
 
 
@@ -216,7 +216,7 @@ Expected: FAIL (module `wake_model_fetch` does not exist).
 - [ ] **Step 3: Implement the helper**
 
 ```python
-# jarvis/speech/wake_model_fetch.py
+# nexus/speech/wake_model_fetch.py
 """Download + extract the per-language Vosk KWS model at setup / first run.
 
 Fills the never-built fetch step the vosk_kws engine assumes: the model lands in
@@ -225,7 +225,7 @@ looks. Every failure is NON-FATAL (offline mirror, corrupt zip, hash mismatch):
 the caller keeps going and the wake word degrades honestly. Apache-2.0 models
 from alphacephei.com, SHA-256 pinned (fail-closed on mismatch).
 
-Pure-ish: stdlib + httpx only; no heavy jarvis imports on module load.
+Pure-ish: stdlib + httpx only; no heavy nexus imports on module load.
 """
 from __future__ import annotations
 
@@ -239,10 +239,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-log = logging.getLogger("jarvis.wake.model_fetch")
+log = logging.getLogger("nexus.wake.model_fetch")
 
 _BASE_URL = "https://alphacephei.com/vosk/models/"
-# DEFAULT_LOCALE fallback (jarvis/core/turn_language.py) kept as a literal so this
+# DEFAULT_LOCALE fallback (nexus/core/turn_language.py) kept as a literal so this
 # module needs no heavy import; supported app languages are en/de/es.
 _DEFAULT_LANG = "en"
 
@@ -268,7 +268,7 @@ def vosk_lang_for(language: str | None) -> str:
 
 
 def _models_root(data_dir: str | None) -> Path:
-    base = data_dir or os.environ.get("JARVIS__MEMORY__DATA_DIR") or "data"
+    base = data_dir or os.environ.get("NEXUS__MEMORY__DATA_DIR") or "data"
     return Path(base) / "wake_models" / "vosk"
 
 
@@ -374,14 +374,14 @@ Paste each digest into the matching `VoskModelSpec(...)` `sha256=` field. If net
 
 - [ ] **Step 4: Make the layout test honor the temp data dir, run all tests**
 
-In `test_ensure_downloads_extracts_and_resolves`, set the env so `resolve_vosk_model_path` reads tmp_path: add at the top of the test `monkeypatch.setenv("JARVIS__MEMORY__DATA_DIR", str(tmp_path))` and assert `resolved is not None and Path(resolved).name.startswith("vosk-model-small-de")`.
+In `test_ensure_downloads_extracts_and_resolves`, set the env so `resolve_vosk_model_path` reads tmp_path: add at the top of the test `monkeypatch.setenv("NEXUS__MEMORY__DATA_DIR", str(tmp_path))` and assert `resolved is not None and Path(resolved).name.startswith("vosk-model-small-de")`.
 Run: `pytest tests/unit/speech/test_wake_model_fetch.py -v`
 Expected: PASS (all tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/wake_model_fetch.py tests/unit/speech/test_wake_model_fetch.py
+git add nexus/speech/wake_model_fetch.py tests/unit/speech/test_wake_model_fetch.py
 git commit -m "feat(wake): add Vosk model fetch helper (never-fatal, hash-pinned)
 
 Downloads + extracts the per-language Vosk KWS model into the exact dir
@@ -395,10 +395,10 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ### Task 3: Wire the Vosk fetch into setup prefetch (B1 seam 1)
 
-Installer path: `python -m jarvis --prefetch` now provisions the Vosk model too.
+Installer path: `python -m nexus --prefetch` now provisions the Vosk model too.
 
 **Files:**
-- Modify: `jarvis/setup/prefetch.py:65-100` (`prefetch_all`)
+- Modify: `nexus/setup/prefetch.py:65-100` (`prefetch_all`)
 - Test: `tests/unit/setup/test_prefetch_vosk.py`
 
 **Interfaces:**
@@ -409,7 +409,7 @@ Installer path: `python -m jarvis --prefetch` now provisions the Vosk model too.
 
 ```python
 # tests/unit/setup/test_prefetch_vosk.py
-from jarvis.setup import prefetch
+from nexus.setup import prefetch
 
 
 def test_prefetch_calls_vosk_ensure(monkeypatch):
@@ -434,12 +434,12 @@ Expected: FAIL (`_ensure_vosk` not referenced / not wired).
 
 - [ ] **Step 3: Wire it in**
 
-In `jarvis/setup/prefetch.py`, add a seam + call. After the `_wakeword_bundle_present()` block and before the faster-whisper block in `prefetch_all`:
+In `nexus/setup/prefetch.py`, add a seam + call. After the `_wakeword_bundle_present()` block and before the faster-whisper block in `prefetch_all`:
 
 ```python
 def _ensure_vosk(language, **kw):
     """Seam for tests — heavy import stays out of module import."""
-    from jarvis.speech.wake_model_fetch import ensure_vosk_model
+    from nexus.speech.wake_model_fetch import ensure_vosk_model
     return ensure_vosk_model(language, **kw)
 
 
@@ -473,7 +473,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/setup/prefetch.py tests/unit/setup/test_prefetch_vosk.py
+git add nexus/setup/prefetch.py tests/unit/setup/test_prefetch_vosk.py
 git commit -m "feat(wake): provision the Vosk model in setup prefetch
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -486,8 +486,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Runtime safety net (fetch once after the app is usable) and an in-app button.
 
 **Files:**
-- Modify: `jarvis/ui/desktop_app.py` (`_heavy_backend_bg`, ~1688) — schedule a one-shot fetch behind the live wake listener.
-- Modify: `jarvis/ui/web/settings_routes.py` (add `POST /wake-word/download-model`)
+- Modify: `nexus/ui/desktop_app.py` (`_heavy_backend_bg`, ~1688) — schedule a one-shot fetch behind the live wake listener.
+- Modify: `nexus/ui/web/settings_routes.py` (add `POST /wake-word/download-model`)
 - Test: `tests/unit/web/test_wake_download_route.py`
 
 **Interfaces:**
@@ -502,13 +502,13 @@ Runtime safety net (fetch once after the app is usable) and an in-app button.
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.settings_routes import router as settings_router
+from nexus.ui.web.settings_routes import router as settings_router
 from fastapi import FastAPI
 
 
 @pytest.fixture
 def client(monkeypatch):
-    import jarvis.speech.wake_model_fetch as wmf
+    import nexus.speech.wake_model_fetch as wmf
     monkeypatch.setattr(wmf, "ensure_vosk_model", lambda *a, **k: object())
     monkeypatch.setattr(wmf, "vosk_model_present", lambda *a, **k: True)
     app = FastAPI()
@@ -531,7 +531,7 @@ Expected: FAIL (404 — route missing).
 
 - [ ] **Step 3: Add the route**
 
-In `jarvis/ui/web/settings_routes.py`, after `set_wake_activation` (~line 659):
+In `nexus/ui/web/settings_routes.py`, after `set_wake_activation` (~line 659):
 
 ```python
 @router.post("/wake-word/download-model")
@@ -539,13 +539,13 @@ async def download_wake_model(request: Request) -> dict[str, object]:
     """Provision (or repair) the per-language Vosk wake model in-app.
 
     Recoverable-in-app contract (CLAUDE.md §3): a user whose Vosk model is
-    absent/dead gets a working reliable wake engine without editing jarvis.toml.
+    absent/dead gets a working reliable wake engine without editing nexus.toml.
     Never 500s on a fetch failure — returns a clear message and the runtime lazy
     net remains the backstop.
     """
     import asyncio
 
-    from jarvis.speech import wake_model_fetch as wmf
+    from nexus.speech import wake_model_fetch as wmf
 
     cfg = _config(request)
     language = getattr(getattr(cfg, "stt", None), "language", None)
@@ -564,7 +564,7 @@ async def download_wake_model(request: Request) -> dict[str, object]:
 
 - [ ] **Step 4: Schedule the off-boot lazy fetch**
 
-In `jarvis/ui/desktop_app.py` inside `_heavy_backend_bg` (after the `self._wake_model_loaded` gate, alongside the existing `loop.create_task(...)` fire-and-forget registrations ~1742-1746), add:
+In `nexus/ui/desktop_app.py` inside `_heavy_backend_bg` (after the `self._wake_model_loaded` gate, alongside the existing `loop.create_task(...)` fire-and-forget registrations ~1742-1746), add:
 
 ```python
         # One-shot: provision the Vosk wake model if missing, off the boot path
@@ -573,8 +573,8 @@ In `jarvis/ui/desktop_app.py` inside `_heavy_backend_bg` (after the `self._wake_
             try:
                 import asyncio as _a
 
-                from jarvis.core.config import load_config
-                from jarvis.speech import wake_model_fetch as _wmf
+                from nexus.core.config import load_config
+                from nexus.speech import wake_model_fetch as _wmf
 
                 lang = load_config().stt.language
                 if not _wmf.vosk_model_present(lang):
@@ -594,7 +594,7 @@ Expected: PASS.
 Run: `python scripts/ci/check_boot_budget.py` (if runnable locally) — expected: PASS (the fetch is off-boot).
 
 ```bash
-git add jarvis/ui/web/settings_routes.py jarvis/ui/desktop_app.py tests/unit/web/test_wake_download_route.py
+git add nexus/ui/web/settings_routes.py nexus/ui/desktop_app.py tests/unit/web/test_wake_download_route.py
 git commit -m "feat(wake): off-boot lazy Vosk provision + in-app download route
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -607,7 +607,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Stop `auto` from silently landing on `stt_match` for a custom word.
 
 **Files:**
-- Modify: `jarvis/speech/wake_phrase.py:445-483` (the stt_match branch of `resolve_wake_plan`)
+- Modify: `nexus/speech/wake_phrase.py:445-483` (the stt_match branch of `resolve_wake_plan`)
 - Test: `tests/unit/speech/test_wake_plan_loud_degrade.py`
 
 **Interfaces:**
@@ -620,7 +620,7 @@ Stop `auto` from silently landing on `stt_match` for a custom word.
 # tests/unit/speech/test_wake_plan_loud_degrade.py
 from types import SimpleNamespace
 
-from jarvis.speech.wake_phrase import resolve_wake_plan
+from nexus.speech.wake_phrase import resolve_wake_plan
 
 
 def _cfg(phrase, engine="auto"):
@@ -639,7 +639,7 @@ def test_stt_match_custom_word_is_loudly_degraded():
 
 
 def test_vosk_preferred_over_stt_match_when_available(monkeypatch):
-    import jarvis.speech.wake_phrase as wp
+    import nexus.speech.wake_phrase as wp
     monkeypatch.setattr(wp, "resolve_vosk_model_path", lambda lang: "/fake/de")
     plan = resolve_wake_plan(_cfg("Athena"), local_whisper_available=True,
                              vosk_available=True, language="de")
@@ -654,7 +654,7 @@ Expected: FAIL on the first test (`degraded` is currently False for a plain cust
 
 - [ ] **Step 3: Implement the loud degrade**
 
-In `jarvis/speech/wake_phrase.py`, in the stt_match branch (currently `wake_phrase.py:455-483`), replace the `degraded`/`message` computation so a plain custom phrase served only by stt_match is marked degraded with a remedy. Change the `else` message branch:
+In `nexus/speech/wake_phrase.py`, in the stt_match branch (currently `wake_phrase.py:455-483`), replace the `degraded`/`message` computation so a plain custom phrase served only by stt_match is marked degraded with a remedy. Change the `else` message branch:
 
 ```python
         else:
@@ -691,7 +691,7 @@ Expected: PASS, including the pre-existing `test_wake_plan_vosk.py` and the AP-2
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/speech/wake_phrase.py tests/unit/speech/test_wake_plan_loud_degrade.py
+git add nexus/speech/wake_phrase.py tests/unit/speech/test_wake_plan_loud_degrade.py
 git commit -m "fix(wake): loud degrade when a custom word lands on stt_match only
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -704,7 +704,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Bound the ctranslate2 / OpenMP pool via environment before ctranslate2 is imported. Defensive only — the real fix is Vosk bypassing this path.
 
 **Files:**
-- Modify: `jarvis/plugins/stt/fwhisper.py` (near the top-level import shield, ~line 35-71) OR the wake builder `jarvis/plugins/stt/__init__.py:676-694` — set env before the first ctranslate2 import.
+- Modify: `nexus/plugins/stt/fwhisper.py` (near the top-level import shield, ~line 35-71) OR the wake builder `nexus/plugins/stt/__init__.py:676-694` — set env before the first ctranslate2 import.
 - Test: `tests/unit/stt/test_ct2_thread_env.py`
 
 **Interfaces:**
@@ -720,14 +720,14 @@ import os
 
 def test_bound_ct2_threads_sets_env_when_unset(monkeypatch):
     monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
-    from jarvis.plugins.stt.fwhisper import _bound_ct2_threads
+    from nexus.plugins.stt.fwhisper import _bound_ct2_threads
     _bound_ct2_threads(default=2)
     assert os.environ["OMP_NUM_THREADS"] == "2"
 
 
 def test_bound_ct2_threads_respects_user_override(monkeypatch):
     monkeypatch.setenv("OMP_NUM_THREADS", "8")
-    from jarvis.plugins.stt.fwhisper import _bound_ct2_threads
+    from nexus.plugins.stt.fwhisper import _bound_ct2_threads
     _bound_ct2_threads(default=2)
     assert os.environ["OMP_NUM_THREADS"] == "8"  # never clobber an explicit setting
 ```
@@ -739,7 +739,7 @@ Expected: FAIL (`_bound_ct2_threads` missing).
 
 - [ ] **Step 3: Implement + call before the ct2 import**
 
-In `jarvis/plugins/stt/fwhisper.py`, add near the module top (before the inference-only import shield that pulls ctranslate2):
+In `nexus/plugins/stt/fwhisper.py`, add near the module top (before the inference-only import shield that pulls ctranslate2):
 
 ```python
 def _bound_ct2_threads(default: int = 2) -> None:
@@ -757,7 +757,7 @@ def _bound_ct2_threads(default: int = 2) -> None:
         os.environ.setdefault(var, str(default))
 ```
 
-Call `_bound_ct2_threads()` at the point where the wake FasterWhisper model is built (`jarvis/plugins/stt/__init__.py` `build_wake_whisper`, before it constructs `FasterWhisperProvider`), so the env is set before ctranslate2's first load on the wake path.
+Call `_bound_ct2_threads()` at the point where the wake FasterWhisper model is built (`nexus/plugins/stt/__init__.py` `build_wake_whisper`, before it constructs `FasterWhisperProvider`), so the env is set before ctranslate2's first load on the wake path.
 
 - [ ] **Step 4: Run tests**
 
@@ -767,7 +767,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/plugins/stt/fwhisper.py jarvis/plugins/stt/__init__.py tests/unit/stt/test_ct2_thread_env.py
+git add nexus/plugins/stt/fwhisper.py nexus/plugins/stt/__init__.py tests/unit/stt/test_ct2_thread_env.py
 git commit -m "fix(wake): bound ctranslate2 OpenMP pool to harden the CPU stt_match path
 
 Defensive only (AP-25: constellation-specific deadlock); vosk_kws bypasses this
@@ -783,13 +783,13 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 Make the wake step verify before it acknowledges.
 
 **Files:**
-- Modify: `jarvis/speech/diagnose.py:95-127` — extract a reusable pure measurement helper.
-- Create: mic-level route in `jarvis/ui/web/settings_routes.py` (`GET /wake-word/mic-level`).
-- Modify: `jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx` — mic meter + "say it once" before `acknowledgeWakeWord()` (`:53`).
+- Modify: `nexus/speech/diagnose.py:95-127` — extract a reusable pure measurement helper.
+- Create: mic-level route in `nexus/ui/web/settings_routes.py` (`GET /wake-word/mic-level`).
+- Modify: `nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx` — mic meter + "say it once" before `acknowledgeWakeWord()` (`:53`).
 - Test: `tests/unit/speech/test_mic_level_helper.py`, `tests/unit/web/test_mic_level_route.py`, frontend `WakeWordStep.test.tsx`.
 
 **Interfaces:**
-- Produces: `jarvis.speech.diagnose.measure_mic_dbfs(duration_s: float = 3.0) -> float` (pure; returns max dBFS, `-120.0` if no samples). `step_mic_level` calls it and keeps the CLI bars.
+- Produces: `nexus.speech.diagnose.measure_mic_dbfs(duration_s: float = 3.0) -> float` (pure; returns max dBFS, `-120.0` if no samples). `step_mic_level` calls it and keeps the CLI bars.
 - Route `GET /api/settings/wake-word/mic-level` → `{"max_dbfs": float, "too_quiet": bool, "no_device": bool}`.
 
 - [ ] **Step 1: Write the failing helper test**
@@ -798,7 +798,7 @@ Make the wake step verify before it acknowledges.
 # tests/unit/speech/test_mic_level_helper.py
 import pytest
 
-from jarvis.speech import diagnose
+from nexus.speech import diagnose
 
 
 @pytest.mark.asyncio
@@ -818,7 +818,7 @@ Expected: FAIL (`measure_mic_dbfs` missing).
 
 - [ ] **Step 3: Extract the pure helper**
 
-In `jarvis/speech/diagnose.py`, add above `step_mic_level`:
+In `nexus/speech/diagnose.py`, add above `step_mic_level`:
 
 ```python
 async def measure_mic_dbfs(duration_s: float = 3.0) -> float:
@@ -850,12 +850,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jarvis.ui.web.settings_routes import router
+from nexus.ui.web.settings_routes import router
 
 
 @pytest.fixture
 def client(monkeypatch):
-    import jarvis.speech.diagnose as d
+    import nexus.speech.diagnose as d
     async def fake_measure(duration_s=3.0): return -45.0
     monkeypatch.setattr(d, "measure_mic_dbfs", fake_measure)
     app = FastAPI(); app.include_router(router)
@@ -877,8 +877,8 @@ Route in `settings_routes.py`:
 @router.get("/wake-word/mic-level")
 async def wake_mic_level() -> dict[str, object]:
     """Live mic dBFS for the onboarding wake step. Never 500s; headless →
-    no_device=True. Warn threshold −40 dBFS (matches jarvis.speech.diagnose)."""
-    from jarvis.speech.diagnose import measure_mic_dbfs
+    no_device=True. Warn threshold −40 dBFS (matches nexus.speech.diagnose)."""
+    from nexus.speech.diagnose import measure_mic_dbfs
 
     max_dbfs = await measure_mic_dbfs(duration_s=3.0)
     return {
@@ -890,7 +890,7 @@ async def wake_mic_level() -> dict[str, object]:
 
 - [ ] **Step 5: Frontend — verify before acknowledge**
 
-In `jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx`, before the `await onb.acknowledgeWakeWord()` at `:53`:
+In `nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx`, before the `await onb.acknowledgeWakeWord()` at `:53`:
 - Add a "Test your microphone" control that calls `GET /api/settings/wake-word/mic-level` and shows a green/amber state (amber + i18n warning when `too_quiet`, neutral "no mic detected" when `no_device`).
 - Add an optional "Say your wake word once" affordance (records ~3 s and shows heard-level feedback). Acknowledgment is NOT blocked (headless/no-mic contract), but a failed check is shown clearly.
 - All UI strings go through i18n with an English source in `en.json` (+ `de.json`, `es.json` — product-surface localization is allowed there). Keep keys parallel across all three locale files.
@@ -901,18 +901,18 @@ Add/extend `WakeWordStep.test.tsx` (Vitest) to assert the mic-check renders and 
 
 Run: `pytest tests/unit/speech/test_mic_level_helper.py tests/unit/web/test_mic_level_route.py -v`
 Expected: PASS.
-Run (frontend, in `jarvis/ui/web/frontend/`): `npm run test -- WakeWordStep`
+Run (frontend, in `nexus/ui/web/frontend/`): `npm run test -- WakeWordStep`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/speech/diagnose.py jarvis/ui/web/settings_routes.py \
-  jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx \
-  jarvis/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.test.tsx \
-  jarvis/ui/web/frontend/src/i18n/locales/en.json \
-  jarvis/ui/web/frontend/src/i18n/locales/de.json \
-  jarvis/ui/web/frontend/src/i18n/locales/es.json \
+git add nexus/speech/diagnose.py nexus/ui/web/settings_routes.py \
+  nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.tsx \
+  nexus/ui/web/frontend/src/components/onboarding/steps/WakeWordStep.test.tsx \
+  nexus/ui/web/frontend/src/i18n/locales/en.json \
+  nexus/ui/web/frontend/src/i18n/locales/de.json \
+  nexus/ui/web/frontend/src/i18n/locales/es.json \
   tests/unit/speech/test_mic_level_helper.py tests/unit/web/test_mic_level_route.py
 git commit -m "feat(onboarding): verify mic level + spoken wake word before acknowledging
 
@@ -930,19 +930,19 @@ Prove behavior, not just green tests. This machine is the exact bug case
 
 - [ ] **Step 1: Provision the model**
 
-Run: `python -m jarvis --prefetch` (or POST the in-app route). Confirm the download completes.
+Run: `python -m nexus --prefetch` (or POST the in-app route). Confirm the download completes.
 
 - [ ] **Step 2: Confirm the resolver now finds it**
 
 Run:
 ```bash
-python -c "from jarvis.speech.wake_constants import resolve_vosk_model_path; print(resolve_vosk_model_path('de'))"
+python -c "from nexus.speech.wake_constants import resolve_vosk_model_path; print(resolve_vosk_model_path('de'))"
 ```
 Expected: a non-None path under `data/wake_models/vosk/de/…`.
 
 - [ ] **Step 3: Confirm the plan picks vosk_kws**
 
-Run: `python -m jarvis.speech.diagnose` and inspect the wake plan line.
+Run: `python -m nexus.speech.diagnose` and inspect the wake plan line.
 Expected: `engine=vosk_kws` (not `stt_match`).
 
 - [ ] **Step 4: Confirm it fires**
@@ -955,7 +955,7 @@ Restart via `POST /api/settings/restart-app` (NOT Stop-Process) so the editable 
 Run:
 ```bash
 pytest tests/unit/speech/ tests/unit/assets/ tests/unit/setup/ tests/unit/web/ tests/unit/stt/ -v
-ruff check jarvis/ && mypy jarvis/speech/wake_model_fetch.py
+ruff check nexus/ && mypy nexus/speech/wake_model_fetch.py
 python scripts/ci/check_no_new_german.py   # if present — no new German added
 ```
 Expected: all green.

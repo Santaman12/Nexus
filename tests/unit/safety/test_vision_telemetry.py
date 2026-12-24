@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import VisionInjected
-from jarvis.safety.vision_telemetry import VisionTelemetryCollector
+from nexus.core.bus import EventBus
+from nexus.core.events import VisionInjected
+from nexus.safety.vision_telemetry import VisionTelemetryCollector
 
 
 @pytest.mark.asyncio

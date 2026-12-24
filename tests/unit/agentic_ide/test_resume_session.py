@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.agentic_ide import resume_store
-from jarvis.agentic_ide import session as ide
-from jarvis.agentic_ide.agent_sessions import ResumeHandle
+from nexus.agentic_ide import resume_store
+from nexus.agentic_ide import session as ide
+from nexus.agentic_ide.agent_sessions import ResumeHandle
 from tests.fakes.fake_pty_manager import FakePtyManager
 
 
@@ -965,7 +965,7 @@ async def test_a_line_the_user_typed_themselves_also_starts_the_search(
 
     Most panes are typed into directly at least once, and that keystroke starts
     the conversation exactly like an injected brief does — so it has to be worth
-    the same look, or resuming would work only for panes Jarvis drove.
+    the same look, or resuming would work only for panes Nexus drove.
     """
     await registry.start(str(tmp_path), [{"agent": "codex", "name": "Cody"}])
     await registry.attach("Cody", 80, 24, _noop, _noop_exit)

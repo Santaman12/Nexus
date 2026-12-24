@@ -20,18 +20,18 @@ import pytest
 
 pytest.importorskip("PIL", reason="pillow required for capture tests")
 
-import jarvis.cu.capture as capture_mod
-from jarvis.cu.capture import (
+import nexus.cu.capture as capture_mod
+from nexus.cu.capture import (
     capture_stable_frame,
     grab_region,
     grab_visual_probe,
     grabber_for,
 )
-from jarvis.cu.geometry import MonitorInfo
-from jarvis.platform import screen_access, window_capture
-from jarvis.platform.permission_service import PermissionService, get_permission_service
-from jarvis.platform.permissions import PermissionId, PermissionState
-from jarvis.platform.screen_access import ScreenCaptureRefused
+from nexus.cu.geometry import MonitorInfo
+from nexus.platform import screen_access, window_capture
+from nexus.platform.permission_service import PermissionService, get_permission_service
+from nexus.platform.permissions import PermissionId, PermissionState
+from nexus.platform.screen_access import ScreenCaptureRefused
 from tests.fakes.fake_permission_service import FakePermissionService
 from tests.fakes.fake_screen_pixels import (
     pixels_grabber,
@@ -135,7 +135,7 @@ def test_denied_is_a_stable_state_with_no_second_request(monkeypatch):
     # Screen Recording has no tri-state: a decline reads "off", and the refusal
     # says where to turn it on.
     assert second.value.reason == "needs_settings"
-    assert "turn Personal Jarvis on" in second.value.user_detail
+    assert "turn Personal Nexus on" in second.value.user_detail
 
 
 def test_a_grant_given_mid_session_is_seen_without_a_restart(monkeypatch):
@@ -446,7 +446,7 @@ def test_pending_native_capture_while_a_request_is_open_says_macos_may_be_asking
     # The Screen Recording dialog has no Allow button: the text sends the user to
     # System Settings and never tells them to "choose Allow".
     assert "macOS may be showing a dialog" in refused.value.user_detail
-    assert "turn Personal Jarvis on" in refused.value.user_detail
+    assert "turn Personal Nexus on" in refused.value.user_detail
     assert "Allow" not in refused.value.user_detail
     assert len(tcc.requests()) == 1  # nothing new was asked
 

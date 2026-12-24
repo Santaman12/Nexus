@@ -41,7 +41,7 @@ Four phases, sequential, each independently testable and useful. Lowest risk fir
 
 ### Phase 0 — Foundation: reusable window-state utility
 
-New module `jarvis/platform/window_state.py` behind the existing platform seam
+New module `nexus/platform/window_state.py` behind the existing platform seam
 (`detect_platform()` + probes). Public API:
 
 ```python

@@ -7,10 +7,10 @@ shortcut does nothing at all". A mode is an intention. Visibility is the
 product. Every assertion here is about whether the surface was actually asked to
 become visible, and about what happens when the answer is "no, and here is why".
 
-``_Surface`` therefore models the three gates the real ``JarvisBarOverlay.show``
+``_Surface`` therefore models the three gates the real ``NexusBarOverlay.show``
 applies — the mode vocabulary, the AP-26 startup gate, and persistence — instead
 of recording calls blindly. Those three rules are read straight out of the
-production surface by ``tests/unit/ui/jarvisbar/test_show_makes_the_window_visible.py``,
+production surface by ``tests/unit/ui/nexusbar/test_show_makes_the_window_visible.py``,
 which is what stops this model from drifting into wishful thinking.
 
 The refusal path is the reported bug itself. On the maintainer's configuration
@@ -44,7 +44,7 @@ except ModuleNotFoundError:  # pragma: no cover
         allow_module_level=True,
     )
 
-from jarvis.core.events import (  # noqa: E402
+from nexus.core.events import (  # noqa: E402
     DictationCompleted,
     DictationRefused,
     DictationStarted,
@@ -54,7 +54,7 @@ from jarvis.core.events import (  # noqa: E402
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.ui.jarvisbar.modes import MODES  # noqa: E402
+from nexus.ui.nexusbar.modes import MODES  # noqa: E402
 
 
 class _FakeBus:
@@ -65,7 +65,7 @@ class _FakeBus:
 class _Surface:
     """A surface that models WHETHER IT IS ON SCREEN, not just its mode.
 
-    Mirrors ``JarvisBarOverlay.show`` gate for gate:
+    Mirrors ``NexusBarOverlay.show`` gate for gate:
 
     * a mode outside the shared vocabulary is dropped whole — neither the mode
       nor the visibility changes (the real surface returns before both);

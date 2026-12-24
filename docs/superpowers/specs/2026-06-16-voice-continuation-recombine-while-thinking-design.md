@@ -2,8 +2,8 @@
 
 **Date:** 2026-06-16
 **Status:** Approved (design); spec pending user review
-**Area:** `jarvis/speech/pipeline.py`, `jarvis/audio/vad.py`, `jarvis/brain/manager.py`
-**Related:** `jarvis/speech/continuation_buffer.py` (pre-dispatch sibling), AD-OE1/OE5/OE6,
+**Area:** `nexus/speech/pipeline.py`, `nexus/audio/vad.py`, `nexus/brain/manager.py`
+**Related:** `nexus/speech/continuation_buffer.py` (pre-dispatch sibling), AD-OE1/OE5/OE6,
 the voice auto-submit memory line (delegation-composition patience),
 `docs/BUGS.md` (BUG-032 watchdog class, the auto-submit class).
 
@@ -100,7 +100,7 @@ Lifecycle:
   after the skill-direct / privacy / wake-only / hangup guards have passed. Store the
   dispatched `text`, set `deadline = now + (turn lifetime)`, `chain = 1`,
   `committed = False`.
-- **Keep armed** through `PROCESSING` and `JARVIS_SPEAKING`. When the turn finishes
+- **Keep armed** through `PROCESSING` and `NEXUS_SPEAKING`. When the turn finishes
   (answer fully spoken, or aborted), set `deadline = now + continuation_grace_ms`.
 - **Mark committed** when the brain turn actually committed history (turn completed
   normally without being aborted).
@@ -171,7 +171,7 @@ Guarded and idempotent; touches only `self._history`.
 
 ## 5. Configuration
 
-New keys under `[voice]` in `jarvis.toml` (all via `config_writer`, BOM-safe; the
+New keys under `[voice]` in `nexus.toml` (all via `config_writer`, BOM-safe; the
 Pydantic model gets the fields with the documented defaults — `ConfigDict(extra="allow")`
 already protects boot if a key is missing, AP-16):
 
@@ -192,7 +192,7 @@ already protects boot if a key is missing, AP-16):
 - **Hangup / "auflegen" / "vergiss das"** during the window → discard the window, run
   the hangup/cancel path unchanged (these guards already run before the recombine point;
   the recombine must explicitly skip when the new utterance matches them).
-- **Wake-only continuation** ("Jarvis") → no recombine; window untouched (handled by the
+- **Wake-only continuation** ("Nexus") → no recombine; window untouched (handled by the
   existing wake-only guard before dispatch).
 - **Chain cap reached** → next utterance is a fresh turn; window disarmed.
 - **Brain already finished but TTS not started** (tiny race) → cancel cannot undo the

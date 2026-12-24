@@ -9,8 +9,8 @@
 
 ## 1. Goal (one sentence)
 
-The Run Inspector shows *what* Jarvis did; this adds the missing *why* — in
-Jarvis's own words, captured for free, persisted honestly, and shown both in the
+The Run Inspector shows *what* Nexus did; this adds the missing *why* — in
+Nexus's own words, captured for free, persisted honestly, and shown both in the
 app and in a local Markdown "decision diary" per session.
 
 ## 2. Maintainer-approved decisions
@@ -39,21 +39,21 @@ app and in a local Markdown "decision diary" per session.
 
 ## 3. Pre-existing work (already committed — do NOT rebuild)
 
-- `ActionProposed.rationale` field (`jarvis/core/events.py`).
+- `ActionProposed.rationale` field (`nexus/core/events.py`).
 - `ToolExecutor.execute(rationale=…)` redacts + caps + publishes it
-  (`jarvis/safety/tool_executor.py`).
+  (`nexus/safety/tool_executor.py`).
 - The brain fills it: `tool_use_loop.py` passes `agg.text` as `rationale`.
 - Recorder persists it: `rationale` is in `_payload_for`'s whitelist and
-  `ActionProposed` is in `_RAW_EVENT_KINDS` (`jarvis/sessions/recorder.py`).
+  `ActionProposed` is in `_RAW_EVENT_KINDS` (`nexus/sessions/recorder.py`).
 - `ToolCallStarted.args_preview` + `ToolCallCompleted.output_preview` are already
   whitelisted/persisted but unused by any DTO.
 
 ## 4. Remaining work (this spec) — read-only/derive + UI + mirror
 
 ### Layer 1 — DTO + enum SSOT (anti-drift, BUG-008)
-- `jarvis/runs/constants.py`: add `RATIONALE_MODEL="model"`, `RATIONALE_RULE="rule"`,
+- `nexus/runs/constants.py`: add `RATIONALE_MODEL="model"`, `RATIONALE_RULE="rule"`,
   `RATIONALE_SOURCES=(…)`. Parity-tested.
-- `jarvis/runs/model.py`:
+- `nexus/runs/model.py`:
   - `DecisionStep` += `rationale: str = ""`, `rationale_source: str = ""`.
   - `ToolCall` += `command: str = ""` (from args_preview/full_command),
     `output: str = ""` (from output_preview). Both plain `str`, redacted upstream.
@@ -66,7 +66,7 @@ app and in a local Markdown "decision diary" per session.
   (from `ToolCallStarted`/`ToolCallCompleted` events; CLI `full_command` too).
 
 ### Layer 3 — Markdown diary writer (new, off-hot-path)
-- `jarvis/runs/diary.py`: render a `Run` → Markdown; `write_run_diary(run)` to
+- `nexus/runs/diary.py`: render a `Run` → Markdown; `write_run_diary(run)` to
   `user_data_dir()/"decision_log"/<YYYY-MM-DD>-<session_id>.md` (pathlib, UTF-8).
 - Trigger: a lightweight `VoiceSessionEnded` subscriber loads the run and writes
   the file (session-end is not the hot path; AP-9 respected). Toggle + path are

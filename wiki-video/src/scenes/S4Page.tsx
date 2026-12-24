@@ -15,11 +15,11 @@ const LINES: Seg[][] = [
   [{ t: "# Example User", c: COLORS.headline }],
   [{ t: "", c: COLORS.body }],
   [{ t: "## Facts", c: COLORS.gold }],
-  [{ t: "- Maintainer of Personal Jarvis.", c: COLORS.body }],
+  [{ t: "- Maintainer of Personal Nexus.", c: COLORS.body }],
   [{ t: "- Prefers demo music; works reversibly.", c: COLORS.body }],
   [{ t: "", c: COLORS.body }],
   [{ t: "## Relationships", c: COLORS.gold }],
-  [{ t: "- ", c: COLORS.body }, { t: "[[projects/personal-jarvis]]", c: COLORS.gold }],
+  [{ t: "- ", c: COLORS.body }, { t: "[[projects/personal-nexus]]", c: COLORS.gold }],
   [{ t: "- ", c: COLORS.body }, { t: "[[concepts/llm-wiki]]", c: COLORS.gold }],
 ];
 

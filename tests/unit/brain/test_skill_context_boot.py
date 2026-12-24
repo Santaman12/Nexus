@@ -1,6 +1,6 @@
 """Boot-race fix (AD-S6): the skill context exists from brain build time,
 and a missing AVAILABLE SKILLS section warns exactly once instead of
-disappearing silently (RC2 of "Jarvis never calls a skill").
+disappearing silently (RC2 of "Nexus never calls a skill").
 """
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.factory import build_default_brain
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.skills.skill_context import set_skill_context, try_get_skill_context
+from nexus.brain.factory import build_default_brain
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.skills.skill_context import set_skill_context, try_get_skill_context
 
 
 @pytest.fixture(autouse=True)
@@ -39,13 +39,13 @@ def test_factory_sets_skill_context(
         "Body.\n",
         encoding="utf-8",
     )
-    import jarvis.skills.bootstrap as bootstrap_mod
+    import nexus.skills.bootstrap as bootstrap_mod
 
     monkeypatch.setattr(
         bootstrap_mod, "ensure_user_skills_dir", lambda: tmp_path
     )
     # Echo mode: no LLM, no providers — the skill-context block still runs.
-    monkeypatch.setenv("JARVIS_BRAIN", "echo")
+    monkeypatch.setenv("NEXUS_BRAIN", "echo")
 
     assert try_get_skill_context() is None
     build_default_brain(bus=EventBus())
@@ -68,7 +68,7 @@ def test_factory_keeps_existing_context(
     ctx = _Ctx()
     ctx.sentinel = sentinel  # type: ignore[attr-defined]
     set_skill_context(ctx)  # type: ignore[arg-type]
-    monkeypatch.setenv("JARVIS_BRAIN", "echo")
+    monkeypatch.setenv("NEXUS_BRAIN", "echo")
 
     build_default_brain(bus=EventBus())
 
@@ -79,8 +79,8 @@ def test_factory_keeps_existing_context(
 def test_prompt_build_warns_once_when_ctx_missing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    manager = BrainManager(config=JarvisConfig(), bus=EventBus(), tools={})
-    with caplog.at_level(logging.WARNING, logger="jarvis.brain.manager"):
+    manager = BrainManager(config=NexusConfig(), bus=EventBus(), tools={})
+    with caplog.at_level(logging.WARNING, logger="nexus.brain.manager"):
         manager._build_system_prompt()
         manager._build_system_prompt()
     warns = [

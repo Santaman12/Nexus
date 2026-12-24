@@ -1,6 +1,6 @@
 """Boot-wiring regression: the brain build must seed the CapabilityRegistry.
 
-The 2026-05-25 live bug ("Kannst du mir einen Subagent spawnen …" → Jarvis
+The 2026-05-25 live bug ("Kannst du mir einen Subagent spawnen …" → Nexus
 answers "Das kann ich noch nicht. Mir fehlt dafür ein Werkzeug …") was caused by  # i18n-allow
 ``seed_registry()`` never being called in the production boot path. The registry
 stayed empty, so ``BrainManager._check_unsupported_intent`` rejected every action
@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.factory import build_default_brain
-from jarvis.core.capabilities import get_registry
-from jarvis.core.capabilities_seed import seed_registry
+from nexus.brain.factory import build_default_brain
+from nexus.core.capabilities import get_registry
+from nexus.core.capabilities_seed import seed_registry
 
 
 @pytest.fixture()
@@ -29,11 +29,11 @@ def empty_registry():
     SkillContext (loaded with whatever skills the host machine carries).
     Left in place, it made ``_should_force_spawn``'s installed-skill guard
     stand down in UNRELATED later tests — the routing suite's
-    'Wie viele PRs sind in jarvis-repo offen?' spawn  # i18n-allow: quoted fixture utterance
+    'Wie viele PRs sind in nexus-repo offen?' spawn  # i18n-allow: quoted fixture utterance
     params failed in every full run while staying green file-scoped. Restore
     the pre-test context so the build's side effects end with this test.
     """
-    from jarvis.skills.skill_context import (
+    from nexus.skills.skill_context import (
         set_skill_context,
         try_get_skill_context,
     )

@@ -14,9 +14,9 @@ from typing import Any
 import httpx
 import pytest
 
-import jarvis.core.config as cfg
-from jarvis.core.config import BrainConfig, BrainProviderConfig, JarvisConfig
-from jarvis.plugins.brain.ollama import (
+import nexus.core.config as cfg
+from nexus.core.config import BrainConfig, BrainProviderConfig, NexusConfig
+from nexus.plugins.brain.ollama import (
     DEFAULT_SERVER_ROOT,
     RECOMMENDED_PULL,
     RECOMMENDED_VISION_PULL,
@@ -34,12 +34,12 @@ class _FakeOpenAI:
 
 
 def _no_override(monkeypatch) -> None:
-    monkeypatch.setattr(cfg, "load_config", lambda: JarvisConfig())
+    monkeypatch.setattr(cfg, "load_config", lambda: NexusConfig())
     monkeypatch.delenv("OLLAMA_HOST", raising=False)
 
 
 def _override(url: str, monkeypatch) -> None:
-    conf = JarvisConfig(brain=BrainConfig(providers={"ollama": BrainProviderConfig(base_url=url)}))
+    conf = NexusConfig(brain=BrainConfig(providers={"ollama": BrainProviderConfig(base_url=url)}))
     monkeypatch.setattr(cfg, "load_config", lambda: conf)
     monkeypatch.delenv("OLLAMA_HOST", raising=False)
 
@@ -291,7 +291,7 @@ async def test_unreachable_server_gives_honest_error(monkeypatch, fake_tags) -> 
 @pytest.fixture()
 def catalog(monkeypatch):
     """Stub the cached model catalog the synchronous vision probe reads."""
-    import jarvis.brain.model_catalog as mc
+    import nexus.brain.model_catalog as mc
 
     state = {"caps": {}, "has_data": False, "vision_pick": None}
 
@@ -400,7 +400,7 @@ async def test_complete_refuses_an_image_on_a_pinned_blind_model(
     but the turn errors instead of describing a screenshot it cannot see."""
     import openai
 
-    from jarvis.core.protocols import BrainMessage, BrainRequest, ImageBlock
+    from nexus.core.protocols import BrainMessage, BrainRequest, ImageBlock
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
     _no_override(monkeypatch)
@@ -456,7 +456,7 @@ class _FakeStreamer:
     @classmethod
     async def stream(cls, client: Any, model: str, req: Any, **kwargs: Any):
         cls.calls.append((model, req))
-        from jarvis.core.protocols import BrainDelta
+        from nexus.core.protocols import BrainDelta
 
         yield BrainDelta(content="ok", finish_reason="stop")
 
@@ -473,7 +473,7 @@ class _FakeProfiles:
         if cls.fail:
             raise RuntimeError("server said no")
         cls.ensured.append((root, base, opts))
-        return f"{base.replace(':', '-')}-jarvis-deadbeef"
+        return f"{base.replace(':', '-')}-nexus-deadbeef"
 
     @classmethod
     async def warm(cls, root: str, model: str, keep_alive: Any, **kwargs: Any) -> bool:
@@ -485,8 +485,8 @@ class _FakeProfiles:
 def wired(monkeypatch):
     import openai
 
-    from jarvis.brain import ollama_profiles
-    from jarvis.plugins.brain import ollama as plugin
+    from nexus.brain import ollama_profiles
+    from nexus.plugins.brain import ollama as plugin
 
     monkeypatch.setattr(openai, "AsyncOpenAI", _FakeOpenAI)
     monkeypatch.setattr(plugin, "stream_complete", _FakeStreamer.stream)
@@ -501,12 +501,12 @@ def wired(monkeypatch):
 
 
 def _config_with_options(monkeypatch, models: dict[str, dict[str, Any]]) -> None:
-    conf = JarvisConfig(brain=BrainConfig(providers={"ollama": BrainProviderConfig(models=models)}))
+    conf = NexusConfig(brain=BrainConfig(providers={"ollama": BrainProviderConfig(models=models)}))
     monkeypatch.setattr(cfg, "load_config", lambda: conf)
 
 
 def _req(**kwargs: Any):
-    from jarvis.core.protocols import BrainMessage, BrainRequest
+    from nexus.core.protocols import BrainMessage, BrainRequest
 
     return BrainRequest(messages=(BrainMessage(role="user", content="hi"),), **kwargs)
 
@@ -535,10 +535,10 @@ async def test_bakeable_options_stream_through_the_profile_alias(monkeypatch, wi
     brain = OllamaBrain(model="qwen3.5:9b")
     await _run(brain, _req())
     model, req = _FakeStreamer.calls[0]
-    assert model == "qwen3.5-9b-jarvis-deadbeef"
+    assert model == "qwen3.5-9b-nexus-deadbeef"
     assert [(b, o.num_ctx) for _, b, o in wired.ensured] == [("qwen3.5:9b", 16384)]
     # The warm ping targets the alias (that is what the turn will load).
-    assert wired.warmed == [(DEFAULT_SERVER_ROOT, "qwen3.5-9b-jarvis-deadbeef", "30m")]
+    assert wired.warmed == [(DEFAULT_SERVER_ROOT, "qwen3.5-9b-nexus-deadbeef", "30m")]
     assert brain.context_window == 16384
     assert req.reasoning_effort == "none"
 
@@ -578,4 +578,4 @@ async def test_discovered_model_is_tuned_like_a_pinned_one(monkeypatch, wired, f
     brain = OllamaBrain()
     await _run(brain, _req())
     model, _ = _FakeStreamer.calls[0]
-    assert model == "qwen3.5-4b-jarvis-deadbeef"
+    assert model == "qwen3.5-4b-nexus-deadbeef"

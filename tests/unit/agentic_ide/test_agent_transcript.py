@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from jarvis.agentic_ide import agent_transcript
+from nexus.agentic_ide import agent_transcript
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -211,14 +211,14 @@ class TestOpening:
                     "isSidechain": True,
                     "message": {"role": "user", "content": "a sub-agent's brief"},
                 },
-                _msg("user", "@.jarvis/drops/shot.png There is a bug in the sidebar"),
+                _msg("user", "@.nexus/drops/shot.png There is a bug in the sidebar"),
                 _msg("assistant", [{"type": "text", "text": "Looking."}]),
                 _msg("user", "a later question"),
             ],
         )
         assert (
             agent_transcript.first_user_text("claude", "abc", home=tmp_path)
-            == "@.jarvis/drops/shot.png There is a bug in the sidebar"
+            == "@.nexus/drops/shot.png There is a bug in the sidebar"
         )
 
     def test_claude_reads_text_blocks_and_ignores_the_rest_of_a_body(self, tmp_path: Path) -> None:

@@ -14,12 +14,12 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from jarvis.core.bus import EventBus
-from jarvis.tasks.runner import TaskRunner
-from jarvis.tasks.scheduler import TaskScheduler
-from jarvis.tasks.schema import AgentAction, SpeakAction, TaskSpec, TriggerAfterDelay, TriggerEvery
-from jarvis.tasks.store import TaskStore
-from jarvis.ui.web import tasks_routes
+from nexus.core.bus import EventBus
+from nexus.tasks.runner import TaskRunner
+from nexus.tasks.scheduler import TaskScheduler
+from nexus.tasks.schema import AgentAction, SpeakAction, TaskSpec, TriggerAfterDelay, TriggerEvery
+from nexus.tasks.store import TaskStore
+from nexus.ui.web import tasks_routes
 
 
 class FakeBrain:

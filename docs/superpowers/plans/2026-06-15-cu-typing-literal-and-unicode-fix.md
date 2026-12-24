@@ -15,13 +15,13 @@
 Live failure: voice goal *"Can you prompt the terminal at the top left and say hello hello hello and submit it?"* → CU typed **`echo hello hello hello`** with **character errors**. Two distinct bugs:
 
 **Bug 1 — garbled characters (mechanics).**
-- Live typing path: `jarvis/plugins/tool/type_text.py:121-123` runs `pyautogui.typewrite(text, interval=delay_s)` because `pyautogui==0.9.54` imports successfully; the native `KEYEVENTF_UNICODE` path (`_send_text_windows`, `type_text.py:18-77`) only runs in the import-failure `except` and is therefore **dormant**.
-- The CU loop calls the tool with only `{"text": ...}` (`jarvis/harness/screenshot_only_loop.py:1977-1981`) → the 20 ms schema default (`type_text.py:100`) is what runs.
+- Live typing path: `nexus/plugins/tool/type_text.py:121-123` runs `pyautogui.typewrite(text, interval=delay_s)` because `pyautogui==0.9.54` imports successfully; the native `KEYEVENTF_UNICODE` path (`_send_text_windows`, `type_text.py:18-77`) only runs in the import-failure `except` and is therefore **dormant**.
+- The CU loop calls the tool with only `{"text": ...}` (`nexus/harness/screenshot_only_loop.py:1977-1981`) → the 20 ms schema default (`type_text.py:100`) is what runs.
 - `typewrite` injects a layout-dependent **virtual-key** (no scancode, no `KEYEVENTF_UNICODE`); a Chromium/webview terminal (the "BridgeSpace" Tauri app) re-resolves it against the active **German QWERTZ** layout (`0x0407`) less faithfully than a native edit control → dropped/doubled/wrong chars. (The y↔z QWERTZ swap is **ruled out** — none of `h/e/l/o/space` are layout-sensitive; the corruption is the VK-vs-Unicode path, not a character swap.)
-- Compounding: there is **no focus-settle between the focusing click and the type** — the batch loop only settles after `open_app` (`screenshot_only_loop.py:3021-3024`); the click tool returns without waiting for focus (`jarvis/plugins/tool/click.py:148-181`). Typing within ~2 ms of the focusing click drops leading characters.
+- Compounding: there is **no focus-settle between the focusing click and the type** — the batch loop only settles after `open_app` (`screenshot_only_loop.py:3021-3024`); the click tool returns without waiting for focus (`nexus/plugins/tool/click.py:148-181`). Typing within ~2 ms of the focusing click drops leading characters.
 
 **Bug 2 — the invented `echo` (semantics).**
-- **No code injects "echo"** — `grep -i echo jarvis/harness/` is empty; the `type` text is passed byte-for-byte (`screenshot_only_loop.py:349-353` parse, `1972-1991` execute). The vision model authored `{"action":"type","text":"echo hello hello hello"}` itself.
+- **No code injects "echo"** — `grep -i echo nexus/harness/` is empty; the `type` text is passed byte-for-byte (`screenshot_only_loop.py:349-353` parse, `1972-1991` execute). The vision model authored `{"action":"type","text":"echo hello hello hello"}` itself.
 - The executor `_SYSTEM_PROMPT` (`screenshot_only_loop.py:146-279`) is framed purely around goal-accomplishment ("advance the user goal", "GOAL COMPLETION DISCIPLINE") with **no instruction to type the user's literal words**. Cued by the verb "say" + a terminal, the model supplied the shell idiom.
 - The Enter/submit path (`screenshot_only_loop.py:1993-2017`, `key` → `hotkey`) is **correct** and must be preserved.
 
@@ -37,8 +37,8 @@ Live failure: voice goal *"Can you prompt the terminal at the top left and say h
 
 ## File structure (what changes)
 
-- **Modify** `jarvis/plugins/tool/type_text.py` — promote native `KEYEVENTF_UNICODE` `SendInput` to the primary Windows typing path; keep `pyautogui` as Windows fallback + non-Windows primary. (Bug 1, transport.)
-- **Modify** `jarvis/harness/screenshot_only_loop.py` — add `_PRE_TYPE_SETTLE_S` constant + a settle before the `type` dispatch (Bug 1, focus); add a "LITERAL DICTATION" rule to `_SYSTEM_PROMPT` and to `_PLANNER_SYSTEM_PROMPT` (Bug 2). All append-only.
+- **Modify** `nexus/plugins/tool/type_text.py` — promote native `KEYEVENTF_UNICODE` `SendInput` to the primary Windows typing path; keep `pyautogui` as Windows fallback + non-Windows primary. (Bug 1, transport.)
+- **Modify** `nexus/harness/screenshot_only_loop.py` — add `_PRE_TYPE_SETTLE_S` constant + a settle before the `type` dispatch (Bug 1, focus); add a "LITERAL DICTATION" rule to `_SYSTEM_PROMPT` and to `_PLANNER_SYSTEM_PROMPT` (Bug 2). All append-only.
 - **Create** `tests/unit/plugins/tool/test_type_text.py` — transport-selection regression (native preferred; fallback on failure).
 - **Create** `tests/unit/harness/test_cu_literal_dictation.py` — prompt-content guards for the executor + planner literal-dictation rule.
 - **Modify** `tests/unit/harness/test_screenshot_only_loop.py` — add a settle-before-type dispatch test.
@@ -50,7 +50,7 @@ Live failure: voice goal *"Can you prompt the terminal at the top left and say h
 ### Task 1: Layout-independent typing — promote native Unicode `SendInput` (Bug 1, transport)
 
 **Files:**
-- Modify: `jarvis/plugins/tool/type_text.py` (add a module logger; rewrite `TypeTextTool.execute`, lines 98-125)
+- Modify: `nexus/plugins/tool/type_text.py` (add a module logger; rewrite `TypeTextTool.execute`, lines 98-125)
 - Test: `tests/unit/plugins/tool/test_type_text.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -71,8 +71,8 @@ from __future__ import annotations
 import sys
 import types
 
-from jarvis.plugins.tool import type_text as tt
-from jarvis.plugins.tool.type_text import TypeTextTool
+from nexus.plugins.tool import type_text as tt
+from nexus.plugins.tool.type_text import TypeTextTool
 
 
 class _Ctx:
@@ -135,7 +135,7 @@ Expected: `test_windows_prefers_native_unicode_over_pyautogui` FAILS — current
 
 - [ ] **Step 3: Add a module logger**
 
-In `jarvis/plugins/tool/type_text.py`, after the existing imports block (after `from jarvis.core.protocols import ExecutionContext, ToolResult`), add:
+In `nexus/plugins/tool/type_text.py`, after the existing imports block (after `from nexus.core.protocols import ExecutionContext, ToolResult`), add:
 
 ```python
 import logging
@@ -143,7 +143,7 @@ import logging
 log = logging.getLogger(__name__)
 ```
 
-(Place `import logging` with the other stdlib imports near the top; keep import order: stdlib `asyncio, logging, os, time` then the `jarvis.core.protocols` import.)
+(Place `import logging` with the other stdlib imports near the top; keep import order: stdlib `asyncio, logging, os, time` then the `nexus.core.protocols` import.)
 
 - [ ] **Step 4: Rewrite `execute` to prefer native Unicode on Windows**
 
@@ -200,13 +200,13 @@ Expected: PASS (no test pins `pyautogui`; mapping unchanged).
 
 - [ ] **Step 7: Lint**
 
-Run: `py -3.11 -m ruff check jarvis/plugins/tool/type_text.py`
+Run: `py -3.11 -m ruff check nexus/plugins/tool/type_text.py`
 Expected: no new findings on touched lines.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add jarvis/plugins/tool/type_text.py tests/unit/plugins/tool/test_type_text.py
+git add nexus/plugins/tool/type_text.py tests/unit/plugins/tool/test_type_text.py
 git commit -m "fix(cu): type via native Unicode SendInput on Windows (layout-independent keystrokes)"
 ```
 
@@ -215,7 +215,7 @@ git commit -m "fix(cu): type via native Unicode SendInput on Windows (layout-ind
 ### Task 2: Focus-settle before typing (Bug 1, leading-char drop)
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` (add `_PRE_TYPE_SETTLE_S` near `_ACT_TIMEOUT_S` at line 576; add a settle in the `type` branch at line 1972-1975)
+- Modify: `nexus/harness/screenshot_only_loop.py` (add `_PRE_TYPE_SETTLE_S` near `_ACT_TIMEOUT_S` at line 576; add a settle in the `type` branch at line 1972-1975)
 - Test: `tests/unit/harness/test_screenshot_only_loop.py` (add one test)
 
 - [ ] **Step 1: Write the failing test**
@@ -227,7 +227,7 @@ def test_execute_type_settles_before_dispatch(monkeypatch) -> None:
     """The CU loop must pause briefly before typing so a freshly-focused
     webview/Tauri input is listening — otherwise leading characters drop
     (CU typo bug 2026-06-15). The settle is awaited BEFORE the type is sent."""
-    import jarvis.harness.screenshot_only_loop as loop
+    import nexus.harness.screenshot_only_loop as loop
 
     sleeps: list[float] = []
 
@@ -259,11 +259,11 @@ def test_execute_type_settles_before_dispatch(monkeypatch) -> None:
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `py -3.11 -m pytest tests/unit/harness/test_screenshot_only_loop.py::test_execute_type_settles_before_dispatch -v`
-Expected: FAIL with `AttributeError: module 'jarvis.harness.screenshot_only_loop' has no attribute '_PRE_TYPE_SETTLE_S'`.
+Expected: FAIL with `AttributeError: module 'nexus.harness.screenshot_only_loop' has no attribute '_PRE_TYPE_SETTLE_S'`.
 
 - [ ] **Step 3: Add the settle constant**
 
-In `jarvis/harness/screenshot_only_loop.py`, immediately after `_ACT_TIMEOUT_S = 5.0` (line 576), add:
+In `nexus/harness/screenshot_only_loop.py`, immediately after `_ACT_TIMEOUT_S = 5.0` (line 576), add:
 
 ```python
 #: Brief pause before a ``type`` action so a freshly-focused webview/Tauri text
@@ -307,13 +307,13 @@ Expected: PASS (the `type_text_at` macro is untouched, so `test_type_text_at_*` 
 
 - [ ] **Step 7: Lint**
 
-Run: `py -3.11 -m ruff check jarvis/harness/screenshot_only_loop.py`
+Run: `py -3.11 -m ruff check nexus/harness/screenshot_only_loop.py`
 Expected: no new findings on touched lines.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_screenshot_only_loop.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_screenshot_only_loop.py
 git commit -m "fix(cu): settle 150ms before typing so webview inputs don't drop leading chars"
 ```
 
@@ -322,7 +322,7 @@ git commit -m "fix(cu): settle 150ms before typing so webview inputs don't drop 
 ### Task 3: "Literal dictation" rule in the executor prompt (Bug 2, the invented `echo`)
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` (`_SYSTEM_PROMPT`, insert after the type-into-a-field bullet at line 208-209)
+- Modify: `nexus/harness/screenshot_only_loop.py` (`_SYSTEM_PROMPT`, insert after the type-into-a-field bullet at line 208-209)
 - Test: `tests/unit/harness/test_cu_literal_dictation.py` (create)
 
 - [ ] **Step 1: Write the failing test**
@@ -339,7 +339,7 @@ itself is non-deterministic; the prompt instruction is the testable contract).
 """
 from __future__ import annotations
 
-from jarvis.harness.screenshot_only_loop import (
+from nexus.harness.screenshot_only_loop import (
     _PLANNER_SYSTEM_PROMPT,
     _SYSTEM_PROMPT,
 )
@@ -377,7 +377,7 @@ Expected: `test_executor_prompt_carries_literal_dictation_rule` and `test_planne
 
 - [ ] **Step 3: Add the rule to `_SYSTEM_PROMPT`**
 
-In `jarvis/harness/screenshot_only_loop.py`, immediately after the existing bullet at line 208-209 (the string ending `"...Never type blindly into an unfocused screen.\n"`), insert a new bullet string:
+In `nexus/harness/screenshot_only_loop.py`, immediately after the existing bullet at line 208-209 (the string ending `"...Never type blindly into an unfocused screen.\n"`), insert a new bullet string:
 
 ```python
     "* LITERAL DICTATION: when the goal tells you to type, say, write, or enter "
@@ -403,13 +403,13 @@ Expected: PASS (`'"target"'` still present in `_SYSTEM_PROMPT`).
 
 - [ ] **Step 6: Lint**
 
-Run: `py -3.11 -m ruff check jarvis/harness/screenshot_only_loop.py`
+Run: `py -3.11 -m ruff check nexus/harness/screenshot_only_loop.py`
 Expected: no new findings.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_literal_dictation.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_literal_dictation.py
 git commit -m "fix(cu): executor prompt must type dictated text verbatim (no invented 'echo')"
 ```
 
@@ -418,7 +418,7 @@ git commit -m "fix(cu): executor prompt must type dictated text verbatim (no inv
 ### Task 4: Reinforce literal dictation in the planner prompt (Bug 2, multi-step path)
 
 **Files:**
-- Modify: `jarvis/harness/screenshot_only_loop.py` (`_PLANNER_SYSTEM_PROMPT`, append before the closing `)` at line 1434-1435)
+- Modify: `nexus/harness/screenshot_only_loop.py` (`_PLANNER_SYSTEM_PROMPT`, append before the closing `)` at line 1434-1435)
 - Test: `tests/unit/harness/test_cu_literal_dictation.py` (already written in Task 3 — `test_planner_prompt_carries_literal_dictation_rule`)
 
 > *Why also the planner:* a multi-step goal ("terminal … and submit") is decomposed by `_PLANNER_SYSTEM_PROMPT`, and the plan is fed into every executor turn. A literal-text step in the plan reinforces the executor's verbatim behavior.
@@ -430,7 +430,7 @@ Expected: FAIL (rule not in `_PLANNER_SYSTEM_PROMPT` yet).
 
 - [ ] **Step 2: Append the rule to `_PLANNER_SYSTEM_PROMPT`**
 
-In `jarvis/harness/screenshot_only_loop.py`, add one final bullet string to `_PLANNER_SYSTEM_PROMPT` — immediately after the line ending `"...search box containing one of the goal's words.\n"` (line 1434) and before the closing `)` (line 1435):
+In `nexus/harness/screenshot_only_loop.py`, add one final bullet string to `_PLANNER_SYSTEM_PROMPT` — immediately after the line ending `"...search box containing one of the goal's words.\n"` (line 1434) and before the closing `)` (line 1435):
 
 ```python
     "* LITERAL DICTATION: when the goal dictates specific words to type, say, "
@@ -452,13 +452,13 @@ Expected: PASS — the existing substrings ("navigation vs search", "search box"
 
 - [ ] **Step 5: Lint**
 
-Run: `py -3.11 -m ruff check jarvis/harness/screenshot_only_loop.py`
+Run: `py -3.11 -m ruff check nexus/harness/screenshot_only_loop.py`
 Expected: no new findings.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add jarvis/harness/screenshot_only_loop.py tests/unit/harness/test_cu_literal_dictation.py
+git add nexus/harness/screenshot_only_loop.py tests/unit/harness/test_cu_literal_dictation.py
 git commit -m "fix(cu): planner prompt reinforces verbatim dictation for multi-step type goals"
 ```
 

@@ -14,14 +14,14 @@ import tkinter as tk
 import pytest
 
 import ui.orb.overlay as overlay_mod
-from jarvis.ui.overlay_styles import ORB_STYLES
+from nexus.ui.overlay_styles import ORB_STYLES
 from ui.orb.overlay import MascotRenderer, OrbOverlay, _apply_color_key, _coerce_style
 from ui.orb.voice_orb import VoiceOrbRenderer
 
 
 @pytest.fixture(autouse=True)
 def _no_env_style(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("JARVIS_ORB_STYLE", raising=False)
+    monkeypatch.delenv("NEXUS_ORB_STYLE", raising=False)
 
 
 def test_voice_orb_style_builds_the_voice_orb_renderer() -> None:
@@ -39,7 +39,7 @@ def test_mascot_style_still_builds_the_mascot_renderer() -> None:
 
 
 def test_env_can_select_the_voice_orb(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("JARVIS_ORB_STYLE", "voice_orb")
+    monkeypatch.setenv("NEXUS_ORB_STYLE", "voice_orb")
 
     assert OrbOverlay(style="mascot")._style == "voice_orb"
 
@@ -53,7 +53,7 @@ def test_style_switch_before_start_is_remembered() -> None:
 
 
 def test_unknown_style_recovers_to_the_mascot_instead_of_raising() -> None:
-    # A jarvis.toml written by a NEWER build must not leave an older one with no
+    # A nexus.toml written by a NEWER build must not leave an older one with no
     # overlay at all — and set_style() is called from a REST route, where an
     # exception would surface as a 500 on a cosmetic setting.
     assert _coerce_style("nonsense") == "mascot"
@@ -93,7 +93,7 @@ def test_color_key_applied_when_the_session_supports_it() -> None:
 def test_color_key_refusal_is_reported_not_raised(caplog: pytest.LogCaptureFixture) -> None:
     root = _FakeRoot(supported=False)
 
-    with caplog.at_level("WARNING", logger="jarvis.orb"):
+    with caplog.at_level("WARNING", logger="nexus.orb"):
         supported = _apply_color_key(root)
 
     assert supported is False

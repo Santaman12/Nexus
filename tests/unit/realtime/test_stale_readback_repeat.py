@@ -16,11 +16,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import jarvis.realtime.session as session_mod
-from jarvis.core.protocols import AudioChunk
-from jarvis.realtime.protocol import RealtimeEvent
-from jarvis.realtime.session import RealtimeVoiceSession
-from jarvis.voice.action_phrases import action_phrase
+import nexus.realtime.session as session_mod
+from nexus.core.protocols import AudioChunk
+from nexus.realtime.protocol import RealtimeEvent
+from nexus.realtime.session import RealtimeVoiceSession
+from nexus.voice.action_phrases import action_phrase
 
 DELIVERED_REPLY = (
     "School districts in the United States are organized locally and "

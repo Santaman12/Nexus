@@ -3,18 +3,18 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.events import VoiceBootStatus
-from jarvis.ui.web.schema import event_to_ws_envelope
-from jarvis.ui.web.server import WebServer
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.events import VoiceBootStatus
+from nexus.ui.web.schema import event_to_ws_envelope
+from nexus.ui.web.server import WebServer
 
 
 @pytest.mark.asyncio
 async def test_ready_transport_matches_actual_voice_capability(monkeypatch):
-    monkeypatch.delenv("JARVIS_VOICE", raising=False)
+    monkeypatch.delenv("NEXUS_VOICE", raising=False)
     bus = EventBus()
-    server = WebServer(JarvisConfig(), bus=bus)
+    server = WebServer(NexusConfig(), bus=bus)
     client = TestClient(server.app)
     for detail, ready, expected in [
         ("warmup_start", False, False),

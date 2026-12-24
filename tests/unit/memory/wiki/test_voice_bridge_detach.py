@@ -14,15 +14,15 @@ from __future__ import annotations
 
 import asyncio
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     MessageSent,
     ResponseGenerated,
     TranscriptFinal,
     VoiceSessionEnded,
     VoiceTurnCompleted,
 )
-from jarvis.memory.wiki.voice_bridge import VoiceFactBridge
+from nexus.memory.wiki.voice_bridge import VoiceFactBridge
 
 SUBSCRIBED_EVENTS = (
     TranscriptFinal,
@@ -69,7 +69,7 @@ def test_a_stopped_bridge_ignores_a_later_turn() -> None:
 
     async def _drive() -> None:
         await bus.publish(
-            VoiceTurnCompleted(user_text="after stop", jarvis_text="ok", tier="realtime")
+            VoiceTurnCompleted(user_text="after stop", nexus_text="ok", tier="realtime")
         )
 
     asyncio.run(_drive())

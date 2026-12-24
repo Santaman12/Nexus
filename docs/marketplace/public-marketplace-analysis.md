@@ -15,10 +15,10 @@ for the shipped architecture ·
 > preserved analysis that led there.
 
 The idea under analysis: a community-facing plugin marketplace (in the spirit
-of a hub like LobeHub) where **anyone** can publish a plugin for the Jarvis
+of a hub like LobeHub) where **anyone** can publish a plugin for the Nexus
 agent and the delegated agentic runs, **without that plugin's files ever
 living in this repository**. This document assesses how the idea fits the
-existing `jarvis/marketplace/` substrate, lays out the candidate distribution
+existing `nexus/marketplace/` substrate, lays out the candidate distribution
 models with their trade-offs, and lists the decisions that must come from the
 maintainer before any code is written.
 
@@ -30,18 +30,18 @@ The in-process half of a marketplace is **done**. Five building blocks:
 
 | Building block | Where | What it already does |
 |---|---|---|
-| Catalog schema | `jarvis/marketplace/catalog.py` | Typed `PluginSpec` (branding, category, longevity badge, five auth modes as a discriminated union, `mcp_server` launch/transport block, `native_tool` binding) |
-| Catalog loading | `jarvis/marketplace/catalog_data.py` | Package seed (21 plugins) **merged** with a user-owned override at `data/plugin_catalog.json`; purely local entries pass through verbatim; in-memory migrations heal stale overrides |
-| Live runtime | `jarvis/marketplace/plugin_registry.py` | Per-plugin MCP connect with timeout isolation, re-auth flagging, `BrainToolsChanged` bus events, live connect/disconnect without restart (`refresh_plugin()`) |
-| Worker export | `jarvis/marketplace/mcp_bridge.py` | The same connected plugins assembled into a claude-cli `mcpServers` config for delegated heavy-duty runs — agent and runs share one catalog and one token store |
-| Per-turn gate | `jarvis/marketplace/plugin_relevance.py` | Keyword-only relevance filter (name / usage card / auto-derived nouns) so a connected plugin is only offered on turns that signal it |
+| Catalog schema | `nexus/marketplace/catalog.py` | Typed `PluginSpec` (branding, category, longevity badge, five auth modes as a discriminated union, `mcp_server` launch/transport block, `native_tool` binding) |
+| Catalog loading | `nexus/marketplace/catalog_data.py` | Package seed (21 plugins) **merged** with a user-owned override at `data/plugin_catalog.json`; purely local entries pass through verbatim; in-memory migrations heal stale overrides |
+| Live runtime | `nexus/marketplace/plugin_registry.py` | Per-plugin MCP connect with timeout isolation, re-auth flagging, `BrainToolsChanged` bus events, live connect/disconnect without restart (`refresh_plugin()`) |
+| Worker export | `nexus/marketplace/mcp_bridge.py` | The same connected plugins assembled into a claude-cli `mcpServers` config for delegated heavy-duty runs — agent and runs share one catalog and one token store |
+| Per-turn gate | `nexus/marketplace/plugin_relevance.py` | Keyword-only relevance filter (name / usage card / auto-derived nouns) so a connected plugin is only offered on turns that signal it |
 
 Two further pieces matter for a public marketplace:
 
 * **Packaging standard already adopted.** Since 2026-08-08 every new
   marketplace plugin must be an Agent Plugins v1.0.0 directory
-  (`plugin.json`, optional `mcp.json`, Jarvis specifics under the
-  `io.github.personaljarvis` extension namespace). The
+  (`plugin.json`, optional `mcp.json`, Nexus specifics under the
+  `io.github.personalnexus` extension namespace). The
   [standard doc](agent-plugins-standard.md) explicitly defers a
   "loader/aggregation wave" — a public marketplace **is** that wave.
 * **"Install" is already a file write.** Because the catalog loader keeps
@@ -136,7 +136,7 @@ community-plus-sideloading style.
 
 ### Model C — Package-registry feed (PyPI / npm as the marketplace)
 
-Plugins published as `jarvis-plugin-*` packages; the app searches the feed.
+Plugins published as `nexus-plugin-*` packages; the app searches the feed.
 
 * **Pros:** existing infra, real versioning, dependency resolution.
 * **Cons:** wrong shape for metadata-first plugins (a manifest does not need
@@ -222,7 +222,7 @@ to zero tools), the keyword relevance gate, risk tiers via
 * **Usage cards + logos.** Submission requirements to decide: a usage card
   (keywords) strongly improves the relevance gate; a `logo_slug`/`logo_url`
   keeps the store visually consistent. Both fit in the
-  `io.github.personaljarvis/` extension directory.
+  `io.github.personalnexus/` extension directory.
 * **Runs parity is free.** Because `mcp_bridge.py` assembles the worker MCP
   config from the same catalog + token store, every installed community
   plugin reaches delegated agentic runs with no extra work. The only open

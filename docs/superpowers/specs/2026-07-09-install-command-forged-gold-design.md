@@ -66,7 +66,7 @@ One fixed six-phase journey; Stage 1 owns 1–3, Stage 2 owns 4–6:
 | # | Phase | Stage | Contains |
 |---|---|---|---|
 | 1/6 | Prerequisites | 1 | Python+Git detect/install/re-check; optional Node check |
-| 2/6 | Fetching Personal Jarvis | 1 | clone/update, payload pin |
+| 2/6 | Fetching Personal Nexus | 1 | clone/update, payload pin |
 | 3/6 | Python environment | 1 | venv + bootstrap deps (merged) |
 | 4/6 | Dependencies | 2 | pip editable + lockfile + extras |
 | 5/6 | Voice models | 2 | prefetch + on-disk verification |
@@ -82,9 +82,9 @@ by design — the numbering documents the journey, not the entry point.
 
 ```
   ──────────────────────────────────────────────── (gold-deep rule)
-  ✓ Personal Jarvis is ready.            (ok + bold; "updated" on update runs)
-    Installed to  ~/.personal-jarvis
-    Start again   jarvis        (gold)
+  ✓ Personal Nexus is ready.            (ok + bold; "updated" on update runs)
+    Installed to  ~/.personal-nexus
+    Start again   nexus        (gold)
     Update        re-run the same install one-liner — settings are kept
     Next          the app opens with a one-time setup guide (language,
                   wake word, API keys); it never shows again
@@ -104,7 +104,7 @@ and ask once before invoking WinGet, Homebrew, or the detected Linux package
 manager. The package-manager process is awaited, the current PATH/command cache
 is refreshed, and both prerequisites are re-checked. A rare failed/manual path
 keeps the same installer alive for re-check/retry until the user succeeds or
-explicitly quits. `JARVIS_INSTALL_PREREQS=auto` is the explicit unattended
+explicitly quits. `NEXUS_INSTALL_PREREQS=auto` is the explicit unattended
 consent path; `never` forbids prerequisite installation.
 
 The static guard now confines `Read-Host`/TTY `read` calls to the marked
@@ -117,7 +117,7 @@ The existing RiskGate (checkbox + proceed) gains an equal-weight **Decline**
 path:
 
 - **Frontend** (`RiskGate.tsx`): a second button ("Decline & quit"); clicking it
-  calls the new endpoint, then renders a terminal "Jarvis has been closed —
+  calls the new endpoint, then renders a terminal "Nexus has been closed —
   reopen the app to decide again" state (relevant on the browser/headless
   surface; the desktop window disappears with the process). New i18n keys
   `onboarding.risk.decline`, `.declined_title`, `.declined_body` in de/en/es.

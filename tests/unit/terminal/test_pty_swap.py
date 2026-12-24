@@ -22,8 +22,8 @@ from collections import deque
 
 import pytest
 
-import jarvis.terminal.pty_manager as pty_mod
-from jarvis.terminal.pty_manager import PtyManager
+import nexus.terminal.pty_manager as pty_mod
+from nexus.terminal.pty_manager import PtyManager
 
 
 class ScriptedHandle:

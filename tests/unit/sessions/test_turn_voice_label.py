@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ListeningStarted,
     SpeechSpoken,
     VoiceSessionEnded,
@@ -26,11 +26,11 @@ from jarvis.core.events import (
     VoiceTurnCompleted,
     VoiceTurnStarted,
 )
-from jarvis.sessions.constants import SPOKEN_KIND_REPLY
-from jarvis.sessions.formatter import format_session_markdown
-from jarvis.sessions.models import VoiceSessionRow, VoiceTurnRow
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.sessions.constants import SPOKEN_KIND_REPLY
+from nexus.sessions.formatter import format_session_markdown
+from nexus.sessions.models import VoiceSessionRow, VoiceTurnRow
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 async def _run_session(tmp_path, publish_between):
@@ -108,7 +108,7 @@ async def test_realtime_session_voice_fills_a_blank_turn(tmp_path) -> None:
                 session_id="sess-voice",
                 turn_id="turn-rt-1",
                 user_text="Hallo",  # i18n-allow: German voice fixture
-                jarvis_text="Servus!",  # i18n-allow: German voice fixture
+                nexus_text="Servus!",  # i18n-allow: German voice fixture
                 tier="realtime",
                 provider="gemini-live",
                 model="gemini-3.1-flash-live-preview",
@@ -155,7 +155,7 @@ async def test_audible_track_beats_the_session_level_claim(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-rt-2",
-                jarvis_text="Servus!",  # i18n-allow: German voice fixture
+                nexus_text="Servus!",  # i18n-allow: German voice fixture
                 tier="realtime",
                 provider="gemini-live",
                 voice="Fenrir",
@@ -224,7 +224,7 @@ async def test_late_reply_voice_lands_on_the_finalized_turn(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-rt-late",
-                jarvis_text=_FALLBACK_ANSWER,
+                nexus_text=_FALLBACK_ANSWER,
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -268,7 +268,7 @@ async def test_late_reply_voice_does_not_stamp_the_next_open_turn(tmp_path) -> N
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-a",
-                jarvis_text=_FALLBACK_ANSWER,
+                nexus_text=_FALLBACK_ANSWER,
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -295,7 +295,7 @@ async def test_late_reply_voice_does_not_stamp_the_next_open_turn(tmp_path) -> N
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-b",
-                jarvis_text="Etwas ganz anderes.",  # i18n-allow: German voice fixture
+                nexus_text="Etwas ganz anderes.",  # i18n-allow: German voice fixture
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -330,7 +330,7 @@ async def test_late_reply_scrubbed_subset_still_matches(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-scrubbed",
-                jarvis_text=f"**Wichtig:** {_FALLBACK_ANSWER}",  # i18n-allow: German voice fixture
+                nexus_text=f"**Wichtig:** {_FALLBACK_ANSWER}",  # i18n-allow: German voice fixture
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -372,7 +372,7 @@ async def test_late_reply_never_overwrites_an_honest_label(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-voiced",
-                jarvis_text=_FALLBACK_ANSWER,
+                nexus_text=_FALLBACK_ANSWER,
                 tier="realtime",
                 provider="gemini-live",
                 voice="Fenrir",
@@ -405,7 +405,7 @@ async def test_short_interjection_prefers_the_open_turn(tmp_path) -> None:
     glue backwards onto a voiceless previous turn with the same text."""
 
     async def scenario(bus):
-        from jarvis.core.events import ResponseGenerated
+        from nexus.core.events import ResponseGenerated
 
         await bus.publish(
             VoiceTurnStarted(
@@ -419,7 +419,7 @@ async def test_short_interjection_prefers_the_open_turn(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-old",
-                jarvis_text="Okay.",
+                nexus_text="Okay.",
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -453,7 +453,7 @@ async def test_short_interjection_prefers_the_open_turn(tmp_path) -> None:
                 source_layer="realtime.gemini-live",
                 session_id="sess-voice",
                 turn_id="turn-new",
-                jarvis_text="Okay.",
+                nexus_text="Okay.",
                 tier="realtime",
                 provider="gemini-live",
             )
@@ -475,7 +475,7 @@ def test_markdown_export_prints_the_voice_note() -> None:
         id="t1",
         session_id="s1",
         started_ms=1_700_000_000_000,
-        jarvis_text="Servus!",  # i18n-allow: German voice fixture
+        nexus_text="Servus!",  # i18n-allow: German voice fixture
         voice_name="Fenrir",
         voice_provider="gemini-live",
     )
@@ -489,7 +489,7 @@ def test_markdown_export_omits_the_note_when_voice_unknown() -> None:
         id="t1",
         session_id="s1",
         started_ms=1_700_000_000_000,
-        jarvis_text="Servus!",  # i18n-allow: German voice fixture
+        nexus_text="Servus!",  # i18n-allow: German voice fixture
     )
     md = format_session_markdown(session, [turn])
     assert "Stimme:" not in md  # i18n-allow: localized export label under test

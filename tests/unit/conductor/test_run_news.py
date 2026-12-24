@@ -2,7 +2,7 @@
 
 Audit AU-01: the Conductor scheduler runs from the moment the app boots, three
 seed jobs are enabled out of the box, and every result went into its own SQLite
-and nowhere else. From outside, Jarvis looked like it had no proactivity at all.
+and nowhere else. From outside, Nexus looked like it had no proactivity at all.
 
 The fix has two halves, and this file pins the Conductor half:
 
@@ -10,7 +10,7 @@ The fix has two halves, and this file pins the Conductor half:
   that just started failing, or one that just recovered. The 300th consecutive
   pass of the 5-minute healthcheck is not news and stays silent.
 * ``Runner`` emits that verdict through its existing ``on_event`` seam, so the
-  package still never imports ``jarvis``.
+  package still never imports ``nexus``.
 
 Real store, real shell subprocess, real runner — no mocks.
 """

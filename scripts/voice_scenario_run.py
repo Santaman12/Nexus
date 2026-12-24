@@ -1,6 +1,6 @@
-"""Replay scripted spoken turns and print what Jarvis would have said.
+"""Replay scripted spoken turns and print what Nexus would have said.
 
-The point: find out whether a turn behaves WITHOUT phoning Jarvis. Each scenario
+The point: find out whether a turn behaves WITHOUT phoning Nexus. Each scenario
 in ``tests/fixtures/voice_scenarios/scenarios.yaml`` names what the user said and
 which tools succeed, fail, or get refused; this drives the real
 ``RealtimeVoiceSession`` over a scripted wire and shows the spoken reply.

@@ -13,8 +13,8 @@ from __future__ import annotations
 import os
 import time
 
-from jarvis.missions.isolation import worktree as wt
-from jarvis.missions.isolation.worktree import WorktreeManager
+from nexus.missions.isolation import worktree as wt
+from nexus.missions.isolation.worktree import WorktreeManager
 
 
 def test_sweep_skips_cleanly_when_git_is_absent(tmp_path, monkeypatch) -> None:
@@ -43,7 +43,7 @@ def test_sourceless_sweep_skips_host_git_and_cleans_old_lean_run(
     tmp_path, monkeypatch
 ) -> None:
     """A copied install has Git for lean repos but no host worktree registry."""
-    outputs = tmp_path / "data" / "jarvis-agent-outputs"
+    outputs = tmp_path / "data" / "nexus-agent-outputs"
     old_run = outputs / "20260101T000000__report__deadbeef"
     workspace = old_run / "tasks" / "01-report" / "workspace"
     (workspace / ".git").mkdir(parents=True)

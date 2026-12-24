@@ -2,7 +2,7 @@
 
 This exercises the exact wiring that ships in ClaudeDirectWorker:
 
-  marketplace connect (token)            <- jarvis.marketplace.mcp_bridge
+  marketplace connect (token)            <- nexus.marketplace.mcp_bridge
     -> claude-cli mcpServers map
     -> _build_mcp_config_args writes --mcp-config   <- the real worker helper
     -> `claude` CLI connects to the MCP server and invokes the tool
@@ -24,7 +24,7 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO))
 
-from jarvis.missions.workers.claude_direct_worker import (  # noqa: E402
+from nexus.missions.workers.claude_direct_worker import (  # noqa: E402
     _build_mcp_config_args,
     _resolve_claude_argv_prefix,
 )
@@ -46,7 +46,7 @@ def main() -> int:
     }
     mcp_args = _build_mcp_config_args(work, servers)
     print("[probe] --mcp-config flags:", mcp_args)
-    print("[probe] written config:", (work / ".jarvis-mcp.json").read_text(encoding="utf-8"))
+    print("[probe] written config:", (work / ".nexus-mcp.json").read_text(encoding="utf-8"))
 
     prompt = (
         "Call the tool named mcp__fakeprobe__echo with argument msg='harness-ok'. "

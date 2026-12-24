@@ -126,7 +126,7 @@ jobs:
           echo "----- changed files since $base -----"
           echo "$changed"
           echo "-------------------------------------"
-          if echo "$changed" | grep -qE '^(install/installer\.py|install/install\.sh|tests/unit/install/test_install_sh_stage1\.py|pyproject\.toml|requirements\.txt|jarvis/__main__\.py|jarvis/setup/prefetch\.py|jarvis/setup/model_report\.py|jarvis/speech/wake_model_fetch\.py|\.github/workflows/installer-smoke\.yml)$'; then
+          if echo "$changed" | grep -qE '^(install/installer\.py|install/install\.sh|tests/unit/install/test_install_sh_stage1\.py|pyproject\.toml|requirements\.txt|nexus/__main__\.py|nexus/setup/prefetch\.py|nexus/setup/model_report\.py|nexus/speech/wake_model_fetch\.py|\.github/workflows/installer-smoke\.yml)$'; then
             echo "run-fresh=true" >> "$GITHUB_OUTPUT"
             echo "fresh-install smoke RUNS."
           else
@@ -204,19 +204,19 @@ jobs:
         run: |
           set -euo pipefail
           . .venv/bin/activate
-          python -c "import jarvis; print('import OK ->', jarvis.__file__)"
+          python -c "import nexus; print('import OK ->', nexus.__file__)"
 
       - name: Boot the headless server + health probe on the REAL admin port
         shell: bash
         run: |
           set -uo pipefail
           . .venv/bin/activate
-          # Ask the launcher for the port it will actually bind (no jarvis.toml on
+          # Ask the launcher for the port it will actually bind (no nexus.toml on
           # a fresh checkout → the packaged default), so this can never drift the
           # way the installer's launch hint did.
-          PORT=$(python -c "from jarvis.ui.web.launcher import _fast_admin_port; print(_fast_admin_port())")
+          PORT=$(python -c "from nexus.ui.web.launcher import _fast_admin_port; print(_fast_admin_port())")
           echo "expected admin port: $PORT"
-          python -m jarvis.ui.web.launcher --headless > boot.log 2>&1 &
+          python -m nexus.ui.web.launcher --headless > boot.log 2>&1 &
           BOOTPID=$!
           set +e
           python - "$PORT" <<'PYEOF'
@@ -303,7 +303,7 @@ jobs:
 
           # ---- Restart leg: onboarding must NOT re-arm on a second boot ----
           sleep 2
-          python -m jarvis.ui.web.launcher --headless > boot2.log 2>&1 &
+          python -m nexus.ui.web.launcher --headless > boot2.log 2>&1 &
           BOOTPID2=$!
           set +e
           python - "$PORT" <<'PYEOF'
@@ -411,15 +411,15 @@ jobs:
       - name: Run install-verify.sh end-to-end (dry-run, no-wizard, no-launch)
         if: steps.tag.outputs.tag != ''
         env:
-          JARVIS_INSTALL_TAG: ${{ steps.tag.outputs.tag }}
-          JARVIS_INSTALL_DIR: /tmp/jarvis-smoke-install
+          NEXUS_INSTALL_TAG: ${{ steps.tag.outputs.tag }}
+          NEXUS_INSTALL_DIR: /tmp/nexus-smoke-install
           # This job verifies the latest published release even weeks later.
           # Its signature chain still runs; only the 24-hour recency policy is
           # waived for this historical artifact in CI.
-          JARVIS_INSTALL_ALLOW_STALE: "1"
+          NEXUS_INSTALL_ALLOW_STALE: "1"
         run: |
           set -euo pipefail
-          REL_BASE="https://github.com/${{ github.repository }}/releases/download/${JARVIS_INSTALL_TAG}"
+          REL_BASE="https://github.com/${{ github.repository }}/releases/download/${NEXUS_INSTALL_TAG}"
           # Download the released install-verify.sh (NOT the in-repo copy)
           # — this is the actual wire-format the user runs.
           curl -fsSL "${REL_BASE}/install-verify.sh" -o /tmp/install-verify.sh
@@ -427,6 +427,6 @@ jobs:
           echo "----- install-verify.sh first 20 lines -----"
           head -20 /tmp/install-verify.sh
           echo "--------------------------------------------"
-          # The verifier honours JARVIS_INSTALL_TAG (set above) so we exercise
+          # The verifier honours NEXUS_INSTALL_TAG (set above) so we exercise
           # the exact release we resolved.
           bash /tmp/install-verify.sh --dry-run --no-wizard --no-launch

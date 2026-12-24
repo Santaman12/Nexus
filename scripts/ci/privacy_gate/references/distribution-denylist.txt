@@ -14,7 +14,7 @@
 # WHY a denylist and not the file diff: the working↔dist diff conflates two
 # different things — deliberately-withheld files AND files merely newer than the
 # last release. Baking the diff into "always exclude" would freeze out real
-# features (e.g. jarvis/state/*, jarvis/plugins/tts/fallback_tts.py). So those
+# features (e.g. nexus/state/*, nexus/plugins/tts/fallback_tts.py). So those
 # are intentionally ABSENT from this list and ship normally.
 
 # --- .claude/ contributor toolchain: SHIP it (like the openclaw repo), minus the
@@ -23,7 +23,7 @@
 # slash-commands, dev skills — exactly what a fork needs to keep developing with
 # the same AI workflow. The reference project openclaw/openclaw (380k+ stars)
 # ships .agents/ + AGENTS.md + CLAUDE.md publicly; this is a professionalism
-# signal, not clutter. NOTHING in the runtime jarvis/ package loads it, so it is
+# signal, not clutter. NOTHING in the runtime nexus/ package loads it, so it is
 # product-safe. (The single personal path in phase6-adr-update/SKILL.md is
 # depersonalized by the PII scrub, not withheld.)
 #
@@ -38,7 +38,7 @@ scripts/ci/privacy_gate/**
 # carried the maintainer's two private e-mail addresses as file data. That era
 # is retired (2026-07-17: one shared git history) and its premise no longer
 # holds either: the public history is NOT purely noreply-authored (generic
-# "Personal Jarvis Maintainer" and placeholder identities exist there), so the
+# "Personal Nexus Maintainer" and placeholder identities exist there), so the
 # file IS load-bearing for honest `git shortlog` attribution. The tracked
 # .mailmap now must never contain a real personal address (see
 # scrub-exempt.txt), which removes the reason to withhold it.
@@ -61,8 +61,8 @@ docs/supply-chain/wave4-distribution.md
 scripts/_*.py
 
 # --- Dead WhisperBar dev-probe scripts (2026-06-30) -------------------------
-# Standalone desktop-capture probes that still `import jarvis.ui.whisperbar`,
-# a module renamed to jarvis.ui.jarvisbar (whisperbar->jarvisbar rename,
+# Standalone desktop-capture probes that still `import nexus.ui.whisperbar`,
+# a module renamed to nexus.ui.nexusbar (whisperbar->nexusbar rename,
 # 2026-06-30). The import is dead, so the scripts are broken dev-only probes
 # with no downstream value — and the release verify gate (top-level unresolved
 # import) correctly refuses to ship them. They are not product code; a fork has
@@ -137,8 +137,8 @@ docs/diagnostics/**
 docs/adr/0009-self-healing-worker-critic.md
 docs/agents-self-verification.md
 docs/deepgram-stt-research-2026-05-20.md
-docs/jarvis-agents-bridge.md
-docs/jarvis-agents-spawn-failure-analysis-2026-05-18.md
+docs/nexus-agents-bridge.md
+docs/nexus-agents-spawn-failure-analysis-2026-05-18.md
 docs/persona-audit-report.md
 docs/persona-refactor-results.md
 docs/persona-research.md
@@ -146,10 +146,10 @@ docs/phase1c-test-results.md
 docs/phase2-integration-test-results.md
 docs/phase6-handoff-2026-04-26.md
 docs/phase6-test-report.md
-docs/spike-results-jarvis-agents.md
+docs/spike-results-nexus-agents.md
 docs/voice-acceptance-brief.md
 docs/bug-019-spawn-failure-report.html
-docs/jarvis-board/PHASE_A_DONE.md
+docs/nexus-board/PHASE_A_DONE.md
 docs/phase5-research.md
 docs/phase5-integration-test-results.md
 
@@ -158,10 +158,10 @@ docs/phase5-integration-test-results.md
 # machine identifier, and private session-history text. Keep the independently
 # sanitized Agentic IDE demo, but withhold this capture family until rerendered
 # entirely from synthetic data.
-assets/demo/personal-jarvis-demo-poster.png
-assets/demo/personal-jarvis-demo.gif
-assets/demo/personal-jarvis-demo.manifest.json
-assets/demo/personal-jarvis-demo.mp4
+assets/demo/personal-nexus-demo-poster.png
+assets/demo/personal-nexus-demo.gif
+assets/demo/personal-nexus-demo.manifest.json
+assets/demo/personal-nexus-demo.mp4
 
 # --- The whole video/ Remotion build project (2026-06-27) -------------------
 # video/ is the Remotion source project used to RENDER the YouTube onboarding
@@ -175,19 +175,19 @@ video/**
 
 # --- Standalone side-projects: ship in their OWN repos, not the flagship (2026-06-27) ---
 # Self-contained projects that merely co-live in this monorepo. The runtime
-# jarvis/ package imports NOTHING from them (verified 2026-06-27 — 0 import
+# nexus/ package imports NOTHING from them (verified 2026-06-27 — 0 import
 # sites). Patterns are ^-anchored, so each hits ONLY the top-level dir, never a
-# same-named subdir (e.g. src/** does not touch jarvis/ui/web/frontend/src/).
+# same-named subdir (e.g. src/** does not touch nexus/ui/web/frontend/src/).
 #   - skillbook/ : independent decentralized agent-memory research project
 #                  (own CLAUDE.md / ADRs / tests; unrelated to the product)
-#   - keyproxy/  : standalone LLM-key reverse proxy ("zero dependency on jarvis")
+#   - keyproxy/  : standalone LLM-key reverse proxy ("zero dependency on nexus")
 #   - src/       : orphaned duplicate of the web-search skill; the LIVE tool is
-#                  jarvis/plugins/tool/search_web.py (no sys.path/loader points here)
+#                  nexus/plugins/tool/search_web.py (no sys.path/loader points here)
 # DELIBERATELY KEPT (verified load-bearing, do NOT add): board-backend/
-# (jarvis/board/sync.py + federation_proxy_routes.py import board_backend.crypto),
+# (nexus/board/sync.py + federation_proxy_routes.py import board_backend.crypto),
 # ui/ (the Orb overlay is imported at runtime), conductor/ (3 import sites).
 # (OS-Level/ was removed from the repo in 2026-07 — the CU screen indicator
-# in jarvis/cu/indicator replaced its edge-glow.)
+# in nexus/cu/indicator replaced its edge-glow.)
 skillbook/**
 keyproxy/**
 src/**
@@ -195,7 +195,7 @@ src/**
 # --- Internal maintainer demo / perf scripts (2026-06-27) -------------------
 # tools/ holds board_demo.py / board_pentest.py / board_perf.py — internal
 # bring-up & perf probes for the Board, not product code. A fork has no use for
-# them (the product's own tooling lives inside the jarvis/ package).
+# them (the product's own tooling lives inside the nexus/ package).
 tools/**
 
 # --- Internal QA protocols (2026-06-27) -------------------------------------
@@ -238,7 +238,7 @@ docs/handoffs/**
 
 # --- Voice-session transcripts (2026-06-30) ---------------------------------
 # voice-session-*.{md,txt} are raw transcripts of the maintainer talking to
-# Jarvis (e.g. "was-geht-ab…") — personal speech content with no downstream
+# Nexus (e.g. "was-geht-ab…") — personal speech content with no downstream
 # value, occasionally git-tracked by accident (an auto-save / `git add -A` in a
 # parallel session). Withhold every voice-session transcript, at any depth, so a
 # stray one never reaches public history.
@@ -267,20 +267,20 @@ reporttutorialpickupprompt*
 marketing/**
 
 # --- Marketing-readiness audit (2026-08-06) ----------------------------------
-# docs/reports/personal-jarvis-marketing-readiness-* is a pre-launch readiness
+# docs/reports/personal-nexus-marketing-readiness-* is a pre-launch readiness
 # audit of the maintainer's own go-to-market plan, not product documentation.
 # Same category as marketing/** above and withheld for the same reason, plus it
 # is ~490 KB of generated report artifact every clone would have to carry.
 docs/reports/*marketing-readiness*
 
 # --- Unfinished TTS-eval harness (2026-07-08) --------------------------------
-# jarvis/speech/tts_eval/* is an internal, in-progress TTS quality-eval tool
+# nexus/speech/tts_eval/* is an internal, in-progress TTS quality-eval tool
 # (corpus + metrics + harness), committed by a parallel session's auto-save. It
-# is not user-facing (nothing in jarvis/ imports it), and its German test-corpus
+# is not user-facing (nothing in nexus/ imports it), and its German test-corpus
 # sentences are not yet on the English-artifact allowlist. Slated for the 1.0.4
 # cut once finished + translated/allowlisted. Withhold the module and its tests
 # from the 1.0.3 release.
-jarvis/speech/tts_eval/**
+nexus/speech/tts_eval/**
 **/tts_eval/**
 tests/unit/speech/tts_eval/**
 

@@ -1,6 +1,6 @@
 """Latency contract for the wake path (mission 2026-06-30, "~0.5 s delay").
 
-The Jarvis-Bar is pre-created and merely shown on wake, so the reveal itself is
+The Nexus-Bar is pre-created and merely shown on wake, so the reveal itself is
 fast. The controllable latency lives BEFORE the reveal:
 
 * the custom-phrase (``stt_match`` = RollingWhisperWake) detector polls on a
@@ -17,10 +17,10 @@ from __future__ import annotations
 import time
 from types import SimpleNamespace
 
-from jarvis.core.events import WakeCandidateDetected, WakeWordDetected
-from jarvis.plugins.stt.fwhisper import FasterWhisperProvider
-from jarvis.speech.rolling_whisper_wake import RollingWhisperWake
-from jarvis.speech.wake_phrase import compile_wake_matcher
+from nexus.core.events import WakeCandidateDetected, WakeWordDetected
+from nexus.plugins.stt.fwhisper import FasterWhisperProvider
+from nexus.speech.rolling_whisper_wake import RollingWhisperWake
+from nexus.speech.wake_phrase import compile_wake_matcher
 from ui.orb.bus_bridge import OrbBusBridge
 
 # Instrumented ceiling for the reveal EVENT path (wake detected -> bar shown).

@@ -1,6 +1,6 @@
 """Contract tests for all ChannelAdapter implementations.
 
-Parametrized over all plugins registered via the `jarvis.channel` entry point.
+Parametrized over all plugins registered via the `nexus.channel` entry point.
 If no plugins are installed yet (e.g. because Phase-1a agents are still
 building), the tests skip gracefully instead of crashing.
 """
@@ -8,22 +8,22 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import SystemStarted
-from jarvis.core.protocols import ChannelAdapter
+from nexus.core.bus import EventBus
+from nexus.core.events import SystemStarted
+from nexus.core.protocols import ChannelAdapter
 
 
 def _discover_channel_classes() -> list[tuple[str, type]]:
-    """Loads all `jarvis.channel` entry points that are loadable."""
+    """Loads all `nexus.channel` entry points that are loadable."""
     discovered: list[tuple[str, type]] = []
     try:
         from importlib.metadata import entry_points
 
         try:
-            eps = entry_points(group="jarvis.channel")
+            eps = entry_points(group="nexus.channel")
         except TypeError:
             # Python < 3.10 Fallback
-            eps = entry_points().get("jarvis.channel", [])  # type: ignore[assignment]
+            eps = entry_points().get("nexus.channel", [])  # type: ignore[assignment]
         for ep in eps:
             try:
                 discovered.append((ep.name, ep.load()))

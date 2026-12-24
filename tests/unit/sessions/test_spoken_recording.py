@@ -1,8 +1,8 @@
-"""The transcript must record EVERY phrase Jarvis voices — not just the
+"""The transcript must record EVERY phrase Nexus voices — not just the
 normal brain reply.
 
 User report (2026-06-15): the Transcription view only shows the conversational
-turn (user utterance + brain reply). The "special" things Jarvis actually
+turn (user utterance + brain reply). The "special" things Nexus actually
 speaks aloud — timeout/unavailable apologies, clarifying questions, skill /
 mission announcements, the "still working" progress nudge, error readbacks —
 go through a different speak path that never emits ``ResponseGenerated``, so
@@ -17,15 +17,15 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ListeningStarted,
     SpeechSpoken,
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 @pytest.mark.asyncio

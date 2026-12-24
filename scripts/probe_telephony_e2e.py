@@ -1,7 +1,7 @@
 """In-process E2E probe for the telephony media-stream handler (DoD item 3).
 
 Drives a synthetic Twilio call through ``TelephonyCallSession`` (the same class
-the WS handler uses) and prints the transcript, Jarvis's response, and the
+the WS handler uses) and prints the transcript, Nexus's response, and the
 number of outbound mu-law frames produced. No real Twilio account, no public
 tunnel, no microphone.
 
@@ -32,8 +32,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from jarvis.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
-from jarvis.telephony.session import TelephonyCallSession
+from nexus.telephony.audio import TWILIO_SAMPLE_RATE, pcm16_to_ulaw
+from nexus.telephony.session import TelephonyCallSession
 
 
 def _ulaw_b64(amp: int, ms: int = 20, freq: int = 300) -> str:
@@ -79,7 +79,7 @@ async def _run_fake() -> int:
         brain=FakeBrain("Es ist genau vierzehn Uhr dreißig, alles im grünen Bereich."),
         tts=FakeTTS(ms_per_char=2),
         language_code="de-DE",
-        greeting="Hier ist Jarvis.",
+        greeting="Hier ist Nexus.",
     )
     session._endpointer.silence_ms = 100
     session._endpointer.min_speech_ms = 60
@@ -109,7 +109,7 @@ async def _run_fake() -> int:
 
 
 async def _run_outbound_fake() -> int:
-    """Outbound path (Chunk C): Jarvis speaks the opening FIRST, then converses.
+    """Outbound path (Chunk C): Nexus speaks the opening FIRST, then converses.
 
     Proves the contact-agnostic engine end-to-end against the same session loop:
     a session created with ``direction="outbound"`` + an ``opening`` speaks that
@@ -119,7 +119,7 @@ async def _run_outbound_fake() -> int:
     from tests.fakes.fake_telephony_stack import FakeBrain, FakeSTT, FakeTTS
 
     sink = _Collector()
-    opening = "Guten Tag, hier ist Jarvis. Ich rufe im Auftrag von Ruben an."
+    opening = "Guten Tag, hier ist Nexus. Ich rufe im Auftrag von Ruben an."
     reply = "Alles klar, ich richte es aus. Vielen Dank!"
     session = TelephonyCallSession(
         call_sid="PROBE-OUT",
@@ -168,11 +168,11 @@ async def _run_outbound_fake() -> int:
 async def _run_real(wav_path: str) -> int:
     import wave
 
-    from jarvis.brain.factory import build_default_brain
-    from jarvis.core.config import load_config
-    from jarvis.plugins.stt import build_stt_from_config
-    from jarvis.plugins.tts import build_tts_from_config
-    from jarvis.telephony.audio import resample_pcm16
+    from nexus.brain.factory import build_default_brain
+    from nexus.core.config import load_config
+    from nexus.plugins.stt import build_stt_from_config
+    from nexus.plugins.tts import build_tts_from_config
+    from nexus.telephony.audio import resample_pcm16
 
     cfg = load_config()
     with wave.open(wav_path, "rb") as wf:

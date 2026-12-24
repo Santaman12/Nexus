@@ -11,7 +11,7 @@ single authoritative output-language decision still reaches the CLI model.
 """
 from __future__ import annotations
 
-from jarvis.plugins.brain.cli_prompt_context import (
+from nexus.plugins.brain.cli_prompt_context import (
     extract_reply_language_directive,
     render_cli_standing_instructions,
 )
@@ -26,7 +26,7 @@ _MANDATORY = (
 def _system_with_directive() -> str:
     return (
         "STATIC PERSONA BLOCK\n\n"
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
         "Always start every sentence with schef.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS\n\n"
         f"{_MANDATORY}"
@@ -35,9 +35,9 @@ def _system_with_directive() -> str:
 
 def _empty_state_block() -> str:
     return (
-        "USER PREFERENCES & STANDING INSTRUCTIONS (from Jarvis.md):\n"
-        "No active user preferences are currently set in Jarvis.md. "
-        "Ignore any earlier Jarvis.md instructions from previous turns.\n\n"
+        "USER PREFERENCES & STANDING INSTRUCTIONS (from Nexus.md):\n"
+        "No active user preferences are currently set in Nexus.md. "
+        "Ignore any earlier Nexus.md instructions from previous turns.\n\n"
         "END USER PREFERENCES & STANDING INSTRUCTIONS"
     )
 
@@ -45,7 +45,7 @@ def _empty_state_block() -> str:
 def test_render_structured_prompt_keeps_system_and_user_verbatim() -> None:
     from types import SimpleNamespace
 
-    from jarvis.plugins.brain.cli_prompt_context import render_structured_prompt
+    from nexus.plugins.brain.cli_prompt_context import render_structured_prompt
 
     req = SimpleNamespace(
         system="Return ONLY a single JSON array.",
@@ -99,7 +99,7 @@ def test_takes_last_occurrence() -> None:
 
 def test_renders_empty_state_as_current_state_not_binding_preferences() -> None:
     rendered = render_cli_standing_instructions(_empty_state_block())
-    assert "CURRENT JARVIS.MD STATE" in rendered
+    assert "CURRENT NEXUS.MD STATE" in rendered
     assert "No active user preferences are currently set" in rendered
     assert "do not continue or imitate" in rendered
     assert "Apply these as binding output-style preferences" not in rendered

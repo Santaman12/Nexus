@@ -47,7 +47,7 @@ Welle 5 (sequential):
               └──────────────────────────────┘
 ```
 
-**Total: 6 Jarvis-Agent instances** if E1+E2 run parallel, the rest sequentially.
+**Total: 6 Nexus-Agent instances** if E1+E2 run parallel, the rest sequentially.
 
 ---
 
@@ -65,7 +65,7 @@ Welle 5 (sequential):
 
 ## Stage 1 — Foundation: Config + Events
 
-**Goal:** Wire the new `[ack_brain]` config section into `JarvisConfig`, extend `AnnouncementRequested` with an optional `kind` field, and stub the `jarvis/brain/ack_brain/` package skeleton. No business logic yet.
+**Goal:** Wire the new `[ack_brain]` config section into `NexusConfig`, extend `AnnouncementRequested` with an optional `kind` field, and stub the `nexus/brain/ack_brain/` package skeleton. No business logic yet.
 
 **Effort:** Small (1-2 hours)
 
@@ -74,27 +74,27 @@ Welle 5 (sequential):
 ### Files
 
 - **Create:**
-  - `jarvis/brain/ack_brain/__init__.py` (exposes future symbols)
-  - `jarvis/brain/ack_brain/config.py` (`AckBrainConfig` + provider sub-models)
+  - `nexus/brain/ack_brain/__init__.py` (exposes future symbols)
+  - `nexus/brain/ack_brain/config.py` (`AckBrainConfig` + provider sub-models)
   - `tests/unit/brain/test_ack_brain/__init__.py` (empty marker)
   - `tests/unit/brain/test_ack_brain/test_config.py`
 - **Modify:**
-  - `jarvis/core/config.py` (add `ack_brain: AckBrainConfig | None = None` to `JarvisConfig`)
-  - `jarvis/core/events.py` (add `kind: Literal["preamble", "completion", "info"] | None = None` to `AnnouncementRequested`)
-  - `jarvis.toml` (append `[ack_brain]` section — see spec §4 for exact content)
+  - `nexus/core/config.py` (add `ack_brain: AckBrainConfig | None = None` to `NexusConfig`)
+  - `nexus/core/events.py` (add `kind: Literal["preamble", "completion", "info"] | None = None` to `AnnouncementRequested`)
+  - `nexus.toml` (append `[ack_brain]` section — see spec §4 for exact content)
 
 ### Tasks
 
 #### Task 1.1: Package skeleton
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/__init__.py`
+- Create: `nexus/brain/ack_brain/__init__.py`
 - Create: `tests/unit/brain/test_ack_brain/__init__.py`
 
 - [ ] **Step 1: Create package init**
 
 ```python
-# jarvis/brain/ack_brain/__init__.py
+# nexus/brain/ack_brain/__init__.py
 """Pre-thinking acknowledgment Flash-Brain.
 
 Runs in parallel with the Router-Brain, emits a single short, butler-style
@@ -115,11 +115,11 @@ from __future__ import annotations
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/__init__.py tests/unit/brain/test_ack_brain/__init__.py
+git add nexus/brain/ack_brain/__init__.py tests/unit/brain/test_ack_brain/__init__.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): scaffold package directory
 
-Empty __init__.py files to establish the jarvis.brain.ack_brain package
+Empty __init__.py files to establish the nexus.brain.ack_brain package
 and its test counterpart. No business logic yet — config and protocol
 follow in subsequent tasks.
 
@@ -133,7 +133,7 @@ EOF
 #### Task 1.2: AckBrainConfig Pydantic model
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/config.py`
+- Create: `nexus/brain/ack_brain/config.py`
 - Create: `tests/unit/brain/test_ack_brain/test_config.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -145,7 +145,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.ack_brain.config import (
+from nexus.brain.ack_brain.config import (
     AckBrainConfig,
     GeminiAckProviderConfig,
     GrokAckProviderConfig,
@@ -204,15 +204,15 @@ def test_ollama_provider_config_defaults():
 pytest tests/unit/brain/test_ack_brain/test_config.py -v
 ```
 
-Expected: All tests FAIL with `ImportError: cannot import name 'AckBrainConfig' from 'jarvis.brain.ack_brain.config'`.
+Expected: All tests FAIL with `ImportError: cannot import name 'AckBrainConfig' from 'nexus.brain.ack_brain.config'`.
 
 - [ ] **Step 3: Implement AckBrainConfig**
 
 ```python
-# jarvis/brain/ack_brain/config.py
+# nexus/brain/ack_brain/config.py
 """Pydantic config models for the Pre-Thinking Ack Flash-Brain.
 
-Maps the [ack_brain] section of jarvis.toml. Default `enabled = False`
+Maps the [ack_brain] section of nexus.toml. Default `enabled = False`
 so the feature is opt-in until the user explicitly turns it on.
 """
 from __future__ import annotations
@@ -283,7 +283,7 @@ class _ProvidersBundle(BaseModel):
 class AckBrainConfig(BaseModel):
     """Root config for the Pre-Thinking Ack Flash-Brain.
 
-    Mapped from the [ack_brain] section of jarvis.toml. The feature is
+    Mapped from the [ack_brain] section of nexus.toml. The feature is
     opt-in: until enabled=True is set explicitly, the AckGenerator is
     not instantiated and the existing silent-fallback path is used.
     """
@@ -319,11 +319,11 @@ Expected: 7 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/config.py tests/unit/brain/test_ack_brain/test_config.py
+git add nexus/brain/ack_brain/config.py tests/unit/brain/test_ack_brain/test_config.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add AckBrainConfig with provider sub-models
 
-Maps the [ack_brain] section of jarvis.toml. Default enabled=False so
+Maps the [ack_brain] section of nexus.toml. Default enabled=False so
 the feature is opt-in. Validates the provider name against a fixed
 SUPPORTED_PROVIDERS tuple to fail loudly when typos are introduced.
 
@@ -334,12 +334,12 @@ EOF
 
 ---
 
-#### Task 1.3: Wire AckBrainConfig into JarvisConfig
+#### Task 1.3: Wire AckBrainConfig into NexusConfig
 
 **Files:**
-- Modify: `jarvis/core/config.py`
+- Modify: `nexus/core/config.py`
 
-- [ ] **Step 1: Read `JarvisConfig` location**
+- [ ] **Step 1: Read `NexusConfig` location**
 
 ```powershell
 pytest tests/unit/test_config_tier_optional.py -v
@@ -349,13 +349,13 @@ Expected: Existing config tests pass. This is the baseline.
 
 - [ ] **Step 2: Add the import + field**
 
-Find the existing `JarvisConfig` class in `jarvis/core/config.py` (around line 434 per CLAUDE.md). Add at the top of the file with the other imports:
+Find the existing `NexusConfig` class in `nexus/core/config.py` (around line 434 per CLAUDE.md). Add at the top of the file with the other imports:
 
 ```python
-from jarvis.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.config import AckBrainConfig
 ```
 
-Inside `JarvisConfig`, add the field (place it after the brain section, alphabetically grouped where the other sub-sections sit):
+Inside `NexusConfig`, add the field (place it after the brain section, alphabetically grouped where the other sub-sections sit):
 
 ```python
     ack_brain: AckBrainConfig = Field(default_factory=AckBrainConfig)
@@ -374,11 +374,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import load_config
+from nexus.core.config import load_config
 
 
 def test_load_config_without_ack_brain_section(tmp_path: Path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text(textwrap.dedent("""
         [profile]
         language = "de"
@@ -389,7 +389,7 @@ def test_load_config_without_ack_brain_section(tmp_path: Path):
 
 
 def test_load_config_with_ack_brain_section(tmp_path: Path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text(textwrap.dedent("""
         [profile]
         language = "de"
@@ -420,9 +420,9 @@ Expected: 2 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/core/config.py tests/unit/test_config_ack_brain.py
+git add nexus/core/config.py tests/unit/test_config_ack_brain.py
 git commit -m "$(cat <<'EOF'
-feat(config): expose [ack_brain] section in JarvisConfig
+feat(config): expose [ack_brain] section in NexusConfig
 
 Backwards-compat: missing section falls back to AckBrainConfig defaults
 (enabled=False), so existing user installs do not break.
@@ -437,7 +437,7 @@ EOF
 #### Task 1.4: Extend `AnnouncementRequested` with `kind` field
 
 **Files:**
-- Modify: `jarvis/core/events.py`
+- Modify: `nexus/core/events.py`
 
 - [ ] **Step 1: Locate AnnouncementRequested**
 
@@ -461,7 +461,7 @@ and old callers continue to work because the field is optional.
 """
 from __future__ import annotations
 
-from jarvis.core.events import AnnouncementRequested
+from nexus.core.events import AnnouncementRequested
 
 
 def test_announcement_requested_kind_defaults_to_none():
@@ -496,7 +496,7 @@ Expected: At least one FAIL related to the missing `kind` parameter.
 
 - [ ] **Step 4: Modify events.py**
 
-Open `jarvis/core/events.py`. Find `AnnouncementRequested` (frozen dataclass per CLAUDE.md). Add at top of imports:
+Open `nexus/core/events.py`. Find `AnnouncementRequested` (frozen dataclass per CLAUDE.md). Add at top of imports:
 
 ```python
 from typing import Literal
@@ -529,7 +529,7 @@ Expected: Same number of passes as before (no new failures).
 - [ ] **Step 7: Commit**
 
 ```bash
-git add jarvis/core/events.py tests/unit/core/test_events_announcement_kind.py
+git add nexus/core/events.py tests/unit/core/test_events_announcement_kind.py
 git commit -m "$(cat <<'EOF'
 feat(events): add optional kind field to AnnouncementRequested
 
@@ -545,14 +545,14 @@ EOF
 
 ---
 
-#### Task 1.5: Append `[ack_brain]` section to `jarvis.toml`
+#### Task 1.5: Append `[ack_brain]` section to `nexus.toml`
 
 **Files:**
-- Modify: `jarvis.toml`
+- Modify: `nexus.toml`
 
 - [ ] **Step 1: Append the section**
 
-Open `jarvis.toml`. At the bottom (after the last existing section), append:
+Open `nexus.toml`. At the bottom (after the last existing section), append:
 
 ```toml
 [ack_brain]
@@ -593,7 +593,7 @@ Note: `enabled = false`. The user turns it on after the feature is fully wired i
 - [ ] **Step 2: Verify config still loads**
 
 ```powershell
-python -c "from jarvis.core.config import load_config; c = load_config(); print(c.ack_brain.provider, c.ack_brain.providers.gemini.model)"
+python -c "from nexus.core.config import load_config; c = load_config(); print(c.ack_brain.provider, c.ack_brain.providers.gemini.model)"
 ```
 
 Expected output: `gemini gemini-3.1-flash`
@@ -609,9 +609,9 @@ Expected: All pass.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis.toml
+git add nexus.toml
 git commit -m "$(cat <<'EOF'
-feat(config): add [ack_brain] section to jarvis.toml with safe defaults
+feat(config): add [ack_brain] section to nexus.toml with safe defaults
 
 enabled=false until the full feature stack lands. Models pinned to
 current non-preview Flash variants (gemini-3.1-flash, grok-4-flash,
@@ -627,7 +627,7 @@ EOF
 - [ ] `pytest tests/unit/brain/test_ack_brain/test_config.py -v` → 7 pass
 - [ ] `pytest tests/unit/test_config_ack_brain.py -v` → 2 pass
 - [ ] `pytest tests/unit/core/test_events_announcement_kind.py -v` → 4 pass
-- [ ] `python -c "from jarvis.core.config import load_config; print(load_config().ack_brain.provider)"` prints `gemini`
+- [ ] `python -c "from nexus.core.config import load_config; print(load_config().ack_brain.provider)"` prints `gemini`
 - [ ] Five new commits on the working branch, each scoped to one task
 - [ ] No regression: `pytest tests/unit/core/ tests/unit/missions/ tests/unit/test_config_tier_optional.py -v` passes with same count as baseline
 
@@ -645,11 +645,11 @@ Required reading before start (in this order):
 3. CLAUDE.md — especially "Output Language Policy" and "Testing Conventions"
 
 Scope of this stage (NOT more and not less):
-- New package jarvis/brain/ack_brain/ with empty __init__.py
+- New package nexus/brain/ack_brain/ with empty __init__.py
 - config.py with AckBrainConfig + 4 Provider Sub-Models (Pydantic v2)
-- Wire AckBrainConfig into JarvisConfig (jarvis/core/config.py)
-- Extend AnnouncementRequested with optional kind field (jarvis/core/events.py)
-- [ack_brain] section in jarvis.toml with enabled=false
+- Wire AckBrainConfig into NexusConfig (nexus/core/config.py)
+- Extend AnnouncementRequested with optional kind field (nexus/core/events.py)
+- [ack_brain] section in nexus.toml with enabled=false
 
 What you do NOT do in this stage:
 - NO Persona Prompt (that is E2)
@@ -668,7 +668,7 @@ Acceptance criteria — you are done when ALL check:
 1. pytest tests/unit/brain/test_ack_brain/test_config.py -v → 7 pass
 2. pytest tests/unit/test_config_ack_brain.py -v → 2 pass
 3. pytest tests/unit/core/test_events_announcement_kind.py -v → 4 pass
-4. python -c "from jarvis.core.config import load_config; print(load_config().ack_brain.provider)" → "gemini"
+4. python -c "from nexus.core.config import load_config; print(load_config().ack_brain.provider)" → "gemini"
 5. Five new commits, one task each from the plan file
 6. No existing test breaks: pytest tests/unit/core/ tests/unit/missions/ tests/unit/test_config_tier_optional.py -v
    must run with same pass count as before your changes
@@ -692,7 +692,7 @@ Deliver to the user at the end:
 ### Files
 
 - **Create:**
-  - `jarvis/brain/ack_brain/persona_prompt.py`
+  - `nexus/brain/ack_brain/persona_prompt.py`
   - `tests/unit/brain/test_ack_brain/test_persona_prompt.py`
 
 ### Tasks
@@ -716,7 +716,7 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.ack_brain.persona_prompt import (
+from nexus.brain.ack_brain.persona_prompt import (
     PERSONA_PROMPT_DE,
     PERSONA_PROMPT_EN,
     get_persona_prompt,
@@ -826,7 +826,7 @@ Expected: All FAIL with `ImportError`.
 - [ ] **Step 3: Create the persona_prompt module**
 
 ```python
-# jarvis/brain/ack_brain/persona_prompt.py
+# nexus/brain/ack_brain/persona_prompt.py
 """Static persona prompts for the Pre-Thinking Ack Flash-Brain.
 
 Two locked constants, one per supported language. The text is committed
@@ -842,7 +842,7 @@ from __future__ import annotations
 __all__ = ["PERSONA_PROMPT_DE", "PERSONA_PROMPT_EN", "get_persona_prompt"]
 
 
-PERSONA_PROMPT_DE = """Du bist JARVIS, der persönliche Assistent von Alex. Sprich kurz, natürlich <!-- i18n-allow -->
+PERSONA_PROMPT_DE = """Du bist NEXUS, der persönliche Assistent von Alex. Sprich kurz, natürlich <!-- i18n-allow -->
 und kontextspezifisch — wie ein cleverer Kollege, der weiß, was er tut.  <!-- i18n-allow -->
 
 Deine einzige Aufgabe: ein kurzer Bestätigungssatz, BEVOR die eigentliche  <!-- i18n-allow -->
@@ -862,7 +862,7 @@ Regeln:
   * Voice-Control ("Sei still"):  Antworte mit leerem String "".
 - VERBOTEN: "Subagent", "Sub-Agent", "Worker", "Provider" (allein),
   "Sir", "Sehr wohl", "Boss".
-- ERLAUBT: "OpenClaw", "Jarvis", Tool-Namen wie "Discord", "Spotify".
+- ERLAUBT: "OpenClaw", "Nexus", Tool-Namen wie "Discord", "Spotify".
 
 Beispiele:
 User: "Mach Spotify auf."
@@ -874,7 +874,7 @@ Du:   "Lass mich kurz nachschauen."
 User: "Such mir Flüge nach Exampleville für morgen."  <!-- i18n-allow -->
 Du:   "Klar Chef, ich gebe das an OpenClaw weiter."  <!-- i18n-allow -->
 
-User: "Hallo Jarvis."
+User: "Hallo Nexus."
 Du:   "Hallo!"
 
 User: "Sei still."
@@ -893,7 +893,7 @@ Antworte AUSSCHLIESSLICH mit dem Bestätigungssatz oder leerem String.  <!-- i18
 Kein Markdown, kein Kommentar, keine Erklärung."""  <!-- i18n-allow -->
 
 
-PERSONA_PROMPT_EN = """You are JARVIS, Alex's personal assistant. Speak short, natural, and
+PERSONA_PROMPT_EN = """You are NEXUS, Alex's personal assistant. Speak short, natural, and
 context-specific — like a clever colleague who knows what they're doing.
 
 Your only task: a brief confirmation sentence, BEFORE the actual work
@@ -913,7 +913,7 @@ Rules:
   * Voice-control ("Be quiet"):     Reply with empty string "".
 - FORBIDDEN: "Subagent", "Sub-Agent", "Worker", "Provider" (alone),
   "Sir", "Very well", "Boss".
-- ALLOWED: "OpenClaw", "Jarvis", brand names like "Discord", "Spotify".
+- ALLOWED: "OpenClaw", "Nexus", brand names like "Discord", "Spotify".
 
 Examples:
 User: "Open Spotify."
@@ -925,7 +925,7 @@ You:  "Let me check on that."
 User: "Find me flights to Exampleville for tomorrow."
 You:  "Got it, handing this to OpenClaw."
 
-User: "Hi Jarvis."
+User: "Hi Nexus."
 You:  "Hi there!"
 
 User: "Be quiet."
@@ -974,7 +974,7 @@ Expected: 18 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/persona_prompt.py tests/unit/brain/test_ack_brain/test_persona_prompt.py
+git add nexus/brain/ack_brain/persona_prompt.py tests/unit/brain/test_ack_brain/test_persona_prompt.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add PERSONA_PROMPT_DE and PERSONA_PROMPT_EN constants
 
@@ -995,8 +995,8 @@ EOF
 ### Acceptance Criteria — Stage 2
 
 - [ ] `pytest tests/unit/brain/test_ack_brain/test_persona_prompt.py -v` → 18 pass
-- [ ] `python -c "from jarvis.brain.ack_brain.persona_prompt import PERSONA_PROMPT_DE; print(len(PERSONA_PROMPT_DE))"` prints a number < 1500
-- [ ] `python -c "from jarvis.brain.ack_brain.persona_prompt import get_persona_prompt; print(get_persona_prompt('en')[:30])"` prints `You are JARVIS, Alex's perso`
+- [ ] `python -c "from nexus.brain.ack_brain.persona_prompt import PERSONA_PROMPT_DE; print(len(PERSONA_PROMPT_DE))"` prints a number < 1500
+- [ ] `python -c "from nexus.brain.ack_brain.persona_prompt import get_persona_prompt; print(get_persona_prompt('en')[:30])"` prints `You are NEXUS, Alex's perso`
 - [ ] One commit on the working branch
 - [ ] No regression on previously-passing tests
 
@@ -1015,7 +1015,7 @@ Required reading:
 3. CLAUDE.md — testing conventions, language policy
 
 Scope of this stage:
-- jarvis/brain/ack_brain/persona_prompt.py with PERSONA_PROMPT_DE,
+- nexus/brain/ack_brain/persona_prompt.py with PERSONA_PROMPT_DE,
   PERSONA_PROMPT_EN, and a get_persona_prompt(language) helper
 - tests/unit/brain/test_ack_brain/test_persona_prompt.py with regression
   tests for substrings, length constraints, and the language picker
@@ -1054,9 +1054,9 @@ Acceptance criteria:
 ### Files
 
 - **Create:**
-  - `jarvis/brain/ack_brain/providers/__init__.py`
-  - `jarvis/brain/ack_brain/providers/base.py`
-  - `jarvis/brain/ack_brain/circuit_breaker.py`
+  - `nexus/brain/ack_brain/providers/__init__.py`
+  - `nexus/brain/ack_brain/providers/base.py`
+  - `nexus/brain/ack_brain/circuit_breaker.py`
   - `tests/unit/brain/test_ack_brain/test_circuit_breaker.py`
   - `tests/unit/brain/test_ack_brain/providers/__init__.py`
   - `tests/unit/brain/test_ack_brain/providers/test_base.py`
@@ -1066,7 +1066,7 @@ Acceptance criteria:
 #### Task 3.1: CircuitBreaker state machine
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/circuit_breaker.py`
+- Create: `nexus/brain/ack_brain/circuit_breaker.py`
 - Create: `tests/unit/brain/test_ack_brain/test_circuit_breaker.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -1087,7 +1087,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from jarvis.brain.ack_brain.circuit_breaker import CircuitBreaker, CircuitState
+from nexus.brain.ack_brain.circuit_breaker import CircuitBreaker, CircuitState
 
 
 class FakeClock:
@@ -1193,7 +1193,7 @@ Expected: All FAIL with ImportError.
 - [ ] **Step 3: Implement CircuitBreaker**
 
 ```python
-# jarvis/brain/ack_brain/circuit_breaker.py
+# nexus/brain/ack_brain/circuit_breaker.py
 """Three-state circuit breaker for Ack-Provider calls.
 
 Closed: requests pass through.
@@ -1286,7 +1286,7 @@ Expected: 8 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/circuit_breaker.py tests/unit/brain/test_ack_brain/test_circuit_breaker.py
+git add nexus/brain/ack_brain/circuit_breaker.py tests/unit/brain/test_ack_brain/test_circuit_breaker.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add three-state CircuitBreaker for Ack-Provider calls
 
@@ -1305,8 +1305,8 @@ EOF
 #### Task 3.2: AbstractAckProvider Protocol
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/providers/__init__.py`
-- Create: `jarvis/brain/ack_brain/providers/base.py`
+- Create: `nexus/brain/ack_brain/providers/__init__.py`
+- Create: `nexus/brain/ack_brain/providers/base.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/__init__.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/test_base.py`
 
@@ -1325,7 +1325,7 @@ works for plugin discovery without inheritance.
 """
 from __future__ import annotations
 
-from jarvis.brain.ack_brain.providers.base import AbstractAckProvider
+from nexus.brain.ack_brain.providers.base import AbstractAckProvider
 
 
 class _StructurallyCompatible:
@@ -1368,17 +1368,17 @@ Expected: All FAIL with ImportError.
 - [ ] **Step 3: Implement the Protocol**
 
 ```python
-# jarvis/brain/ack_brain/providers/__init__.py
+# nexus/brain/ack_brain/providers/__init__.py
 """Provider plugins for the Pre-Thinking Ack Flash-Brain.
 
 Each provider implements AbstractAckProvider and is registered in
-pyproject.toml under [project.entry-points."jarvis.ack_provider"].
+pyproject.toml under [project.entry-points."nexus.ack_provider"].
 """
 from __future__ import annotations
 ```
 
 ```python
-# jarvis/brain/ack_brain/providers/base.py
+# nexus/brain/ack_brain/providers/base.py
 """AbstractAckProvider Protocol — what every Ack-Provider must expose."""
 from __future__ import annotations
 
@@ -1432,7 +1432,7 @@ Expected: 3 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/providers/__init__.py jarvis/brain/ack_brain/providers/base.py tests/unit/brain/test_ack_brain/providers/__init__.py tests/unit/brain/test_ack_brain/providers/test_base.py
+git add nexus/brain/ack_brain/providers/__init__.py nexus/brain/ack_brain/providers/base.py tests/unit/brain/test_ack_brain/providers/__init__.py tests/unit/brain/test_ack_brain/providers/test_base.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add AbstractAckProvider runtime-checkable Protocol
 
@@ -1471,9 +1471,9 @@ Pre-condition: Stages 1 and 2 are committed. If not, STOP and tell
 the user.
 
 Scope:
-- jarvis/brain/ack_brain/circuit_breaker.py with CircuitBreaker + CircuitState
-- jarvis/brain/ack_brain/providers/__init__.py
-- jarvis/brain/ack_brain/providers/base.py with the AbstractAckProvider protocol
+- nexus/brain/ack_brain/circuit_breaker.py with CircuitBreaker + CircuitState
+- nexus/brain/ack_brain/providers/__init__.py
+- nexus/brain/ack_brain/providers/base.py with the AbstractAckProvider protocol
 - Tests in tests/unit/brain/test_ack_brain/
 
 What you do NOT do:
@@ -1502,17 +1502,17 @@ Acceptance criteria:
 ### Files
 
 - **Create:**
-  - `jarvis/brain/ack_brain/providers/gemini.py`
-  - `jarvis/brain/ack_brain/providers/grok.py`
-  - `jarvis/brain/ack_brain/providers/openai.py`
-  - `jarvis/brain/ack_brain/providers/ollama.py`
+  - `nexus/brain/ack_brain/providers/gemini.py`
+  - `nexus/brain/ack_brain/providers/grok.py`
+  - `nexus/brain/ack_brain/providers/openai.py`
+  - `nexus/brain/ack_brain/providers/ollama.py`
   - `tests/unit/brain/test_ack_brain/providers/test_gemini.py`
   - `tests/unit/brain/test_ack_brain/providers/test_grok.py`
   - `tests/unit/brain/test_ack_brain/providers/test_openai.py`
   - `tests/unit/brain/test_ack_brain/providers/test_ollama.py`
   - `tests/contract/test_ack_provider_protocol.py`
 - **Modify:**
-  - `pyproject.toml` (add `[project.entry-points."jarvis.ack_provider"]` group with 4 entries)
+  - `pyproject.toml` (add `[project.entry-points."nexus.ack_provider"]` group with 4 entries)
 
 ### Pattern (apply to every provider)
 
@@ -1523,7 +1523,7 @@ Each provider has the same shape:
    - `__init__(self, config: GeminiAckProviderConfig)` (or matching type)
    - `complete(self, utterance: str, *, language: str) -> str` async method
 2. The `complete` method:
-   - Loads the API key via `jarvis.core.config.get_secret(config.api_key_secret)`
+   - Loads the API key via `nexus.core.config.get_secret(config.api_key_secret)`
    - Composes the request with the persona prompt + the utterance
    - Posts to the vendor's HTTP endpoint via `httpx.AsyncClient`
    - Extracts the first text completion
@@ -1536,7 +1536,7 @@ Each provider has the same shape:
 #### Task 4.1: GeminiFlashAck
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/providers/gemini.py`
+- Create: `nexus/brain/ack_brain/providers/gemini.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/test_gemini.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -1553,8 +1553,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_brain.config import GeminiAckProviderConfig
-from jarvis.brain.ack_brain.providers.gemini import GeminiFlashAck
+from nexus.brain.ack_brain.config import GeminiAckProviderConfig
+from nexus.brain.ack_brain.providers.gemini import GeminiFlashAck
 
 
 class _FakeResponse:
@@ -1596,7 +1596,7 @@ async def test_gemini_extracts_text_from_happy_response(
     monkeypatch: pytest.MonkeyPatch, config: GeminiAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
     )
     fake = _FakeClient(_FakeResponse({
         "candidates": [
@@ -1604,7 +1604,7 @@ async def test_gemini_extracts_text_from_happy_response(
         ]
     }))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.gemini.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.gemini.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GeminiFlashAck(config)
@@ -1617,11 +1617,11 @@ async def test_gemini_returns_empty_on_empty_candidates(
     monkeypatch: pytest.MonkeyPatch, config: GeminiAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
     )
     fake = _FakeClient(_FakeResponse({"candidates": []}))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.gemini.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.gemini.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GeminiFlashAck(config)
@@ -1634,11 +1634,11 @@ async def test_gemini_raises_on_http_5xx(
     monkeypatch: pytest.MonkeyPatch, config: GeminiAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-key"
     )
     fake = _FakeClient(_FakeResponse({}, status=503))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.gemini.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.gemini.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GeminiFlashAck(config)
@@ -1661,7 +1661,7 @@ Expected: All FAIL with ImportError.
 - [ ] **Step 3: Implement GeminiFlashAck**
 
 ```python
-# jarvis/brain/ack_brain/providers/gemini.py
+# nexus/brain/ack_brain/providers/gemini.py
 """Google Gemini Flash adapter for the Pre-Thinking Ack Brain.
 
 Uses the public generative-language REST API. We POST directly with
@@ -1672,9 +1672,9 @@ from __future__ import annotations
 
 import httpx
 
-from jarvis.brain.ack_brain.config import GeminiAckProviderConfig
-from jarvis.brain.ack_brain.persona_prompt import get_persona_prompt
-from jarvis.core.config import get_secret
+from nexus.brain.ack_brain.config import GeminiAckProviderConfig
+from nexus.brain.ack_brain.persona_prompt import get_persona_prompt
+from nexus.core.config import get_secret
 
 __all__ = ["GeminiFlashAck"]
 
@@ -1737,7 +1737,7 @@ Expected: 4 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/providers/gemini.py tests/unit/brain/test_ack_brain/providers/test_gemini.py
+git add nexus/brain/ack_brain/providers/gemini.py tests/unit/brain/test_ack_brain/providers/test_gemini.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add GeminiFlashAck provider adapter
 
@@ -1757,7 +1757,7 @@ EOF
 #### Task 4.2: GrokFlashAck
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/providers/grok.py`
+- Create: `nexus/brain/ack_brain/providers/grok.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/test_grok.py`
 
 Pattern: Identical structure to Task 4.1, but POST to xAI's `/v1/chat/completions` endpoint (OpenAI-compatible API shape).
@@ -1773,8 +1773,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_brain.config import GrokAckProviderConfig
-from jarvis.brain.ack_brain.providers.grok import GrokFlashAck
+from nexus.brain.ack_brain.config import GrokAckProviderConfig
+from nexus.brain.ack_brain.providers.grok import GrokFlashAck
 
 
 class _FakeResponse:
@@ -1816,13 +1816,13 @@ async def test_grok_extracts_content(
     monkeypatch: pytest.MonkeyPatch, config: GrokAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
     )
     fake = _FakeClient(_FakeResponse({
         "choices": [{"message": {"content": "Klar Chef, mach ich."}}]
     }))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.grok.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.grok.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GrokFlashAck(config)
@@ -1835,11 +1835,11 @@ async def test_grok_returns_empty_on_no_choices(
     monkeypatch: pytest.MonkeyPatch, config: GrokAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
     )
     fake = _FakeClient(_FakeResponse({"choices": []}))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.grok.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.grok.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GrokFlashAck(config)
@@ -1851,11 +1851,11 @@ async def test_grok_raises_on_5xx(
     monkeypatch: pytest.MonkeyPatch, config: GrokAckProviderConfig
 ):
     monkeypatch.setattr(
-        "jarvis.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
+        "nexus.core.config.get_secret", lambda key, env_fallback=None: "fake-xai-key"
     )
     fake = _FakeClient(_FakeResponse({}, status=503))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.grok.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.grok.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = GrokFlashAck(config)
@@ -1876,7 +1876,7 @@ pytest tests/unit/brain/test_ack_brain/providers/test_grok.py -v
 - [ ] **Step 3: Implement GrokFlashAck**
 
 ```python
-# jarvis/brain/ack_brain/providers/grok.py
+# nexus/brain/ack_brain/providers/grok.py
 """xAI Grok Flash adapter for the Pre-Thinking Ack Brain.
 
 xAI exposes an OpenAI-compatible /v1/chat/completions endpoint.
@@ -1885,9 +1885,9 @@ from __future__ import annotations
 
 import httpx
 
-from jarvis.brain.ack_brain.config import GrokAckProviderConfig
-from jarvis.brain.ack_brain.persona_prompt import get_persona_prompt
-from jarvis.core.config import get_secret
+from nexus.brain.ack_brain.config import GrokAckProviderConfig
+from nexus.brain.ack_brain.persona_prompt import get_persona_prompt
+from nexus.core.config import get_secret
 
 __all__ = ["GrokFlashAck"]
 
@@ -1936,7 +1936,7 @@ pytest tests/unit/brain/test_ack_brain/providers/test_grok.py -v
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/providers/grok.py tests/unit/brain/test_ack_brain/providers/test_grok.py
+git add nexus/brain/ack_brain/providers/grok.py tests/unit/brain/test_ack_brain/providers/test_grok.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add GrokFlashAck provider adapter
 
@@ -1954,12 +1954,12 @@ EOF
 #### Task 4.3: OpenAIMiniAck
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/providers/openai.py`
+- Create: `nexus/brain/ack_brain/providers/openai.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/test_openai.py`
 
 Pattern: Identical to Grok (OpenAI's own `/v1/chat/completions`). Test scaffold identical to test_grok.py; only the endpoint URL and class name differ.
 
-- [ ] **Step 1: Create test file** — copy `test_grok.py` structure; replace `GrokFlashAck` → `OpenAIMiniAck`, `GrokAckProviderConfig` → `OpenAIAckProviderConfig`, `"grok-4-flash"` → `"gpt-5-mini"`, `fake-xai-key` → `fake-openai-key`, all the `jarvis.brain.ack_brain.providers.grok` patch paths → `jarvis.brain.ack_brain.providers.openai`. Keep all 4 test cases.
+- [ ] **Step 1: Create test file** — copy `test_grok.py` structure; replace `GrokFlashAck` → `OpenAIMiniAck`, `GrokAckProviderConfig` → `OpenAIAckProviderConfig`, `"grok-4-flash"` → `"gpt-5-mini"`, `fake-xai-key` → `fake-openai-key`, all the `nexus.brain.ack_brain.providers.grok` patch paths → `nexus.brain.ack_brain.providers.openai`. Keep all 4 test cases.
 
 - [ ] **Step 2: Run → FAIL**
 
@@ -1970,15 +1970,15 @@ pytest tests/unit/brain/test_ack_brain/providers/test_openai.py -v
 - [ ] **Step 3: Implement**
 
 ```python
-# jarvis/brain/ack_brain/providers/openai.py
+# nexus/brain/ack_brain/providers/openai.py
 """OpenAI mini-model adapter for the Pre-Thinking Ack Brain."""
 from __future__ import annotations
 
 import httpx
 
-from jarvis.brain.ack_brain.config import OpenAIAckProviderConfig
-from jarvis.brain.ack_brain.persona_prompt import get_persona_prompt
-from jarvis.core.config import get_secret
+from nexus.brain.ack_brain.config import OpenAIAckProviderConfig
+from nexus.brain.ack_brain.persona_prompt import get_persona_prompt
+from nexus.core.config import get_secret
 
 __all__ = ["OpenAIMiniAck"]
 
@@ -2027,7 +2027,7 @@ pytest tests/unit/brain/test_ack_brain/providers/test_openai.py -v
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/providers/openai.py tests/unit/brain/test_ack_brain/providers/test_openai.py
+git add nexus/brain/ack_brain/providers/openai.py tests/unit/brain/test_ack_brain/providers/test_openai.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add OpenAIMiniAck provider adapter
 
@@ -2044,7 +2044,7 @@ EOF
 #### Task 4.4: OllamaFlashAck
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/providers/ollama.py`
+- Create: `nexus/brain/ack_brain/providers/ollama.py`
 - Create: `tests/unit/brain/test_ack_brain/providers/test_ollama.py`
 
 Pattern: Local HTTP, no API key.
@@ -2060,8 +2060,8 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_brain.config import OllamaAckProviderConfig
-from jarvis.brain.ack_brain.providers.ollama import OllamaFlashAck
+from nexus.brain.ack_brain.config import OllamaAckProviderConfig
+from nexus.brain.ack_brain.providers.ollama import OllamaFlashAck
 
 
 class _FakeResponse:
@@ -2107,7 +2107,7 @@ async def test_ollama_extracts_message_content(
         "done": True,
     }))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.ollama.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.ollama.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = OllamaFlashAck(config)
@@ -2121,7 +2121,7 @@ async def test_ollama_returns_empty_on_no_message(
 ):
     fake = _FakeClient(_FakeResponse({}))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.ollama.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.ollama.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = OllamaFlashAck(config)
@@ -2134,7 +2134,7 @@ async def test_ollama_raises_on_5xx(
 ):
     fake = _FakeClient(_FakeResponse({}, status=502))
     monkeypatch.setattr(
-        "jarvis.brain.ack_brain.providers.ollama.httpx.AsyncClient",
+        "nexus.brain.ack_brain.providers.ollama.httpx.AsyncClient",
         lambda **kw: fake,
     )
     provider = OllamaFlashAck(config)
@@ -2155,7 +2155,7 @@ pytest tests/unit/brain/test_ack_brain/providers/test_ollama.py -v
 - [ ] **Step 3: Implement**
 
 ```python
-# jarvis/brain/ack_brain/providers/ollama.py
+# nexus/brain/ack_brain/providers/ollama.py
 """Local Ollama adapter for the Pre-Thinking Ack Brain.
 
 Uses Ollama's /api/chat endpoint with stream=False. No API key required
@@ -2165,8 +2165,8 @@ from __future__ import annotations
 
 import httpx
 
-from jarvis.brain.ack_brain.config import OllamaAckProviderConfig
-from jarvis.brain.ack_brain.persona_prompt import get_persona_prompt
+from nexus.brain.ack_brain.config import OllamaAckProviderConfig
+from nexus.brain.ack_brain.persona_prompt import get_persona_prompt
 
 __all__ = ["OllamaFlashAck"]
 
@@ -2210,7 +2210,7 @@ pytest tests/unit/brain/test_ack_brain/providers/test_ollama.py -v
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/providers/ollama.py tests/unit/brain/test_ack_brain/providers/test_ollama.py
+git add nexus/brain/ack_brain/providers/ollama.py tests/unit/brain/test_ack_brain/providers/test_ollama.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add OllamaFlashAck provider adapter
 
@@ -2234,14 +2234,14 @@ EOF
 
 - [ ] **Step 1: Add entry_points group**
 
-Open `pyproject.toml`. Find the existing `[project.entry-points."jarvis.brain"]` (or similar) groups. Add a new group:
+Open `pyproject.toml`. Find the existing `[project.entry-points."nexus.brain"]` (or similar) groups. Add a new group:
 
 ```toml
-[project.entry-points."jarvis.ack_provider"]
-gemini = "jarvis.brain.ack_brain.providers.gemini:GeminiFlashAck"
-grok = "jarvis.brain.ack_brain.providers.grok:GrokFlashAck"
-openai = "jarvis.brain.ack_brain.providers.openai:OpenAIMiniAck"
-ollama = "jarvis.brain.ack_brain.providers.ollama:OllamaFlashAck"
+[project.entry-points."nexus.ack_provider"]
+gemini = "nexus.brain.ack_brain.providers.gemini:GeminiFlashAck"
+grok = "nexus.brain.ack_brain.providers.grok:GrokFlashAck"
+openai = "nexus.brain.ack_brain.providers.openai:OpenAIMiniAck"
+ollama = "nexus.brain.ack_brain.providers.ollama:OllamaFlashAck"
 ```
 
 - [ ] **Step 2: Refresh editable install**
@@ -2250,12 +2250,12 @@ ollama = "jarvis.brain.ack_brain.providers.ollama:OllamaFlashAck"
 pip install -e . --no-deps
 ```
 
-Expected output contains `Successfully installed personal-jarvis` (the exact package name as in `pyproject.toml`).
+Expected output contains `Successfully installed personal-nexus` (the exact package name as in `pyproject.toml`).
 
 - [ ] **Step 3: Verify entry_points discovery**
 
 ```powershell
-python -c "from importlib.metadata import entry_points; eps = entry_points(group='jarvis.ack_provider'); print(sorted(e.name for e in eps))"
+python -c "from importlib.metadata import entry_points; eps = entry_points(group='nexus.ack_provider'); print(sorted(e.name for e in eps))"
 ```
 
 Expected: `['gemini', 'grok', 'ollama', 'openai']`
@@ -2267,9 +2267,9 @@ git add pyproject.toml
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): register four provider plugins via entry_points
 
-Adds the jarvis.ack_provider group with gemini / grok / openai / ollama.
+Adds the nexus.ack_provider group with gemini / grok / openai / ollama.
 Discovery uses importlib.metadata at runtime; new providers can ship
-as third-party packages without modifying jarvis core.
+as third-party packages without modifying nexus core.
 
 Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 EOF
@@ -2287,7 +2287,7 @@ EOF
 
 ```python
 # tests/contract/test_ack_provider_protocol.py
-"""Contract: every registered jarvis.ack_provider satisfies the Protocol.
+"""Contract: every registered nexus.ack_provider satisfies the Protocol.
 
 Parametrised over all entry_points so adding a new provider automatically
 runs the same shape assertions.
@@ -2298,11 +2298,11 @@ from importlib.metadata import entry_points
 
 import pytest
 
-from jarvis.brain.ack_brain.providers.base import AbstractAckProvider
+from nexus.brain.ack_brain.providers.base import AbstractAckProvider
 
 
 def _discovered_providers() -> list[type]:
-    eps = entry_points(group="jarvis.ack_provider")
+    eps = entry_points(group="nexus.ack_provider")
     return [ep.load() for ep in eps]
 
 
@@ -2355,7 +2355,7 @@ EOF
 
 - [ ] `pytest tests/unit/brain/test_ack_brain/providers/ -v` → 13 pass (4 + 3 + 3 + 3, plus the one test_base.py from E3 = 16)
 - [ ] `pytest tests/contract/test_ack_provider_protocol.py -v` → all pass
-- [ ] `python -c "from importlib.metadata import entry_points; print(sorted(e.name for e in entry_points(group='jarvis.ack_provider')))"` prints `['gemini', 'grok', 'ollama', 'openai']`
+- [ ] `python -c "from importlib.metadata import entry_points; print(sorted(e.name for e in entry_points(group='nexus.ack_provider')))"` prints `['gemini', 'grok', 'ollama', 'openai']`
 - [ ] Six commits (one per provider + entry_points + contract test)
 - [ ] No regression on earlier stages' tests
 
@@ -2371,15 +2371,15 @@ Required reading:
 2. docs/superpowers/plans/2026-05-11-pre-thinking-ack-flash-brain-impl-plan.md
    — Section "Stage 4 — Provider Plugins"
 3. CLAUDE.md — plugin system with entry_points, streaming-first-class
-4. Existing provider as a style template: jarvis/plugins/tts/grok_voice_tts.py
+4. Existing provider as a style template: nexus/plugins/tts/grok_voice_tts.py
 
 Pre-condition: Stages 1–3 are committed. If not, STOP.
 
 Scope:
-- Four provider adapters under jarvis/brain/ack_brain/providers/:
+- Four provider adapters under nexus/brain/ack_brain/providers/:
   gemini.py, grok.py, openai.py, ollama.py
 - Tests in tests/unit/brain/test_ack_brain/providers/
-- Entry points in pyproject.toml under [project.entry-points."jarvis.ack_provider"]
+- Entry points in pyproject.toml under [project.entry-points."nexus.ack_provider"]
 - Contract test tests/contract/test_ack_provider_protocol.py
 
 What you do NOT do:
@@ -2399,7 +2399,7 @@ Spec conformance:
 Acceptance criteria:
 1. pytest tests/unit/brain/test_ack_brain/providers/ -v → at least 13 pass
 2. pytest tests/contract/test_ack_provider_protocol.py -v → all pass
-3. python -c "from importlib.metadata import entry_points; print(sorted(e.name for e in entry_points(group='jarvis.ack_provider')))"
+3. python -c "from importlib.metadata import entry_points; print(sorted(e.name for e in entry_points(group='nexus.ack_provider')))"
    returns ['gemini', 'grok', 'ollama', 'openai']
 4. AFTER the pyproject.toml edit: pip install -e . --no-deps has run
 5. Six commits, one per provider + entry points + contract test
@@ -2419,14 +2419,14 @@ Acceptance criteria:
 ### Files
 
 - **Create:**
-  - `jarvis/brain/ack_brain/generator.py`
+  - `nexus/brain/ack_brain/generator.py`
   - `tests/unit/brain/test_ack_brain/test_generator.py`
   - `tests/integration/test_ack_flow.py`
   - `tests/integration/test_ack_provider_swap.py`
 - **Modify:**
-  - `jarvis/brain/ack_generator.py` (REFACTOR — remove templates, keep API surface)
-  - `jarvis/brain/router.py` (lines 324-348 — `_build_ack_emitter` uses AckGenerator)
-  - `jarvis/brain/factory.py` (instantiate AckGenerator in `build_default_brain`)
+  - `nexus/brain/ack_generator.py` (REFACTOR — remove templates, keep API surface)
+  - `nexus/brain/router.py` (lines 324-348 — `_build_ack_emitter` uses AckGenerator)
+  - `nexus/brain/factory.py` (instantiate AckGenerator in `build_default_brain`)
   - `tests/unit/brain/test_ack_generator.py` (REWRITE for the thin adapter)
 
 ### Tasks
@@ -2434,7 +2434,7 @@ Acceptance criteria:
 #### Task 5.1: AckGenerator class (skeleton + timeout + scrub)
 
 **Files:**
-- Create: `jarvis/brain/ack_brain/generator.py`
+- Create: `nexus/brain/ack_brain/generator.py`
 - Create: `tests/unit/brain/test_ack_brain/test_generator.py`
 
 - [ ] **Step 1: Write happy-path failing test**
@@ -2454,9 +2454,9 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_brain.circuit_breaker import CircuitBreaker
-from jarvis.brain.ack_brain.config import AckBrainConfig
-from jarvis.brain.ack_brain.generator import AckGenerator
+from nexus.brain.ack_brain.circuit_breaker import CircuitBreaker
+from nexus.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.generator import AckGenerator
 
 
 class FakeProvider:
@@ -2574,7 +2574,7 @@ pytest tests/unit/brain/test_ack_brain/test_generator.py -v
 - [ ] **Step 3: Implement AckGenerator**
 
 ```python
-# jarvis/brain/ack_brain/generator.py
+# nexus/brain/ack_brain/generator.py
 """AckGenerator orchestrator.
 
 Wraps an underlying AbstractAckProvider with the four cross-cutting
@@ -2582,7 +2582,7 @@ concerns:
 
 * hard timeout (asyncio.wait_for at config.timeout_ms / 1000)
 * truncation at first sentence boundary when output > 25 words
-* schwarzliste scrub via jarvis.brain.output_filter.scrub_for_voice
+* schwarzliste scrub via nexus.brain.output_filter.scrub_for_voice
 * circuit breaker (open after N consecutive failures)
 
 Returns the cleaned ack text on success, or None on any failure. The
@@ -2595,10 +2595,10 @@ import logging
 import re
 from typing import Awaitable, Callable
 
-from jarvis.brain.ack_brain.circuit_breaker import CircuitBreaker
-from jarvis.brain.ack_brain.config import AckBrainConfig
-from jarvis.brain.ack_brain.providers.base import AbstractAckProvider
-from jarvis.brain.output_filter import scrub_for_voice
+from nexus.brain.ack_brain.circuit_breaker import CircuitBreaker
+from nexus.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.providers.base import AbstractAckProvider
+from nexus.brain.output_filter import scrub_for_voice
 
 log = logging.getLogger(__name__)
 
@@ -2688,7 +2688,7 @@ Expected: 8 tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_brain/generator.py tests/unit/brain/test_ack_brain/test_generator.py
+git add nexus/brain/ack_brain/generator.py tests/unit/brain/test_ack_brain/test_generator.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): add AckGenerator orchestrator
 
@@ -2709,7 +2709,7 @@ EOF
 #### Task 5.2: Refactor `ack_generator.py` to thin adapter
 
 **Files:**
-- Modify: `jarvis/brain/ack_generator.py` (remove templates, keep API surface)
+- Modify: `nexus/brain/ack_generator.py` (remove templates, keep API surface)
 - Modify: `tests/unit/brain/test_ack_generator.py` (rewrite)
 
 - [ ] **Step 1: Read the current file to understand its public surface**
@@ -2723,16 +2723,16 @@ Note: existing tests against the template implementation. Many will need updatin
 - [ ] **Step 2: Replace `ack_generator.py` content**
 
 ```python
-# jarvis/brain/ack_generator.py
+# nexus/brain/ack_generator.py
 """Thin adapter over AckGenerator (Flash-Brain orchestrator).
 
 History: this module used to host per-tool template handlers
 (_ack_search_web, _ack_open_app, ...) plus a _GENERIC_ACK fallback.
 That approach was rejected because the generic fallback emitted
-"Verstanden, ich kümmere mich darum." for every spawn_sub_jarvis call,  <!-- i18n-allow -->
+"Verstanden, ich kümmere mich darum." for every spawn_sub_nexus call,  <!-- i18n-allow -->
 regardless of whether the user asked an action ("Mach Spotify auf") or
 a knowledge question ("Wann wird Albel eingestellt?"). The new design  <!-- i18n-allow -->
-delegates to a provider-pluggable LLM (see jarvis.brain.ack_brain) and
+delegates to a provider-pluggable LLM (see nexus.brain.ack_brain) and
 this module only exposes the legacy surface that router.py expects.
 
 Kept here:
@@ -2749,7 +2749,7 @@ from __future__ import annotations
 
 import re
 
-from jarvis.brain.ack_brain.generator import AckGenerator
+from nexus.brain.ack_brain.generator import AckGenerator
 
 __all__ = [
     "ACK_SKIP_TOOLS",
@@ -2862,9 +2862,9 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.brain.ack_brain.config import AckBrainConfig
-from jarvis.brain.ack_brain.generator import AckGenerator
-from jarvis.brain.ack_generator import (
+from nexus.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.generator import AckGenerator
+from nexus.brain.ack_generator import (
     ACK_SKIP_TOOLS,
     final_summary_marker,
     generate_ack,
@@ -2965,7 +2965,7 @@ Expected: All pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add jarvis/brain/ack_generator.py tests/unit/brain/test_ack_generator.py
+git add nexus/brain/ack_generator.py tests/unit/brain/test_ack_generator.py
 git commit -m "$(cat <<'EOF'
 refactor(ack_generator): replace templates with thin AckGenerator adapter
 
@@ -2989,12 +2989,12 @@ EOF
 #### Task 5.3: Wire AckGenerator into Router and factory
 
 **Files:**
-- Modify: `jarvis/brain/router.py` (lines 324-348)
-- Modify: `jarvis/brain/factory.py`
+- Modify: `nexus/brain/router.py` (lines 324-348)
+- Modify: `nexus/brain/factory.py`
 
 - [ ] **Step 1: Read the existing wiring**
 
-Open `jarvis/brain/router.py:324-348` (`_build_ack_emitter`). Open `jarvis/brain/factory.py` (look for `build_default_brain`).
+Open `nexus/brain/router.py:324-348` (`_build_ack_emitter`). Open `nexus/brain/factory.py` (look for `build_default_brain`).
 
 - [ ] **Step 2: Modify `_build_ack_emitter`**
 
@@ -3049,9 +3049,9 @@ Also: in `Router.__init__`, accept an optional `ack_generator: AckGenerator | No
 Required imports at top of `router.py`:
 
 ```python
-from jarvis.brain.ack_brain.generator import AckGenerator
-from jarvis.brain.ack_generator import ACK_SKIP_TOOLS, generate_ack
-from jarvis.core.events import AnnouncementRequested
+from nexus.brain.ack_brain.generator import AckGenerator
+from nexus.brain.ack_generator import ACK_SKIP_TOOLS, generate_ack
+from nexus.core.events import AnnouncementRequested
 ```
 
 - [ ] **Step 3: Modify `factory.py` to instantiate AckGenerator**
@@ -3072,10 +3072,10 @@ And the helper:
 
 ```python
 def _load_ack_provider(name: str) -> type:
-    """Load a provider class by name from the jarvis.ack_provider entry_points group."""
+    """Load a provider class by name from the nexus.ack_provider entry_points group."""
     from importlib.metadata import entry_points
 
-    for ep in entry_points(group="jarvis.ack_provider"):
+    for ep in entry_points(group="nexus.ack_provider"):
         if ep.name == name:
             return ep.load()
     raise RuntimeError(f"unknown ack provider {name!r}; check pyproject.toml")
@@ -3086,7 +3086,7 @@ Pass `ack_generator=ack_generator` to the `Router` constructor.
 - [ ] **Step 4: Verify wiring runs**
 
 ```powershell
-python -c "from jarvis.brain.factory import build_default_brain; b = build_default_brain(); print('ok')"
+python -c "from nexus.brain.factory import build_default_brain; b = build_default_brain(); print('ok')"
 ```
 
 Expected: `ok` (and no traceback).
@@ -3107,10 +3107,10 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.ack_brain.config import AckBrainConfig
-from jarvis.brain.ack_brain.generator import AckGenerator
-from jarvis.core.bus import EventBus
-from jarvis.core.events import AnnouncementRequested
+from nexus.brain.ack_brain.config import AckBrainConfig
+from nexus.brain.ack_brain.generator import AckGenerator
+from nexus.core.bus import EventBus
+from nexus.core.events import AnnouncementRequested
 
 
 class _ScriptedProvider:
@@ -3189,11 +3189,11 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core.config import load_config
+from nexus.core.config import load_config
 
 
 def test_load_grok_provider_config(tmp_path: Path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text(textwrap.dedent("""
         [ack_brain]
         enabled = true
@@ -3209,7 +3209,7 @@ def test_load_grok_provider_config(tmp_path: Path):
 
 
 def test_disabled_means_no_instantiation(tmp_path: Path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text(textwrap.dedent("""
         [ack_brain]
         enabled = false
@@ -3219,7 +3219,7 @@ def test_disabled_means_no_instantiation(tmp_path: Path):
 
 
 def test_unknown_provider_rejected(tmp_path: Path):
-    config_file = tmp_path / "jarvis.toml"
+    config_file = tmp_path / "nexus.toml"
     config_file.write_text(textwrap.dedent("""
         [ack_brain]
         provider = "not-a-real-thing"
@@ -3239,7 +3239,7 @@ Expected: 3 tests PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add jarvis/brain/router.py jarvis/brain/factory.py tests/integration/test_ack_flow.py tests/integration/test_ack_provider_swap.py
+git add nexus/brain/router.py nexus/brain/factory.py tests/integration/test_ack_flow.py tests/integration/test_ack_provider_swap.py
 git commit -m "$(cat <<'EOF'
 feat(ack_brain): wire AckGenerator into Router and factory
 
@@ -3262,7 +3262,7 @@ EOF
 - [ ] `pytest tests/unit/brain/test_ack_generator.py -v` → all pass (refactored suite)
 - [ ] `pytest tests/integration/test_ack_flow.py -v` → 2 pass
 - [ ] `pytest tests/integration/test_ack_provider_swap.py -v` → 3 pass
-- [ ] `python -c "from jarvis.brain.factory import build_default_brain; build_default_brain(); print('ok')"` prints `ok`
+- [ ] `python -c "from nexus.brain.factory import build_default_brain; build_default_brain(); print('ok')"` prints `ok`
 - [ ] Three commits
 - [ ] Full test suite still green: `pytest tests/unit/ tests/integration/ -v` matches baseline pass-count + new test counts
 
@@ -3278,19 +3278,19 @@ Required reading:
 2. docs/superpowers/plans/2026-05-11-pre-thinking-ack-flash-brain-impl-plan.md
    — Section "Stage 5"
 3. CLAUDE.md — brain routing & BrainManager, streaming-first-class
-4. jarvis/brain/router.py:324-348 (existing _build_ack_emitter)
-5. jarvis/brain/factory.py (build_default_brain)
-6. jarvis/brain/output_filter.py:scrub_for_voice (40 blacklist patterns)
+4. nexus/brain/router.py:324-348 (existing _build_ack_emitter)
+5. nexus/brain/factory.py (build_default_brain)
+6. nexus/brain/output_filter.py:scrub_for_voice (40 blacklist patterns)
 
 Pre-condition: Stages 1–4 are committed. If not, STOP.
 
 Scope:
-- jarvis/brain/ack_brain/generator.py with AckGenerator
+- nexus/brain/ack_brain/generator.py with AckGenerator
 - Tests in tests/unit/brain/test_ack_brain/test_generator.py
-- REFACTOR jarvis/brain/ack_generator.py (templates out, adapter in)
+- REFACTOR nexus/brain/ack_generator.py (templates out, adapter in)
 - REWRITE tests/unit/brain/test_ack_generator.py
-- MODIFY jarvis/brain/router.py:324-348 (new _build_ack_emitter)
-- MODIFY jarvis/brain/factory.py (AckGenerator instantiation)
+- MODIFY nexus/brain/router.py:324-348 (new _build_ack_emitter)
+- MODIFY nexus/brain/factory.py (AckGenerator instantiation)
 - Integration tests: tests/integration/test_ack_flow.py
 - Integration tests: tests/integration/test_ack_provider_swap.py
 
@@ -3310,7 +3310,7 @@ Acceptance criteria:
 2. pytest tests/unit/brain/test_ack_generator.py -v → all pass
 3. pytest tests/integration/test_ack_flow.py -v → 2 pass
 4. pytest tests/integration/test_ack_provider_swap.py -v → 3 pass
-5. python -c "from jarvis.brain.factory import build_default_brain; build_default_brain(); print('ok')" → "ok"
+5. python -c "from nexus.brain.factory import build_default_brain; build_default_brain(); print('ok')" → "ok"
 6. Three commits (generator + ack_generator refactor + router/factory wiring)
 7. Full test run: pytest tests/ -v shows no new regression failure
    compared to the state before E5
@@ -3329,10 +3329,10 @@ Acceptance criteria:
 ### Files
 
 - **Modify:**
-  - `jarvis/ui/web/server.py` (forward kind="preamble" as new WebSocket message role)
-  - `jarvis/ui/web/frontend/src/types/messages.ts` (extend MessageRole)
-  - `jarvis/ui/web/frontend/src/views/ChatView.tsx` (render preamble bubble)
-  - `jarvis/setup/wizard.py` (add provider-select step)
+  - `nexus/ui/web/server.py` (forward kind="preamble" as new WebSocket message role)
+  - `nexus/ui/web/frontend/src/types/messages.ts` (extend MessageRole)
+  - `nexus/ui/web/frontend/src/views/ChatView.tsx` (render preamble bubble)
+  - `nexus/setup/wizard.py` (add provider-select step)
   - `CLAUDE.md` (mention `[ack_brain]` in architecture section)
 - **Create:**
   - `scripts/smoke-test-ack.ps1`
@@ -3343,11 +3343,11 @@ Acceptance criteria:
 #### Task 6.1: Forward `kind="preamble"` to WebSocket
 
 **Files:**
-- Modify: `jarvis/ui/web/server.py`
+- Modify: `nexus/ui/web/server.py`
 
 - [ ] **Step 1: Locate AnnouncementRequested subscription**
 
-Open `jarvis/ui/web/server.py`. Find where `AnnouncementRequested` events are subscribed and forwarded to the chat WebSocket (likely a `_on_announcement` handler near the WebSocket route).
+Open `nexus/ui/web/server.py`. Find where `AnnouncementRequested` events are subscribed and forwarded to the chat WebSocket (likely a `_on_announcement` handler near the WebSocket route).
 
 - [ ] **Step 2: Modify the handler**
 
@@ -3355,7 +3355,7 @@ The existing serialization probably emits `{"type": "announcement", "text": "...
 
 ```python
 async def _on_announcement(event: AnnouncementRequested) -> None:
-    role = "preamble" if event.kind == "preamble" else "jarvis"
+    role = "preamble" if event.kind == "preamble" else "nexus"
     payload = {"type": "chat_message", "role": role, "text": event.text}
     await _broadcast_to_chat_clients(payload)
 ```
@@ -3378,14 +3378,14 @@ Adapt to whatever WS-testing pattern the repo uses; if none, just add a unit tes
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/server.py tests/integration/test_ws_preamble_forward.py
+git add nexus/ui/web/server.py tests/integration/test_ws_preamble_forward.py
 git commit -m "$(cat <<'EOF'
 feat(ui): forward kind=preamble announcements to WebSocket as new role
 
 The chat WebSocket now distinguishes preamble (pre-thinking ack)
-messages from regular jarvis responses via the role field. Frontend
+messages from regular nexus responses via the role field. Frontend
 uses this to render preamble bubbles with muted styling. Backwards-
-compat: events without kind continue to map to role="jarvis".
+compat: events without kind continue to map to role="nexus".
 
 Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 EOF
@@ -3397,14 +3397,14 @@ EOF
 #### Task 6.2: Frontend message-type extension
 
 **Files:**
-- Modify: `jarvis/ui/web/frontend/src/types/messages.ts`
-- Modify: `jarvis/ui/web/frontend/src/views/ChatView.tsx`
+- Modify: `nexus/ui/web/frontend/src/types/messages.ts`
+- Modify: `nexus/ui/web/frontend/src/views/ChatView.tsx`
 
 - [ ] **Step 1: Extend the MessageRole type**
 
 ```typescript
-// jarvis/ui/web/frontend/src/types/messages.ts
-export type MessageRole = "user" | "jarvis" | "preamble";
+// nexus/ui/web/frontend/src/types/messages.ts
+export type MessageRole = "user" | "nexus" | "preamble";
 
 export interface ChatMessage {
   id: string;
@@ -3444,7 +3444,7 @@ Adjust class names to match the existing Tailwind / shadcn vocabulary used in yo
 - [ ] **Step 3: Type-check frontend**
 
 ```powershell
-cd jarvis/ui/web/frontend
+cd nexus/ui/web/frontend
 npm run build
 ```
 
@@ -3453,11 +3453,11 @@ Expected: builds without TypeScript errors.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add jarvis/ui/web/frontend/src/types/messages.ts jarvis/ui/web/frontend/src/views/ChatView.tsx
+git add nexus/ui/web/frontend/src/types/messages.ts nexus/ui/web/frontend/src/views/ChatView.tsx
 git commit -m "$(cat <<'EOF'
 feat(ui): render preamble messages as muted italic bubbles with 'ack' chip
 
-Frontend now distinguishes the Pre-Thinking-Ack from regular Jarvis
+Frontend now distinguishes the Pre-Thinking-Ack from regular Nexus
 replies. Preamble bubbles are visually subordinate (smaller, italic,
 muted bg) and carry a tiny 'ack' chip so the user can recognise the
 two-message pattern (ack → final answer).
@@ -3472,11 +3472,11 @@ EOF
 #### Task 6.3: Setup-Wizard step
 
 **Files:**
-- Modify: `jarvis/setup/wizard.py`
+- Modify: `nexus/setup/wizard.py`
 
 - [ ] **Step 1: Add a wizard step**
 
-Find the existing wizard flow in `jarvis/setup/wizard.py`. Add a step after the brain-provider step:
+Find the existing wizard flow in `nexus/setup/wizard.py`. Add a step after the brain-provider step:
 
 ```python
 def _step_ack_brain_provider(state: WizardState) -> WizardState:
@@ -3498,7 +3498,7 @@ def _step_ack_brain_provider(state: WizardState) -> WizardState:
     choice = _prompt_choice(
         "Which fast LLM provider should be used for Pre-Thinking Acks? "
         "(Ack = the short sentence you hear before "
-        "Jarvis gives its actual answer.)",
+        "Nexus gives its actual answer.)",
         choices=available,
     )
 
@@ -3515,22 +3515,22 @@ Then in `_write_config`, persist these to `[ack_brain]`.
 - [ ] **Step 2: Smoke-test wizard step manually**
 
 ```powershell
-python -m jarvis --wizard
+python -m nexus --wizard
 ```
 
-Walk through the prompts; confirm the new ack_brain step appears and persists to `jarvis.toml`.
+Walk through the prompts; confirm the new ack_brain step appears and persists to `nexus.toml`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add jarvis/setup/wizard.py
+git add nexus/setup/wizard.py
 git commit -m "$(cat <<'EOF'
 feat(setup): add ack_brain provider step to wizard
 
 Lists only providers whose API key is already in the Windows
 Credential Manager (gemini / grok / openai) plus ollama (local, no
 key). User can pick 'skip' to leave the feature off. Persists to
-[ack_brain].provider in jarvis.toml.
+[ack_brain].provider in nexus.toml.
 
 Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 EOF
@@ -3566,14 +3566,14 @@ $Utterances = @{
         "Mach Spotify auf",
         "Wann wird Albel eingestellt?",  <!-- i18n-allow -->
         "Such mir Fluege nach Exampleville fuer morgen",  <!-- i18n-allow -->
-        "Hallo Jarvis",
+        "Hallo Nexus",
         "Sei still"
     )
     "en" = @(
         "Open Spotify",
         "When does Albel start?",
         "Find me flights to Exampleville for tomorrow",
-        "Hi Jarvis",
+        "Hi Nexus",
         "Be quiet"
     )
 }
@@ -3647,8 +3647,8 @@ EOF
 # Pre-Thinking Acknowledgment (Flash-Brain)
 
 A small, fast LLM that says a short context-aware confirmation sentence
-the moment you finish speaking — before Jarvis runs the main brain or
-any tools. This makes Jarvis feel responsive on heavy tasks (research,
+the moment you finish speaking — before Nexus runs the main brain or
+any tools. This makes Nexus feel responsive on heavy tasks (research,
 file edits, OpenClaw spawns) instead of leaving you in silence.
 
 ## How it works
@@ -3657,12 +3657,12 @@ file edits, OpenClaw spawns) instead of leaving you in silence.
 2. Two LLM calls fire in parallel:
    - The **Router-Brain** decides which tool to call.
    - The **Flash-Brain** generates a one-sentence acknowledgment.
-3. The acknowledgment plays through the same TTS voice as Jarvis's main
+3. The acknowledgment plays through the same TTS voice as Nexus's main
    reply. The main reply follows when the tool / brain finishes.
 
 ## Configuration
 
-Open `jarvis.toml`. The feature lives under `[ack_brain]`:
+Open `nexus.toml`. The feature lives under `[ack_brain]`:
 
 ```toml
 [ack_brain]
@@ -3671,23 +3671,23 @@ provider = "gemini"     # or "grok", "openai", "ollama"
 timeout_ms = 1500
 ```
 
-After changing `provider`, restart Jarvis. Per-provider model and API
+After changing `provider`, restart Nexus. Per-provider model and API
 key settings live under `[ack_brain.providers.<provider>]`.
 
 ## Troubleshooting
 
 - **No preamble plays:** Check `[ack_brain].enabled = true`. Check the
-  provider's API key is in Windows Credential Manager (`personal-jarvis`
+  provider's API key is in Windows Credential Manager (`personal-nexus`
   service, secret name matches `api_key_secret`).
 - **Preamble sounds wrong:** The persona prompt lives in
-  `jarvis/brain/ack_brain/persona_prompt.py`. Tonality changes happen
+  `nexus/brain/ack_brain/persona_prompt.py`. Tonality changes happen
   there, not in config.
 - **Latency too high:** Switch provider in config or shorten
   `timeout_ms` (default 1500). Local Ollama is fastest on a GPU.
 
 ## Disable the feature
 
-Set `[ack_brain].enabled = false` in `jarvis.toml` and restart. Jarvis
+Set `[ack_brain].enabled = false` in `nexus.toml` and restart. Nexus
 falls back to silent before each tool call, same as before this feature
 existed.
 ```
@@ -3697,7 +3697,7 @@ existed.
 Append to the appropriate section in `CLAUDE.md` (e.g. under "Phasen 0-5" or in the architecture overview):
 
 ```markdown
-- **Pre-Thinking-Ack (2026-05-11)** — Provider-pluggable Flash-Brain ([`jarvis/brain/ack_brain/`](jarvis/brain/ack_brain/)) runs in parallel with the Router-Brain and emits a butler-style preamble before the main reply. User doc: [`docs/ack-brain.md`](docs/ack-brain.md). Spec: [`docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md`](docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md). Default disabled; enable via `[ack_brain].enabled = true`.
+- **Pre-Thinking-Ack (2026-05-11)** — Provider-pluggable Flash-Brain ([`nexus/brain/ack_brain/`](nexus/brain/ack_brain/)) runs in parallel with the Router-Brain and emits a butler-style preamble before the main reply. User doc: [`docs/ack-brain.md`](docs/ack-brain.md). Spec: [`docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md`](docs/superpowers/specs/2026-05-11-pre-thinking-ack-flash-brain-design.md). Default disabled; enable via `[ack_brain].enabled = true`.
 ```
 
 - [ ] **Step 3: Commit**
@@ -3719,13 +3719,13 @@ EOF
 
 ### Acceptance Criteria — Stage 6
 
-- [ ] `npm run build` in `jarvis/ui/web/frontend` succeeds without TS errors
-- [ ] `python -m jarvis --wizard` shows the new ack_brain step
-- [ ] `scripts/smoke-test-ack.ps1` exists and runs against a live Jarvis instance
+- [ ] `npm run build` in `nexus/ui/web/frontend` succeeds without TS errors
+- [ ] `python -m nexus --wizard` shows the new ack_brain step
+- [ ] `scripts/smoke-test-ack.ps1` exists and runs against a live Nexus instance
 - [ ] `docs/ack-brain.md` exists and is referenced in CLAUDE.md
 - [ ] Five commits
 - [ ] Full repo test suite: `pytest tests/ -v` → no new regressions
-- [ ] Manual smoke run: enabling `[ack_brain].enabled = true` in `jarvis.toml`, restarting Jarvis, saying "Wann wird Albel eingestellt?" produces audible "Lass mich kurz nachschauen." within ~1 second, followed by the main reply <!-- i18n-allow -->
+- [ ] Manual smoke run: enabling `[ack_brain].enabled = true` in `nexus.toml`, restarting Nexus, saying "Wann wird Albel eingestellt?" produces audible "Lass mich kurz nachschauen." within ~1 second, followed by the main reply <!-- i18n-allow -->
 
 ### Ready-to-paste prompt for Stage 6
 
@@ -3739,20 +3739,20 @@ Required reading:
 2. docs/superpowers/plans/2026-05-11-pre-thinking-ack-flash-brain-impl-plan.md
    — Section "Stage 6"
 3. CLAUDE.md — desktop app & channels
-4. jarvis/ui/web/server.py (existing _on_announcement WS forwarding)
-5. jarvis/setup/wizard.py (existing wizard step pattern)
+4. nexus/ui/web/server.py (existing _on_announcement WS forwarding)
+5. nexus/setup/wizard.py (existing wizard step pattern)
 
 Pre-condition: Stages 1–5 are committed AND the backend path works
 (test_ack_flow.py green). If not, STOP.
 
 Scope:
-- jarvis/ui/web/server.py: forward AnnouncementRequested.kind="preamble"
+- nexus/ui/web/server.py: forward AnnouncementRequested.kind="preamble"
   as a new WebSocket role
-- jarvis/ui/web/frontend/src/types/messages.ts: MessageRole = "user" |
-  "jarvis" | "preamble"
-- jarvis/ui/web/frontend/src/views/ChatView.tsx: render the preamble
+- nexus/ui/web/frontend/src/types/messages.ts: MessageRole = "user" |
+  "nexus" | "preamble"
+- nexus/ui/web/frontend/src/views/ChatView.tsx: render the preamble
   bubble (italic, muted, "ack" chip)
-- jarvis/setup/wizard.py: provider-selection step for ack_brain
+- nexus/setup/wizard.py: provider-selection step for ack_brain
 - scripts/smoke-test-ack.ps1: 5 utterances per language + 5 manual checks
 - docs/ack-brain.md: user-facing one-pager
 - CLAUDE.md: one line of reference under the phases section
@@ -3764,8 +3764,8 @@ What you do NOT do:
 - NO new providers
 
 Manual final smoke test (acceptance):
-1. jarvis.toml: set [ack_brain].enabled = true, choose a provider
-2. Restart sequence: pip install -e . --no-deps, then restart Jarvis
+1. nexus.toml: set [ack_brain].enabled = true, choose a provider
+2. Restart sequence: pip install -e . --no-deps, then restart Nexus
 3. Say "Wann wird Albel eingestellt?"  <!-- i18n-allow -->
 4. Audio within 1 second: "Lass mich kurz nachschauen."  <!-- i18n-allow -->
 5. Audio afterward: the main reply from the brain
@@ -3773,8 +3773,8 @@ Manual final smoke test (acceptance):
 7. Voice control "Sei still" produces no preamble audio  <!-- i18n-allow -->
 
 Acceptance criteria:
-1. cd jarvis/ui/web/frontend && npm run build → no TS errors
-2. python -m jarvis --wizard → the new ack_brain step appears
+1. cd nexus/ui/web/frontend && npm run build → no TS errors
+2. python -m nexus --wizard → the new ack_brain step appears
 3. scripts/smoke-test-ack.ps1 exists
 4. docs/ack-brain.md exists + CLAUDE.md references it
 5. Five commits
@@ -3796,4 +3796,4 @@ After all six stages are committed:
 - [ ] No `"Subagent"` / `"Worker"` / `"Sir"` / `"Sehr wohl"` audible in any test
 - [ ] Voice-control utterances produce zero preamble audio
 - [ ] Switching `[ack_brain].provider` between `gemini` / `grok` / `openai` / `ollama` and restarting → next utterance uses the new provider
-- [ ] `python -c "import jarvis; print(jarvis.__file__)"` points to the repo (no stale-clone editable-install pin per BUG-006 / BUG-014)
+- [ ] `python -c "import nexus; print(nexus.__file__)"` points to the repo (no stale-clone editable-install pin per BUG-006 / BUG-014)

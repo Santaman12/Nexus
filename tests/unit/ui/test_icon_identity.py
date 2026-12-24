@@ -1,4 +1,4 @@
-"""Taskbar identity (name) tests for ``jarvis.ui.icon_utils``.
+"""Taskbar identity (name) tests for ``nexus.ui.icon_utils``.
 
 The taskbar *icon* was already fixed (class-icon override). This covers the
 independent *name* layer. Setting the AppUserModelID only groups the taskbar
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.ui.icon_utils import (
+from nexus.ui.icon_utils import (
     APP_DISPLAY_NAME,
     APP_USER_MODEL_ID,
     START_MENU_SHORTCUT_NAME,
@@ -65,7 +65,7 @@ def _delete_test_key() -> None:
 # all resolve the icon through ``project_icon_path()``. If that returns a path
 # that does not exist, ALL of them silently fall back to the ``pythonw.exe``
 # Python logo — the "taskbar shows Python on a fresh machine" report. The icon
-# used to live ONLY at ``<repo-root>/assets/icons/jarvis.ico`` (found via
+# used to live ONLY at ``<repo-root>/assets/icons/nexus.ico`` (found via
 # ``parents[2]``), which resolves only for a run from the project folder; a real
 # ``pip install`` relocates the package to ``site-packages`` where that repo-root
 # ``assets/`` is absent. The fix bundles the icon inside the package. These
@@ -86,12 +86,12 @@ def test_project_icon_path_always_exists() -> None:
 
 def test_project_icon_path_prefers_bundled_in_package_copy() -> None:
     """The primary resolution is the in-package copy, so it ships with any install."""
-    from jarvis.assets import bundled_app_icon
+    from nexus.assets import bundled_app_icon
 
     bundled = bundled_app_icon()
     assert bundled is not None and bundled.is_file()
-    # The in-package copy lives under jarvis/assets/icons/, NOT the repo root.
-    assert bundled.as_posix().endswith("jarvis/assets/icons/jarvis.ico")
+    # The in-package copy lives under nexus/assets/icons/, NOT the repo root.
+    assert bundled.as_posix().endswith("nexus/assets/icons/nexus.ico")
     # project_icon_path() returns exactly that bundled copy when present.
     assert project_icon_path() == bundled
 
@@ -99,21 +99,21 @@ def test_project_icon_path_prefers_bundled_in_package_copy() -> None:
 def test_bundled_icon_is_byte_identical_to_repo_root_copy() -> None:
     """Drift guard: the packaged icon must match the build-tool repo-root copy.
 
-    The repo-root ``assets/icons/jarvis.ico`` is still referenced by the
+    The repo-root ``assets/icons/nexus.ico`` is still referenced by the
     PyInstaller spec and ``scripts/install_shortcuts.py``. Keeping the two copies
     byte-identical means updating the brand icon in one place without the runtime
     and the installer drifting apart. If this fails, re-copy the repo-root icon
-    into ``jarvis/assets/icons/``.
+    into ``nexus/assets/icons/``.
     """
-    repo_root = Path(__file__).resolve().parents[3] / "assets" / "icons" / "jarvis.ico"
+    repo_root = Path(__file__).resolve().parents[3] / "assets" / "icons" / "nexus.ico"
     if not repo_root.is_file():
         pytest.skip("repo-root icon copy absent (slim checkout)")
-    from jarvis.assets import bundled_app_icon
+    from nexus.assets import bundled_app_icon
 
     bundled = bundled_app_icon()
     assert bundled is not None
     assert bundled.read_bytes() == repo_root.read_bytes(), (
-        "jarvis/assets/icons/jarvis.ico drifted from assets/icons/jarvis.ico — "
+        "nexus/assets/icons/nexus.ico drifted from assets/icons/nexus.ico — "
         "re-copy the repo-root icon into the package"
     )
 
@@ -122,7 +122,7 @@ def test_bundled_ico_carries_taskbar_sizes() -> None:
     """A 16-px-only ICO looks like a blur in the taskbar and Start menu."""
     from PIL import Image
 
-    from jarvis.assets import bundled_app_icon
+    from nexus.assets import bundled_app_icon
 
     ico = bundled_app_icon()
     assert ico is not None and ico.is_file()
@@ -136,7 +136,7 @@ def test_bundled_app_icon_png_is_white_rounded_tile() -> None:
     """Desktop PNG is original Gigi on a white squircle, corners transparent."""
     from PIL import Image
 
-    from jarvis.assets import bundled_app_icon_png
+    from nexus.assets import bundled_app_icon_png
 
     png = bundled_app_icon_png()
     assert png is not None and png.is_file()
@@ -155,15 +155,15 @@ def test_bundled_app_icon_png_exists_for_linux() -> None:
     on every OS / CI runner. Without it the Linux autostart/menu entry — and the
     running window's taskbar button — falls back to the generic python3 icon.
     """
-    from jarvis.assets import bundled_app_icon_png
+    from nexus.assets import bundled_app_icon_png
 
     png = bundled_app_icon_png()
     assert png is not None and png.is_file()
-    assert png.as_posix().endswith("jarvis/assets/icons/jarvis.png")
+    assert png.as_posix().endswith("nexus/assets/icons/nexus.png")
 
 
-def test_app_display_name_is_personal_jarvis() -> None:
-    assert APP_DISPLAY_NAME == "Personal Jarvis"
+def test_app_display_name_is_personal_nexus() -> None:
+    assert APP_DISPLAY_NAME == "Personal Nexus"
     # The grouping key itself stays the stable PascalCase AUMID.
     assert APP_USER_MODEL_ID == "PersonalJarvis.PersonalJarvis"
 
@@ -181,12 +181,12 @@ def test_register_aumid_writes_display_name_to_hkcu() -> None:
     _delete_test_key()
     try:
         ok = register_windows_app_user_model_id(
-            _TEST_AUMID, display_name="Personal Jarvis"
+            _TEST_AUMID, display_name="Personal Nexus"
         )
         assert ok is True
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _TEST_SUBKEY) as key:
             value, vtype = winreg.QueryValueEx(key, "DisplayName")
-        assert value == "Personal Jarvis"
+        assert value == "Personal Nexus"
         assert vtype == winreg.REG_SZ
     finally:
         _delete_test_key()
@@ -197,10 +197,10 @@ def test_register_aumid_writes_icon_resource_when_given() -> None:
     import winreg
 
     _delete_test_key()
-    ico = Path(r"C:\fake\jarvis.ico")
+    ico = Path(r"C:\fake\nexus.ico")
     try:
         ok = register_windows_app_user_model_id(
-            _TEST_AUMID, display_name="Personal Jarvis", icon_path=ico
+            _TEST_AUMID, display_name="Personal Nexus", icon_path=ico
         )
         assert ok is True
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _TEST_SUBKEY) as key:
@@ -235,9 +235,9 @@ def test_register_aumid_is_idempotent() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_start_menu_shortcut_name_is_personal_jarvis() -> None:
+def test_start_menu_shortcut_name_is_personal_nexus() -> None:
     # The .lnk *file name* (sans suffix) is what the taskbar shows as the name.
-    assert START_MENU_SHORTCUT_NAME == "Personal Jarvis.lnk"
+    assert START_MENU_SHORTCUT_NAME == "Personal Nexus.lnk"
 
 
 def test_ensure_start_menu_shortcut_noop_off_windows() -> None:

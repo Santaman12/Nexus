@@ -1,13 +1,13 @@
 """Idle-timeout must not hang up while a Computer-Use mission is running.
 
-Live failure 2026-06-10 20:46 (data/jarvis_desktop.log): the user dispatched
+Live failure 2026-06-10 20:46 (data/nexus_desktop.log): the user dispatched
 "open Chrome and find news on X" as a CU mission; 40 s later the voice
 session's idle timeout fired ("⏲ Idle-Timeout — lege auf.") because the user
 naturally said nothing while watching the agent work. The mission kept
 clicking invisibly for two more minutes (orb gone, session closed) and
 finally spoke its failure announcement into a dead session.
 
-The session already knows how to stay open for Jarvis-Agent spawns
+The session already knows how to stay open for Nexus-Agent spawns
 (``_live_spawn_watchdogs``); these tests pin the same courtesy for live
 Computer-Use missions via ``cu_mission_active()`` /
 ``SpeechPipeline._background_mission_in_flight``.
@@ -19,13 +19,13 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.protocols import AudioChunk
-from jarvis.harness.computer_use_context import (
+from nexus.core.bus import EventBus
+from nexus.core.protocols import AudioChunk
+from nexus.harness.computer_use_context import (
     cu_mission_active,
     register_active_cu_token,
 )
-from jarvis.speech.pipeline import SpeechPipeline
+from nexus.speech.pipeline import SpeechPipeline
 
 
 @dataclass
@@ -110,8 +110,8 @@ async def test_active_session_survives_idle_windows_while_cu_runs(
     window hangs up with the normal idle reason."""
     import asyncio
 
-    from jarvis.sessions.constants import HANGUP_IDLE_TIMEOUT
-    from jarvis.speech import pipeline as pipeline_mod
+    from nexus.sessions.constants import HANGUP_IDLE_TIMEOUT
+    from nexus.speech import pipeline as pipeline_mod
 
     pipe = _pipeline(EventBus())
     pipe._idle_timeout_s = 0.05  # tiny idle window so the test is fast
@@ -162,7 +162,7 @@ async def test_finish_after_response_stays_listening_during_cu_mission() -> None
     semantically complete — the pipeline must stay LISTENING so the
     progress/failure announcements land in a live session (and the idle
     branch in ``_active_session`` uses the same probe to not hang up)."""
-    from jarvis.speech.pipeline import TurnTakingState
+    from nexus.speech.pipeline import TurnTakingState
 
     pipe = _pipeline(EventBus())
     pipe._continue_listening_after_response = False  # single-turn mode
@@ -188,7 +188,7 @@ async def test_session_survives_idle_window_after_mission_readback(
     session must NOT hang up on the stale idle window armed mid-mission.
 
     Live failure 2026-06-18 08:52 (session b55afd02): a CU mission failed at
-    08:52:02, Jarvis spoke 'Das am Bildschirm hat nicht geklappt …', and the
+    08:52:02, Nexus spoke 'Das am Bildschirm hat nicht geklappt …', and the
     idle window armed at the previous 08:51:48 boundary expired at 08:52:18 and
     hung up with ``idle_timeout`` ~10 s after the user heard the failure — no
     hangup command was ever given. The readback is delivered via
@@ -198,9 +198,9 @@ async def test_session_survives_idle_window_after_mission_readback(
     """
     import asyncio
 
-    from jarvis.core.events import AnnouncementRequested
-    from jarvis.sessions.constants import HANGUP_IDLE_TIMEOUT
-    from jarvis.speech import pipeline as pipeline_mod
+    from nexus.core.events import AnnouncementRequested
+    from nexus.sessions.constants import HANGUP_IDLE_TIMEOUT
+    from nexus.speech import pipeline as pipeline_mod
 
     pipe = _pipeline(EventBus())
     pipe._idle_timeout_s = 0.05          # tiny idle window so the test is fast

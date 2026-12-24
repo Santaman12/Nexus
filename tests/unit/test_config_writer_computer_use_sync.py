@@ -7,9 +7,9 @@ a UI switch that writes only the TOML would be rolled back by the drift-guard
 within 5 minutes — exactly the bug class that hit ``brain.primary`` before it
 became 3-layer. The switch must therefore write ALL THREE layers:
 
-  1. ``jarvis.toml`` ``[brain.computer_use] provider``               (TOML)
+  1. ``nexus.toml`` ``[brain.computer_use] provider``               (TOML)
   2. ``scripts/config-soll.json`` ``brain.computer_use.provider``    (drift-soll)  # i18n-allow
-  3. ``JARVIS__BRAIN__COMPUTER_USE__PROVIDER`` User-scope ENV var    (boot override)
+  3. ``NEXUS__BRAIN__COMPUTER_USE__PROVIDER`` User-scope ENV var    (boot override)
 
 Layers 2 + 3 are best-effort (cloud-first): graceful no-op on a headless VPS,
 never raise out of ``set_computer_use_provider``, never break the TOML write.
@@ -25,15 +25,15 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.core import config_writer
+from nexus.core import config_writer
 
 
 @pytest.fixture
 def sample_toml(tmp_path: Path) -> Path:
-    p = tmp_path / "jarvis.toml"
+    p = tmp_path / "nexus.toml"
     p.write_text(
         """\
-# Personal Jarvis config
+# Personal Nexus config
 [brain]
 primary = "gemini"
 
@@ -88,7 +88,7 @@ def test_writes_all_three_layers(
     assert soll["brain.computer_use"]["provider"] == "openai"  # i18n-allow
 
     # Layer 3: ENV var.
-    assert env_calls == [("JARVIS__BRAIN__COMPUTER_USE__PROVIDER", "openai")]
+    assert env_calls == [("NEXUS__BRAIN__COMPUTER_USE__PROVIDER", "openai")]
 
 
 def test_toml_preserves_sibling_brain_primary(
@@ -124,7 +124,7 @@ def test_creates_computer_use_block_if_missing(
     tmp_path: Path, sample_soll: Path, monkeypatch: pytest.MonkeyPatch  # i18n-allow
 ) -> None:
     """A TOML with [brain] but no [brain.computer_use] gets the block created."""
-    toml = tmp_path / "jarvis.toml"
+    toml = tmp_path / "nexus.toml"
     toml.write_text('[brain]\nprimary = "gemini"\n', encoding="utf-8")
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var", lambda name, value: None)
@@ -170,10 +170,10 @@ def test_updates_live_os_environ(
 ) -> None:
     monkeypatch.setattr(config_writer, "_config_soll_path", lambda: sample_soll)  # i18n-allow
     monkeypatch.setattr(config_writer, "_set_user_env_var_winreg", lambda name, value: None)
-    monkeypatch.delenv("JARVIS__BRAIN__COMPUTER_USE__PROVIDER", raising=False)
+    monkeypatch.delenv("NEXUS__BRAIN__COMPUTER_USE__PROVIDER", raising=False)
 
     config_writer.set_computer_use_provider("openai", path=sample_toml)
 
     import os
 
-    assert os.environ.get("JARVIS__BRAIN__COMPUTER_USE__PROVIDER") == "openai"
+    assert os.environ.get("NEXUS__BRAIN__COMPUTER_USE__PROVIDER") == "openai"

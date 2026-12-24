@@ -2,7 +2,7 @@
 force-spawn heuristic, keeps run-skill visible on smalltalk turns, and steers
 the brain via a deterministic hint.
 
-Root-cause fix for "Jarvis never calls a skill": action-verb utterances like
+Root-cause fix for "Nexus never calls a skill": action-verb utterances like
 "starte die Morgenroutine" used to be force-spawned to a worker before the
 brain ever saw the AVAILABLE SKILLS section.
 
@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from jarvis.brain.manager import BrainManager
-from jarvis.core.bus import EventBus
-from jarvis.core.config import JarvisConfig
-from jarvis.core.protocols import BrainMessage, ToolResult
-from jarvis.skills.registry import SkillRegistry
-from jarvis.skills.skill_context import SkillContext, set_skill_context
+from nexus.brain.manager import BrainManager
+from nexus.core.bus import EventBus
+from nexus.core.config import NexusConfig
+from nexus.core.protocols import BrainMessage, ToolResult
+from nexus.skills.registry import SkillRegistry
+from nexus.skills.skill_context import SkillContext, set_skill_context
 
 
 class _FakeSpawnTool:
@@ -87,7 +87,7 @@ def _write_skill(root: Path, name: str, pattern: str) -> None:
 
 def _make_manager(mode: str = "permissive") -> BrainManager:
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = mode
     return BrainManager(
         config=config,
@@ -239,7 +239,7 @@ def test_turn_hint_none_without_match() -> None:
 
 def test_explicit_spawn_trigger_beats_skill_match(tmp_path: Path) -> None:
     """AD-S9: when the user explicitly names the execution vehicle
-    ("Sub-Agent", "Jarvis-Agent", "spawne", "deep dive", …), the force-spawn wins
+    ("Sub-Agent", "Nexus-Agent", "spawne", "deep dive", …), the force-spawn wins
     over a topical skill match. Live bug 2026-06-10 14:34: "spawne einen
     Sub-Agent … Gmail …" matched the gmail pairing skill, AD-S3 disarmed
     force-spawn, the turn ran inline and died mute — no mission, no ACK,
@@ -328,7 +328,7 @@ async def test_generate_drops_skill_match_on_explicit_spawn_trigger(
     set_skill_context(SkillContext(registry=registry, runner=_StubRunner()))  # type: ignore[arg-type]
     executor = _RecordingExecutor()
     m = _SpawnPathProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=executor,  # type: ignore[arg-type]
@@ -354,7 +354,7 @@ async def test_realtime_history_keeps_plugin_skill_on_referential_follow_up(
     )
     executor = _RecordingExecutor()
     manager = _SpawnPathProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=executor,  # type: ignore[arg-type]
@@ -395,7 +395,7 @@ async def test_realtime_follow_up_preserves_anchored_plugin_skill(
         SkillContext(registry=registry, runner=_StubRunner())  # type: ignore[arg-type]
     )
     manager = _SpawnPathProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -431,7 +431,7 @@ async def test_spawn_decline_or_feature_discussion_keeps_contextual_skill(
 ) -> None:
     _seed_plugin_skill(tmp_path, "plugin-gmail", "(gmail)")
     manager = _SpawnPathProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -456,7 +456,7 @@ async def test_spawn_decline_or_feature_discussion_keeps_contextual_skill(
 async def test_explicit_spawn_still_overrides_contextual_skill(tmp_path: Path) -> None:
     _seed_plugin_skill(tmp_path, "plugin-gmail", "(gmail)")
     manager = _SpawnPathProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -489,7 +489,7 @@ async def test_concurrent_realtime_turns_keep_skill_state_task_local(
         SkillContext(registry=registry, runner=_StubRunner())  # type: ignore[arg-type]
     )
     manager = _ConcurrentSkillProbeManager(
-        config=JarvisConfig(),
+        config=NexusConfig(),
         bus=EventBus(),
         tools={"spawn_worker": _FakeSpawnTool(), "run-skill": _FakeRunSkillTool()},
         tool_executor=_RecordingExecutor(),  # type: ignore[arg-type]
@@ -514,7 +514,7 @@ async def test_concurrent_realtime_turns_keep_skill_state_task_local(
 
 async def test_realtime_history_keeps_cardless_namespaced_tool_inline() -> None:
     """A cardless plugin/MCP remains visible and cannot be replaced by a mission."""
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     executor = _RecordingExecutor()
     manager = _SpawnPathProbeManager(
@@ -602,7 +602,7 @@ class _OrderProbeManager(BrainManager):
 
 def _make_probe_manager() -> _OrderProbeManager:
     executor = _RecordingExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     return _OrderProbeManager(
         config=config,
@@ -757,7 +757,7 @@ async def test_open_discord_e2e_dispatches_computer_use_not_refusal(
 ) -> None:
     _seed_plugin_skill(tmp_path, "plugin-discord", "(discord)")
     executor = _HarnessDispatchExecutor()
-    config = JarvisConfig()
+    config = NexusConfig()
     config.brain.routing.force_spawn_mode = "permissive"
     m = BrainManager(
         config=config,
@@ -792,7 +792,7 @@ async def test_open_discord_e2e_dispatches_computer_use_not_refusal(
 
 import pytest as _pytest  # noqa: E402
 
-from jarvis.brain.manager import _is_definitional_question_about  # noqa: E402
+from nexus.brain.manager import _is_definitional_question_about  # noqa: E402
 
 
 @_pytest.mark.parametrize(

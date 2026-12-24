@@ -13,22 +13,22 @@ from __future__ import annotations
 
 import pytest
 
-from jarvis.core.bus import EventBus
-from jarvis.core.events import (
+from nexus.core.bus import EventBus
+from nexus.core.events import (
     ListeningStarted,
     SpeechSpoken,
     TranscriptFinal,
     VoiceSessionEnded,
     VoiceSessionStarted,
 )
-from jarvis.core.protocols import Transcript
-from jarvis.sessions.constants import (
+from nexus.core.protocols import Transcript
+from nexus.sessions.constants import (
     SPOKEN_KIND_COMPLETION,
     SPOKEN_KIND_PROGRESS,
     SPOKEN_KIND_SUBAGENT,
 )
-from jarvis.sessions.recorder import SessionRecorder
-from jarvis.sessions.store import SessionStore
+from nexus.sessions.recorder import SessionRecorder
+from nexus.sessions.store import SessionStore
 
 
 def _final(text: str, lang: str = "de") -> TranscriptFinal:
@@ -90,7 +90,7 @@ async def test_completion_readback_after_hangup_is_recorded(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_subagent_readback_after_hangup_is_recorded(tmp_path) -> None:
     """A ``subagent`` readback is the attributed sibling of ``completion`` — it
-    must also attach to the just-ended session, else the 'Jarvis Sub-Agent /
+    must also attach to the just-ended session, else the 'Nexus Sub-Agent /
     Output' track would be empty for a post-hangup mission result."""
     store = SessionStore(tmp_path / "sessions.db")
     store.open()

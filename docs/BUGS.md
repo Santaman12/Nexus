@@ -966,7 +966,7 @@ perspective, the running app was advertising itself as plain Python.
 The launcher already does the standard Win32 dance for the **main
 pywebview window** (`nexus/ui/desktop_app.py`):
 
-- `SetCurrentProcessExplicitAppUserModelID("PersonalJarvis.PersonalJarvis")`
+- `SetCurrentProcessExplicitAppUserModelID("PersonalNexus.PersonalNexus")`
   before `webview.create_window`.
 - `set_window_icon_by_title("Personal Nexus", nexus.ico)` from the
   `_inject_token` hook **and** from a 5-second polling thread that
@@ -1114,7 +1114,7 @@ title and not the icon — for a grouped/pinned button it is resolved
 from the AUMID's **registered `DisplayName`**.
 
 `SetCurrentProcessExplicitAppUserModelID` only sets the grouping *key*;
-the AUMID `PersonalJarvis.PersonalJarvis` was never **registered** under
+the AUMID `PersonalNexus.PersonalNexus` was never **registered** under
 `HKCU\Software\Classes\AppUserModelId\<AUMID>`, so the shell fell back to
 the launching process's `FileDescription` — `pythonw.exe` → "Python".
 
@@ -1165,7 +1165,7 @@ to the process `FileDescription` → "Python".
 **Fix (`nexus/ui/icon_utils.py`):** new `ensure_start_menu_shortcut()` creates
 and maintains `…\Start Menu\Programs\Personal Nexus.lnk`, targeting
 `pythonw -m nexus.ui.web.launcher`, icon `nexus.ico`, with the
-`PersonalJarvis.PersonalJarvis` AUMID embedded via `IPropertyStore`. It is
+`PersonalNexus.PersonalNexus` AUMID embedded via `IPropertyStore`. It is
 folded into `ensure_windows_app_identity()` (called by every window-spawning
 process before the first window appears), is idempotent (an existing shortcut
 already carrying the AUMID is left alone), Windows-only, best-effort. The HKCU
@@ -1175,7 +1175,7 @@ its docstrings no longer claim it names the taskbar.
 **Proof (live, end-to-end):** the AUMID-matched shortcut was deleted, the app
 restarted, and the running button's UIA `Name` went `'Python · 1 active window'`
 → `'Personal Nexus · 1 active window'`; the deleted shortcut was re-created by
-the code (AUMID read-back = `PersonalJarvis.PersonalJarvis`). An
+the code (AUMID read-back = `PersonalNexus.PersonalNexus`). An
 **already-grouped** button is *not* retroactively renamed — the shortcut must
 exist before the window's button is created, which is why the fix runs at
 process import and a restart is required. Covered by
@@ -1270,7 +1270,7 @@ window*:
 
 **Fix (works on every brandable install; graceful no-op otherwise).** At the ONE
 launcher chokepoint (`main()`, which every entry point funnels through) re-exec
-the launcher through `PersonalJarvis.exe` — a copy of the **base** `pythonw`
+the launcher through `PersonalNexus.exe` — a copy of the **base** `pythonw`
 (`sys.base_prefix`, the true window-owner) placed beside it (so it finds
 `pythonXX.dll` + the stdlib) with the mascot `.ico` stamped in via the Win32
 `*UpdateResource` API. The venv is re-attached in the child via
@@ -1285,7 +1285,7 @@ crash). `nexus/ui/icon_utils.py`: `ensure_branded_launcher_exe` +
 
 **Verified end-to-end on the Store-Python test box** by installing python.org
 3.13 + rebuilding the venv against it: launching via bare `pythonw -m
-nexus.ui.web.launcher` now re-execs to `PersonalJarvis.exe`, which OWNS the
+nexus.ui.web.launcher` now re-execs to `PersonalNexus.exe`, which OWNS the
 "Personal Nexus" window, and the live taskbar button is the Gigi ghost (captured
 screenshot), not the Python logo.
 
@@ -12702,7 +12702,7 @@ around a live restart (2026-08-25 10:52:56 and 16:06:21):
 1. The restart helper (`nexus.ui.relauncher`) spawned
    `python -m nexus.ui.web.launcher` and treated "that PID stayed alive for
    5 seconds" as proof the app came up. On Windows the launcher immediately
-   re-execs through `PersonalJarvis.exe` (taskbar branding) and the python
+   re-execs through `PersonalNexus.exe` (taskbar branding) and the python
    PID exits in ~40 ms. The helper read that as a bounce off the
    single-instance lock and spawned two more copies. Three branded processes
    then raced: the first still booting (lock taken, no window yet), the
@@ -15587,7 +15587,7 @@ PyInstaller's own reader):
 
 1. **Identity.** `SystemPermissionPort` accepted exactly one bundle id,
    `com.personal-nexus.desktop`, the managed local bundle. The `.dmg` build
-   (`nexus.spec`) has its own id, `ai.personaljarvis.desktop` — deliberately
+   (`nexus.spec`) has its own id, `ai.personalnexus.desktop` — deliberately
    different, because BUG-218 keeps the managed installer from rebuilding over
    it. Run against the port with every grant present, the `.dmg` identity gave
    `stable=False`, all six features `identity_ready=False`,
@@ -15657,7 +15657,7 @@ image with the new `nexus.spec` and `desktop-macos` extra on both the Apple
 Silicon (`macos-15`) and the Intel (`macos-15-intel`) runner; on both,
 `check_frozen_macos_app.py` passed, and the smoke booted the frozen app twice and
 read its permission status from it: microphone `granted`, bundle id
-`ai.personaljarvis.desktop` — so AVFoundation loads inside the app and the
+`ai.personalnexus.desktop` — so AVFoundation loads inside the app and the
 published image's "unavailable" is gone. The `granted` itself reflects the hosted
 runner's setup, not a user's decision. A first dispatch on the commit before the
 booted-app check existed (run 36922688589, arm64 only, cancelled afterwards)

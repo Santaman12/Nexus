@@ -60,11 +60,11 @@ def test_start_menu_write_is_diverted_into_the_package_container(roots) -> None:
 
 
 def test_local_appdata_is_redirected_too(roots) -> None:
-    target = roots["local"] / "PersonalNexus" / "bin" / "PersonalJarvis.exe"
+    target = roots["local"] / "PersonalNexus" / "bin" / "PersonalNexus.exe"
 
     shadow = _shadow(target, roots)
 
-    assert shadow == roots["cache"] / "Local" / "PersonalNexus" / "bin" / ("PersonalJarvis.exe")
+    assert shadow == roots["cache"] / "Local" / "PersonalNexus" / "bin" / ("PersonalNexus.exe")
 
 
 def test_an_unpackaged_interpreter_redirects_nothing(roots) -> None:

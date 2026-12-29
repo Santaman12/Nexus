@@ -50,7 +50,7 @@ GUI_EXE_NAME = "PersonalNexus"
 CLI_EXE_NAME = "nexus"
 
 MACOS_APP_NAME = "Personal Nexus.app"
-MACOS_BUNDLE_IDENTIFIER = "ai.personaljarvis.desktop"
+MACOS_BUNDLE_IDENTIFIER = "ai.personalnexus.desktop"
 MACOS_MIN_SYSTEM_VERSION = "12.0"
 
 

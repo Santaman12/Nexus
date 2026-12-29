@@ -104,7 +104,7 @@ def _child_python() -> str:
     """The interpreter for the preview worker, beside the running executable.
 
     ``sys.executable`` in the desktop app is the venv's GUI entry point
-    (``PersonalJarvis.exe``), which cannot take ``-m`` — the real
+    (``PersonalNexus.exe``), which cannot take ``-m`` — the real
     ``python(.exe)`` lives in the same Scripts/bin directory.
     """
     exe = Path(sys.executable)

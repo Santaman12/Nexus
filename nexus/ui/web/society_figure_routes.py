@@ -87,7 +87,7 @@ def _extras(path: Path) -> dict[str, Any]:
         doc = tools.read_glb(path).doc
     except (ValueError, OSError):
         return {}
-    return (doc.get("asset", {}).get("extras") or {}).get("nexus_figure") or {}
+    return (doc.get("asset", {}).get("extras") or {}).get("jarvis_figure") or {}
 
 
 def _describe(path: Path) -> dict[str, Any]:

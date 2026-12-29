@@ -181,7 +181,7 @@ the `.lproj` strings before signing). `nexus permissions reset <permission>` mak
 macOS ask again. This is the designed behaviour; it has not been exercised on a real
 Mac yet (unverified). The
 downloaded app and the managed source-install app are separate apps to macOS
-(`ai.personaljarvis.desktop` and `com.personal-nexus.desktop`) and each keeps its
+(`ai.personalnexus.desktop` and `com.personal-nexus.desktop`) and each keeps its
 own grants.
 
 ### Linux

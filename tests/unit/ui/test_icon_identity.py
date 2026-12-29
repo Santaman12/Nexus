@@ -12,7 +12,7 @@ different surface that does NOT name the taskbar button.)
 
 The Windows tests use a throwaway AUMID and a throwaway ``programs_dir`` /
 delete the registry key afterwards, so they never touch the live
-``PersonalJarvis.PersonalJarvis`` registration or the real Start Menu.
+``PersonalNexus.PersonalNexus`` registration or the real Start Menu.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from nexus.ui.icon_utils import (
     register_windows_app_user_model_id,
 )
 
-_TEST_AUMID = "PersonalJarvis.Test.IconIdentity"
+_TEST_AUMID = "PersonalNexus.Test.IconIdentity"
 _TEST_SUBKEY = rf"Software\Classes\AppUserModelId\{_TEST_AUMID}"
 
 _PROPSTORE_IID = "{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"  # IID_IPropertyStore
@@ -165,7 +165,7 @@ def test_bundled_app_icon_png_exists_for_linux() -> None:
 def test_app_display_name_is_personal_nexus() -> None:
     assert APP_DISPLAY_NAME == "Personal Nexus"
     # The grouping key itself stays the stable PascalCase AUMID.
-    assert APP_USER_MODEL_ID == "PersonalJarvis.PersonalJarvis"
+    assert APP_USER_MODEL_ID == "PersonalNexus.PersonalNexus"
 
 
 def test_register_aumid_is_noop_off_windows() -> None:

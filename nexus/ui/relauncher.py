@@ -480,7 +480,7 @@ def _desktop_is_serving(
     """True when something is already accepting on this instance's admin port.
 
     Used to recognise a successful Windows branded hand-off: the python
-    launcher PID dies on purpose after spawning ``PersonalJarvis.exe``, and
+    launcher PID dies on purpose after spawning ``PersonalNexus.exe``, and
     the new window process is a different PID. A listening port is the
     honest "the app came back" signal.
     """
@@ -619,7 +619,7 @@ def _new_instance_settled(
       (macOS bundle, Linux, a python that did not re-exec).
     * The desktop admin port starts accepting — the Windows branded hand-off.
       ``python -m launcher`` (and even a branded spawn that still re-execs)
-      exits within a second after starting ``PersonalJarvis.exe``. Treating
+      exits within a second after starting ``PersonalNexus.exe``. Treating
       that exit as a bounce used to spawn two more copies that raced the
       first, and sometimes none of them kept the window (BUG-181).
 

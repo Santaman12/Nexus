@@ -160,7 +160,7 @@ def test_a_misheard_word_may_be_corrected_without_counting_as_a_loss() -> None:
     for raw, polished in (
         # A word cut short by the recognizer.
         ("Wieso legt die Javas Deskto App so extrem rum",  # i18n-allow: real transcript under test
-         "Wieso laggt die Nexus Desktop App so extrem rum?"),  # i18n-allow
+         "Wieso laggt die Jarvis Desktop App so extrem rum?"),  # i18n-allow
         # Two spoken words run together into one non-word.
         ("Ich haboogle Drive und so nicht mal offen",  # i18n-allow
          "Ich hab Google Drive und so nicht mal offen."),  # i18n-allow

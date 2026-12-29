@@ -2095,7 +2095,7 @@
       "name": "nexusctl",
       "display_name": "Nexus Control CLI",
       "description": "Control this running Nexus via its own CLI: switch the brain / sub-agent provider, read or change config, search the wiki, list missions / sessions / outputs, manage skills. Reads run free; destructive / recursive commands (dispatch, restart, delete, outbound, …) are blocked.",
-      "homepage": "https://github.com/PersonalJarvis/PersonalNexus",
+      "homepage": "https://github.com/PersonalJarvis/PersonalJarvis",
       "binary_name": "nexusctl",
       "check_command": [
         "nexusctl",
@@ -2109,7 +2109,7 @@
         "pip_package": "personal-nexus",
         "cargo_package": null,
         "script_url": null,
-        "manual_url": "https://github.com/PersonalJarvis/PersonalNexus",
+        "manual_url": "https://github.com/PersonalJarvis/PersonalJarvis",
         "recommended": "pip"
       },
       "auth": {

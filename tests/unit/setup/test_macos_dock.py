@@ -29,7 +29,7 @@ def _tile(url: str, bundle_id: str | None) -> dict:
 
 _SAFARI = _tile("file:///Applications/Safari.app/", "com.apple.Safari")
 _OURS = _tile("file:///Applications/Personal%20Nexus.app/", "com.personal-nexus.desktop")
-_DMG = _tile("file:///Applications/Personal%20Nexus.app/", "ai.personaljarvis.desktop")
+_DMG = _tile("file:///Applications/Personal%20Nexus.app/", "ai.personalnexus.desktop")
 
 
 class _Result:

@@ -174,7 +174,7 @@ def _foreign_bundle(root: Path) -> Path:
     """The notarized DMG build: same name, its own bundle id."""
     bundle = _bundle(root, marker="dmg-build")
     with (bundle / "Contents" / "Info.plist").open("wb") as stream:
-        plistlib.dump({"CFBundleIdentifier": "ai.personaljarvis.desktop"}, stream)
+        plistlib.dump({"CFBundleIdentifier": "ai.personalnexus.desktop"}, stream)
     return bundle
 
 

@@ -28,7 +28,7 @@ import pytest
 
 from nexus.ui import icon_utils
 
-_TEST_AUMID = "PersonalJarvis.Test.ShortcutTarget"
+_TEST_AUMID = "PersonalNexus.Test.ShortcutTarget"
 
 windows_only = pytest.mark.skipif(
     sys.platform != "win32", reason="Start-Menu shortcuts are Windows-only"
@@ -138,7 +138,7 @@ class TestShortcutTargetsOurOwnExe:
     likewise missing from the app list, while Obsidian and Discord, each aimed
     at its own .exe, are present.
 
-    So the shortcut has to point at OUR exe. The in-venv `PersonalJarvis.exe`
+    So the shortcut has to point at OUR exe. The in-venv `PersonalNexus.exe`
     is the one branded copy that needs no environment handed to it, which is
     exactly what a shortcut can't supply.
     """
@@ -146,7 +146,7 @@ class TestShortcutTargetsOurOwnExe:
     def test_prefers_a_self_contained_branded_exe(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        branded = tmp_path / "Scripts" / "PersonalJarvis.exe"
+        branded = tmp_path / "Scripts" / "PersonalNexus.exe"
         monkeypatch.setattr(icon_utils, "ensure_branded_launcher_exe", lambda: branded)
         monkeypatch.setattr(
             icon_utils, "_is_self_contained_branded_exe", lambda p: True
@@ -158,7 +158,7 @@ class TestShortcutTargetsOurOwnExe:
     ) -> None:
         """A per-user-dir copy needs __PYVENV_LAUNCHER__, which a shortcut has
         no way to set — pointing at it would produce an entry that does nothing."""
-        branded = tmp_path / "bin" / "PersonalJarvis.exe"
+        branded = tmp_path / "bin" / "PersonalNexus.exe"
         monkeypatch.setattr(icon_utils, "ensure_branded_launcher_exe", lambda: branded)
         monkeypatch.setattr(
             icon_utils, "_is_self_contained_branded_exe", lambda p: False
@@ -175,7 +175,7 @@ class TestShortcutTargetsOurOwnExe:
     def test_self_contained_test_keys_off_pyvenv_cfg(self, tmp_path: Path) -> None:
         scripts = tmp_path / "venv" / "Scripts"
         scripts.mkdir(parents=True)
-        exe = scripts / "PersonalJarvis.exe"
+        exe = scripts / "PersonalNexus.exe"
         assert icon_utils._is_self_contained_branded_exe(exe) is False
         (tmp_path / "venv" / "pyvenv.cfg").write_text("home = x", encoding="utf-8")
         assert icon_utils._is_self_contained_branded_exe(exe) is True
@@ -293,7 +293,7 @@ class TestReexecLoopGuard:
         monkeypatch.setattr(
             icon_utils.sys,
             "executable",
-            r"C:\proj\.venv\Scripts\PersonalJarvis.exe",
+            r"C:\proj\.venv\Scripts\PersonalNexus.exe",
         )
         monkeypatch.setattr(
             icon_utils.sys, "_base_executable", r"C:\store\pythonw.exe", raising=False

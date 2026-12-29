@@ -186,7 +186,7 @@ the server (HTTP 429). Off macOS every permission reads `not_required` and
 and the app has no permissions page. It runs `/usr/bin/tccutil reset <Service>
 <bundle id>` on this Mac, for the installed app's own bundle id only (the
 installer's `com.personal-nexus.desktop` or the downloaded app's
-`ai.personaljarvis.desktop`; read from the app's `Info.plist`, or named with
+`ai.personalnexus.desktop`; read from the app's `Info.plist`, or named with
 `--bundle-id` when both are installed), never another app's. It does not go
 through the running app (the app's own reset route refuses scripts on purpose),
 so it works with Nexus closed; quit and reopen Nexus afterwards, then use the

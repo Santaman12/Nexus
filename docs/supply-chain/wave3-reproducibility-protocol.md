@@ -330,7 +330,7 @@ USER  →  TLS  →  release URL  →  fetch artifact, .sig, .pem, .bundle,
                                  ↓
                          (3) slsa-verifier verify-artifact
                                  --provenance-path <artifact>.intoto.jsonl
-                                 --source-uri github.com/PersonalJarvis/PersonalNexus
+                                 --source-uri github.com/PersonalJarvis/PersonalJarvis
                                  --source-tag <release-tag>
                                  ↓
                          (4) in-toto layout verification

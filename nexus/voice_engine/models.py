@@ -26,7 +26,7 @@ from pathlib import Path
 from nexus.voice_engine.paths import models_dir
 
 _CHUNK = 1 << 20
-_USER_AGENT = "nexus-voice-engine/0.1 (+https://github.com/PersonalJarvis/PersonalNexus)"
+_USER_AGENT = "nexus-voice-engine/0.1 (+https://github.com/PersonalJarvis/PersonalJarvis)"
 
 ProgressFn = Callable[[str, int, int], None]
 

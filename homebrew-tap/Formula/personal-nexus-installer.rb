@@ -1,6 +1,6 @@
 class PersonalNexusInstaller < Formula
   desc "Supply-chain hardened installer for Personal Nexus (cosign + offline Ed25519 + SLSA L3 + in-toto)"
-  homepage "https://github.com/PersonalJarvis/PersonalNexus"
+  homepage "https://github.com/PersonalJarvis/PersonalJarvis"
   license "MIT"
 
   # PINNED to the v1.0.5 release.

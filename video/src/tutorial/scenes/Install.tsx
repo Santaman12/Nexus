@@ -8,7 +8,7 @@ import { TimelineScene, line } from "../timeline";
 
 // Must match the README quick-install (source of truth: the website repo).
 const INSTALL_CMD =
-  'pipx install "git+https://github.com/PersonalJarvis/PersonalNexus" && nexus serve';
+  'pipx install "git+https://github.com/PersonalJarvis/PersonalJarvis" && nexus serve';
 
 const PLATFORMS = ["Windows", "macOS", "Linux"] as const;
 

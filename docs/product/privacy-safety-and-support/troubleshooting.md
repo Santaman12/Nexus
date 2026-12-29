@@ -200,12 +200,12 @@ Personal Nexus and run `nexus permissions reset <permission>
 --yes` (add `--bundle-id` for the other app). If `nexus` is not found, the
 downloaded app's command is `/Applications/Personal Nexus.app/Contents/MacOS/nexus`.
 Without the command, run `tccutil` with
-`ai.personaljarvis.desktop` (downloaded app) or `com.personal-nexus.desktop`
+`ai.personalnexus.desktop` (downloaded app) or `com.personal-nexus.desktop`
 (installer's app):
 
 ```bash
 for s in Microphone ScreenCapture Accessibility ListenEvent AppleEvents; do
-  tccutil reset "$s" ai.personaljarvis.desktop
+  tccutil reset "$s" ai.personalnexus.desktop
 done
 ```
 

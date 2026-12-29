@@ -1037,7 +1037,7 @@ def test_the_usage_keys_are_keys_the_bundles_really_carry() -> None:
         (None, "/usr/local/bin"),
         ("org.python.python", "/Library/Frameworks/Python.framework/Versions/3.11/Python.app"),
         ("com.apple.Terminal", "/System/Applications/Utilities/Terminal.app"),
-        ("ai.personaljarvis.desktop.evil", "/Applications/Personal Nexus.app"),
+        ("ai.personalnexus.desktop.evil", "/Applications/Personal Nexus.app"),
     ],
     ids=["no_bundle", "python_framework", "terminal", "lookalike_id"],
 )

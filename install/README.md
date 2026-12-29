@@ -146,7 +146,7 @@ shell and PowerShell version. The safest pattern for ad-hoc testing is to
 clone manually and call `installer.py` directly:
 
 ```bash
-git clone https://github.com/PersonalJarvis/PersonalNexus ~/.personal-nexus
+git clone https://github.com/PersonalJarvis/PersonalJarvis ~/.personal-nexus
 cd ~/.personal-nexus && python -m venv .venv
 . .venv/bin/activate           # Windows: .\.venv\Scripts\Activate.ps1
 pip install rich packaging

@@ -461,7 +461,7 @@ key (Wave 2).
 
 Verifier stage [9/11] downloads the provenance and runs
 `slsa-verifier verify-artifact --provenance-path ... --source-uri
-github.com/PersonalJarvis/PersonalNexus --source-tag $TAG`.
+github.com/PersonalJarvis/PersonalJarvis --source-tag $TAG`.
 
 Three attacker scenarios were exercised against the live
 `v0.4.0-supplychain-wave3` release on 2026-05-27. All three reject

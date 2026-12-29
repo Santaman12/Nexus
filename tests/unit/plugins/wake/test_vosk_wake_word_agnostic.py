@@ -58,7 +58,7 @@ def _w(word: str, start: float, end: float, conf: float = 0.5) -> dict:
         ("Hey Ruben", [_w("hey", 0.40, 0.60), _w("oben", 0.60, 1.02)]),
         # The same failure mode for other phrases/languages: an offline model
         # cannot spell an arbitrary proper noun.
-        ("Hey Nexus", [_w("age", 0.40, 0.62), _w("avis", 0.62, 1.05)]),
+        ("Hey Jarvis", [_w("age", 0.40, 0.62), _w("avis", 0.62, 1.05)]),
         ("Computer", [_w("kompott", 0.40, 1.00)]),
         ("Hola Nova", [_w("ola", 0.40, 0.70), _w("nofa", 0.70, 1.00)]),
     ),
@@ -75,7 +75,7 @@ def test_a_split_name_is_covered_by_the_spelling_path() -> None:
     accepts), so the two paths must between them still cover the split — this
     pins that division of labour.
     """
-    assert sound_confirm("hey joe avis", "Hey Nexus") is True
+    assert sound_confirm("hey joe avis", "Hey Jarvis") is True
 
 
 def test_room_speech_is_rejected_by_its_shape() -> None:
@@ -302,7 +302,7 @@ _ATLAS_FREE = {
 def test_a_shape_acceptance_that_loses_the_competition_does_not_fire(
     monkeypatch,
 ) -> None:
-    """LIVE false wake (2026-07-17): 'hey nova' fired (shape) for 'Hey Nexus'.
+    """LIVE false wake (2026-07-17): 'hey nova' fired (shape) for 'Hey Jarvis'.
 
     The forced grammar had no way to say "hey + some OTHER word". Once the
     competitor grammar hears exactly that, the shape acceptance must fall.

@@ -214,7 +214,7 @@ launch, and Apple's own prompt or System Settings pane does the asking:
 There is no camera and no speech-recognition row: Nexus has no caller for
 either, so the bundle neither declares a string nor an entitlement for them.
 
-The downloaded app is its own app to macOS: bundle id `ai.personaljarvis.desktop`
+The downloaded app is its own app to macOS: bundle id `ai.personalnexus.desktop`
 (`nexus.spec`), separate from the managed bundle the source installer builds
 (`com.personal-nexus.desktop`). Both are accepted as "the installed app" by the
 permission code, and each keeps its own grants.

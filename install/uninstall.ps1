@@ -63,7 +63,7 @@ function Stop-NexusProcesses([string]$Root) {
 $DefaultInstallDirName = '.personal-nexus'
 $WindowsShortcutFileName = 'Personal Nexus.lnk'
 $WindowsUninstallRegistrySubkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalNexus'
-$WindowsAppUserModelId = 'PersonalJarvis.PersonalJarvis'
+$WindowsAppUserModelId = 'PersonalNexus.PersonalNexus'
 
 $InstallDir = if ($env:NEXUS_INSTALL_DIR) { $env:NEXUS_INSTALL_DIR } else { Join-Path $env:USERPROFILE $DefaultInstallDirName }
 $VenvPython = Join-Path $InstallDir '.venv\Scripts\python.exe'

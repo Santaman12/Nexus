@@ -624,7 +624,7 @@ def skinned_mesh_nodes(doc: dict) -> list[int]:
 
 
 def figure_extras(doc: dict) -> dict | None:
-    return (doc.get("asset", {}).get("extras") or {}).get("nexus_figure")
+    return (doc.get("asset", {}).get("extras") or {}).get("jarvis_figure")
 
 
 def clips_extras(doc: dict) -> dict | None:
@@ -634,8 +634,8 @@ def clips_extras(doc: dict) -> dict | None:
     procedural body. Shipping them once and letting every body of that rig
     borrow them is what makes a new look cost 40 KB instead of 240 KB.
     """
-    return (doc.get("asset", {}).get("extras") or {}).get("nexus_clips")
+    return (doc.get("asset", {}).get("extras") or {}).get("jarvis_clips")
 
 
 def part_extras(doc: dict) -> dict | None:
-    return (doc.get("asset", {}).get("extras") or {}).get("nexus_part")
+    return (doc.get("asset", {}).get("extras") or {}).get("jarvis_part")

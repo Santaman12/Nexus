@@ -12,10 +12,10 @@ describe("branding identity", () => {
     expect(PRODUCT_NAME).toBe("Personal Nexus");
     expect(OFFICIAL_REPO_SLUG).toBe("PersonalJarvis/PersonalJarvis");
     expect(OFFICIAL_REPO_URL).toBe(
-      "https://github.com/PersonalJarvis/PersonalNexus",
+      "https://github.com/PersonalJarvis/PersonalJarvis",
     );
     expect(OFFICIAL_REPO_LABEL).toBe(
-      "github.com/PersonalJarvis/PersonalNexus",
+      "github.com/PersonalJarvis/PersonalJarvis",
     );
   });
 });

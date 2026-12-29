@@ -182,7 +182,7 @@ def _shortcut_launch_target() -> Path | None:
     report from 2026-08-16, next to an Obsidian and a Discord entry that work
     because each points at its own ``.exe``.
 
-    ``PersonalJarvis.exe`` built inside the venv IS our own executable and needs
+    ``PersonalNexus.exe`` built inside the venv IS our own executable and needs
     no environment handed to it, so it is a valid shortcut target and makes the
     entry a real app. The other branded homes need ``__PYVENV_LAUNCHER__``,
     which a shortcut cannot supply — those keep the historical ``pythonw``
@@ -547,7 +547,7 @@ def ensure_branded_launcher_exe() -> Path | None:
 
     The taskbar button takes its icon from the window-owning executable, which is
     the *base* interpreter (the venv ``pythonw`` only redirects to it). So we copy
-    the base ``pythonw.exe`` to ``PersonalJarvis.exe`` and stamp the Nexus
+    the base ``pythonw.exe`` to ``PersonalNexus.exe`` and stamp the Nexus
     ``.ico`` as its embedded icon. The venv is re-attached at launch via
     ``__PYVENV_LAUNCHER__`` (see ``maybe_reexec_through_branded_launcher``), so
     the branded copy runs the app with the venv's packages while OWNING the
@@ -656,7 +656,7 @@ def maybe_reexec_through_branded_launcher(argv: list[str]) -> int | None:
     The taskbar button icon is the launching exe's embedded icon, so a bare
     ``pythonw.exe`` start shows the Python logo regardless of every window-icon /
     AUMID / shortcut effort. Relaunching the SAME launcher module through
-    ``PersonalJarvis.exe`` (a pythonw copy carrying the mascot icon) is the only
+    ``PersonalNexus.exe`` (a pythonw copy carrying the mascot icon) is the only
     thing that brands the taskbar button — and it covers every entry point at one
     chokepoint (``run.bat``, the Start-Menu/pinned shortcut, the autostart task,
     the tray self-restart), because they all funnel through ``main()``.

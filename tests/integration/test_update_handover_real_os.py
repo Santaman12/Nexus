@@ -309,7 +309,7 @@ def _uninstall_key_exists() -> bool:
 def _build_setup(iscc: Path, fake_exe: Path, version: str, work: Path) -> Path:
     source = work / f"src-{version}"
     source.mkdir()
-    shutil.copy2(fake_exe, source / "PersonalJarvis.exe")
+    shutil.copy2(fake_exe, source / "PersonalNexus.exe")
     (source / "version.txt").write_text(version, encoding="utf-8")
     out = work / f"out-{version}"
     subprocess.run(
@@ -320,7 +320,7 @@ def _build_setup(iscc: Path, fake_exe: Path, version: str, work: Path) -> Path:
             f"/DSourceDir={source}",
             f"/DOutputDir={out}",
             f"/DAppGuid={TEST_APP_GUID}",
-            str(REPO / "packaging" / "windows" / "PersonalJarvis.iss"),
+            str(REPO / "packaging" / "windows" / "PersonalNexus.iss"),
         ],
         check=True,
         timeout=600,
@@ -375,7 +375,7 @@ def test_windows_installer_upgrades_a_running_app_and_brings_it_back(tmp_path: P
 
         # The old version is running and holds its executable locked, and it
         # needs a few seconds to quit — longer than Setup takes to start.
-        holder = subprocess.Popen([str(app_dir / "PersonalJarvis.exe"), "hold", "6"])
+        holder = subprocess.Popen([str(app_dir / "PersonalNexus.exe"), "hold", "6"])
         assert _wait_until((app_dir / "holding.txt").exists, timeout_s=30)
 
         installer_log = logs / "update installer.log"

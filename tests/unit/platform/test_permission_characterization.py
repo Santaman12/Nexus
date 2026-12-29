@@ -204,7 +204,7 @@ def test_survives_the_process_wide_port_is_one_object() -> None:
 
 def test_survives_accepted_bundle_ids_are_the_managed_and_the_dmg_id() -> None:
     assert ACCEPTED_BUNDLE_IDS == (EXPECTED_BUNDLE_ID, MACOS_DMG_BUNDLE_ID)
-    assert MACOS_DMG_BUNDLE_ID == "ai.personaljarvis.desktop"
+    assert MACOS_DMG_BUNDLE_ID == "ai.personalnexus.desktop"
     assert EXPECTED_BUNDLE_ID != MACOS_DMG_BUNDLE_ID
 
 

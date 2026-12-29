@@ -4,7 +4,7 @@ The Windows taskbar button takes its icon from the executable that OWNS the
 window — NOT the window/class icon, AUMID, Start-Menu shortcut, registry, or
 icon cache (all verified to have no effect on the button). A bare
 ``pythonw.exe`` launch therefore shows the Python logo on the taskbar. The fix
-re-execs the launcher through ``PersonalJarvis.exe`` — a copy of the *base*
+re-execs the launcher through ``PersonalNexus.exe`` — a copy of the *base*
 interpreter's ``pythonw`` (the real window-owner; a venv launcher only
 redirects to it) carrying the mascot icon, with the venv re-attached via
 ``__PYVENV_LAUNCHER__``. These tests pin the contract without spawning a GUI.

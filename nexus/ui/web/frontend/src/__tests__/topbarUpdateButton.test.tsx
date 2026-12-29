@@ -480,7 +480,7 @@ describe("TopBar update button", () => {
               ok: true,
               restart_required: false,
               quitting: false,
-              handover: "PersonalJarvis.AppImage was replaced",
+              handover: "PersonalNexus.AppImage was replaced",
             }),
           };
         }

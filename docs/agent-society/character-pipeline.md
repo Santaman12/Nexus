@@ -143,7 +143,7 @@ scripts/ci/check_society_figures.py   the validator (§10)
   JS chunk.
 - Binary `.glb` only. No `.gltf` + `.bin` pairs, no Draco, no meshopt, no KHR_texture_basisu:
   the assets are tiny and every extra decoder is a lazy chunk and a failure mode.
-- Every GLB carries `asset.extras.nexus_figure`:
+- Every GLB carries `asset.extras.jarvis_figure`:
 
 ```json
 {
@@ -212,7 +212,7 @@ looks complete without any part (a plain-clothes human, a plain fox) so an empty
 | `spirit` | `headgear` · `hand_l` · `hand_r` |
 
 Part GLB naming: `<archetype>/<slot>-<name>.glb`. A part declares its slot in
-`extras.nexus_part = { "contract": 1, "archetype": "biped", "slot": "headgear", "hides": ["hair"] }`
+`extras.jarvis_part = { "contract": 1, "archetype": "biped", "slot": "headgear", "hides": ["hair"] }`
 — `hides` lets a hood suppress the hair mesh under it, the standard trick for keeping poke-through
 out of a low-poly stack.
 
@@ -369,7 +369,7 @@ interpreter). What it does, in order, for every target in `scripts/figures/contr
 5. **Sheet + UVs:** assign the archetype UV template (palette-cell islands + detail area), embed
    the default sheet, set NEAREST samplers, `alphaMode MASK`.
 6. **Export GLB** (glTF 2.0, binary, +Y up, embedded images, skins, animations, no Draco), add
-   the `FWD` marker, write `extras.nexus_figure` / `nexus_part`.
+   the `FWD` marker, write `extras.jarvis_figure` / `jarvis_part`.
 7. **Run the validator (§10)** on the output; a failing target fails the build.
 
 Everything the script needs — bone maps, clip maps, proportions, sheet templates — is data in
@@ -537,7 +537,7 @@ Exit 0 pass, 1 fail, 78 skipped (no assets yet), like the bundle gate.
 
 | # | Check | Rule |
 |---|---|---|
-| 1 | `extras.nexus_figure` or `nexus_part` present, `contract == 1`, archetype known | §4.2 |
+| 1 | `extras.jarvis_figure` or `jarvis_part` present, `contract == 1`, archetype known | §4.2 |
 | 2 | `FWD` node exists, world z > 0.9 after applying the node chain | §4.1 forward |
 | 3 | No node with a negative scale component; every node scale within `1 ± 1e-4` | §4.1 scale |
 | 4 | Rest-pose bounds: `min y ∈ [−0.01, 0.01]`, height within the archetype band, feet centroid XZ within 0.05 | §4.1 origin/height |
@@ -582,7 +582,7 @@ never reaches the island. No production code path imports it.
 
 ### 5.1 The third kind of file: a clip library
 
-`asset.extras.nexus_clips` marks a file that is a skeleton and its clips and nothing else — no
+`asset.extras.jarvis_clips` marks a file that is a skeleton and its clips and nothing else — no
 mesh, no sheet, no `FWD`. A figure that borrows from one carries `extras.clips_from` with the
 library's filename and the clip FACTS it needs (duration, loop, stride) copied in, so the runtime
 reads nothing new. The gate checks the clips on whichever file actually holds them and refuses a

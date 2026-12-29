@@ -95,7 +95,7 @@ def check_file(
     extras = figure or part or library
     if extras is None:
         return [
-            "no asset.extras.nexus_figure / nexus_part / nexus_clips block (contract §4.2)"
+            "no asset.extras.jarvis_figure / jarvis_part / jarvis_clips block (contract §4.2)"
         ]
     if extras.get("contract") != contract["contract"]:
         problems.append(f"contract version {extras.get('contract')!r} != {contract['contract']}")

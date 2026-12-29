@@ -9,7 +9,7 @@ Give Nexus the brief. Watch Scout ask Archivist for context, go directly to a sp
 Your agents move the work forward. You keep the final call.
 
 Explore Personal Nexus:
-https://github.com/PersonalJarvis/PersonalNexus
+https://github.com/PersonalJarvis/PersonalJarvis
 
 This is an illustrative product demonstration made with actual Personal Nexus UI components and synthetic example data. Conversations are staged and timing is edited for clarity; the film is not a benchmark or a recording of live external-service execution.
 

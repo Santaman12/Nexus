@@ -111,7 +111,7 @@ def test_the_gate_catches_a_broken_figure(tmp_path: Path, mutate: str, expected:
     elif mutate == "lose_the_clip_library":
         # A body that borrows its clips is dead without the file it names; the
         # gate must say so at build time, not the runtime at render time.
-        extras = doc["asset"]["extras"]["nexus_figure"]
+        extras = doc["asset"]["extras"]["jarvis_figure"]
         extras["clips_from"] = "no-such-clips.glb"
         doc["animations"] = []
     broken = tmp_path / source.name

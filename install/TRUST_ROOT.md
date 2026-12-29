@@ -282,7 +282,7 @@ repo-takeover would let an attacker swap the binary under the tag.
 | `SLSA_VERIFIER_SHA256_DARWIN_AMD64` | `f838adf01bbe62b883e7967167fa827bbf7373f83e2d7727ec18e53f725fee93` | Pinned bytes of `slsa-verifier-darwin-amd64`. |
 | `SLSA_VERIFIER_SHA256_DARWIN_ARM64` | `8740e66832fd48bbaa479acd5310986b876ff545460add0cb4a087aec056189c` | Pinned bytes of `slsa-verifier-darwin-arm64`. |
 | `SLSA_VERIFIER_SHA256_WINDOWS` | `37ca29ad748e8ea7be76d3ae766e8fa505362240431f6ea7f0648c727e2f2507` | Pinned bytes of `slsa-verifier-windows-amd64.exe`. |
-| `EXPECTED_SLSA_SOURCE_URI` | `github.com/PersonalJarvis/PersonalNexus` | Source URI passed to `slsa-verifier verify-artifact`. |
+| `EXPECTED_SLSA_SOURCE_URI` | `github.com/PersonalJarvis/PersonalJarvis` | Source URI passed to `slsa-verifier verify-artifact`. |
 | `EXPECTED_INTOTO_IDENTITY_REGEXP` | `^https://github\.com/PersonalJarvis/PersonalJarvis/\.github/workflows/sign-installer\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$` | Functionary identity_regexp the in-toto layout MUST pin. Catch-all values (`.*`, `.+`, `^.*$`, `^.+$`, `""`) are rejected explicitly. |
 | `SLSA_PROVENANCE_FILENAME` | `personal-nexus.intoto.jsonl` | Filename the workflow uploads the SLSA L3 provenance under. |
 | `INTOTO_LAYOUT_FILENAME` | `layout.template.json` | Filename the workflow uploads the in-toto layout template under. |

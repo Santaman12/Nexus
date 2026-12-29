@@ -120,7 +120,7 @@ nexus permissions reset microphone --yes
 
 If the terminal says `nexus: command not found` (the downloaded app does not put it on
 your path), run `"/Applications/Personal Nexus.app/Contents/MacOS/nexus"` instead, or
-use `tccutil reset Microphone ai.personaljarvis.desktop` (installer's app:
+use `tccutil reset Microphone ai.personalnexus.desktop` (installer's app:
 `com.personal-nexus.desktop`); [Troubleshooting](troubleshooting) has the rest.
 
 Replace `microphone` with `screen_recording`, `accessibility`, `input_monitoring`,

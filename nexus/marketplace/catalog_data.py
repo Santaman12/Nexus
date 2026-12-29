@@ -152,12 +152,18 @@ _LEGACY_PAT_AUTH_DIGESTS = {
 _LEGACY_SLACK_AUTH_DIGEST = "7222ece276d51c75bcdf6f8f0dc28412674950ef21301975b7870a73340c1de2"
 
 
+def _digest_text(auth: dict) -> str:
+    # The shipped fingerprints predate the rename, so hash the old product name.
+    text = json.dumps(auth, sort_keys=True, separators=(",", ":"))
+    return text.replace("Nexus", "Jarvis").replace("nexus", "jarvis").replace("NEXUS", "JARVIS")
+
+
 def _has_obsolete_slack_scopes(plugin: dict, seed_plugin: dict) -> bool:
     auth = plugin.get("auth")
     if plugin.get("id") != "slack" or not isinstance(auth, dict):
         return False
     digest = hashlib.sha256(
-        json.dumps(auth, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        _digest_text(auth).encode("utf-8")
     ).hexdigest()
     return digest == _LEGACY_SLACK_AUTH_DIGEST and plugin.get("mcp_server") == seed_plugin.get(
         "mcp_server"
@@ -173,7 +179,7 @@ def _has_obsolete_builtin_auth(plugin: dict, seed_plugin: dict) -> bool:
     if expected is None:
         return False
     digest = hashlib.sha256(
-        json.dumps(auth, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        _digest_text(auth).encode("utf-8")
     ).hexdigest()
     if digest != expected:
         return False

@@ -187,7 +187,7 @@ def test_windows_managed_install_is_visible_to_start_and_installed_apps(
     desktop = tmp_path / "Desktop"
     desktop.mkdir()
     subkey = rf"Software\PersonalNexusTests\DesktopIntegration\{tmp_path.name}"
-    aumid = f"PersonalJarvis.Test.DesktopIntegration.{tmp_path.name}"
+    aumid = f"PersonalNexus.Test.DesktopIntegration.{tmp_path.name}"
     aumid_subkey = rf"Software\Classes\AppUserModelId\{aumid}"
     try:
         report = di.ensure_desktop_integration(
@@ -285,7 +285,7 @@ def test_frozen_install_registers_nothing(
         windows_programs_dir=programs,
         windows_desktop_dir=tmp_path / "Desktop",
         windows_registry_subkey=rf"Software\PersonalNexusTests\Frozen\{tmp_path.name}",
-        windows_aumid=f"PersonalJarvis.Test.Frozen.{tmp_path.name}",
+        windows_aumid=f"PersonalNexus.Test.Frozen.{tmp_path.name}",
         macos_applications_dir=apps,
         linux_applications_dir=apps,
     )
@@ -320,7 +320,7 @@ def test_frozen_uninstall_leaves_the_installers_artifacts_alone(
         windows_programs_dir=programs,
         windows_desktop_dir=tmp_path / "Desktop",
         windows_registry_subkey=rf"Software\PersonalNexusTests\Frozen\{tmp_path.name}",
-        windows_aumid=f"PersonalJarvis.Test.Frozen.{tmp_path.name}",
+        windows_aumid=f"PersonalNexus.Test.Frozen.{tmp_path.name}",
         macos_applications_dir=apps,
         linux_applications_dir=apps,
     )

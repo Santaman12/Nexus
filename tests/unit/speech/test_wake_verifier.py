@@ -11,7 +11,7 @@ it. There is no default pattern (the product ships no wake word, design
 2026-07-07); calling without a matcher fails OPEN.
 
 These tests pin the contract for the pure helper and the STT-driven
-verification path, using the generic matcher for the phrase "Hey Nexus".
+verification path, using the generic matcher for the phrase "Hey Jarvis".
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from nexus.speech.wake_verifier import (
 )
 
 # The generic matcher for the phrase used throughout this module.
-_NEXUS = compile_wake_matcher("Hey Nexus")
+_JARVIS = compile_wake_matcher("Hey Jarvis")
 
 # ---------------------------------------------------------------------------
 # Pure transcript helper
@@ -40,43 +40,43 @@ _NEXUS = compile_wake_matcher("Hey Nexus")
 @pytest.mark.parametrize(
     "text",
     [
-        "Hey Nexus",
-        "hey nexus",
-        "Hey, Nexus!",
-        "Hi Nexus",
-        "Hallo Nexus",
-        "hey nexus was machst du",
-        "hallo nexus kannst du",
-        "HEY NEXUS",
+        "Hey Jarvis",
+        "hey jarvis",
+        "Hey, Jarvis!",
+        "Hi Jarvis",
+        "Hallo Jarvis",
+        "hey jarvis was machst du",
+        "hallo jarvis kannst du",
+        "HEY JARVIS",
         # One character of ASR drift on the core still matches (sound-folded
         # fuzzy core with a length-aware bar).
         "Hey Jarwis",
     ],
 )
 def test_transcripts_with_hey_prefix_match(text: str) -> None:
-    assert transcript_has_hey_prefix(text, matcher=_NEXUS) is True
+    assert transcript_has_hey_prefix(text, matcher=_JARVIS) is True
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        "Nexus",
-        "nexus",
-        "Nexus was machst du",
-        "nexus, kannst du das machen",
+        "Jarvis",
+        "jarvis",
+        "Jarvis was machst du",
+        "jarvis, kannst du das machen",
         "",
         "   ",
         "Vielen Dank",
         "Thank you",
         "Morgen ist Freitag",
-        # Whisper hallucinations that contain "Nexus" without prefix.
-        "NEXUS.",
+        # Whisper hallucinations that contain "Jarvis" without prefix.
+        "JARVIS.",
         "Hallo",
         "Hallo, wie geht's",
-        # "Hey" alone, no Nexus stem.
+        # "Hey" alone, no Jarvis stem.
         "Hey du",
         "Hi there",
-        # Far German mishears were only covered by the retired nexus-family
+        # Far German mishears were only covered by the retired jarvis-family
         # regex; the generic fuzzy matcher bounds tolerance to ~one character
         # of drift (design 2026-07-07 — no special-cased word ships).
         "Hey Charvis",
@@ -84,7 +84,7 @@ def test_transcripts_with_hey_prefix_match(text: str) -> None:
     ],
 )
 def test_transcripts_without_hey_prefix_do_not_match(text: str) -> None:
-    assert transcript_has_hey_prefix(text, matcher=_NEXUS) is False
+    assert transcript_has_hey_prefix(text, matcher=_JARVIS) is False
 
 
 def test_no_matcher_fails_open_never_bricks_the_wake() -> None:
@@ -138,12 +138,12 @@ PCM_2S_16K = b"\x00\x00" * 16_000 * 2  # 2 s int16 silence
 
 
 async def test_verify_returns_true_when_transcript_has_hey_prefix() -> None:
-    stt = _FakeSTT("Hey Nexus, was läuft")  # i18n-allow
+    stt = _FakeSTT("Hey Jarvis, was läuft")  # i18n-allow
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is True
-    assert transcript == "Hey Nexus, was läuft"  # i18n-allow
+    assert transcript == "Hey Jarvis, was läuft"  # i18n-allow
     # The omitted-language default is None (provider auto-detect), NOT "de".
     # It used to be German, which every caller that passed no language silently
     # inherited — so a wake was verified by ASSERTING the audio is German no
@@ -164,27 +164,27 @@ async def test_verify_judges_the_recognizers_own_output_not_a_cleaned_one() -> N
     whenever a provider offers it, and the string handed back is that one too:
     the caller logs it as the evidence for the decision.
     """
-    stt = _FakeSTT("Nexus", raw_text="Hey Nexus, was läuft")  # i18n-allow
+    stt = _FakeSTT("Jarvis", raw_text="Hey Jarvis, was läuft")  # i18n-allow
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is True
-    assert transcript == "Hey Nexus, was läuft"  # i18n-allow
+    assert transcript == "Hey Jarvis, was läuft"  # i18n-allow
 
 
-async def test_verify_returns_false_when_transcript_is_bare_nexus() -> None:
-    stt = _FakeSTT("Nexus")
+async def test_verify_returns_false_when_transcript_is_bare_jarvis() -> None:
+    stt = _FakeSTT("Jarvis")
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is False
-    assert transcript == "Nexus"
+    assert transcript == "Jarvis"
 
 
 async def test_verify_returns_false_when_transcript_is_empty() -> None:
     stt = _FakeSTT("")
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is False
     # A SUCCESSFUL transcription that heard nothing is "", never None — the
@@ -195,9 +195,9 @@ async def test_verify_returns_false_when_transcript_is_empty() -> None:
 
 async def test_verify_returns_false_when_pcm_is_empty() -> None:
     """No audio captured yet — must not call STT, must not match."""
-    stt = _FakeSTT("Hey Nexus")  # would match if called
+    stt = _FakeSTT("Hey Jarvis")  # would match if called
 
-    matched, _ = await verify_wake_with_stt(stt, b"", matcher=_NEXUS)
+    matched, _ = await verify_wake_with_stt(stt, b"", matcher=_JARVIS)
 
     assert matched is False
     assert stt.calls == [], "STT must not be called with empty PCM"
@@ -210,7 +210,7 @@ async def test_verify_returns_false_on_persistent_stt_exception() -> None:
     OWW hit so the loop re-arms."""
     stt = _FakeSTT("ignored", raises=RuntimeError("groq 503"))
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is False
     # An STT OUTAGE reports transcript=None (not "") so the caller can degrade
@@ -238,26 +238,26 @@ class _FlakySTT:
 
 
 async def test_verify_retries_transient_error_then_succeeds(monkeypatch) -> None:
-    """A real "Hey Nexus" must NOT be silently dropped just because Groq was
+    """A real "Hey Jarvis" must NOT be silently dropped just because Groq was
     momentarily rate-limited (429) — the established repo pattern is retry
     (see _transcribe_final). One transient failure then a successful
     transcription containing the prefix must activate the wake."""
     import nexus.speech.wake_verifier as wv
 
     monkeypatch.setattr(wv, "_WAKE_VERIFY_BACKOFF_S", 0.0, raising=False)
-    stt = _FlakySTT("Hey Nexus, was läuft", fail_times=1)  # i18n-allow
+    stt = _FlakySTT("Hey Jarvis, was läuft", fail_times=1)  # i18n-allow
 
-    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, transcript = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
 
     assert matched is True
-    assert transcript == "Hey Nexus, was läuft"  # i18n-allow
+    assert transcript == "Hey Jarvis, was läuft"  # i18n-allow
     assert stt.calls == 2  # one failure, one successful retry
 
 
 async def test_verify_passes_through_language_override() -> None:
-    stt = _FakeSTT("Hey Nexus")
+    stt = _FakeSTT("Hey Jarvis")
 
-    await verify_wake_with_stt(stt, PCM_2S_16K, language="en", matcher=_NEXUS)
+    await verify_wake_with_stt(stt, PCM_2S_16K, language="en", matcher=_JARVIS)
 
     assert stt.calls == [(len(PCM_2S_16K), 16_000, "en")]
 
@@ -301,7 +301,7 @@ def test_pcm_tail_rms_handles_empty_and_odd_input() -> None:
 # ---------------------------------------------------------------------------
 # Timeout cap — a wake-verify must never block the wake path for the full cloud
 # STT client timeout (Groq default 30 s). A verify that takes seconds is
-# useless: the user said "Hey Nexus" and is waiting for the orb to spawn NOW.
+# useless: the user said "Hey Jarvis" and is waiting for the orb to spawn NOW.
 # A hung/slow STT round-trip is capped and treated like a transient error
 # (retry then fail-closed suppress), so the listener re-arms instead of freezing
 # for 10-30 s before any reaction (the exact "~10 second delay after the wake
@@ -319,7 +319,7 @@ class _HangingSTT:
     async def transcribe_pcm(self, pcm_bytes, sample_rate=16_000, language=None):
         self.calls += 1
         await asyncio.sleep(self._hang_s)
-        return _FakeTranscript(text="Hey Nexus")
+        return _FakeTranscript(text="Hey Jarvis")
 
 
 async def test_verify_caps_a_hung_stt_call(monkeypatch) -> None:
@@ -334,7 +334,7 @@ async def test_verify_caps_a_hung_stt_call(monkeypatch) -> None:
 
     stt = _HangingSTT(hang_s=1.0)
     t0 = time.monotonic()
-    matched, _ = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_NEXUS)
+    matched, _ = await verify_wake_with_stt(stt, PCM_2S_16K, matcher=_JARVIS)
     elapsed = time.monotonic() - t0
 
     assert matched is False, "a capped (hung) verify must fail closed, not match"

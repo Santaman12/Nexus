@@ -12,7 +12,7 @@ import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.j
 
 import { PALETTE_CELLS, type Palette } from "./figureRecipe";
 
-/** `asset.extras.nexus_figure`, as the build writes it. */
+/** `asset.extras.jarvis_figure`, as the build writes it. */
 export interface FigureExtras {
   contract: number;
   archetype: string;
@@ -27,7 +27,7 @@ export interface FigureExtras {
 /** The sheet layout the build wrote — mirrors scripts/figures/contract.json. */
 export const SHEET = { size: 128, cellWidth: 8, cellHeight: 16 } as const;
 
-/** `asset.extras.nexus_part`, as the build writes it. */
+/** `asset.extras.jarvis_part`, as the build writes it. */
 export interface PartExtras {
   contract: number;
   archetype: string;
@@ -55,15 +55,15 @@ const BODY_SLOT = "sheet";
 export interface LoadedGltf {
   scene: THREE.Object3D;
   animations: THREE.AnimationClip[];
-  parser: { json: { asset?: { extras?: { nexus_figure?: FigureExtras; nexus_part?: PartExtras } } } };
+  parser: { json: { asset?: { extras?: { jarvis_figure?: FigureExtras; jarvis_part?: PartExtras } } } };
 }
 
 export function readFigureExtras(gltf: LoadedGltf): FigureExtras | null {
-  return gltf.parser.json.asset?.extras?.nexus_figure ?? null;
+  return gltf.parser.json.asset?.extras?.jarvis_figure ?? null;
 }
 
 export function readPartExtras(gltf: LoadedGltf): PartExtras | null {
-  return gltf.parser.json.asset?.extras?.nexus_part ?? null;
+  return gltf.parser.json.asset?.extras?.jarvis_part ?? null;
 }
 
 /** Pixel sheets sample nearest, carry no mipmaps and live in sRGB — re-asserted on every load. */

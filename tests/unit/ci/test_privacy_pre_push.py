@@ -89,7 +89,7 @@ class TestTargetIsPublic:
             "origin", "git@github.com:PERSONALJARVIS/PERSONALJARVIS.git"
         )
         assert gate.target_is_public(
-            "origin", "https://github.com/personaljarvis/personalnexus"
+            "origin", "https://github.com/personaljarvis/personaljarvis"
         )
 
     def test_empty_inputs_are_not_public(self):

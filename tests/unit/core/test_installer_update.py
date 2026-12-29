@@ -270,7 +270,7 @@ def test_windows_handover_never_relies_on_restart_manager_relaunch(tmp_path: Pat
 
 def test_windows_installer_script_honours_the_relaunch_param() -> None:
     """The flag the app passes must be the one the installer's [Run] reads."""
-    iss = Path(__file__).resolve().parents[3] / "packaging" / "windows" / "PersonalJarvis.iss"
+    iss = Path(__file__).resolve().parents[3] / "packaging" / "windows" / "PersonalNexus.iss"
     text = iss.read_text(encoding="utf-8")
     name = WINDOWS_RELAUNCH_PARAM.lstrip("/").split("=", 1)[0]
     assert f"{{param:{name}|0}}" in text
@@ -408,7 +408,7 @@ def test_linux_handover_replaces_the_appimage_in_place(tmp_path: Path) -> None:
     downloaded = tmp_path / "download" / "PersonalNexus-Linux-x86_64.AppImage"
     downloaded.parent.mkdir()
     downloaded.write_bytes(b"new appimage")
-    live = tmp_path / "opt" / "PersonalJarvis.AppImage"
+    live = tmp_path / "opt" / "PersonalNexus.AppImage"
     live.parent.mkdir()
     live.write_bytes(b"old appimage")
 
@@ -439,7 +439,7 @@ def test_linux_handover_refuses_outside_an_appimage(tmp_path: Path) -> None:
 def test_linux_handover_reports_a_failed_relaunch(tmp_path: Path) -> None:
     downloaded = tmp_path / "download.AppImage"
     downloaded.write_bytes(b"new appimage")
-    live = tmp_path / "PersonalJarvis.AppImage"
+    live = tmp_path / "PersonalNexus.AppImage"
     live.write_bytes(b"old appimage")
 
     runner = FakeCommandRunner(spawn_error=OSError("exec format error"))
@@ -453,7 +453,7 @@ def test_linux_handover_reports_a_failed_relaunch(tmp_path: Path) -> None:
 def test_handover_waits_for_this_process_by_default(tmp_path: Path) -> None:
     downloaded = tmp_path / "download.AppImage"
     downloaded.write_bytes(b"new appimage")
-    live = tmp_path / "PersonalJarvis.AppImage"
+    live = tmp_path / "PersonalNexus.AppImage"
     live.write_bytes(b"old appimage")
 
     runner = FakeCommandRunner()
@@ -467,7 +467,7 @@ def test_linux_handover_leaves_the_appimage_executable(tmp_path: Path) -> None:
     downloaded = tmp_path / "download.AppImage"
     downloaded.write_bytes(b"new appimage")
     downloaded.chmod(0o644)
-    live = tmp_path / "PersonalJarvis.AppImage"
+    live = tmp_path / "PersonalNexus.AppImage"
     live.write_bytes(b"old appimage")
 
     apply_installer(
@@ -693,7 +693,7 @@ def test_windows_handover_reports_an_installer_that_cannot_start(tmp_path: Path)
 
 
 def _iss_text() -> str:
-    iss = Path(__file__).resolve().parents[3] / "packaging" / "windows" / "PersonalJarvis.iss"
+    iss = Path(__file__).resolve().parents[3] / "packaging" / "windows" / "PersonalNexus.iss"
     return iss.read_text(encoding="utf-8")
 
 
@@ -872,7 +872,7 @@ def test_update_blocker_without_an_app_bundle_says_so() -> None:
 
 
 def test_update_blocker_lets_a_writable_appimage_update(tmp_path: Path) -> None:
-    appimage = tmp_path / "PersonalJarvis.AppImage"
+    appimage = tmp_path / "PersonalNexus.AppImage"
     appimage.write_bytes(b"old")
     assert update_blocker("linux", appimage_path=appimage) is None
 
@@ -890,7 +890,7 @@ def test_update_blocker_refuses_an_appimage_in_a_protected_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(iu, "_can_write", lambda _folder: False)
-    appimage = tmp_path / "opt" / "PersonalJarvis.AppImage"
+    appimage = tmp_path / "opt" / "PersonalNexus.AppImage"
     reason = update_blocker("linux", appimage_path=appimage)
     assert reason is not None
     assert "folder you own" in reason
@@ -903,7 +903,7 @@ def test_update_blocker_refuses_an_appimage_in_a_protected_folder(
 def test_update_blocker_sees_a_real_read_only_folder(tmp_path: Path) -> None:
     folder = tmp_path / "opt"
     folder.mkdir()
-    appimage = folder / "PersonalJarvis.AppImage"
+    appimage = folder / "PersonalNexus.AppImage"
     appimage.write_bytes(b"old")
     folder.chmod(0o555)
     try:

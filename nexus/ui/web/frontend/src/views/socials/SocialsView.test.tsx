@@ -60,7 +60,7 @@ const GITHUB_REPO = {
   id: "g1",
   platform: "github",
   label: "GitHub (Repo)",
-  url: "https://github.com/PersonalJarvis/PersonalNexus",
+  url: "https://github.com/PersonalJarvis/PersonalJarvis",
   enabled: true,
   order: 1,
 };
@@ -110,7 +110,7 @@ describe("SocialsView (grouped, read-only)", () => {
 
     const repo = (await screen.findByRole("link", { name: /repo/i })) as HTMLAnchorElement;
     const profile = screen.getByRole("link", { name: /profile/i }) as HTMLAnchorElement;
-    expect(repo.href).toContain("PersonalNexus");
+    expect(repo.href).toContain("PersonalJarvis");
     expect(profile.href).toContain("github.com/PersonalJarvis");
     expect(repo.rel).toContain("noopener");
     fireEvent.click(repo);

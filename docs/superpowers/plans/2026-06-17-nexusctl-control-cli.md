@@ -1869,7 +1869,7 @@ Insert this entry into `nexus/clis/catalog/seed_catalog.json` (match the file's 
   "name": "nexusctl",
   "display_name": "Nexus Control CLI",
   "description": "Control this Personal Nexus instance: list/create/cancel tasks, read/switch settings, restart the app, and reach any API endpoint.",
-  "homepage": "https://github.com/PersonalJarvis/PersonalNexus",
+  "homepage": "https://github.com/PersonalJarvis/PersonalJarvis",
   "binary_name": "nexusctl",
   "check_command": ["nexusctl", "version"],
   "version_parse_regex": "Personal Nexus (\\S+)",

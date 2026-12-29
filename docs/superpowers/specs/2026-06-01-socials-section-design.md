@@ -15,7 +15,7 @@ the pywebview desktop runtime and the browser runtime.
 First seed (on first run, when no data file exists yet):
 
 1. **Discord** — `https://discord.gg/x7USduHxbc` (top)
-2. **GitHub (Repo)** — `https://github.com/PersonalJarvis/PersonalNexus`
+2. **GitHub (Repo)** — `https://github.com/PersonalJarvis/PersonalJarvis`
 3. **GitHub (Profile)** — placeholder `https://github.com/PersonalJarvis`
    (the maintainer corrects this to their real handle via the UI)
 

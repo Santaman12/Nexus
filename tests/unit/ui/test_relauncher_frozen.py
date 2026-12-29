@@ -49,7 +49,7 @@ def test_source_install_runs_the_helper_through_python_m() -> None:
 
 
 def test_frozen_windows_re_enters_its_own_exe_with_the_helper_flag() -> None:
-    exe = r"C:\Program Files\Personal Nexus\PersonalJarvis.exe"
+    exe = r"C:\Program Files\Personal Nexus\PersonalNexus.exe"
     argv = relauncher_command(
         42,
         r"C:\Program Files\Personal Nexus\_internal",
@@ -98,7 +98,7 @@ def test_frozen_macos_runs_the_helper_binary_not_a_second_app(tmp_path: Path) ->
 # frozen_self_command — how the fresh app is started
 # --------------------------------------------------------------------------- #
 def test_frozen_windows_relaunches_the_exe_itself() -> None:
-    exe = r"C:\Apps\PersonalJarvis.exe"
+    exe = r"C:\Apps\PersonalNexus.exe"
     assert frozen_self_command(exe, platform_name="win32", environ={}) == [exe]
 
 

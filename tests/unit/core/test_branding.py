@@ -23,21 +23,21 @@ _CURRENT_IDENTITY = {
     "FALLBACK_USER_DATA_DIR_NAME": ".nexus",
     "DESKTOP_OUTPUT_MIRROR_DIR_NAME": "Nexus-Output",
     "WINDOWS_MUTEX_NAME": r"Global\PersonalNexus_v1",
-    "WINDOWS_APP_USER_MODEL_ID": "PersonalJarvis.PersonalJarvis",
+    "WINDOWS_APP_USER_MODEL_ID": "PersonalNexus.PersonalNexus",
     "WINDOWS_UNINSTALL_REGISTRY_SUBKEY": (
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PersonalNexus"
     ),
     "WINDOWS_AUTOSTART_TASK_NAME": "Personal Nexus Autostart",
     "WINDOWS_SHORTCUT_FILE_NAME": "Personal Nexus.lnk",
     "WINDOWS_AUTOSTART_DESCRIPTION": "Personal Nexus (Autostart)",
-    "WINDOWS_BRANDED_LAUNCHER_FILE_NAME": "PersonalJarvis.exe",
+    "WINDOWS_BRANDED_LAUNCHER_FILE_NAME": "PersonalNexus.exe",
     "WINDOWS_BRANDED_LAUNCHER_DIR_NAME": "PersonalNexus",
     "WINDOWS_BRANDED_LAUNCH_ENV_VAR": "NEXUS_BRANDED_LAUNCH",
     "MACOS_APP_NAME": "Personal Nexus",
     "MACOS_APP_DIR_NAME": "Personal Nexus.app",
     "MACOS_EXECUTABLE_NAME": "PersonalNexus",
     "MACOS_BUNDLE_ID": "com.personal-nexus.desktop",
-    "MACOS_DMG_BUNDLE_ID": "ai.personaljarvis.desktop",
+    "MACOS_DMG_BUNDLE_ID": "ai.personalnexus.desktop",
     "MACOS_AUTOSTART_LABEL": "com.personal-nexus.autostart",
     "LINUX_APP_NAME": "Personal Nexus",
     "LINUX_DESKTOP_ENTRY_FILE_NAME": "personal-nexus.desktop",
@@ -45,7 +45,7 @@ _CURRENT_IDENTITY = {
     "DEFAULT_OFFICIAL_REPO_SLUG": "PersonalJarvis/PersonalJarvis",
     "OFFICIAL_REPO_SLUG_ENV_VAR": "NEXUS_OFFICIAL_REPO_SLUG",
     "OFFICIAL_REPO_SLUG": "PersonalJarvis/PersonalJarvis",
-    "OFFICIAL_REPO_URL": "https://github.com/PersonalJarvis/PersonalNexus",
+    "OFFICIAL_REPO_URL": "https://github.com/PersonalJarvis/PersonalJarvis",
     "OFFICIAL_REPO_GIT_URL": "https://github.com/PersonalJarvis/PersonalJarvis.git",
     "OFFICIAL_RELEASES_LATEST_API_URL": (
         "https://api.github.com/repos/PersonalJarvis/PersonalJarvis/releases/latest"

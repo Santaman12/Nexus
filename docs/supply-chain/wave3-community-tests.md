@@ -10,7 +10,7 @@ gaps.
 **Run date:** 2026-05-27
 **Tag exercised:** `v0.4.0-supplychain-wave3`
 **Commit:** `73bb7b50fb56ec5354fdb48a53cccb5a9018791e`
-**Repo:** `github.com/PersonalJarvis/PersonalNexus`
+**Repo:** `github.com/PersonalJarvis/PersonalJarvis`
 **Operator:** SA-5 integrator, Wave 3 integration
 
 ---
@@ -43,7 +43,7 @@ docker run --rm ubuntu:24.04 bash -c '
   done
   slsa-verifier verify-artifact \
     --provenance-path ./personal-nexus.intoto.jsonl \
-    --source-uri github.com/PersonalJarvis/PersonalNexus \
+    --source-uri github.com/PersonalJarvis/PersonalJarvis \
     --source-tag v0.4.0-supplychain-wave3 \
     install.sh install.ps1 installer.py install-verify.sh install-verify.ps1
 '
@@ -134,7 +134,7 @@ provenance. Wave 2 had signatures only; Wave 3 adds provenance.
 
 ```bash
 docker run --rm -e GITHUB_AUTH_TOKEN="$GITHUB_TOKEN" gcr.io/openssf/scorecard:stable \
-  --repo=github.com/PersonalJarvis/PersonalNexus \
+  --repo=github.com/PersonalJarvis/PersonalJarvis \
   --checks=Signed-Releases \
   --show-details
 ```
@@ -236,7 +236,7 @@ Verified OK
 Verified build using builder "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0" at commit 73bb7b50fb56ec5354fdb48a53cccb5a9018791e
 Verifying artifact /tmp/nexus-install-verify.U5WMKt71/install.sh: PASSED
 PASSED: SLSA verification passed
-      axis C OK (SLSA L3: source=github.com/PersonalJarvis/PersonalNexus, tag=v0.4.0-supplychain-wave3)
+      axis C OK (SLSA L3: source=github.com/PersonalJarvis/PersonalJarvis, tag=v0.4.0-supplychain-wave3)
 [10/11] Verifying in-toto layout functionary pin (axis C - supply-chain layout match)...
       axis C OK (in-toto layout: OK keyid=github-actions-sign-installer-yml-tag-push)
       identity_regexp pin: ^https://github\.com/PersonalJarvis/PersonalJarvis/\.github/workflows/sign-installer\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$

@@ -41,7 +41,7 @@ def test_sound_confirm_accepts_sound_close_mishearing() -> None:
     assert sound_confirm("hey ruben", "Hey Ruben") is True
     assert sound_confirm("hey oben", "Hey Ruben") is True
     assert sound_confirm("hey nowa", "Hey Nova") is True
-    assert sound_confirm("hey joe avis", "Hey Nexus") is True
+    assert sound_confirm("hey joe avis", "Hey Jarvis") is True
 
 
 @pytest.mark.parametrize(
@@ -64,14 +64,14 @@ def test_sound_confirm_accepts_generic_merged_full_phrase(
     "heard",
     (
         "age avis",
-        "a nexus",
+        "a jarvis",
         "page avis",
-        "pay nexus",
+        "pay jarvis",
     ),
 )
 def test_sound_confirm_accepts_live_garbled_prefix_wakes(heard: str) -> None:
     """A free decoder may preserve the core but lose the short prefix."""
-    assert sound_confirm(heard, "Hey Nexus") is True
+    assert sound_confirm(heard, "Hey Jarvis") is True
 
 
 def test_sound_confirm_rejects_unrelated_speech() -> None:
@@ -89,18 +89,18 @@ def test_sound_confirm_rejects_unrelated_speech() -> None:
 )
 def test_sound_confirm_rejects_live_false_wake_transcripts(heard: str) -> None:
     """Production negatives that the old flattened 0.55 comparison accepted."""
-    assert sound_confirm(heard, "Hey Nexus") is False
+    assert sound_confirm(heard, "Hey Jarvis") is False
 
 
 def test_alternative_known_prefix_still_needs_a_matching_core() -> None:
-    assert sound_confirm("hi nexus", "Hey Nexus") is True
-    assert sound_confirm("hallo nexus", "Hey Nexus") is True
-    assert sound_confirm("hi servers", "Hey Nexus") is False
+    assert sound_confirm("hi jarvis", "Hey Jarvis") is True
+    assert sound_confirm("hallo jarvis", "Hey Jarvis") is True
+    assert sound_confirm("hi servers", "Hey Jarvis") is False
     assert sound_confirm("hey room", "Hey Ruben") is False
 
 
 def test_garbled_prefix_rescue_does_not_fish_the_core_from_longer_speech() -> None:
-    assert sound_confirm("we discussed nexus today", "Hey Nexus") is False
+    assert sound_confirm("we discussed jarvis today", "Hey Jarvis") is False
 
 
 def test_merged_phrase_rescue_never_accepts_the_bare_core() -> None:
@@ -365,7 +365,7 @@ async def test_raw_stage_one_hit_never_reaches_the_early_listener(fake_vosk) -> 
 
 
 async def test_early_candidate_fires_after_mini_verify_then_wake(fake_vosk) -> None:
-    # Calibration 2026-07-11 (400 pos / 2500 neg real windows, "hey nexus"):
+    # Calibration 2026-07-11 (400 pos / 2500 neg real windows, "hey jarvis"):
     # conf-gate alone leaks 0.84-0.92% of room-speech windows to the bar, the
     # mini-verify (re-score conf + span RMS + localized sound confirm on the
     # TRUNCATED ring) leaks 0 of 2500. The early candidate therefore runs the
@@ -522,7 +522,7 @@ def test_free_words_outside_the_span_cannot_confirm(fake_vosk) -> None:
 
 async def test_multi_model_second_model_fires_when_first_is_deaf(fake_vosk) -> None:
     """Union recall (measured +38% on the fixture corpus, 2026-07-11): a
-    phrase the primary language model cannot hear ("Hey Nexus" on the de
+    phrase the primary language model cannot hear ("Hey Jarvis" on the de
     model → 'hey [unk]') must still fire through a sibling model that can.
     The verify runs against the model that HEARD the candidate.
     """

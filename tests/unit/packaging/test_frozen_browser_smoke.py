@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
             microphone = "unavailable" if mode == "no-avfoundation" else "not_determined"
             return self.reply(200, {{
                 "permissions": [{{"id": "microphone", "status": microphone}}],
-                "app_identity": {{"bundle_id": "ai.personaljarvis.desktop"}},
+                "app_identity": {{"bundle_id": "ai.personalnexus.desktop"}},
             }})
         return self.reply(404, {{}})
 
@@ -219,7 +219,7 @@ def test_a_mac_boot_records_the_permission_check(tmp_path, monkeypatch):
 
     assert report["permissions"] == {
         "microphone_permission": "not_determined",
-        "bundle_id": "ai.personaljarvis.desktop",
+        "bundle_id": "ai.personalnexus.desktop",
     }
     assert "healthy_seconds" in report
 

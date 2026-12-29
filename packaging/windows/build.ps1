@@ -78,11 +78,11 @@ $BundleDir = Join-Path $RepoRoot "dist\Nexus"
 $InstallerDir = Join-Path $RepoRoot "dist\installers"
 $FrontendDir = Join-Path $RepoRoot "nexus\ui\web\frontend"
 $FrontendDist = Join-Path $RepoRoot "nexus\ui\web\dist"
-$IssFile = Join-Path $PSScriptRoot "PersonalJarvis.iss"
+$IssFile = Join-Path $PSScriptRoot "PersonalNexus.iss"
 $IconFile = Join-Path $RepoRoot "assets\icons\nexus.ico"
 
 if (-not (Test-Path $SpecFile)) { Stop-WithError "nexus.spec not found at $SpecFile" }
-if (-not (Test-Path $IssFile)) { Stop-WithError "PersonalJarvis.iss not found at $IssFile" }
+if (-not (Test-Path $IssFile)) { Stop-WithError "PersonalNexus.iss not found at $IssFile" }
 
 # --- Version ---------------------------------------------------------------
 # Single source of truth. A hand-typed version here would drift from the tag
@@ -151,7 +151,7 @@ if ($SkipPyInstaller) {
         -WorkingDirectory $RepoRoot -What "pyinstaller"
 }
 
-foreach ($required in @("PersonalJarvis.exe", "nexus.exe")) {
+foreach ($required in @("PersonalNexus.exe", "nexus.exe")) {
     $candidate = Join-Path $BundleDir $required
     if (-not (Test-Path $candidate)) {
         Stop-WithError "the frozen bundle is missing $required (expected at $candidate)"

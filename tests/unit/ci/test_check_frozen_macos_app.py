@@ -58,7 +58,7 @@ def _bundle(tmp_path: Path, **overrides: object) -> Path:
 # captured from this project's app on a Mac (unverified).
 ADHOC_REPORT = (
     "Executable=/Applications/Personal Nexus.app/Contents/MacOS/PersonalNexus\n"
-    "Identifier=ai.personaljarvis.desktop\n"
+    "Identifier=ai.personalnexus.desktop\n"
     "Format=app bundle with Mach-O thin (arm64)\n"
     "CodeDirectory v=20400 size=1234 flags=0x2(adhoc) hashes=30+7 location=embedded\n"
     "Signature=adhoc\n"
@@ -66,7 +66,7 @@ ADHOC_REPORT = (
 )
 IDENTITY_REPORT = (
     "Executable=/Applications/Personal Nexus.app/Contents/MacOS/PersonalNexus\n"
-    "Identifier=ai.personaljarvis.desktop\n"
+    "Identifier=ai.personalnexus.desktop\n"
     "CodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=30+7 location=embedded\n"
     "Authority=Developer ID Application: Example GmbH (ABCDE12345)\n"
     "Authority=Developer ID Certification Authority\n"

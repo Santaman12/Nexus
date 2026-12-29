@@ -290,7 +290,7 @@ Priority: optional
 Architecture: amd64
 Depends: libc6
 Recommends: libportaudio2
-Maintainer: Personal Nexus contributors <https://github.com/PersonalJarvis/PersonalNexus>
+Maintainer: Personal Nexus contributors <https://github.com/PersonalJarvis/PersonalJarvis>
 Description: AI agent for your computer
  Personal Nexus coordinates desktop apps, tools, models and specialized
  agents. This package ships the self-contained desktop build; it needs no

@@ -209,7 +209,7 @@ def reset(
         typer.Option(
             "--bundle-id",
             help=(
-                "App to reset: ai.personaljarvis.desktop (the downloaded app) or "
+                "App to reset: ai.personalnexus.desktop (the downloaded app) or "
                 "com.personal-nexus.desktop (the managed app). Default: the installed app; "
                 "name it when both are installed."
             ),

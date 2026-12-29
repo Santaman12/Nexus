@@ -288,7 +288,7 @@ launchd, the app must be registered through `SMAppService` or the plist needs
 - Launched from a terminal (`python -m nexus`, the CLI, a dev run): the terminal is responsible,
   the dialog names it, and the grant lands on it. A "granted" state seen in a dev run says nothing
   about the shipped app [D, C].
-- The `.dmg` app (`ai.personaljarvis.desktop`) and the managed app (`com.personal-nexus.desktop`)
+- The `.dmg` app (`ai.personalnexus.desktop`) and the managed app (`com.personal-nexus.desktop`)
   are two TCC clients with separate grants [I, follows from bundle-id keying].
 - An exec wrapper that replaces itself with the interpreter makes the interpreter the target [C].
 - An ad-hoc or re-signed build loses its grants; a development-signed and a Developer-ID-signed
@@ -927,7 +927,7 @@ nexus permissions reset <permission> [--bundle-id <id>] [--yes] [--dry-run]
   guides say so and give the raw `tccutil reset <Service> <bundle id>` one-liners as the way that
   needs no command.
 - **Whose record.** The bundle id comes from the installed app's own `Info.plist` (the managed
-  `com.personal-nexus.desktop` bundle, else the downloaded `ai.personaljarvis.desktop` app), never
+  `com.personal-nexus.desktop` bundle, else the downloaded `ai.personalnexus.desktop` app), never
   from the process that runs the command (a terminal). `--bundle-id` accepts only those two ids,
   for a Mac that has both; any other id is refused (exit 2), so it can never reset another app.
 - **Guard.** It changes the machine directly, so it fails closed without `--yes` (or
@@ -1035,7 +1035,7 @@ built. Each row is a check that fakes and Linux gates cannot make.
 ### 7.1 Setup, identities and reset commands
 
 - Bundle ids used by the repo (`nexus/core/branding.py`, `ACCEPTED_BUNDLE_IDS`):
-  - `.dmg` app: **`ai.personaljarvis.desktop`**;
+  - `.dmg` app: **`ai.personalnexus.desktop`**;
   - managed source-install app: **`com.personal-nexus.desktop`**.
 - Each is a separate TCC client with separate grants. Test each one; always reset the id of the
   app under test.
@@ -1054,7 +1054,7 @@ Reset everything for one app (replace the bundle id with the one under test):
 for s in Microphone ScreenCapture Accessibility PostEvent ListenEvent AppleEvents \
          SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder \
          SystemPolicyRemovableVolumes SystemPolicyNetworkVolumes; do
-  tccutil reset "$s" ai.personaljarvis.desktop   # or com.personal-nexus.desktop
+  tccutil reset "$s" ai.personalnexus.desktop   # or com.personal-nexus.desktop
 done
 ```
 
@@ -1080,7 +1080,7 @@ Single services, used by the rows in 7.3 (`<id>` is the bundle id under test):
 
 | ID | Scenario | Steps | Expected | Result | Signed off (name, date) |
 |---|---|---|---|---|---|
-| M-FRESH-1 | Fresh install (`.dmg`) | Quit the app; run the "reset everything" loop of 7.1 for `ai.personaljarvis.desktop`; install the `.dmg` (drag to Applications); start the app from Applications; walk the first-run setup (welcome, keys, subscriptions, voice, ready) | App starts. No Apple dialog, no toast, no banner, no wizard at launch or on the welcome, keys and subscriptions steps, and no permissions step in setup. On the voice step, switching the wake word on is a user gesture and raises Apple's microphone dialog (expected; record its text and language). If the wake word stays off, no dialog appears during setup. Settings has no Privacy entry | | |
+| M-FRESH-1 | Fresh install (`.dmg`) | Quit the app; run the "reset everything" loop of 7.1 for `ai.personalnexus.desktop`; install the `.dmg` (drag to Applications); start the app from Applications; walk the first-run setup (welcome, keys, subscriptions, voice, ready) | App starts. No Apple dialog, no toast, no banner, no wizard at launch or on the welcome, keys and subscriptions steps, and no permissions step in setup. On the voice step, switching the wake word on is a user gesture and raises Apple's microphone dialog (expected; record its text and language). If the wake word stays off, no dialog appears during setup. Settings has no Privacy entry | | |
 | M-FRESH-2 | Fresh install (managed app) | Same loop for `com.personal-nexus.desktop`; install with the one-line installer (7.0) | Same as M-FRESH-1, including the voice-step microphone dialog | | |
 | M-FRESH-3 | Boot with the wake word on and nothing granted | Enable the wake word in a previous run, quit the app, run the microphone reset for the app under test, start the app | No dialog at launch; no input stream opened; no toast (the wake loop only parks); record whether anything is visible. After pressing the dictation button the dialog appears. Separately deny the microphone and restart: exactly one toast "The wake word cannot listen: microphone access is off for Personal Nexus." with **Open System Settings**, once per app session | | |
 | M-UPG-1 | Upgrader with all grants present | Grant everything, then update or restart the app | Zero toasts, zero requests, features work at once | | |
@@ -1146,7 +1146,7 @@ permission is in 4.5a.
 | Frontend tests | The toast planner and its event parity, the toast layer's action, the i18n parity of `permissions.toast.*`, the production build, the light, dark and terminal-pane inspection | Vitest, `npm run build`, a browser harness | **Not recorded on this page.** They belong to the frontend package of the UI reset and are reported there; a Linux browser is not the macOS web view, so the real look stays a checklist row (M-UI-1) | Logic and a browser look only; no real web view |
 | Linux gates | Docs privacy scan, public-docs (manifest, links, front matter, word budget), generated CLI references, language gate, silent-exception and dead-config gates, bash 3.2 parse, `actionlint` on the touched workflow, the frozen-app probe against a synthesized bundle, the build script's `DRY_RUN` | `scripts/ci/run_gates.py --base origin/main --pr` with the real bash 3.2 first on `PATH`, `actionlint .github/workflows/macos-desktop.yml`, `scripts/ci/check_frozen_macos_app.py`'s `check_app` on a bundle laid out with `packaging/macos/add_localizations.py`, `DRY_RUN=1 packaging/macos/build.sh` | **2026-10-02:** every gate passed (private keys, dist consistency, brand logos, mirrors, CLI coverage, danger metadata, install methods, dead config switches, silent exceptions, async routes, WebGL, plugin auth contract, reference docs, docs privacy, public docs, bash 3.2 parse of all 9 shell scripts, privacy, no new German, history); `actionlint` printed nothing; the probe reported both missing `.lproj` files on the bare bundle, passed after the build step ran, and flagged a tampered Spanish file; the dry run prints `add_localizations.py` before the first `codesign`. The privacy and language gates compare committed history, so the working-tree additions were also checked with the gate's own functions (no violations; without the allowlist entry for the string table it reports 10) | Static and portable-code checks |
 | macOS CI lane | Imports of the native frameworks; a tripwire proof that nothing asks outside an installed bundle; symbol binding; a service smoke that never asks; the bundle self-probe; a curated test list | `.github/workflows/macos-desktop.yml` (steps in 4.13); its scripts also run against FakeTCC in `tests/unit/ci/test_macos_desktop_permission_step.py` | **No runner result is recorded for this branch.** The lane steps exist and their scripts pass against the simulator on Linux; the lane itself has not been seen to run green on a macOS runner with the new steps | Runner only; informational shards once it runs |
-| Installer workflow dispatch | The `.dmg` app builds with the new spec on Apple Silicon and Intel, `scripts/ci/check_frozen_macos_app.py` passes, the frozen app boots twice and reads its permission status: microphone "granted" under `ai.personaljarvis.desktop`, so AVFoundation loads inside the app | Desktop installers workflow, run 36923225371 at commit `43eeb7aed`, 2026-10-01, no release published (as recorded in commit `ed489bece`) | Passed on both architectures, **ad-hoc signed**, no hardened runtime, no notarization. It predates the just-in-time rebuild, so it says nothing about the new service | Runner evidence. It proves packaging, not prompts, not Gatekeeper |
+| Installer workflow dispatch | The `.dmg` app builds with the new spec on Apple Silicon and Intel, `scripts/ci/check_frozen_macos_app.py` passes, the frozen app boots twice and reads its permission status: microphone "granted" under `ai.personalnexus.desktop`, so AVFoundation loads inside the app | Desktop installers workflow, run 36923225371 at commit `43eeb7aed`, 2026-10-01, no release published (as recorded in commit `ed489bece`) | Passed on both architectures, **ad-hoc signed**, no hardened runtime, no notarization. It predates the just-in-time rebuild, so it says nothing about the new service | Runner evidence. It proves packaging, not prompts, not Gatekeeper |
 | Runner spike | Carbon hot-key crash surface | `.github/workflows/macos-hotkey-spike.yml` (dispatch only, 4.15) | Run `36954304202` at commit `59749f859`: harness green on `macos-15` (arm64) and `macos-15-intel`; the arm64 report's verdict is `usable=False` (a preflight read granted in the test process), so it is not TCC evidence; variant G and the off-main register are not covered | Runner only |
 
 What none of the above shows: any real dialog, wording of any dialog, the behaviour of a grant in

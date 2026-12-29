@@ -638,7 +638,7 @@ def test_the_downloaded_dmg_app_is_a_stable_identity() -> None:
 
 
 @pytest.mark.parametrize(
-    "bundle_id", ["org.python.python", "com.apple.Terminal", "ai.personaljarvis.desktop.evil", None]
+    "bundle_id", ["org.python.python", "com.apple.Terminal", "ai.personalnexus.desktop.evil", None]
 )
 def test_an_app_that_is_not_ours_is_never_a_stable_identity(bundle_id: str | None) -> None:
     """Widening the check to the .dmg id must not turn it into "any app"."""
@@ -652,7 +652,7 @@ def test_an_app_that_is_not_ours_is_never_a_stable_identity(bundle_id: str | Non
 
 @pytest.mark.parametrize(
     "running_id",
-    [EXPECTED_BUNDLE_ID, "ai.personaljarvis.desktop"],
+    [EXPECTED_BUNDLE_ID, "ai.personalnexus.desktop"],
 )
 def test_reset_drops_the_rows_of_the_app_that_is_running(
     monkeypatch: pytest.MonkeyPatch, running_id: str

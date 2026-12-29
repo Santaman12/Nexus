@@ -221,7 +221,7 @@ def test_the_spec_plist_carries_every_string_of_the_table_and_no_removed_key(
         key for key in info if key.startswith("NS") and key.endswith("UsageDescription")
     } == set(EXPECTED_KEYS)
     # The rest of the plist is the app's identity and is unchanged by the move.
-    assert info["CFBundleIdentifier"] == "ai.personaljarvis.desktop"
+    assert info["CFBundleIdentifier"] == "ai.personalnexus.desktop"
     assert info["LSBackgroundOnly"] is False
     assert info["CFBundleVersion"] == "9.9.9"
     # PyInstaller writes the dict with plistlib, so it must serialise.

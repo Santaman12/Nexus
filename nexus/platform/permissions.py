@@ -1214,7 +1214,7 @@ class SystemPermissionPort:
         dialog can fire again on the next request.
 
         Only the installed app may name its own bundle id: the .dmg build owns
-        ``ai.personaljarvis.desktop`` and never touched the managed bundle's rows,
+        ``ai.personalnexus.desktop`` and never touched the managed bundle's rows,
         while a development run (Terminal, bare Python) must not be able to wipe
         the installed app's grants. A dry run changes nothing. Only ``tccutil``
         runs here; nothing is probed, the caller reads the one permission it cares

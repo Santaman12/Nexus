@@ -40,7 +40,7 @@ API is missing.
         18,712 spoken by Nexus
         27.9 h talked · 888 chats
         ▓▓▓▓▓▓▓░░  23-day best streak
-   @handle (optional) · github.com/PersonalJarvis/PersonalNexus
+   @handle (optional) · github.com/PersonalJarvis/PersonalJarvis
 ```
 
 - **Brand mark:** the original Nexus desktop icon (`nexus.ico`, the gold
@@ -49,7 +49,7 @@ API is missing.
 - **Supporting stats:** `nexus_words`, `conversation_hours`, `session_count`,
   `longest_streak` (rendered as a small progress bar + label).
 - **Signature line:** optional `@handle` + the project URL
-  `github.com/PersonalJarvis/PersonalNexus`.
+  `github.com/PersonalJarvis/PersonalJarvis`.
 - **Style:** exact Board vocabulary — dark gradient, `font-display`, signal-yellow
   (`hsl(50 100% 52%)`) hero, sky accent for the Nexus stat, `rounded-[20px]`,
   inset-highlight shadow, corner glow blob.
@@ -115,7 +115,7 @@ No new endpoint.
 - **Save as PNG:** always available (anchor download). Filename `nexus-stats.png`.
 - **Share on X:** `navigator.canShare({files})` + `navigator.share` (mobile, image
   included) → else copy image to clipboard + open
-  `https://twitter.com/intent/tweet?text=<text>&url=https://github.com/PersonalJarvis/PersonalNexus`
+  `https://twitter.com/intent/tweet?text=<text>&url=https://github.com/PersonalJarvis/PersonalJarvis`
   + status "Image copied — paste it (Ctrl/Cmd+V) into your post."
 
 ## Error handling

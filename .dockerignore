@@ -46,7 +46,10 @@ conductor/
 video/
 
 # Tests + heavy docs are not needed at runtime.
-tests/
+tests/*
+!tests/fakes/
+tests/fakes/*
+!tests/fakes/terminal_repaint_cases.json
 docs/
 *.md
 !README.md

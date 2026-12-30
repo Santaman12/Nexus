@@ -29,6 +29,11 @@ COPY nexus/ui/web/frontend/package.json nexus/ui/web/frontend/package-lock.json 
 RUN npm ci
 COPY nexus/ui/web/frontend/ ./
 COPY nexus/marketplace/seed_catalog.json /build/nexus/marketplace/seed_catalog.json
+# Files the UI imports from outside its own directory.
+COPY art/studies/mars-outpost-reference/source/geometry-contract.json art/studies/mars-outpost-reference/source/export-report.json /build/art/studies/mars-outpost-reference/source/
+COPY art/studies/mars-outpost-reference/exports/communications-outpost.glb /build/art/studies/mars-outpost-reference/exports/
+COPY art/studies/gigi-hover-companion/exports/gigi.glb /build/art/studies/gigi-hover-companion/exports/
+COPY tests/fakes/terminal_repaint_cases.json /build/tests/fakes/
 RUN npm run build
 
 # --- Stage 2: runtime --------------------------------------------------------
